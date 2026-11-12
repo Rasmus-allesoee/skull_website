@@ -1,0 +1,548 @@
+# Specimen 3D viewer implementation plan
+
+**Status:** Approved by the owner on 2026-11-13; implementation started. Gate A admitted on `agent/specimen-3d-viewer` from integrated `main` (`ddbdc65`).
+
+**Created:** 2026-11-12. **Last reviewed:** 2026-11-13.
+
+**Pilot:** European hare, `SPEC-0007`, linked to `TAX-0007`.
+
+**Accepted architecture:** [ADR 0011](../decisions/0011-specimen-3d-viewer-and-free-delivery.md).
+
+## 1. Purpose, authority, and approval boundary
+
+Add a high-quality, extensible 3D inspection experience to Skull Collection. The owner's carefully prepared scans are the exhibits. Website delivery must preserve that work, provide rich inspection controls, remain free to operate, and avoid slowing ordinary photographic browsing.
+
+This plan synthesizes the owner's [3D planning feedback](../../agent_context/3d_model/prompt_3d_planning.md) and the preceding discussion. The prompt is local context; this maintained plan owns the proposed implementation. Existing canonical contracts remain authoritative for shipped behavior until the owner approves this addition and its implementation updates those contracts. The current release's exclusion of 3D is therefore not a claim that the proposed feature already exists.
+
+Approval of this plan authorizes its implementation when the owner sends the initiation prompt in section 19. It does not itself publish models, create a paid service, authorize charges, land a pull request, or deploy production. No accounts, uploads, dependencies, conversions, benchmarks, or website code were created in the planning task.
+
+### 1.1 Owner constraints and how they affect the design
+
+| Owner direction | Implementation commitment |
+| --- | --- |
+| Preserve the quality already selected through extensive Metashape experiments | Keep uploaded geometry unchanged by default. No arbitrary triangle budget, automatic decimation, repair, smoothing, or rebaking |
+| Prefer one high-quality model per specimen | One active logical model revision and one published primary geometry; no Standard/High detail switch or automatic LOD in the initial release |
+| Obtain evidence before reducing quality | Start with the full mosaic pilot. Benchmark loading/rendering before proposing a quality intervention |
+| A modest loading wait is acceptable | Prioritize visual fidelity; do not promise a universal one-second load time |
+| Prefer flexible architecture with room for advanced controls | Use Three.js through React Three Fiber, with modular scene, material, lighting, effects, controls, and calibration boundaries |
+| Extra controls are valuable | Provide expandable Appearance, Lighting, Effects, and Display settings. Group options for usability; do not use minimalism to justify missing capability |
+| Camera presets are optional | Put named views in a compact optional menu, not a persistent strip of large buttons |
+| Wheel/trackpad zoom matters | Treat wheel, trackpad scroll/pinch, pointer, and touch as primary controls, with accessible button/keyboard alternatives |
+| Operation must be completely free | Use free static asset delivery without a paid subscription, usage-billed storage, purchased domain, or billable runtime |
+| Models arrive unscaled and may be misoriented | The maintainer/agent performs orientation and measurement-linked scale calibration through local maintenance tooling |
+| Source quality is already reviewed by the owner | Do not introduce a repeated source-anatomy approval exercise or mandatory repair/defect inventory |
+| Mosaic texture is now the preferred pilot | Start with the new mosaic GLB; retain natural/EXT exports only as private comparison sources |
+| Keep this plan current during implementation | Revise decisions and status as discoveries occur; record alternatives and evidence rather than leaving contradictory instructions |
+
+### 1.2 Scope of the first implementation
+
+Include one reusable viewer, one specimen integration, full-quality pilot delivery, texture switching, freely adjustable lighting, postprocessing controls, optional diagnostic display modes, agent-operated orientation/scale maintenance, free hosting preparation, accessible fallbacks, production-policy verification, and onboarding documentation for future specimens.
+
+Future extensibility includes clipping planes, picking/annotations, measurement tools, multi-model comparisons, additional render backends, and alternative asset hosts. These are architectural extension points, not features implicitly promised in this first implementation. Do not build a generic plugin framework, public admin application, database, or backend to anticipate them.
+
+Public downloads, augmented reality, jaw articulation, 3D catalog filtering, and a separate collection-wide 3D hub are not initial deliverables. Public assets are technically retrievable; omission of a download button is not access control. Existing reserved rights apply. Ask for an owner decision if an explicit download feature is later proposed.
+
+## 2. Evidence from the supplied files
+
+Read-only inspection on 2026-11-12 parsed the GLB JSON, mesh accessor counts, embedded JPEG headers, and file hashes. It did not decode/render the meshes or measure browser performance.
+
+All three files are under `agent_context/3d_model/models/`. File names below are exact source identifiers, not proposed public URLs.
+
+| Source suffix after `hare_1_3m_high_ultra_ref_high_ref_0.10_smooth_blender_coordinates_` | Bytes | Decimal MB | MiB | Required geometry extension |
+| --- | ---: | ---: | ---: | --- |
+| `mosaic_tex_rotation.glb` | 19,715,204 | 19.72 | 18.80 | `KHR_draco_mesh_compression` |
+| `natural_full_tex_rotation.glb` | 27,036,688 | 27.04 | 25.78 | `KHR_draco_mesh_compression` |
+| `natural_full_tex_rotation_meshopt.glb` | 63,286,116 | 63.29 | 60.35 | `EXT_meshopt_compression` |
+
+The mosaic source is approximately 19.7 MB here, rather than the approximately 17 MB mentioned in the brief. This inventory is the reproducible baseline.
+
+All contain one mesh primitive and 2,999,496 triangles, with positions, normals, and UV coordinates. The two Draco files each report 2,137,192 vertices; the EXT export reports 2,126,558. Each has one nonmetallic material, one base-colour JPEG, no normal map, and an existing node rotation.
+
+| Texture | Dimensions | Embedded JPEG bytes |
+| --- | --- | ---: |
+| Mosaic | 8192 × 8192 | 8,026,391 |
+| Natural, both exports | 8192 × 8192 | 15,347,870 |
+
+The mosaic export's saving is overwhelmingly in the JPEG, not a lower image resolution or fewer triangles. Image content/compression can change JPEG size substantially. Its compressed geometry payload is approximately the same size as the natural Draco export. Counts do not prove identical decoded geometry: the compressed payload hashes and stored rotations differ. Do not assert exact mesh equivalence without decoding/comparing it.
+
+Pilot source SHA-256:
+
+```text
+87e91f734e73936ac506157fa235d941a112eda19b640b5ce55aa5414de9b5a4
+```
+
+Comparison source SHA-256 values:
+
+```text
+natural Draco: ba2d7fe076a69e8d9442899f26bdcd12cb4b069cea01c80de6037b2b918f313f
+natural EXT:   1b6731419bced84328f2bf26b8baf367cb71d206b6f201dbacabf368352c9c17
+```
+
+The canonical specimen record currently provides `skull_length_mm = 98`, status `measured`. This supplies a calibration reference, not evidence that the exported coordinates are already millimetres or that the model is a metrology-grade reconstruction.
+
+## 3. Core decisions and reasons
+
+### 3.1 Three.js with React Three Fiber
+
+Use Three.js as the graphics engine, stable React Three Fiber as its React integration, selected Drei helpers, and `postprocessing` through its compatible React integration where appropriate.
+
+`<model-viewer>` is capable and itself uses Three.js. It is not intrinsically lower visual quality. It was a sensible option for a narrower control surface, but the owner's preference for direct lighting, diagnostic modes, postprocessing, and future inspection tools favors owning the scene and rendering pipeline. Three.js gives us direct access to cameras, lights, materials, picking, clipping, and geometry without depending on a higher-level component's exposed API.
+
+React Three Fiber reduces manual lifecycle integration with the existing React site while keeping Three.js objects accessible. Use its stable React-19-compatible line (v9 at research time), not the v10/WebGPU alpha. Pin compatible exact versions after checking the current release metadata and peers. The plan does not authorize unrelated React/Next upgrades or forcing dependency compatibility.
+
+Use WebGL2 for the first supported renderer because the selected controls and postprocessing stack have an established compatible path. WebGPU remains a possible future backend; it is not a condition for viewing a specimen. Keep rendering-specific code out of domain manifests so that changing backend does not require rewriting collection records.
+
+Do not install competing full viewer frameworks or a second independent Three.js version. Import only required helpers; measure the resulting route chunks instead of assuming that package-level tree shaking removes everything.
+
+### 3.2 Dedicated viewer, discoverable beside photographs
+
+Create `/species/{taxonSlug}/specimens/{specimenId}/3d` for published specimens with a published model. Pilot URL:
+
+```text
+/species/european-hare/specimens/SPEC-0007/3d
+```
+
+The specimen gallery gets a visible `Explore in 3D` action. The taxon page action resolves to its currently selected/default physical specimen; switching to an unmodeled specimen removes that action. Do not imply that a model represents an entire species.
+
+The child route keeps the specimen identity, breadcrumbs, return link, credits, static poster, and concise instructions in server-rendered HTML. Its large interactive stage is the route-local client island. Existing photograph and measurement sections retain their layout and behavior.
+
+Use native document navigation across the viewer boundary. Like the existing map route, the 3D document needs its own CSP. A client-side transition can retain the previous document's stricter CSP and block workers/WASM/external assets. Keep entry and return navigation deliberate and test the first click from a freshly loaded ordinary page.
+
+No model bytes, renderer, decoder, effect bundle, or environment map should be requested from Home, catalog, comparison, or ordinary specimen pages merely because a model is available. The entry action may use the existing specimen photograph; a dedicated model poster is loaded only where useful.
+
+### 3.3 One logical full-quality model
+
+The first browser benchmark uses the uploaded mosaic GLB with its full triangle count and original JPEG. Preserve this exact baseline as an immutable source. The published version may use an equivalent delivery package and an approved texture conversion; it does not gain automatically decimated geometry.
+
+One logical model can consist of a GLB, or a glTF entry plus external binary/texture resources. Multiple resource files are not separate quality levels. One manifest and one active revision keep onboarding simple.
+
+### 3.4 Free static delivery, separate from the application
+
+Propose Cloudflare **Workers Static Assets on Workers Free, in asset-only mode**. Despite the product name, this plan adds no request-processing Worker script. Files are delivered by the static asset system, not a billable API. Use the included `workers.dev` hostname; buying a domain is unnecessary. Keep the main Next.js application on its existing host.
+
+Official documentation checked on 2026-11-12 states that static asset requests are free and unlimited, asset storage has no additional cost, and Workers Free allows 20,000 files per deployment version with a 25 MiB individual-file limit. These are provider terms and limits, not a promise of perpetual unlimited service. Recheck before provisioning and publication. Never enable a paid plan or attach a billable fallback to preserve availability.
+
+The 18.80 MiB mosaic GLB fits the current individual-file limit. The natural 25.78 MiB GLB does not. For future oversized GLBs, first separate geometry and textures into a normal glTF resource package when each resource fits. This preserves quality. Do not arbitrarily split a GLB into nonstandard network chunks. If a single resource remains oversized, record the exact obstacle and propose a compatible packaging or approved texture intervention; do not silently purchase storage or reduce the model.
+
+Vercel Blob and R2 are not the selected baseline. Their free allowances do not provide the same simple assurance against usage-billed storage/transfer paths. A small pilot could live in the application's static directory, but committing every large model to application Git history and increasing application-host traffic is a poorer long-term fit for this collection.
+
+## 4. Visitor experience and visual design
+
+### 4.1 Desktop composition
+
+Use the existing Newsreader/IBM Plex Sans typography, charcoal museum surfaces, bone-colour text, brass interaction accents, and visible focus styles. Avoid copying Sketchfab's branding or interface.
+
+```text
+Breadcrumb                                  Back to specimen
+European hare · SPEC-0007                    3D model
+
+┌─────────────────────────────────────┬────────────────────┐
+│                                     │ Appearance         │
+│            Skull viewer             │ Lighting           │
+│                                     │ Effects            │
+│                                     │ Display            │
+├─────────────────────────────────────┴────────────────────┤
+│ Texture    Reset    − / +    Fullscreen    Settings       │
+└──────────────────────────────────────────────────────────┘
+Drag to rotate · Scroll or pinch to zoom       Model: Rasmus
+```
+
+The sketch describes hierarchy, not a fixed pixel layout. Keep enough stage height to inspect a skull on a normal 1440 × 696 browser viewport. Settings may be collapsed to maximize the stage. Use one continuous viewing surface; controls must not obscure anatomy or require a long page scroll to reach Reset.
+
+### 4.2 Mobile composition
+
+Use a stable bounded stage, then a compact control bar and expandable settings below. In landscape/fullscreen, offer a compact drawer. Account for safe areas and changing browser chrome; avoid canvas resize loops. Use a visible Done/Exit action in the expanded view.
+
+Support the browser Fullscreen API where available and an in-page expanded stage where it is unavailable, including affected iOS browsers. Do not promise identical native fullscreen behavior everywhere. Restore prior focus and scroll position on exit.
+
+### 4.3 Loading and failure states
+
+Show a small WebP poster with fixed dimensions immediately. The ordinary specimen page never initiates the 3D download. On the dedicated route, an explicit `Load 3D model · {size}` action activates the renderer and asset request, making data usage intentional. A shared viewer link lands on that same useful static state. There is no autoplaying network-heavy gallery.
+
+Distinguish downloading, decoding/preparing, and ready. Show byte progress only when the response provides trustworthy totals; do not present download completion as complete rendering. Do not fabricate progress or fail after an arbitrary short loading timeout. A long-load message can offer the photographic record while loading continues.
+
+Provide retryable network/decode errors, missing-asset handling, unsupported-WebGL2 fallback, and context-loss recovery. Context restoration may require reloading the same asset. Keep the poster, names, and specimen link available throughout.
+
+## 5. Controls and inspection capabilities
+
+Extra controls are part of the intended experience. Progressive disclosure organizes them; it must not be used to avoid implementing the agreed capabilities.
+
+| Surface | Initial capabilities | Defaults / semantics |
+| --- | --- | --- |
+| Primary bar | Photographic texture toggle, Reset view, zoom −/+, fullscreen/expanded view, Settings | Clearly labelled; keyboard and touch usable |
+| Appearance | Photographic, matte surface, matcap diagnostic, normal-direction diagnostic; surface colour and roughness | Photographic initially; metalness zero for the skull |
+| Lighting | Neutral/studio/raking presets; light azimuth/elevation, key intensity, fill/environment intensity, exposure; Reset lighting | A restrained neutral/studio presentation; no animated lights |
+| Effects | Ambient occlusion, contrast, saturation, sharpening, bloom, vignette; individual enable/intensity and Reset effects | Neutral baseline; optional low AO candidate assessed against source; bloom/vignette/sharpening initially off |
+| Display | Background colour presets/custom colour, optional wireframe, grid/axes, auto-rotate and speed; optional Views menu | Grid/axes/wireframe/auto-rotate off |
+| Views menu | Lateral/opposite lateral, frontal, dorsal, ventral, reset | Compact and optional; implement only correctly calibrated directions; no permanent large view-button strip |
+
+Diagnostics inspect the existing reconstructed mesh. A matcap is a lookup texture that shades a surface according to its direction, useful for seeing form with consistent shading. Normal-direction colouring maps surface directions to colours. Neither mode creates new geometry or scientific measurements.
+
+Wireframe should show triangle edges, preferably as a selectable material mode rather than a costly double-render overlay. Build any derived edge buffers only when requested, release them when no longer used, and report performance if the 3-million-triangle pilot makes the mode expensive. Grid/axes without calibrated scale remain unnumbered; do not suggest real units where none are verified.
+
+Allow individual reset and a `Reset appearance` action. `Reset view` changes only camera position/target, so inspecting a surface does not accidentally erase carefully selected lighting. Preset selection updates its relevant controls together. A modified preset becomes Custom rather than retaining an inaccurate preset label.
+
+Session preferences are local component/session state initially; no account, tracking event, cookie, or server persistence is introduced. Do not serialize arbitrary asset URLs or shader code in shareable state.
+
+### 5.1 Camera, mouse, and touch
+
+- Orbit freely around the skull, including the underside. Do not add a floor or a restrictive vertical camera clamp that prevents ventral inspection.
+- Primary desktop zoom is wheel and normalized trackpad scroll. Support pinch behavior reported by real trackpads, including browser wheel events carrying a modifier; do not require the user to hold Command/Ctrl.
+- Use pointer dragging to rotate and an explicit supported gesture/button for panning; provide concise platform-appropriate help.
+- Touch: one finger rotates in the activated viewer; two fingers pinch/pan. Contain model gestures inside the active stage and preserve native page zoom/scroll elsewhere. A poster does not capture gestures.
+- Capture wheel/pinch only while the activated stage is the deliberate interaction target. Do not install a global wheel preventDefault handler. Preserve ordinary browser shortcuts outside it.
+- Keyboard while the stage is focused: arrows rotate, +/− zoom, a documented modifier/action pans, and a reset shortcut returns to the initial camera. Ignore shortcuts in form fields. Tab leaves the canvas normally.
+- Camera presets animate only when reduced motion is not requested. Auto-rotate is always opt-in, pauses on explicit interaction, and stops when hidden or reduced motion requires it.
+
+## 6. Rendering, texture switching, and postprocessing
+
+### 6.1 Preserve source materials
+
+Load glTF physical materials correctly: base-colour textures are colour data, normal/roughness maps are non-colour data. Preserve UVs, texture transforms, mesh normals, sidedness, and colour-space handling. Keep immutable source material settings and scoped runtime material instances so that changing one model's appearance never modifies a cached source or another visit.
+
+The `Photographic` mode restores the original base-colour texture and relevant settings. `Surface` mode removes photographic and other appearance maps that could disguise geometry, using a neutral matte material. Future sources with normal/bump maps must have explicit surface-mode semantics; do not accidentally retain baked micro-detail while claiming to show geometry alone. Switching modes reuses loaded geometry and requires no second model download.
+
+### 6.2 Scene illumination
+
+Use an environment map for broad illumination and a controllable directional key light with modest fill. Set the background separately from illumination. Include a neutral reference preset and a stronger side/raking preset; changing preset does not reposition the specimen. Show the light direction only as an optional helper.
+
+No photographic texture is assumed to be fully de-lit. Mosaic is preferred by the owner and may respond better to extra shading, but postprocessing cannot recover hidden geometry or reliably erase shadows baked into photographs. Keep this as maintainer reasoning, not a mandatory per-model warning or curator repair checklist.
+
+### 6.3 Effects pipeline
+
+Use one composer with clearly owned passes and one consistent colour-management/tone-mapping path. Select a neutral tone mapper for the photographic baseline; compare with alternatives rather than assuming cinematic ACES is required. Perform tone mapping/output conversion once; avoid applying gamma or contrast unintentionally twice.
+
+Ambient occlusion adds apparent contact/depth shading using screen-space information. It can aid inspection but also exaggerate cavities or produce edge halos. Use bounded intensity/radius, an explicit off state, and a neutral reset. If the selected SSAO effect needs a normal/depth pass, enable it intentionally and include its cost in profiling. Prefer stable spatial effects initially rather than temporal effects that demand continuous frames.
+
+Contrast, saturation, sharpening, bloom, and vignette are optional display adjustments. They do not alter exported textures. Preserve a zero-effect reference state so the visitor can return to the baseline. Do not claim exact Sketchfab rendering parity: results depend on lighting, tone mapping, material interpretation, and effect implementations.
+
+### 6.4 Resource and frame policy
+
+Use demand rendering: render after loading, control input, camera damping, resize, material/light/effect changes, and active animations. Continue invalidating frames while damping/auto-rotation is active, then stop. Repeated motion/effects do not justify a permanent render loop on an idle static specimen.
+
+Keep high-frequency controls and camera transforms in refs/Three objects; React state owns semantic selections and accessible UI, not per-frame object reconstruction. Share expensive resources only through an explicit bounded lifecycle. Unmount disposes geometry, material instances, textures/image bitmaps, controls, render targets, and decoder workers according to their ownership. Account for Strict Mode remounts, aborted loads, and stale async completion.
+
+Start with bounded drawing resolution (for example DPR up to 1.5 on constrained screens and 2 on desktop), then measure. A display-resolution setting changes screen pixels, not specimen triangles or the source texture. Any adaptive resolution change must be distinguishable from model reduction and avoid leaving the settled inspection view unnecessarily blurry. Do not silently substitute a lower-detail skull on a slow device.
+
+## 7. Asset processing and fidelity policy
+
+### 7.1 Baseline before intervention
+
+First load the full mosaic source with Draco and JPEG. Measure its cold/warm load, preparation time, frame behavior, and memory indicators on the available desktop and real mobile hardware. Use this evidence to choose delivery changes. The owner has already reviewed source anatomy; browser checks concern successful delivery, correct transforms/materials, and changes introduced by our processing.
+
+The model has about 3 million triangles but only one primitive/drawable mesh. That is a different workload from thousands of objects. Do not infer usability solely from face count or file size.
+
+A 19.7 MB payload alone takes approximately 1.6 seconds at 100 Mbit/s and 7.9 seconds at 20 Mbit/s before latency and processing, under ideal throughput. Report measured device/network conditions. A universally one-second viewer is not an acceptance promise.
+
+### 7.2 Compression selection
+
+Keep `KHR_draco_mesh_compression` for the first pilot and likely first publication. It already works in the source, and retaining its payload avoids unnecessary decode/re-encode quantization. When repackaging only textures/resources, prove preservation of compressed geometry bytes where the tool permits it; otherwise compare decoded attributes before accepting a rewrite. A generic optimize command may simplify, quantize, weld, or rewrite normals without obvious visual warning.
+
+Meshopt EXT and KHR remain supported format choices at the loader boundary, not separate mandatory published copies. Compare only if it can plausibly improve this collection. Use the same decoded geometry precision and textures, examine actual HTTP-transferred bytes with server compression, and include decode time. The provided 63.3 MB EXT file is not proof of a universal codec ranking.
+
+KHR Meshopt is a newer successor with improved attribute encoding; its official specification was Release Candidate at research time. Confirm support in the pinned Three.js loader and decoder before accepting an asset requiring it. EXT support does not imply KHR support. Do not use a codec-name-only rename as a conversion.
+
+### 7.3 KTX2/Basis Universal texture experiment
+
+Keep the original 8192 × 8192 JPEG initially. Generate KTX2 candidates after baseline profiling, starting with high-quality UASTC plus appropriate supercompression and mipmaps at the same resolution. Compare an ETC1S candidate only if size requires it; these encodings have different quality and size tradeoffs. Do not assume KTX2 is lossless, always smaller over the network, or always below the hosting limit.
+
+KTX2 can transcode into a supported GPU-compressed format. At 8K, typical 4/8-bits-per-pixel GPU blocks with mipmaps use roughly 43/85 MiB, compared with roughly 341 MiB for an RGBA8 texture with mipmaps. Actual supported formats and allocations vary. Measure the selected device path, texture detail, seams, and colour rather than presenting these estimates as observed savings.
+
+If same-resolution KTX2 improves GPU memory and appearance is preserved, publish that candidate as the sole primary texture after owner review of the conversion. A 4K candidate is permitted for comparison because the owner explicitly identified texture resolution as negotiable, but it is not silently promoted. Keep the original backed up and record the candidate's exact transform settings.
+
+If a KTX2 image exceeds 25 MiB, separating it from the GLB does not make that image fit. Compare a compatible encoding or reviewed resolution candidate, or retain the original JPEG package if device evidence supports it. Do not embed both giant JPEG and KTX2 fallbacks and make every visitor download both. Unsupported GPU texture capabilities receive a truthful photographic fallback unless a separately justified delivery fallback is added to the plan.
+
+### 7.4 Geometry decimation is an evidence-triggered fallback
+
+Decimation does not necessarily destroy texturing: texture-aware tools can preserve and interpolate UV coordinates. Thin bone, seams, small openings, and silhouettes may still change. Rebaking a texture onto a simplified mesh can improve the match; Metashape is one possible route, not an automatic requirement.
+
+Do not ask the owner to regenerate the hare now. If loading/rendering remains unacceptable after packaging, texture, effect, and draw-resolution work, document the bottleneck and propose a bounded texture-aware simplification trial. Preserve the original. Compare introduced differences, then obtain the owner's choice before replacing the primary geometry. Never choose a smaller model merely to meet an invented triangle target. Future owner targets around 0.5–1.5 million faces are guidance, not an upload validator hard limit.
+
+## 8. Orientation, centering, and scale maintenance
+
+### 8.1 Agent-operated local calibration
+
+Provide a maintenance-only local inspector, bound to loopback and absent from production route generation. Reuse scene code where practical, without importing maintenance filesystem/export code into the public viewer. It loads an allowlisted local source, provides orientation gizmos/numeric controls, landmark picking, camera framing, and a JSON export consumed by the manifest workflow. Exporting through a local file/download is sufficient; no public admin/authentication service is needed.
+
+The agent handles model preparation. Owner involvement is needed only if specimen identity, anatomical orientation, or reference landmarks cannot be resolved from source and existing photographs/measurement definitions. Do not add a recurring manual orientation/defect form to the owner's model-making process.
+
+### 8.2 Coordinate contract
+
+Use right-handed Three.js coordinates, Y up. Define the neutral anatomical frame with anterior toward +X, dorsal toward +Y, and +Z the remaining right-handed axis. Record which camera side represents anatomical left/right after comparison with the photographs; never mirror a skull to force agreement.
+
+Preserve all glTF node transforms on import. Add one presentation/calibration root above them. Store a normalized quaternion, translation, and positive uniform scale for that root. Quaternion rotation avoids confusing sequences of angle rotations; UI may show angles, but the stored contract is unambiguous. Document matrix order and coordinate spaces explicitly in executable types/tests.
+
+Landmark coordinates are recorded in the source scene-root space after existing glTF node transforms and before the new calibration root. Geometry local-space picks must be transformed into that space before storage. Never apply the original Blender rotation twice. Reject NaNs, zero/negative scale, nonuniform calibration scale, and quaternion values that cannot be normalized.
+
+### 8.3 Scale formula and evidence
+
+For a usable canonical reference measurement, identify its actual defined endpoints on the model. For pilot skull length, use the reviewed methodology definition and the `98 mm` specimen value. Do not blindly equate maximum bounding-box extent, diagonal, or loose-jaw extent with the same measurement.
+
+```text
+d = distance between picked reference landmarks in source scene units
+s = (canonical reference length in millimetres / 1000) / d
+```
+
+Apply `s` uniformly so the calibrated scene uses metres. Centering changes position, not length. Store the reference measurement key, landmark coordinates, calculated factor, and an agent calibration note/status in machine-readable maintenance data. The canonical measured number stays in `specimens.csv`; the compiler recomputes/validates scale rather than creating a second independently editable measurement value in a model JSON.
+
+If the reference measurement changes, invalidate/review calibration and regenerate the model's derived manifest. If landmarks are ambiguous, keep scale unverified rather than manufacturing precision. The viewer can still show the model. A measured physical reference does not prove that all reconstructed surface distances are exact.
+
+Numeric grid labels require verified calibration. The first release has no distance-measurement tool, automatic morphology extraction, or claim that a skull on a monitor is physically life-sized. Future measurement tools must use this same coordinate contract.
+
+## 9. Source, manifest, and module boundaries
+
+### 9.1 Proposed repository map
+
+These are planned responsibilities; adjust names to fit the live checkout and update this plan before implementation diverges.
+
+```text
+content/models/SPEC-0007.json       reviewed model declaration and calibration
+src/domain/models/                 schemas, linking, transform/scale math
+src/data/models.ts                 server-side compiled-model adapter
+src/features/model-viewer/         public client scene, controls, materials, effects
+src/app/species/[taxonSlug]/specimens/[specimenId]/3d/page.tsx
+scripts/models/                    inspect, package, verify, local calibration
+scripts/models/asset-host/         asset-only deploy config/header template
+public/media/models/               reviewed lightweight WebP posters only
+public/model-decoders/             generated self-hosted decoder/transcoder copies
+.staging/models/                   ignored prepared packages and maintenance reports
+.generated/                       ignored typed model manifest
+docs/plans/                        this maintained plan and future feature plans
+docs/decisions/                    material architectural decision history
+```
+
+Do not move the raw `agent_context` input files. Protect the entire `agent_context/3d_model/` tree from Git. Public binaries are explicit reviewed derivatives delivered separately; do not add a blanket exception allowing source GLBs into `public/` or Git.
+
+### 9.2 Model declaration
+
+Use a separate typed `ModelAsset`/`SpecimenModel` record linked by immutable specimen ID. Do not force a 3D file into the current photo `MediaAsset` fields requiring width, alpha bounds, and canonical photographic view. Extend the exhibit/query result with an optional model capability while preserving its photograph array and existing callers.
+
+The declaration should contain:
+
+- Schema version, specimen ID, publication state, human-readable title/alt description, credit, and existing reserved-rights declaration.
+- One active revision identifier and approved source hash; maintenance input map links the hash to a local source path without exposing private absolute paths publicly.
+- A versioned entry path, format, required extensions, package file inventory with bytes/checksums, and poster declaration. Inventory is generated/verified from the package, not hand-maintained file sizes.
+- Orientation root, landmark/reference key, calibration status, and default camera framing/preset definitions in the documented coordinate spaces.
+- Default lighting/appearance profile with only the small per-model overrides actually needed; global defaults remain in viewer code/configuration.
+- Processing recipe/tool versions and source fingerprint in maintenance evidence. Only public-safe technical fields enter the browser manifest.
+
+No required repair inventory, missing-anatomy notes, capture diary, or reconstruction-quality grading is added. Existing specimen records and rights remain canonical; do not infer new biological data or licensing terms from a filename.
+
+Allow a model declaration to exist as draft without exposing its public route/action. The pilot is one active revision; version history supports replacement/rollback, not a visitor quality selector. Normal builds never fetch a model or call the asset host. Asset URL resolution uses one validated configured origin plus safe versioned paths; forbid user-controlled external URLs, directory traversal, and undeclared external glTF resources.
+
+### 9.3 Loader and state boundaries
+
+Use a small typed state model for camera, material mode, lighting, effects, display, and loading. Keep network/renderer lifecycle separate from toolbar presentation. A single asset loader configures Draco, Meshopt when required, and KTX2 when required. Load decoder assets only when needed, from generated same-origin paths with retained license notices.
+
+Do not couple the manifest to React component names, GLSL shader text, or arbitrary JavaScript. Future clipping/picking panels should consume a scene/controller interface rather than rewriting the domain compiler.
+
+## 10. Free-host publication, caching, and security
+
+### 10.1 Preparation and atomic publication
+
+Build a reproducible static asset directory from approved packages. Large derivatives and backups live outside ordinary Git history, with hashes/recipes/release inventory committed. Keep backed-up approved web packages; a clean machine needs these or the original sources for an asset publication, while an ordinary site build only needs committed manifests.
+
+The asset host uses a separate asset-only deployment configuration: an assets directory, no `main` script, no `run_worker_first`, no bindings to R2/KV/D1, no functions, and no paid plan. Missing files return real 404 responses, not an SPA HTML fallback.
+
+Before any live action, prepare and inspect the exact upload directory and configuration, verify free account terms, and request the one remaining external publication/account action if session authorization does not already cover it. Do not request repeated permission for already authorized local preparation. Do not store provider credentials in the manifest or client bundle.
+
+Publish assets before the site commit that references them becomes public. Verify actual bytes/checksums/headers at the final URL, then publish the referring manifest through the ordinary code/release process. Rollback switches the manifest to a retained revision. New asset deployments must include every version still referenced by production, previews, and supported rollback checkpoints: a new static deployment otherwise removes old paths. Do not assume cached copies are a backup.
+
+### 10.2 Delivery headers
+
+- Configure correct MIME types for `.glb`, `.gltf`, `.bin`, `.ktx2`, and any environment resources. Do not let a missing asset return HTML with status 200.
+- Use content-hashed/versioned paths and long-lived immutable browser caching, with ETags. Never overwrite a published path with different bytes.
+- Permit public cross-origin GET/HEAD for these deliberately public assets using a static CORS policy, including preview origins without a credentialed server. `Access-Control-Allow-Origin: *` is suitable here; it grants fetch access, not copyright permission.
+- Expose only needed response metadata such as length where progress uses it; test requests with actual browser CORS behavior.
+- Check actual content encoding rather than assuming gzip/Brotli is enabled for binary GLBs. Correctness must not depend on HTTP compression. Meshopt comparisons must record the observed response encoding.
+- Use `_headers` for these static responses. Verify that rules actually apply on the free `workers.dev` domain. No custom worker code is introduced just to set headers.
+
+### 10.3 Application security policy
+
+Add narrowly scoped 3D-document and decoder-worker policy rules. Permit only the configured asset origin for required fetches; keep third-party script execution disallowed. Allow same-origin decoder resources and the worker/blob/WASM execution requirements of the selected pinned decoders, verified in production. `wasm-unsafe-eval`, where required, must not become a blanket production `unsafe-eval` allowance.
+
+Decoder workers receive the policy they require on their own response path. Avoid importing CDN decoder scripts at runtime. Apply the same first-document navigation reasoning as ADR 0009. Test direct entry, reload, fresh entry from specimen/taxon pages, back navigation, and fullscreen. Keep map policies independent and preserve the existing automatic-page-view-only analytics boundary.
+
+## 11. Accessibility and resilient behavior
+
+The canvas is not an accessible substitute for the specimen record. Server-render identity, model description, a useful poster, credit, and the photographic-record link. Give the stage a label and concise instructions. Use real labelled buttons/ranges, expose current mode and numeric values, and avoid announcing every camera frame or slider tick to a screen reader.
+
+All agreed controls have keyboard equivalents. Focus remains visible against the dark stage; a controls drawer restores focus and does not trap users in the canvas. Fullscreen/in-page expansion handles Escape and focus restoration without swallowing ordinary browser behavior. Touch targets meet the site's accessibility contract, and layouts reflow under browser zoom and forced colours.
+
+Without JavaScript or WebGL2, visitors still get the static page and photographs, with an honest explanation that interactive viewing is unavailable. A hidden/inactive viewer stops animations. Losing network access after a completed load need not destroy an already usable scene. Avoid hover-only controls, device-fingerprint feature guesses, or silent model substitutions.
+
+## 12. Performance evidence and acceptance criteria
+
+Measure before reducing geometry. Suggested operational targets guide investigation rather than automatically approving a destructive optimization:
+
+| Area | Acceptance / evidence |
+| --- | --- |
+| Ordinary pages | Zero model/renderer/decoder/effect/environment requests until the dedicated viewer is activated; no gallery/comparison layout regression |
+| Pilot fidelity | Baseline retains full source geometry and normals/UVs; packaging changes preserve decoded attributes within documented codec precision; any new lossy conversion is reviewed |
+| Cold loading | Separate asset transfer, decode/transcode, GPU preparation, and first usable frame; report source bytes and actual network conditions |
+| Interaction | Aim for about 60 fps on the available desktop and at least about 30 fps during sustained interaction on the tested phone; report actual results and heavy-option costs |
+| Idle | Demand loop settles; no permanent animation loop when auto-rotate is off and camera/effects are settled |
+| Memory | Repeated enter/exit, mode changes, and resizing do not cause unbounded retained scenes/textures/workers; do not claim precise GPU memory from unavailable browser APIs |
+| Mobile | Real device evidence, including iOS Safari if available and Android Chrome where available; emulation is not represented as real GPU evidence |
+| Loading failure | Retry, missing-file, decoder failure, unsupported WebGL2, and context loss retain a working path to photographs |
+| Free delivery | Published files satisfy the exact provider limits, no script/billable product is deployed, and real URL headers/CORS/cache behavior pass |
+
+Source anatomy has already been reviewed by the owner. Do not make the owner repeat that review to accept a byte-preserving package. Visual comparison is necessary for changes we introduce: KTX2 artefacts, resized texture detail/seams, geometry conversion precision, colour-management differences, orientation, scale, and postprocessing. Keep it focused on those changes.
+
+If real-phone access is unavailable, finish safe local work and record the exact unverified device gate. Do not claim broad mobile support from headless/software WebGL. If the full pilot fails a target, record the effect-off/draw-resolution/texture experiments before considering decimation. A low frame rate does not authorize an automatic lower-detail copy.
+
+## 13. Implementation gates and sequence
+
+These are dependency/acceptance gates; GitHub issues and milestones remain the work tracker. Gate A is admitted; remaining gates require their stated evidence.
+
+### Gate A — approval and checkout admission
+
+1. Obtain owner approval of this plan through the initiation prompt or equivalent instruction.
+2. Re-read `AGENTS.md`, current status, this plan, relevant canonical documents, and current accepted ADRs. Inspect the live branch/worktrees and remote integration state; the release status inherited by this planning task is dated and not a live GitHub audit.
+3. Start a focused `agent/specimen-3d-viewer` branch from current integrated `main` according to the repository workflow. Preserve existing unrelated modifications and owner staging files. If work is isolated in another checkout, make sure this reviewed plan accompanies it.
+4. Read the installed Next.js guidance before implementing route/client boundaries. Verify the pinned Node/pnpm toolchain; do not silently upgrade the web framework.
+5. Finalize the Proposed ADR after approval, preserving the original media decision for photographs and explicitly amending the 3D storage/client-island boundary.
+
+Exit: approved scope and a safe implementation checkout, with no binary source staged.
+
+### Gate B — full-quality local pilot and browser baseline
+
+1. Add model inspection/validation and source mapping with the exact mosaic fingerprint. Create a draft declaration and loader boundary.
+2. Introduce compatible pinned Three/R3F dependencies and the minimum local route/scene needed to load the original full mosaic model. Keep it draft/local until its manifest and delivery are ready.
+3. Configure self-hosted Draco, production-policy-compatible local asset resolution, and baseline wheel/touch/camera handling.
+4. Record cold/warm loading, rendering, and capability evidence with effects initially neutral/off. No decimation or texture resizing.
+
+Exit: a working full-quality local pilot and measured bottlenecks; update sections 2, 7, 12, and 17 with actual evidence.
+
+### Gate C — calibration and delivery candidates
+
+1. Implement the agent-operated local calibration inspector and verified coordinate math.
+2. Correct orientation/centering, pick the canonical reference landmarks, and derive scale from the specimen measurement. Keep an explicit unresolved calibration state if matching endpoints is uncertain.
+3. Prepare texture-only KTX2 candidates and compare introduced appearance/performance changes. Preserve the original geometry payload or prove decoded equivalence if a tool rewrites it.
+4. Select one primary package. Leave rejected experiments in ignored maintenance evidence, not a public quality selector.
+5. Prepare and locally verify an asset-only free-host release directory, headers, size/file-count limits, retained-version inventory, and rollback instructions. Complete local preparation before requesting the remaining account/publication action.
+
+Exit: one selected fidelity-reviewed package and calibration record; external publication state is explicit.
+
+### Gate D — complete viewer and specimen discovery
+
+1. Build the dedicated static route, poster/loading/fallback shell, specimen/taxon entry action, correct redirects/metadata, and unavailable-model behavior.
+2. Implement all initial control groups in section 5, materials/lights/effects in section 6, and the optional compact Views menu.
+3. Integrate keyboard/touch/trackpad behavior, responsive settings, fullscreen fallback, reduced motion, lifecycle cancellation/disposal, and route CSP.
+4. Expose the pilot only after its model declaration is published and the referenced approved assets are reachable. Future draft manifests must not create dead public routes.
+
+Exit: complete local/preview feature with no model downloads on ordinary pages.
+
+### Gate E — verification, documentation, and reviewable checkpoint
+
+1. Run focused unit tests for manifest validation, scale/transform coordinate spaces, safe paths, state reset, and publication eligibility.
+2. Run browser checks for route entry/CSP, activation/network boundaries, texture restoration, lighting/effects reset, gestures, keyboard, expansion/focus, no-JS/error fallback, and disposal/re-entry. Use actual decoded/rendered pilot evidence, not a fake canvas test alone.
+3. Run repository-pinned `pnpm check`, `pnpm build`, proportionate end-to-end/regression checks, and focused real-device evidence. Keep raw benchmark/model outputs ignored. Test against the production build because development policy can mask CSP failures.
+4. Verify the free live asset responses when publication is authorized; distinguish local completion from external-delivery verification and production deployment.
+5. Update all affected canonical documents, this plan, ADR status, command descriptions, and project status. Add exact evidence and remaining gates. Create focused verified commits/PRs only within the existing Git authorization/workflow; no raw models or unrelated changes enter them.
+6. Present the concrete implementation and evidence for owner review. Production landing/deployment follows the repository's release approval rules.
+
+Exit: reviewable, verified implementation with honest outstanding device/external gates; no paid infrastructure.
+
+## 14. Planned maintenance commands
+
+Names below are a proposed interface, not commands available in today's checkout. Implement and document only the commands actually needed; change this section if the interface changes.
+
+| Proposed command | Responsibility |
+| --- | --- |
+| `pnpm models:inspect -- --specimen SPEC-0007` | Read source/extension/texture/geometry metadata and hashes; no conversion |
+| `pnpm models:calibrate -- --specimen SPEC-0007` | Start the local-only orientation/landmark inspector |
+| `pnpm models:prepare -- --specimen SPEC-0007` | Produce explicit delivery candidates in ignored staging from the approved recipe |
+| `pnpm validate:models` | Validate committed declarations, package evidence, source linkage, safe paths, and calibration consistency without live network calls |
+| `pnpm models:assets:prepare` | Assemble the complete approved asset-host directory and retained versions; check file-size/count limits; no upload |
+| `pnpm models:assets:publish` | Explicit credentialed asset publication, available only after review of the prepared release and authorization |
+| `pnpm models:assets:verify` | Explicit network check of published paths, sizes, hashes, MIME, CORS, and caching; separate from ordinary builds |
+
+Extend `pnpm check`/content compilation with deterministic model declaration validation. Large asset inspection/conversion remains explicit maintenance. CI can validate hashes/inventories and schemas offline; large binary integration runs need an explicit source fixture/package rather than fetching mutable URLs during normal builds. Generated decoder copying must be deterministic and retain license files, like the existing self-hosted map worker preparation.
+
+## 15. Adding later skulls
+
+1. Owner supplies the already reviewed model and identifies the specimen. It may be unscaled or misoriented; a conventional source filename is helpful but never identity evidence by itself.
+2. Agent/tooling inspects it, records its hash, and creates a draft model declaration linked to an existing specimen. No hard triangle ceiling; inspect actual performance characteristics.
+3. Agent calibrates orientation/centering and scale using existing specimen measurements/photographs. Ask only for genuinely unavailable/ambiguous information.
+4. Preserve geometry. Prepare a suitable texture/package only where evidence supports it; review changes introduced by processing, rather than reopening the owner's source review.
+5. Agent prepares a poster, package inventory, and free asset release. After authorized publication and verification, promote the declaration to published.
+6. The compiler automatically adds the entry action and static 3D route. No handwritten per-specimen viewer component, route copy, or specimen CSV column is needed.
+
+Replacing a model follows the same steps with a new immutable revision. Existing published paths remain available for supported rollback. No recurring source-repair notes are required.
+
+## 16. Documentation ownership and repository organization
+
+- `docs/plans/README.md`: index, status, and rules for living implementation plans.
+- This file: feature intent, proposed/current implementation approach, evidence, gates, and update log.
+- `docs/decisions/0011-specimen-3d-viewer-and-free-delivery.md`: material viewer, route, and storage decision; Proposed until approval.
+- `docs/implementation_plan.md`: overall sequencing and link to this feature; 3D implementation remains awaiting approval.
+- `docs/project_status.md`: actual planning/implementation checkpoint and next action; do not rewrite unrelated release history as if newly verified.
+- `docs/project_overview.md`: visitor routes/journeys when implemented.
+- `docs/architecture.md`: accepted runtime, loader, asset-delivery, and CSP boundaries when implemented.
+- `docs/content_data_model.md`: executable model manifest and its relationship to specimen/photos when implemented.
+- `docs/design_system.md`: accepted control groups, responsive/gesture behavior, and states when implemented.
+- `README.md`, `AGENTS.md`, relevant license notices: entrypoints, actual commands, rules, and model context boundaries.
+
+Keep existing ADRs in `docs/decisions/`. Creating `docs/plans/` does not authorize relocating old owner prompts or creating competing decision directories. Historical context stays discoverable by links.
+
+## 17. Decisions requiring implementation evidence
+
+| Item | Current plan | Evidence needed / response |
+| --- | --- | --- |
+| Full 3-million-triangle mobile performance | Preserve full pilot | Actual device result; adjust effects/drawing resolution/textures before proposing geometry changes |
+| KTX2 encoding and resolution | Same-resolution high-quality candidate first | Appearance, GPU format, file size, preparation time; owner reviews new lossy visual conversion before promotion |
+| Codec beyond source Draco | Draco baseline | Fair equivalent-geometry benchmark if alternative can materially help |
+| Initial studio/AO profile | Neutral baseline with adjustable richer effects | Rendered comparison; avoid making dark cavities or colour shifts the only default representation |
+| Correct anatomical frame and landmark picks | Agent handles local calibration | Inspect source against photographs and canonical definitions; keep unresolved if uncertain |
+| Free account and final asset URL | Asset-only Workers Free on included domain | Recheck provider terms/setup without billing; no deployment has occurred |
+| Optional Views menu | Compact menu | Keep if it helps keyboard/recovery without taking stage space; no invented directions |
+| Exact dependency versions | Stable compatible stack, WebGL2 | Pin checked releases/peers during implementation; no alpha renderer migration |
+| Device matrix coverage | Real devices when available | Record precise gaps; finish independent work without pretending emulation is a phone |
+
+Routine technical decisions within these constraints do not need repeated permission. A geometry reduction, material change with meaningful visual loss, paid-service proposal, or material scope/architecture change must be presented with evidence and options for the owner's decision.
+
+## 18. Living-plan update procedure and change log
+
+During implementation, update this file in the same coherent change as any deviation. Do not leave abandoned instructions in the active sections and rely on chat history to correct them.
+
+1. Change the active recommendation/sequence so a future agent can execute it without reconciling contradictory old instructions.
+2. Add a dated short entry below stating what changed, why, evidence, and impact on scope/fidelity/cost.
+3. Update related canonical documents as their implemented contracts change. Link material decisions to an ADR; after an ADR is Accepted, supersede it explicitly for a changed decision rather than rewriting its history.
+4. Distinguish completed, measured, proposed, and blocked external states. Replace targets with observed results where appropriate, preserving the original acceptance meaning.
+5. Record the next action in project status and keep GitHub issue status authoritative for task tracking.
+
+| Date | Change | Evidence / state |
+| --- | --- | --- |
+| 2026-11-13 | Owner approved implementation; carried the plan from the stale preparation checkout onto current main and renumbered the 3D ADR to 0011 because comparison already owns 0010 | Branch `agent/specimen-3d-viewer`, base `ddbdc65`; unrelated owner edits retained |
+| 2026-11-12 | Initial owner-review draft; replaces the earlier smaller-model/model-viewer/usage-billed-storage proposal with a full-quality custom Three.js viewer and free static delivery | Read-only three-file inventory and primary-source documentation; no renderer benchmark, conversion, infrastructure, or implementation yet |
+
+## 19. Exact implementation initiation prompt
+
+```text
+I approve docs/plans/3d-specimen-viewer.md. Begin implementing the specimen 3D viewer according to that plan and the repository's AGENTS.md.
+
+Use the full-quality SPEC-0007 mosaic model first. Preserve its geometry and use one active logical model per specimen. Use the planned Three.js/React Three Fiber architecture and free asset-only hosting; do not enable paid services. Handle orientation and measurement-linked scaling through the maintenance workflow. Implement the agreed inspection controls, lighting, postprocessing, and accessible fallbacks.
+
+Actively maintain the plan and canonical documentation as you discover evidence, make implementation decisions, or abandon an approach. Measure browser performance before proposing geometry reduction. Present any meaningful visual-quality tradeoff with evidence before promoting it. Complete authorized local implementation, preparation, and checks; prepare any external asset publication for concrete review before asking for the remaining account/publication authorization. Do not merge or deploy production without the normal release approval.
+```
+
+## 20. Research references
+
+Primary sources checked on 2026-11-12; recheck unstable versions/limits at implementation time.
+
+- [React Three Fiber installation and React major compatibility](https://r3f.docs.pmnd.rs/getting-started/installation).
+- [React Three Fiber performance and demand rendering](https://r3f.docs.pmnd.rs/advanced/scaling-performance).
+- [R3F v10 migration guide: alpha status and renderer/postprocessing compatibility](https://r3f.docs.pmnd.rs/next/migration/v10).
+- [Three.js GLTFLoader: compression extensions and image-bitmap lifecycle](https://threejs.org/docs/pages/GLTFLoader.html).
+- [Three.js KTX2Loader: transcoding into supported GPU formats](https://threejs.org/docs/pages/KTX2Loader.html).
+- [Three.js TransformControls](https://threejs.org/docs/pages/TransformControls.html).
+- [React Postprocessing EffectComposer](https://react-postprocessing.docs.pmnd.rs/effect-composer) and [SSAO](https://react-postprocessing.docs.pmnd.rs/effects/ssao).
+- [Khronos KHR_texture_basisu](https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Khronos/KHR_texture_basisu/README.md).
+- [Khronos KHR_meshopt_compression and differences from EXT](https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Khronos/KHR_meshopt_compression/README.md).
+- [Meshoptimizer gltfpack: packaging, quantization, texture compression, and delivery](https://meshoptimizer.org/gltf/).
+- [Cloudflare static asset billing](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/).
+- [Cloudflare Workers static asset limits](https://developers.cloudflare.com/workers/platform/limits/).
+- [Cloudflare static asset setup and included hostname](https://developers.cloudflare.com/workers/static-assets/get-started/).
+- [Cloudflare asset-only configuration](https://developers.cloudflare.com/workers/static-assets/binding/) and [routing](https://developers.cloudflare.com/workers/static-assets/).
+- [Cloudflare static response headers, CORS, and immutable caching](https://developers.cloudflare.com/workers/static-assets/headers/).

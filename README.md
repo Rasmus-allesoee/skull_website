@@ -18,7 +18,7 @@ Start at `/`, browse the catalog at `/species`, compare calibrated skull views a
 - Missing, uncertain, and genus-level data is represented honestly.
 - Archival image masters and private working data never enter the public repository.
 
-The approved scope and experience are specified in [docs/project_overview.md](docs/project_overview.md). The implementation sequence lives in [docs/implementation_plan.md](docs/implementation_plan.md), and the current checkpoint is in [docs/project_status.md](docs/project_status.md).
+The approved scope and experience are specified in [docs/project_overview.md](docs/project_overview.md). The implementation sequence lives in [docs/implementation_plan.md](docs/implementation_plan.md), and the current checkpoint is in [docs/project_status.md](docs/project_status.md). Maintained feature plans are indexed in [docs/plans/README.md](docs/plans/README.md); material architectural decisions remain in [docs/decisions/](docs/decisions/README.md). The [specimen 3D viewer proposal](docs/plans/3d-specimen-viewer.md) was approved on 2026-11-13 and is being implemented on its feature branch.
 
 ## Technology baseline
 

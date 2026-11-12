@@ -24,11 +24,13 @@ Current phase: **v1.1.0 is released from `main`**, adding the standalone skull-c
 
 Use the owner-selected public v1 name **Skull Collection** from central site configuration.
 
+**3D implementation boundary (2026-11-13):** The owner approved [the maintained specimen 3D plan](docs/plans/3d-specimen-viewer.md) and [ADR 0011](docs/decisions/0011-specimen-3d-viewer-and-free-delivery.md). Implement on `agent/specimen-3d-viewer` from integrated main. Preserve uploaded geometry by default, use one active logical model per specimen, handle orientation/measurement-linked scale through local maintenance, and keep operation free. Complete local implementation and concrete asset-publication preparation before requesting any remaining account/publication authorization. No paid services, production merge, or production deployment is authorized. Actively maintain the plan as evidence changes the approach.
+
 ## 2. Mandatory reading order
 
 1. `AGENTS.md` — repository rules and source hierarchy.
 2. `docs/project_status.md` — current phase, completed work, blockers, evidence, exact next action.
-3. The active task/issue and relevant section of `docs/implementation_plan.md`.
+3. The active task/issue, relevant section of `docs/implementation_plan.md`, and the applicable maintained plan indexed in `docs/plans/README.md`.
 4. `docs/project_overview.md` — product scope, routes, journeys, and feature requirements.
 5. `docs/architecture.md` — technical boundaries, rendering, data flow, and integration rules.
 6. `docs/content_data_model.md` for any content, taxonomy, ID, CSV, citation, measurement, location, or media change.
@@ -37,6 +39,8 @@ Use the owner-selected public v1 name **Skull Collection** from central site con
 9. `docs/competitive_audit.md` only when working from reference-site patterns.
 
 The historical approved master plan is `agent_context/website_plan_from_planmode.md`. Canonical working guidance now lives in `docs/`; do not create a competing plan. If documents conflict, stop, identify the conflict, update the canonical sources deliberately, and record material decisions as an ADR.
+
+Substantial new feature plans belong in `docs/plans/`; material decision records remain in `docs/decisions/`. Maintain a plan as implementation discoveries change its recommendations, alternatives, evidence, and remaining gates. Proposed plans do not silently supersede implemented canonical contracts. Do not relocate historical owner prompts merely to populate the new directory.
 
 ## 3. Non-negotiable product rules
 
@@ -76,6 +80,8 @@ The historical approved master plan is `agent_context/website_plan_from_planmode
 ## 5. Content and media safety
 
 Local context paths:
+
+- `agent_context/3d_model/` — ignored photogrammetry discussions, the owner's `prompt_3d_planning.md`, and source GLBs for the approved specimen 3D viewer. Never publish these files directly. The maintained implementation proposal is `docs/plans/3d-specimen-viewer.md`; approval and asset-publication gates are explicit there.
 
 - `agent_context/skulls_meta.csv` — incomplete illustrative draft; ignored by Git; never production input.
 - `agent_context/skull_images_clean/` — local high-resolution staging images; ignored by Git; never publish directly.
@@ -127,6 +133,7 @@ public/media/        curated validated WebP derivatives only
 scripts/             content, taxonomy, fixture and media tooling
 tests/e2e/           Playwright journeys and accessibility smoke tests
 docs/                canonical specifications, status, and ADRs
+docs/plans/          maintained feature/migration plans, indexed by approval state
 .github/              CI, issue forms, PR template, dependency updates
 agent_context/        planning context plus ignored local source/staging data
 ```
@@ -184,6 +191,7 @@ Before a checkpoint:
 | `docs/content_data_model.md` | IDs, fields, controlled values, taxonomy, citations, media, validation |
 | `docs/design_system.md` | Visual tokens, components, interaction, content voice, accessibility |
 | `docs/implementation_plan.md` | Phase order, deliverables, dependencies, gates, deferred backlog |
+| `docs/plans/README.md` and `docs/plans/*.md` | Maintained feature/migration plans, approval state, reasoning, implementation gates, evidence, and changes in approach; not a competing issue tracker |
 | `docs/project_status.md` | Current truth, verification, blockers, next actions, checkpoint log |
 | `docs/phase_3_1_migration_audit.md` | Accepted/blocked review-slice records, normalization decisions, Phase 6 obligations |
 | `docs/skull_preparation_guide.md` | Preparation page structure, components, source/media contracts, content decisions and verification intent |

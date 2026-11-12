@@ -1,12 +1,19 @@
 # Project status
 
-**Snapshot date:** 2026-09-24
+**Snapshot date:** 2026-11-13 (3D implementation admission; historical release evidence below retains its original dates)
 
-**Current phase:** v1.1.0 is released; the next product milestone is at the owner's discretion
+**Current phase:** Owner-approved specimen 3D implementation on `agent/specimen-3d-viewer`; production remains the released v1.1.0
 
 **Overall state:** GitHub release [v1.1.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.1.0) targets `33f907416658bcaccf2b9b1b543dcd3f95f3b9a7`, the normal merge commit for PR #26 and the latest `main` commit when the release was published. PR #24 (preparation refinement) and PR #25 (comparison workbench) are merged normally at `2e92d0a` and `ce1b48b`; approved dependency updates PR #19, #20, and #26 are also merged. PR #23 was superseded by #26; #21 and #22 were closed for Node-runtime and React-version compatibility respectively. The v1.1.0 main commit has a successful Vercel status, and production smoke checks returned HTTP 200 for Home, `/compare`, the preparation guide, and the sitemap. Full pinned-toolchain checks ran in GitHub Actions; this local shell has Node 25.8.2 and no `pnpm`, while the repository requires Node 24 and pnpm 11.
 
-**Next action:** No implementation work is currently authorized or required. When work resumes, select the next owner-approved milestone from the deferred scope in [implementation_plan.md](implementation_plan.md) and branch from the updated `main`.
+**Next action:** Implement the full-quality SPEC-0007 pilot and remaining gates in [the approved 3D plan](plans/3d-specimen-viewer.md). Prepare the free asset-only release for concrete review; paid infrastructure, production merge, and production deployment remain unauthorized.
+
+## 0.22 Specimen 3D implementation admitted (2026-11-13)
+
+- The owner approved the maintained [3D implementation plan](plans/3d-specimen-viewer.md), requested a new branch, and explicitly requested committing the earlier documentation. Created `agent/specimen-3d-viewer` from current integrated `main` (`ddbdc65`), preserving unrelated `next-env.d.ts` changes and owner context files.
+- Reconciled the planning draft with current main rather than carrying stale release documentation forward. Comparison already owns ADR 0010, so the accepted 3D decision is [ADR 0011](decisions/0011-specimen-3d-viewer-and-free-delivery.md). New feature plans live under `docs/plans/`; ADRs remain under `docs/decisions/`.
+- The full mosaic pilot is 19,715,204 bytes (18.80 MiB), 2,999,496 triangles, and an 8192 × 8192 JPEG. Source hashes and all quality/free-hosting constraints remain recorded in the plan. Source GLBs/context are ignored; no public model publication or conversion has occurred at this admission checkpoint.
+- Planning verification: targeted Markdown formatting and link/scope checks; implementation checks will be recorded with the corresponding code checkpoints. No renderer performance gate is claimed yet.
 
 ## 0.21 v1.1.0 release (2026-09-24)
 

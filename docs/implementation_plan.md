@@ -550,7 +550,7 @@ Requires dedicated turntable capture, angle naming/order, consistent center/scal
 
 ### 3D models
 
-Requires accurate source models, rights, file-size/LOD strategy, accessible fallback, viewer performance, and `MediaAsset` extension.
+The owner requested a detailed proposal on 2026-11-12. The maintained [specimen 3D viewer plan](plans/3d-specimen-viewer.md) and [Accepted ADR 0011](decisions/0011-specimen-3d-viewer-and-free-delivery.md) now define the pilot, fidelity policy, free static delivery, extensible Three.js architecture, model-specific manifest, calibration, controls, and verification gates. The owner approved implementation on 2026-11-13; follow the feature plan's execution gates and keep the production release boundary explicit. The proposal preserves one full-quality model by default and makes geometry reduction evidence-triggered rather than prescribing LOD tiers.
 
 ### Animal-around-skull illustration
 
