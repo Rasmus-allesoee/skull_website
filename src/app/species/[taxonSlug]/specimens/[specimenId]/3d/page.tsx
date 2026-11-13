@@ -82,24 +82,13 @@ export default async function SpecimenModelPage({ params }: Props) {
           !process.env.VERCEL
         }
       />
-      <div className="model-caption">
-        <p>Model: {model.credit} · All rights reserved.</p>
-        <p>
-          {model.scaleStatus === "unverified"
-            ? "Model scale is not verified."
-            : `Scaled to the specimen’s ${model.referenceLengthMm} mm recorded skull length${model.scaleStatus === "approximate-reference" ? " (approximate reference)" : ""}.`}
-        </p>
-      </div>
-      <p className="model-description">
-        {model.description}{" "}
-        <a href={`/species/${taxonSlug}/specimens/${specimenId}`}>
-          View photographs and recorded measurements.
-        </a>
-      </p>
       <noscript>
         <p>
           Enable JavaScript for interactive 3D, or explore the specimen
-          photographs and measurements using the link above.
+          photographs and measurements in the specimen record.{" "}
+          <a href={`/species/${taxonSlug}/specimens/${specimenId}`}>
+            View photographs and recorded measurements.
+          </a>
         </p>
       </noscript>
     </MuseumShell>

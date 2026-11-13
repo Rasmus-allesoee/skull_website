@@ -24,6 +24,29 @@ export const modelSchema = z
     description: z.string().min(1),
     credit: z.string().min(1),
     rights: z.literal("all_rights_reserved"),
+    statistics: z
+      .object({
+        sourceFormat: z.literal("glb"),
+        triangles: z.number().int().nonnegative(),
+        vertices: z.number().int().nonnegative(),
+        meshes: z.number().int().nonnegative(),
+        materials: z.number().int().nonnegative(),
+        uvSets: z.number().int().nonnegative(),
+        vertexColors: z.boolean(),
+        animations: z.number().int().nonnegative(),
+        textures: z.array(
+          z
+            .object({
+              width: z.number().int().positive(),
+              height: z.number().int().positive(),
+              format: z.string().min(1),
+            })
+            .strict(),
+        ),
+        captureImageCount: z.number().int().positive().nullable(),
+      })
+      .strict()
+      .optional(),
     poster: z.string().regex(/^\/media\/models\/[A-Z0-9_-]+\.webp$/),
     entry: resourcePath,
     resources: z

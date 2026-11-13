@@ -5,6 +5,7 @@ import {
   Component,
   useCallback,
   useEffect,
+  useId,
   useRef,
   useState,
   useSyncExternalStore,
@@ -13,6 +14,9 @@ import {
 
 import type { ModelRecord, Point3 } from "@/domain/models/model";
 import { ViewerControls } from "./ViewerControls";
+import { ModelIcon } from "./ModelIcon";
+import { ViewerDialog } from "./ViewerDialog";
+import { ModelInformation } from "./ModelInformation";
 import { defaultSettings, type CameraAction } from "./settings";
 import type { ModelRuntimeProps } from "./ModelRuntime";
 
@@ -59,6 +63,10 @@ export function ModelViewer({
   const [expanded, setExpanded] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [showSettings, setShowSettings] = useState(true);
+  const [expandedSettings, setExpandedSettings] = useState(false);
+  const settingsVisible = expanded ? expandedSettings : showSettings;
+  const settingsId = useId();
+  const settingsButton = useRef<HTMLButtonElement>(null);
   const [cameraCommand, setCameraCommand] = useState({
     action: "reset" as CameraAction,
     serial: 0,
@@ -103,6 +111,8 @@ export function ModelViewer({
     }
     root.current?.querySelector<HTMLElement>(".model-stage")?.focus();
     const close = (e: globalThis.KeyboardEvent) => {
+      if (e.defaultPrevented || root.current?.querySelector("dialog[open]"))
+        return;
       if (e.key === "Escape") {
         if (document.fullscreenElement) void document.exitFullscreen();
         setExpanded(false);
@@ -185,6 +195,7 @@ export function ModelViewer({
       return;
     }
     setExpanded(true);
+    setExpandedSettings(false);
     try {
       await root.current?.requestFullscreen?.();
     } catch {
@@ -246,7 +257,13 @@ export function ModelViewer({
   return (
     <div
       ref={root}
-      className={`model-workspace${expanded ? "model-expanded" : ""}${showSettings ? "" : "model-settings-hidden"}`}
+      className={[
+        "model-workspace",
+        expanded && "model-expanded",
+        !settingsVisible && "model-settings-hidden",
+      ]
+        .filter(Boolean)
+        .join(" ")}
       data-model-phase={phase}
       role={expanded ? "dialog" : undefined}
       aria-modal={expanded ? true : undefined}
@@ -346,14 +363,39 @@ export function ModelViewer({
           </div>
         )}
       </div>
-      {showSettings && (
-        <aside className="model-settings" aria-label="Model settings">
+      {settingsVisible && (
+        <aside
+          id={settingsId}
+          className="model-settings"
+          aria-label="Model settings"
+        >
+          {expanded && (
+            <header className="model-settings-heading">
+              <h2>
+                <ModelIcon name="settings" />
+                Settings
+              </h2>
+              <button
+                type="button"
+                className="model-icon-button"
+                aria-label="Close settings"
+                title="Close settings"
+                onClick={() => {
+                  setExpandedSettings(false);
+                  settingsButton.current?.focus();
+                }}
+              >
+                <ModelIcon name="close" />
+              </button>
+            </header>
+          )}
           <ViewerControls
             settings={settings}
             onChange={setSettings}
             onCamera={command}
             ready={ready}
             reducedMotion={reducedMotion}
+            hasUvs={model.statistics ? model.statistics.uvSets > 0 : true}
           />
         </aside>
       )}
@@ -365,18 +407,25 @@ export function ModelViewer({
         <button
           type="button"
           disabled={!ready}
-          aria-pressed={settings.material === "photographic"}
+          aria-pressed={
+            settings.material === "photographic" ||
+            settings.material === "unlit"
+          }
           onClick={() =>
             setSettings({
               ...settings,
               material:
-                settings.material === "photographic"
+                settings.material === "photographic" ||
+                settings.material === "unlit"
                   ? "surface"
                   : "photographic",
             })
           }
         >
-          Texture {settings.material === "photographic" ? "on" : "off"}
+          Texture{" "}
+          {settings.material === "photographic" || settings.material === "unlit"
+            ? "on"
+            : "off"}
         </button>
         <button
           type="button"
@@ -404,26 +453,76 @@ export function ModelViewer({
         <button
           type="button"
           ref={expandButton}
+          className="model-icon-button model-expand-button"
+          aria-label={expanded ? "Exit expanded view" : "Fullscreen"}
+          title={expanded ? "Exit expanded view" : "Fullscreen"}
           disabled={!hydrated}
           onClick={() => void expand()}
         >
-          {expanded ? "Exit expanded view" : "Fullscreen"}
+          <ModelIcon name={expanded ? "collapse" : "expand"} />
         </button>
         <button
           type="button"
-          aria-expanded={showSettings}
+          ref={settingsButton}
+          className="model-icon-button"
+          aria-label="Settings"
+          title="Settings"
+          aria-controls={settingsVisible ? settingsId : undefined}
+          aria-expanded={settingsVisible}
           disabled={!hydrated}
-          onClick={() => setShowSettings(!showSettings)}
+          onClick={() =>
+            expanded
+              ? setExpandedSettings(!expandedSettings)
+              : setShowSettings(!showSettings)
+          }
         >
-          Settings
+          <ModelIcon name="settings" />
         </button>
+        <ViewerDialog
+          title="Viewer controls"
+          label="Viewer help"
+          icon="help"
+          iconOnly
+          disabled={!hydrated}
+        >
+          <dl className="model-facts model-help">
+            <div>
+              <dt>Rotate</dt>
+              <dd>Drag with one finger or the left mouse button.</dd>
+            </div>
+            <div>
+              <dt>Zoom</dt>
+              <dd>Scroll the mouse wheel, pinch, or use + and −.</dd>
+            </div>
+            <div>
+              <dt>Pan</dt>
+              <dd>Right-drag, or drag with two fingers.</dd>
+            </div>
+            <div>
+              <dt>Keyboard</dt>
+              <dd>
+                Focus the model: arrow keys rotate, Shift + arrows pan, + / −
+                zoom, and 0 resets the view.
+              </dd>
+            </div>
+            <div>
+              <dt>Reset a slider</dt>
+              <dd>
+                Double-click it, or press Delete while it is focused. Each
+                settings heading also has a group reset.
+              </dd>
+            </div>
+          </dl>
+        </ViewerDialog>
+        <ViewerDialog
+          title="Model information"
+          label="Model Info"
+          icon="info"
+          disabled={!hydrated}
+        >
+          <ModelInformation model={model} />
+        </ViewerDialog>
       </div>
-      <p className="model-instructions">
-        Drag to rotate · Scroll or pinch to zoom · Right-drag to pan
-        <span className="model-keyboard-instructions">
-          Keyboard: arrows rotate · Shift + arrows pan · + / − zoom · 0 resets
-        </span>
-      </p>
       {maintenance && (
         <details className="model-maintenance" open>
           <summary>Local calibration inspector</summary>

@@ -5,6 +5,8 @@ import {
   effectDefaults,
   lightPresets,
   resetAppearance,
+  resetDisplay,
+  isDirectDisplay,
 } from "./settings";
 
 describe("specimen presentation defaults", () => {
@@ -15,7 +17,7 @@ describe("specimen presentation defaults", () => {
     expect(defaultSettings.wireframe).toBe(false);
     expect(Object.values(effectDefaults).every((n) => n === 0)).toBe(true);
   });
-  it("restores appearance without changing the visitor's drawing-resolution choice", () => {
+  it("resets only the requested settings group", () => {
     const changed = {
       ...defaultSettings,
       ...lightPresets.Raking,
@@ -24,9 +26,15 @@ describe("specimen presentation defaults", () => {
       resolution: 1.25,
     };
     expect(resetAppearance(changed)).toEqual({
-      ...defaultSettings,
-      resolution: 1.25,
+      ...changed,
+      material: "photographic",
     });
+    expect(resetDisplay(changed)).toEqual({ ...changed, resolution: 1.5 });
     expect(changed.ao).toBe(1);
+  });
+  it("bypasses effects only for direct texture inspection", () => {
+    expect(isDirectDisplay("unlit")).toBe(true);
+    expect(isDirectDisplay("uv")).toBe(true);
+    expect(isDirectDisplay("photographic")).toBe(false);
   });
 });

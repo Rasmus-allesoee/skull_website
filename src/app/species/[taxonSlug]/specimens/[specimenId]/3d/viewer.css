@@ -1,7 +1,7 @@
 .model-page {
-  max-width: 100rem;
+  max-width: 112rem;
   margin-inline: auto;
-  padding: 1.5rem clamp(1rem, 4vw, 4rem) 4rem;
+  padding: 1rem clamp(1rem, 3vw, 3rem) 3rem;
 }
 .model-intro {
   display: flex;
@@ -19,13 +19,15 @@
   margin: 0.5rem 0 0;
   color: var(--color-text-muted);
 }
-.model-intro > a,
-.model-description a {
+.model-intro > a {
   color: var(--color-accent);
 }
 .model-workspace {
+  --model-stage-height: clamp(30rem, calc(100dvh - 17rem), 65rem);
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 17rem;
+  grid-template-columns: minmax(0, 1fr) 19rem;
+  grid-template-rows: var(--model-stage-height) auto;
   border: 1px solid var(--color-border);
   background: var(--color-bg);
   border-radius: 0.5rem;
@@ -33,7 +35,8 @@
 }
 .model-stage {
   position: relative;
-  height: clamp(26rem, 64vh, 48rem);
+  height: 100%;
+  min-height: 0;
   min-width: 0;
   isolation: isolate;
 }
@@ -115,7 +118,8 @@
 }
 .model-settings {
   padding: 0.75rem 1rem;
-  max-height: clamp(26rem, 64vh, 48rem);
+  max-height: 100%;
+  min-height: 0;
   overflow-y: auto;
   border-left: 1px solid var(--color-border);
   scrollbar-gutter: stable;
@@ -128,15 +132,20 @@
   min-width: 0;
   font-size: 0.875rem;
 }
-.model-controls details {
+.model-control-group {
+  position: relative;
   padding-block: 0.8rem;
   border-bottom: 1px solid var(--color-border);
 }
 .model-controls summary {
   cursor: pointer;
   font-weight: 600;
-  padding-block: 0.35rem;
-  min-height: 2rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.35rem 3rem 0.35rem 0;
+  min-height: 2.75rem;
+  list-style: none;
 }
 .model-controls label {
   display: flex;
@@ -197,18 +206,8 @@
   border-top: 1px solid var(--color-border);
   background: var(--color-surface);
 }
-.model-toolbar button:nth-last-child(2) {
+.model-toolbar .model-expand-button {
   margin-left: auto;
-}
-.model-instructions {
-  grid-column: 1 / -1;
-  padding: 0.5rem 0.8rem;
-  color: var(--color-text-muted);
-  margin: 0;
-  font-size: 0.8rem;
-}
-.model-keyboard-instructions {
-  display: block;
 }
 .model-settings-hidden {
   grid-template-columns: minmax(0, 1fr);
@@ -217,31 +216,175 @@
   position: fixed;
   z-index: 1000;
   inset: 0;
+  width: 100%;
   height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
   border-radius: 0;
   padding: env(safe-area-inset-top) env(safe-area-inset-right)
     env(safe-area-inset-bottom) env(safe-area-inset-left);
-  grid-template-rows: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
 }
 .model-expanded .model-stage {
+  grid-area: 1 / 1;
   height: 100%;
   min-height: 0;
 }
 .model-expanded .model-settings {
-  max-height: 100%;
+  grid-area: 1 / 1;
+  justify-self: end;
+  z-index: 2;
+  width: min(21rem, 88vw);
+  height: 100%;
+  max-height: none;
+  border: 0;
+  border-left: 1px solid var(--color-border);
+  box-shadow: -0.5rem 0 2rem rgb(0 0 0 / 25%);
+  overscroll-behavior: contain;
 }
-.model-caption {
+.model-expanded .model-toolbar {
+  grid-area: 2 / 1;
+}
+.model-settings-heading {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  color: var(--color-text-muted);
-  font-size: 0.8rem;
-  margin-top: 0.8rem;
+  border-bottom: 1px solid var(--color-border);
+  padding-bottom: 0.5rem;
 }
-.model-description {
-  max-width: 60rem;
+.model-settings-heading h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font: inherit;
+  font-weight: 600;
+  margin: 0;
+}
+.model-icon {
+  width: 1.2rem;
+  height: 1.2rem;
+  flex: none;
+}
+.model-workspace .model-icon-button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  padding: 0.55rem;
+  width: 2.75rem;
+  min-width: 2.75rem;
+  height: 2.75rem;
+}
+.model-toolbar > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+}
+.model-controls summary::-webkit-details-marker {
+  display: none;
+}
+.model-controls summary::after {
+  content: "+";
+  font-weight: 400;
+  margin-left: auto;
+}
+.model-controls details[open] > summary::after {
+  content: "−";
+}
+.model-workspace .model-group-reset {
+  position: absolute;
+  right: 0;
+  top: 0.8rem;
+  background: transparent;
+  border-color: transparent;
+}
+.model-subcontrols {
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  border: 0;
+}
+.model-subcontrols:disabled {
+  opacity: 0.5;
+}
+.model-dialog {
+  margin: auto;
+  inset: 0;
+  width: min(36rem, calc(100vw - 2rem));
+  max-height: min(44rem, calc(100dvh - 2rem));
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+  color: var(--color-text);
+  overflow: hidden;
+}
+.model-dialog::backdrop {
+  background: rgb(0 0 0 / 65%);
+}
+body:has(.model-dialog[open]) {
+  overflow: hidden;
+}
+.model-dialog-frame {
+  display: flex;
+  flex-direction: column;
+  max-height: inherit;
+}
+.model-dialog header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1.25rem;
+  border-bottom: 1px solid var(--color-border);
+}
+.model-dialog h2 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+.model-dialog-content {
+  padding: 0.5rem 1.25rem 1rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.model-dialog-content:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -3px;
+}
+.model-info-identity {
   color: var(--color-text-muted);
+}
+.model-facts {
+  margin: 0;
+}
+.model-facts > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: 1rem;
+  border-bottom: 1px solid var(--color-border);
+  padding-block: 0.85rem;
+  font-size: 0.875rem;
+}
+.model-facts > div:last-child {
+  border-bottom: 0;
+}
+.model-facts dt {
+  color: var(--color-text-muted);
+}
+.model-facts dd {
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.model-help > div {
+  grid-template-columns: 6rem minmax(0, 1fr);
+}
+.model-help dd {
+  text-align: left;
 }
 .model-maintenance {
   grid-column: 1 / -1;
@@ -274,11 +417,8 @@
   .model-intro h1 {
     font-size: 2.5rem;
   }
-  .model-stage {
-    height: max(19rem, calc(100dvh - 22rem));
-  }
-  .model-settings {
-    max-height: max(19rem, calc(100dvh - 22rem));
+  .model-workspace {
+    --model-stage-height: max(24rem, calc(100dvh - 17rem));
   }
 }
 @media (max-width: 48rem) {
@@ -291,16 +431,18 @@
     gap: 0.75rem;
   }
   .model-workspace {
+    --model-stage-height: clamp(25rem, 62dvh, 40rem);
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: var(--model-stage-height) auto auto;
   }
   .model-stage {
-    height: clamp(22rem, 55dvh, 36rem);
+    height: 100%;
   }
   .model-settings {
     grid-row: 3;
     border-left: 0;
     border-top: 1px solid var(--color-border);
-    max-height: 22rem;
+    max-height: 25rem;
   }
   .model-toolbar {
     grid-row: 2;
@@ -310,14 +452,16 @@
     padding: 0.5rem 0.65rem;
     font-size: 0.8rem;
   }
-  .model-toolbar button:nth-last-child(2) {
+  .model-toolbar .model-expand-button {
     margin-left: 0;
   }
   .model-expanded {
-    grid-template-rows: minmax(0, 1fr) auto auto auto;
+    grid-template-rows: minmax(0, 1fr) auto;
   }
   .model-expanded .model-settings {
-    max-height: 35dvh;
+    grid-area: 1 / 1;
+    border-top: 0;
+    max-height: none;
   }
   .model-workspace select,
   .model-maintenance input[type="number"] {

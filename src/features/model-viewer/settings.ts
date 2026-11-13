@@ -1,5 +1,6 @@
 export const defaultSettings = {
-  material: "photographic" as "photographic" | "surface" | "matcap" | "normals",
+  material: "photographic" as
+    "photographic" | "unlit" | "surface" | "matcap" | "normals" | "uv",
   surfaceColor: "#e5dfd1",
   roughness: 1,
   background: "#0b0d0c",
@@ -81,5 +82,27 @@ export const effectDefaults = {
 };
 
 export function resetAppearance(settings: ViewerSettings): ViewerSettings {
-  return { ...defaultSettings, resolution: settings.resolution };
+  return {
+    ...settings,
+    material: defaultSettings.material,
+    surfaceColor: defaultSettings.surfaceColor,
+    roughness: defaultSettings.roughness,
+  };
+}
+
+export function resetDisplay(settings: ViewerSettings): ViewerSettings {
+  return {
+    ...settings,
+    background: defaultSettings.background,
+    wireframe: false,
+    grid: false,
+    axes: false,
+    autoRotate: false,
+    rotationSpeed: defaultSettings.rotationSpeed,
+    resolution: defaultSettings.resolution,
+  };
+}
+
+export function isDirectDisplay(material: ViewerSettings["material"]) {
+  return material === "unlit" || material === "uv";
 }

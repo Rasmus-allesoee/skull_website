@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import sharp from "sharp";
 
 export const sha256 = (bytes: Uint8Array | string) =>
   createHash("sha256").update(bytes).digest("hex");
@@ -47,5 +48,50 @@ export function inspectGlb(bytes: Buffer) {
         bytes: json.bufferViews[im.bufferView].byteLength,
       }),
     ),
+  };
+}
+
+/** Public facts extracted during maintenance; normal builds need no source GLB. */
+export async function inspectStatistics(bytes: Buffer) {
+  const inspection = inspectGlb(bytes);
+  const length = bytes.readUInt32LE(12);
+  const json = JSON.parse(bytes.subarray(20, 20 + length).toString("utf8"));
+  const binary = bytes.subarray(28 + length);
+  let uvSets = 0;
+  let vertexColors = false;
+  for (const mesh of json.meshes ?? [])
+    for (const primitive of mesh.primitives) {
+      uvSets = Math.max(
+        uvSets,
+        Object.keys(primitive.attributes).filter((key) =>
+          /^TEXCOORD_\d+$/.test(key),
+        ).length,
+      );
+      vertexColors ||= "COLOR_0" in primitive.attributes;
+    }
+  const textures = await Promise.all(
+    (json.images ?? []).map(async (image: { bufferView: number }) => {
+      const view = json.bufferViews[image.bufferView];
+      const { width, height, format } = await sharp(
+        binary.subarray(
+          view.byteOffset ?? 0,
+          (view.byteOffset ?? 0) + view.byteLength,
+        ),
+      ).metadata();
+      if (!width || !height || !format)
+        throw new Error("Model texture dimensions could not be inspected");
+      return { width, height, format };
+    }),
+  );
+  return {
+    sourceFormat: "glb" as const,
+    triangles: inspection.triangles,
+    vertices: inspection.vertices,
+    meshes: json.meshes?.length ?? 0,
+    materials: inspection.materials,
+    uvSets,
+    vertexColors,
+    animations: json.animations?.length ?? 0,
+    textures,
   };
 }

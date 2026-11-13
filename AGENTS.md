@@ -82,6 +82,7 @@ Substantial new feature plans belong in `docs/plans/`; material decision records
 
 Local context paths:
 
+- `agent_context/3d_model/feedback_1_3d_specimen_page.md` and its four screenshots — owner-approved local viewer refinement: larger stage, icon controls, right-side fullscreen drawer (explicitly selected), individual/group resets, unlit texture, UV checker, orientation adjustment, and on-demand Model Info. Canonical behavior lives in the maintained 3D plan/design/data documentation; screenshots remain ignored evidence.
 - `agent_context/3d_model/` — ignored photogrammetry discussions, the owner's `prompt_3d_planning.md`, and source GLBs for the approved specimen 3D viewer. Never publish these files directly. The maintained implementation plan is `docs/plans/3d-specimen-viewer.md`; approval and asset-publication gates are explicit there. Actual commands and local-review instructions live in `README.md`; `scripts/models/sources.json` is the explicit source allowlist, and `.staging/models/` is ignored package/experiment/release evidence.
 
 - `agent_context/skulls_meta.csv` — incomplete illustrative draft; ignored by Git; never production input.

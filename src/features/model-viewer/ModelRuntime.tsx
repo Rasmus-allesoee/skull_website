@@ -32,6 +32,7 @@ import {
   Material,
   MathUtils,
   Mesh,
+  MeshBasicMaterial,
   MeshMatcapMaterial,
   MeshNormalMaterial,
   MeshStandardMaterial,
@@ -52,7 +53,12 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
 import type { ModelRecord, Point3 } from "@/domain/models/model";
-import type { CameraAction, ViewerSettings } from "./settings";
+import {
+  isDirectDisplay,
+  type CameraAction,
+  type ViewerSettings,
+} from "./settings";
+import { createUvChecker } from "./uv-checker";
 
 export interface ModelRuntimeProps {
   model: ModelRecord;
@@ -378,6 +384,8 @@ function Scene(props: ModelRuntimeProps) {
 
   useEffect(() => {
     if (!loaded) return;
+    const checkerCanvas = settings.material === "uv" ? createUvChecker() : null;
+    const checkerTextures: Texture[] = [];
     let matcap: CanvasTexture | null = null;
     if (settings.material === "matcap") {
       const canvas = document.createElement("canvas");
@@ -398,7 +406,46 @@ function Scene(props: ModelRuntimeProps) {
         (original) => {
           let material: Material;
           if (settings.material === "photographic") material = original.clone();
-          else if (settings.material === "normals")
+          else if (
+            settings.material === "unlit" ||
+            settings.material === "uv"
+          ) {
+            const source = original as MeshStandardMaterial;
+            let map = source.map;
+            if (checkerCanvas) {
+              // Retain the source texture's UV channel, transform and glTF flipY.
+              // Texture.clone() shares its Source; replacing clone.image would
+              // mutate the archival map in this session. Own a fresh Source.
+              map = new CanvasTexture(checkerCanvas);
+              map.flipY = source.map?.flipY ?? false;
+              if (source.map) {
+                map.channel = source.map.channel;
+                map.offset.copy(source.map.offset);
+                map.repeat.copy(source.map.repeat);
+                map.center.copy(source.map.center);
+                map.rotation = source.map.rotation;
+                map.matrixAutoUpdate = source.map.matrixAutoUpdate;
+                map.matrix.copy(source.map.matrix);
+                map.wrapS = source.map.wrapS;
+                map.wrapT = source.map.wrapT;
+                map.magFilter = source.map.magFilter;
+                map.minFilter = source.map.minFilter;
+                map.anisotropy = source.map.anisotropy;
+              }
+              map.colorSpace = SRGBColorSpace;
+              map.needsUpdate = true;
+              checkerTextures.push(map);
+            }
+            material = new MeshBasicMaterial({
+              map,
+              color: settings.material === "uv" ? "#ffffff" : source.color,
+              side: original.side,
+              opacity: original.opacity,
+              transparent: original.transparent,
+              alphaTest: original.alphaTest,
+              toneMapped: false,
+            });
+          } else if (settings.material === "normals")
             material = new MeshNormalMaterial({ side: original.side });
           else if (settings.material === "matcap")
             material = new MeshMatcapMaterial({
@@ -426,6 +473,7 @@ function Scene(props: ModelRuntimeProps) {
     return () => {
       materials.forEach((m) => m.dispose());
       matcap?.dispose();
+      checkerTextures.forEach((texture) => texture.dispose());
     };
   }, [
     loaded,
@@ -497,14 +545,16 @@ function Scene(props: ModelRuntimeProps) {
     target.updateMatrixWorld();
     return target;
   }, [frame]);
-  const hasEffects = !!(
-    settings.ao ||
-    settings.contrast ||
-    settings.saturation ||
-    settings.sharpening ||
-    settings.bloom ||
-    settings.vignette
-  );
+  const hasEffects =
+    !isDirectDisplay(settings.material) &&
+    !!(
+      settings.ao ||
+      settings.contrast ||
+      settings.saturation ||
+      settings.sharpening ||
+      settings.bloom ||
+      settings.vignette
+    );
   function pick(event: ThreeEvent<MouseEvent>) {
     if (!maintenance || !root.current) return;
     event.stopPropagation();

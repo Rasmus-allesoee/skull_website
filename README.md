@@ -125,7 +125,7 @@ pnpm models:assets:prepare
 pnpm models:assets:publish -- --dry-run
 ```
 
-Preparation removes embedded JPEG metadata without recompressing its pixels or changing geometry. It records hashes proving those invariants. No texture or geometry reduction is automatic. The pilot's original JPEG is selected; KTX2 experiments are not publishable until a CSP-compatible Basis transcoder is integrated and tested. Do not add `unsafe-eval` to enable the bundled transcoder.
+Preparation removes embedded JPEG metadata without recompressing its pixels or changing geometry. It records hashes proving those invariants and extracts geometry/material/UV/texture statistics into the model declaration. A source-photograph count is curated only when known; preparation preserves it. No texture or geometry reduction is automatic. The pilot's original JPEG is selected; KTX2 experiments are not publishable until a CSP-compatible Basis transcoder is integrated and tested. Do not add `unsafe-eval` to enable the bundled transcoder.
 
 To review the draft in a production build, run the allowlisted asset server in one terminal:
 

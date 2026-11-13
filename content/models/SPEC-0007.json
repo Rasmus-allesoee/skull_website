@@ -8,6 +8,24 @@
   "description": "Photogrammetric reconstruction of European hare skull specimen SPEC-0007. Explore its photographs and recorded measurements in the linked specimen record.",
   "credit": "Rasmus",
   "rights": "all_rights_reserved",
+  "statistics": {
+    "sourceFormat": "glb",
+    "triangles": 2999496,
+    "vertices": 2137192,
+    "meshes": 1,
+    "materials": 1,
+    "uvSets": 1,
+    "vertexColors": false,
+    "animations": 0,
+    "textures": [
+      {
+        "width": 8192,
+        "height": 8192,
+        "format": "jpeg"
+      }
+    ],
+    "captureImageCount": 214
+  },
   "poster": "/media/models/SPEC-0007.webp",
   "entry": "model.glb",
   "resources": [
@@ -19,7 +37,10 @@
     }
   ],
   "requiredExtensions": ["KHR_draco_mesh_compression"],
-  "orientation": [0, -0.9991096251697278, 0, 0.04218953535186321],
+  "orientation": [
+    0.0007363089183608578, -0.9989574559345183, -0.017436867253864074,
+    0.04218310968127952
+  ],
   "translation": [0, 0, 0],
   "calibration": {
     "measurementKey": "skullLength",

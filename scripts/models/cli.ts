@@ -10,7 +10,7 @@ import { buildContent } from "../lib/content";
 import { fromRepositoryRoot } from "../lib/paths";
 import sources from "./sources.json";
 import retainedAssets from "../../content/model-assets.json";
-import { inspectGlb, sha256 } from "./glb";
+import { inspectGlb, inspectStatistics, sha256 } from "./glb";
 import { textureCandidate } from "./texture-candidate";
 import { publishHost, promote } from "./publication";
 import { sanitizeGlb } from "./metadata";
@@ -51,6 +51,10 @@ async function prepare() {
   const sanitized = await sanitizeGlb(source);
   const bytes = sanitized.bytes;
   const inventory = inspectGlb(bytes);
+  const statistics = {
+    ...(await inspectStatistics(bytes)),
+    captureImageCount: model.statistics?.captureImageCount ?? null,
+  };
   if (
     model.sourceHash !== sha256(source) ||
     model.resources.length !== 1 ||
@@ -88,6 +92,11 @@ async function prepare() {
       JSON.stringify(model, null, 2) + "\n",
     );
   }
+  model = modelSchema.parse({ ...model, statistics });
+  await writeFile(
+    fromRepositoryRoot(`content/models/${id}.json`),
+    JSON.stringify(model, null, 2) + "\n",
+  );
   const dir = path.join(staging, "packages", resourceBase(id, model.revision));
   await mkdir(dir, { recursive: true });
   await writeFile(path.join(dir, model.entry), bytes);

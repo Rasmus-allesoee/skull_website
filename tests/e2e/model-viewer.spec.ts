@@ -71,15 +71,37 @@ test.describe("full-quality local/published 3D pilot", () => {
       page.getByRole("button", { name: /Load 3D model/ }),
     ).toBeVisible();
     expect(requests).toEqual([]);
+    await page.getByRole("button", { name: "Model Info", exact: true }).click();
+    await expect(
+      page
+        .getByRole("dialog", { name: "Model information", exact: true })
+        .getByText("214", { exact: true }),
+    ).toBeVisible();
+    expect(
+      (await new AxeBuilder({ page }).include(".model-dialog[open]").analyze())
+        .violations,
+    ).toEqual([]);
+    await page.keyboard.press("Escape");
+    await page
+      .getByRole("button", { name: "Viewer help", exact: true })
+      .click();
+    await expect(
+      page.getByRole("dialog", { name: "Viewer controls", exact: true }),
+    ).toBeVisible();
+    await page.keyboard.press("Escape");
+    expect(requests).toEqual([]);
     await page.getByRole("button", { name: /Load 3D model/ }).click();
     const workspace = page.locator("[data-model-phase]");
     await expect(workspace).toHaveAttribute("data-model-phase", "ready", {
       timeout: 60_000,
     });
-    const resetBounds = await page
+    const stageBounds = await page.locator(".model-stage").boundingBox();
+    // Feedback 1 deliberately enlarges the stage instead of constraining it
+    // to the old short laptop frame. Controls remain directly below it.
+    expect(stageBounds!.height).toBeGreaterThanOrEqual(400);
+    await page
       .getByRole("button", { name: "Reset view", exact: true })
-      .boundingBox();
-    expect(resetBounds!.y + resetBounds!.height).toBeLessThanOrEqual(696);
+      .scrollIntoViewIfNeeded();
     await page.screenshot({
       path: "output/playwright/hare-full-quality-laptop.png",
     });
@@ -133,6 +155,12 @@ test.describe("full-quality local/published 3D pilot", () => {
       .selectOption("normals");
     await page
       .getByLabel("Surface display", { exact: true })
+      .selectOption("uv");
+    await page
+      .getByLabel("Surface display", { exact: true })
+      .selectOption("unlit");
+    await page
+      .getByLabel("Surface display", { exact: true })
       .selectOption("photographic");
     await page.getByText("Lighting", { exact: true }).click();
     await page
@@ -143,6 +171,12 @@ test.describe("full-quality local/published 3D pilot", () => {
     await expect(
       page.getByLabel("Lighting preset", { exact: true }),
     ).toHaveValue("Custom");
+    await page
+      .getByRole("slider", { name: "Exposure", exact: true })
+      .dblclick();
+    await expect(
+      page.getByRole("slider", { name: "Exposure", exact: true }),
+    ).toHaveValue("1");
     await page
       .getByRole("button", { name: "Reset lighting", exact: true })
       .click();
@@ -195,6 +229,32 @@ test.describe("full-quality local/published 3D pilot", () => {
     await expect(
       page.getByRole("dialog", { name: /expanded viewer/ }),
     ).toBeVisible();
+    await expect(page.locator(".model-expanded")).toHaveCSS(
+      "position",
+      "fixed",
+    );
+    await expect(
+      page.getByRole("complementary", { name: "Model settings", exact: true }),
+    ).toHaveCount(0);
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
+    await page.getByText("Lighting", { exact: true }).click();
+    await page.getByText("Effects", { exact: true }).click();
+    await page.getByText("Display", { exact: true }).click();
+    await page
+      .getByLabel("Anatomical view", { exact: true })
+      .scrollIntoViewIfNeeded();
+    expect(
+      await page.locator(".model-settings").evaluate((node) => node.scrollTop),
+    ).toBeGreaterThan(0);
+    await page.getByRole("button", { name: "Model Info", exact: true }).click();
+    const info = page.getByRole("dialog", {
+      name: "Model information",
+      exact: true,
+    });
+    await expect(info.getByText("2,999,496", { exact: true })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(info).not.toBeVisible();
+    await expect(page.locator(".model-expanded")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(
       page.getByRole("dialog", { name: /expanded viewer/ }),
@@ -283,6 +343,13 @@ test.describe("full-quality local/published 3D pilot", () => {
     await expect(
       page.getByRole("dialog", { name: /expanded viewer/ }),
     ).toBeVisible();
+    await expect(page.locator(".model-expanded")).toHaveCSS(
+      "position",
+      "fixed",
+    );
+    await expect(
+      page.getByRole("complementary", { name: "Model settings", exact: true }),
+    ).toHaveCount(0);
     await page.keyboard.press("Escape");
     await expect(
       page.getByRole("dialog", { name: /expanded viewer/ }),

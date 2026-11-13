@@ -104,7 +104,7 @@ Create `/species/{taxonSlug}/specimens/{specimenId}/3d` for published specimens 
 
 The specimen gallery gets a visible `Explore in 3D` action. The taxon page action resolves to its currently selected/default physical specimen; switching to an unmodeled specimen removes that action. Do not imply that a model represents an entire species.
 
-The child route keeps the specimen identity, breadcrumbs, return link, credits, static poster, and concise instructions in server-rendered HTML. Its large interactive stage is the route-local client island. Existing photograph and measurement sections retain their layout and behavior.
+The child route keeps specimen identity, breadcrumbs, a return link, and the static poster in server-rendered HTML. Credits/statistics and navigation instructions are available through compact Model Info and help dialogs; the owner rejected permanent caption/instruction rows in feedback 1. Its large interactive stage is the route-local client island. Existing photograph and measurement sections retain their layout and behavior.
 
 Use native document navigation across the viewer boundary. Like the existing map route, the 3D document needs its own CSP. A client-side transition can retain the previous document's stricter CSP and block workers/WASM/external assets. Keep entry and return navigation deliberate and test the first click from a freshly loaded ordinary page.
 
@@ -142,16 +142,16 @@ European hare · SPEC-0007                    3D model
 │                                     │ Effects            │
 │                                     │ Display            │
 ├─────────────────────────────────────┴────────────────────┤
-│ Texture    Reset    − / +    Fullscreen    Settings       │
+│ Texture   Reset   − / +   ⛶   ⚙   Help   Model Info       │
 └──────────────────────────────────────────────────────────┘
-Drag to rotate · Scroll or pinch to zoom       Model: Rasmus
+Help and model facts open on demand; no permanent caption.
 ```
 
-The sketch describes hierarchy, not a fixed pixel layout. Keep enough stage height to inspect a skull on a normal 1440 × 696 browser viewport. Settings may be collapsed to maximize the stage. Use one continuous viewing surface; controls must not obscure anatomy or require a long page scroll to reach Reset.
+The sketch describes hierarchy, not a fixed pixel layout. Feedback 1 enlarges the stage, using the vertical space previously lost to a conservative laptop height and permanent caption/help rows. The normal desktop stage targets the remaining viewport height with a practical minimum; the compact toolbar remains directly below it. Settings may be collapsed to maximize the stage. Use one continuous viewing surface; controls must not obscure anatomy or require a long page scroll to reach Reset.
 
 ### 4.2 Mobile composition
 
-Use a stable bounded stage, then a compact control bar and expandable settings below. In landscape/fullscreen, offer a compact drawer. Account for safe areas and changing browser chrome; avoid canvas resize loops. Use a visible Done/Exit action in the expanded view.
+Use a stable bounded stage, then a compact control bar and expandable settings below. Fullscreen settings always start hidden. The owner explicitly selected a right-side drawer in feedback 1; it overlays the stage and scrolls within the available height on desktop, mobile, and the in-page expansion fallback. Account for safe areas and changing browser chrome; avoid canvas resize loops. Use a visible Done/Exit action in the expanded view.
 
 Support the browser Fullscreen API where available and an in-page expanded stage where it is unavailable, including affected iOS browsers. Do not promise identical native fullscreen behavior everywhere. Restore prior focus and scroll position on exit.
 
@@ -169,9 +169,9 @@ Extra controls are part of the intended experience. Progressive disclosure organ
 
 | Surface | Initial capabilities | Defaults / semantics |
 | --- | --- | --- |
-| Primary bar | Photographic texture toggle, Reset view, zoom −/+, fullscreen/expanded view, Settings | Clearly labelled; keyboard and touch usable |
-| Appearance | Photographic, matte surface, matcap diagnostic, normal-direction diagnostic; surface colour and roughness | Photographic initially; metalness zero for the skull |
-| Lighting | Neutral/studio/raking presets; light azimuth/elevation, key intensity, fill/environment intensity, exposure; Reset lighting | A restrained neutral/studio presentation; no animated lights |
+| Primary bar | Photographic texture toggle, Reset view, zoom −/+, fullscreen and Settings icons, help icon, Model Info | Accessible names/tooltips remain; keyboard and touch usable |
+| Appearance | Photographic, original texture (unlit), matte surface, matcap diagnostic, normal-direction diagnostic, UV checker; surface colour and roughness | Photographic initially; metalness zero for the skull |
+| Lighting | Neutral/studio/raking presets and None (original texture); light azimuth/elevation, key intensity, fill/environment intensity, exposure; Reset lighting | A restrained neutral/studio presentation; no animated lights |
 | Effects | Ambient occlusion, contrast, saturation, sharpening, bloom, vignette; individual enable/intensity and Reset effects | Neutral baseline; optional low AO candidate assessed against source; bloom/vignette/sharpening initially off |
 | Display | Background colour presets/custom colour, optional wireframe, grid/axes, auto-rotate and speed; optional Views menu | Grid/axes/wireframe/auto-rotate off |
 | Views menu | Lateral/opposite lateral, frontal, dorsal, ventral, reset | Compact and optional; implement only correctly calibrated directions; no permanent large view-button strip |
@@ -180,7 +180,7 @@ Diagnostics inspect the existing reconstructed mesh. A matcap is a lookup textur
 
 Wireframe should show triangle edges, preferably as a selectable material mode rather than a costly double-render overlay. Build any derived edge buffers only when requested, release them when no longer used, and report performance if the 3-million-triangle pilot makes the mode expensive. Grid/axes without calibrated scale remain unnumbered; do not suggest real units where none are verified.
 
-Allow individual reset and a `Reset appearance` action. `Reset view` changes only camera position/target, so inspecting a surface does not accidentally erase carefully selected lighting. Preset selection updates its relevant controls together. A modified preset becomes Custom rather than retaining an inaccurate preset label.
+Each group has a reset icon beside its heading, with an explicit accessible name. Group resets affect only that group; Reset display includes drawing resolution and stops rotation. Double-clicking a range, or pressing Delete while it is focused, restores that range to its default. Appearance, Lighting, Effects, and Display keep their names and gain supporting icons. `Reset view` changes only camera position/target, so inspecting a surface does not accidentally erase carefully selected lighting. Preset selection updates its relevant controls together. A modified preset becomes Custom rather than retaining an inaccurate preset label.
 
 Session preferences are local component/session state initially; no account, tracking event, cookie, or server persistence is introduced. Do not serialize arbitrary asset URLs or shader code in shareable state.
 
@@ -199,6 +199,8 @@ Session preferences are local component/session state initially; no account, tra
 ### 6.1 Preserve source materials
 
 Load glTF physical materials correctly: base-colour textures are colour data, normal/roughness maps are non-colour data. Preserve UVs, texture transforms, mesh normals, sidedness, and colour-space handling. Keep immutable source material settings and scoped runtime material instances so that changing one model's appearance never modifies a cached source or another visit.
+
+The `Original texture (unlit)` mode reuses the source base-colour texture with an unlit material and disables tone mapping, exposure influence, and the composer. This is the source texture on the mesh without added viewer lighting; it cannot remove photographic shadows already baked into it. Settings remain intact for switching back. The UV checker substitutes a small local numbered colour grid, retaining source UV channel/transforms and glTF texture orientation; it bypasses effects and owns/disposes only its temporary texture. Neither mode edits the imported map or geometry.
 
 The `Photographic` mode restores the original base-colour texture and relevant settings. `Surface` mode removes photographic and other appearance maps that could disguise geometry, using a neutral matte material. Future sources with normal/bump maps must have explicit surface-mode semantics; do not accidentally retain baked micro-detail while claiming to show geometry alone. Switching modes reuses loaded geometry and requires no second model download.
 
@@ -322,6 +324,7 @@ Use a separate typed `ModelDeclaration`/compiled `ModelRecord` linked by immutab
 The declaration should contain:
 
 - Schema version, specimen ID, publication state, human-readable title/alt description, credit, and existing reserved-rights declaration.
+- Optional validated `statistics`: source format, triangle/vertex/mesh/material counts, UV sets, vertex-colour presence, animations, embedded texture dimensions/formats, and nullable capture-image count. Preparation extracts GLB facts into this reviewed declaration so opening Model Info never downloads the model. Unknown capture counts remain Not recorded. On 2026-11-13 the owner explicitly confirmed 214 source photographs for this SPEC-0007 mosaic model; that number is curated evidence rather than inferred GLB metadata.
 - One active revision identifier and approved source hash; maintenance input map links the hash to a local source path without exposing private absolute paths publicly.
 - A versioned entry path, format, required extensions, package file inventory with bytes/checksums, and poster declaration. Inventory is generated/verified from the package, not hand-maintained file sizes.
 - Orientation root, landmark/reference key, and derived calibration status in the documented coordinate spaces. Framing comes from precise transformed bounds; camera presets use the calibrated anatomical frame.
@@ -367,7 +370,7 @@ Decoder workers receive the policy they require on their own response path. Avoi
 
 ## 11. Accessibility and resilient behavior
 
-The canvas is not an accessible substitute for the specimen record. Server-render identity, model description, a useful poster, credit, and the photographic-record link. Give the stage a label and concise instructions. Use real labelled buttons/ranges, expose current mode and numeric values, and avoid announcing every camera frame or slider tick to a screen reader.
+The canvas is not an accessible substitute for the specimen record. Server-render identity, a useful poster, and the photographic-record link. Keep credit/rights in the Model Info dialog and metadata; the owner rejected permanent explanatory captions. Give the stage a descriptive accessible label, with detailed pointer/touch/keyboard instructions in the help dialog. Native modal dialogs stay descendants of the fullscreen root, scroll internally, close with Escape, and return focus to their triggers. Use real labelled buttons/ranges, expose current mode and numeric values, and avoid announcing every camera frame or slider tick to a screen reader.
 
 All agreed controls have keyboard equivalents. Focus remains visible against the dark stage; a controls drawer restores focus and does not trap users in the canvas. Fullscreen/in-page expansion handles Escape and focus restoration without swallowing ordinary browser behavior. Touch targets meet the site's accessibility contract, and layouts reflow under browser zoom and forced colours.
 
@@ -517,7 +520,7 @@ Routine technical decisions within these constraints do not need repeated permis
 - A clean headed Chrome run on this Intel Mac (ANGLE Metal/Intel Iris Plus; 1440 × 1000 viewport, DPR 1, 920 × 640 canvas, effects off) loaded/prepared the publication-safe primary in 4001 ms. Loopback transfer accounted for 199 ms and 19,715,188 body bytes, with no HTTP content compression of the GLB. This is local transfer plus decode/preparation, not a public-network or first-GPU-frame promise. Rotation rendered 288 frames in 5006 ms, approximately 57.5 fps; idle remained at nine frames across a one-second settled sample. These measurements justify retaining full geometry on the tested desktop. They do not establish phone/Retina GPU performance, exact VRAM, or public cold-network latency. The earlier 53.1 fps sample overlapped texture encoding and is superseded by this clean sample.
 - Production CSP initially blocked ImageBitmap's blob fetch for the embedded JPEG. The 3D/decoder policy now includes blob in connect-src as well as the scoped WASM/worker allowances. Loading-manager errors now prevent silently accepting a model whose texture failed to load. Ordinary routes retain their stricter policy.
 - Fresh native entry exposed an early-click hydration race: the server-rendered Load button could be clicked before its React handler was ready, leaving the viewer idle. Load/expand/settings actions now use the repository's `useSyncExternalStore` hydration-readiness pattern and remain disabled until usable. The browser gate exercises ordinary-specimen entry and native return, not only a direct hydrated viewer load.
-- Calibration was performed in the local inspector against the Prosthion/Akrokranion definition: landmarks `[-0.6926622157069278,-0.2903781938590549,-0.03554993898412426]` and `[0.5874124199870641,0.18407315675740477,0.07275412321552309]`, source span 1.3694615463523734. The canonical 98 mm measurement yields 0.07156097245740686 metres/source-unit. The additional Y rotation is -175.164 degrees; original glTF node transforms remain intact. This is a manually selected reference calibration, not a new measurement of reconstruction accuracy.
+- Calibration was performed in the local inspector against the Prosthion/Akrokranion definition: landmarks `[-0.6926622157069278,-0.2903781938590549,-0.03554993898412426]` and `[0.5874124199870641,0.18407315675740477,0.07275412321552309]`, source span 1.3694615463523734. The canonical 98 mm measurement yields 0.07156097245740686 metres/source-unit. The initial additional Y rotation was -175.164 degrees; feedback 1 composes a further +2° anterior/world-X roll (section 17.2). The current unit quaternion lives in the model declaration; original glTF node transforms remain intact. This is a manually selected reference calibration, not a new measurement of reconstruction accuracy.
 - Same-resolution UASTC KTX2 (toktx 4.4.2, quality 3, Zstd 18, mipmaps) produced a 60,419,887-byte 8K texture and a 72,108,784-byte GLB, preserving the compressed geometry hash. The texture alone exceeds 25 MiB; this candidate was not selected.
 - The comparison-only 4K UASTC texture is 16,901,340 bytes; combined GLB is 28,590,236 bytes, also above 25 MiB. A valid external-resource package keeps the geometry at 11,687,392 bytes and texture at 16,901,340 bytes, each within the limit. It changes texture resolution and increases total transfer versus the original; it remains an ignored experiment, not the primary model or a visitor quality tier. Local `MODEL_CANDIDATE=4096` preview is isolated from publication preparation.
 - The candidate browser run reproduced `EvalError` from Basis embind's runtime `Function` construction under production CSP. The stock decoder does not return a normal load rejection, so retaining it would leave a stalled Preparing state. The unused Basis runtime copy/loader was removed, explicit failure replaces that hang, and declaration validation blocks KTX2 publication. A future opt-in upstream `NO_DYNAMIC_EXECUTION` build must be pinned, licensed, and tested through the actual worker/loader path before this gate is removed.
@@ -529,6 +532,17 @@ Routine technical decisions within these constraints do not need repeated permis
 - Normal production build generated **79 routes** with an empty public model manifest. The complete Chromium regression rerun passed **103 tests**, with **five draft-only pilot journeys deliberately skipped**. Its initial run had a five-second map-popup timeout; the popup appeared in the failure screenshot, and the unchanged clean rerun passed. No map code or assertion was changed. Final control refinements passed focused lint/TypeScript and **22 tests in four files**; the latest explicit-preview production build generates **80 routes**.
 - All **six pilot browser journeys are verified** across the focused runs. Five navigation-boundary/recovery/mobile/no-JavaScript journeys passed together. The comprehensive inspection journey passed its final focused rerun in **3.3 minutes**, covering the complete control surface, native entry/exit policies, preserved decoded geometry, fullscreen/focus, and zero automated workspace accessibility violations. Its six-minute functional-test budget accommodates software WebGL and teardown; the previous four-minute trace completed every assertion but timed out during cleanup. This test budget is not a desktop/phone performance acceptance target. Hardware performance uses the separate headed-Chrome evidence above. The laptop screenshot is ignored evidence at `output/playwright/hare-full-quality-laptop.png`.
 - External host account creation/publication, live HTTPS verification, declaration promotion, real-phone GPU evidence, PR landing, and production deployment have not been completed or implicitly authorized. Authorized local implementation and checks are complete; obtain the remaining account/publication authorization before the external step. No claim of full production or device acceptance follows from the local evidence above.
+
+## 17.2 Owner feedback 1 refinement (2026-11-13)
+
+The binding input is ignored `agent_context/3d_model/feedback_1_3d_specimen_page.md` and its four screenshots. The owner selected a **right-side drawer** for fullscreen and explicitly confirmed **214 source photographs** for this mosaic model. These refinements preserve the asset/publication boundaries above.
+
+- Corrected concatenated workspace state classes: missing separators prevented fullscreen/hidden-settings CSS from applying. An explicit array join survives formatting. Native fullscreen and the fixed fallback use the same bounded stage/drawer structure; fullscreen settings start hidden on each entry, and closing them returns focus to Settings.
+- Enlarged the stage, replaced Settings/fullscreen text with accessible icons, added group icons, and moved help/technical facts into native modal dialogs. Removed permanent description/credit/scale captions; credit/rights/reference scale remain available in Model Info.
+- Group resets sit beside their headings and have independent scopes. Double-clicking a range or pressing Delete restores that range's default. Unlit original texture bypasses lighting, exposure, tone mapping, and effects while preserving other settings for switching back. A temporary numbered UV checker retains the source UV channel/transform/flipY. It owns a fresh texture Source: Three.js texture clones share Source, so replacing clone.image is forbidden here.
+- `models:prepare` extracts source statistics into the validated declaration for offline Model Info. The supplied GLB yields 2,999,496 triangles, 2,137,192 vertices, one mesh/material/UV set/8192-square JPEG, no vertex colours, and no animations. The capture-image count comes from the owner's confirmation, and preparation preserves it.
+- Applied a small +2° roll about the world/anterior X axis through the existing source-hash-linked maintenance calibration workflow, retaining both scale landmarks and the original asset bytes. This is an orientation refinement, not mesh modification.
+- Verification: `pnpm check` passed all 135 tests in 30 files and six expected invalid-fixture failures; the final production-preview build passed with 80 routes; all six viewer Chromium journeys passed together in 5.3 minutes. Open Model Info and the workspace have zero automated accessibility violations. The dialog check caught a missing keyboard scroll target, fixed with a named/focusable region and visible focus. Headed Chrome checks also verified the full numbered UV grid, photographic restoration, slider double-click/Delete reset, native fullscreen drawer scrolling, and the 390 × 844 fixed fallback. These are local functional checks, not new phone GPU evidence. External publication and real-phone acceptance remain separate. See project status for the checkpoint.
 
 ## 18. Living-plan update procedure and change log
 
@@ -542,6 +556,7 @@ During implementation, update this file in the same coherent change as any devia
 
 | Date | Change | Evidence / state |
 | --- | --- | --- |
+| 2026-11-13 | Applied owner feedback 1: larger stage, hidden right-side fullscreen settings, on-demand help/stats, individual/group resets, unlit and UV inspection, small roll correction | Owner selected drawer and confirmed 214 photos; see section 17.2 and current project status |
 | 2026-11-13 | Completed local verification, corrected first-click hydration readiness, and prepared the implementation commit | 134 unit/component tests; 103 normal browser regressions; six full-model journeys verified across focused runs; no external publication or production release |
 | 2026-11-13 | Implemented the local viewer/tooling and preserved original geometry; tested KTX2 packaging, recorded calibration, corrected blob-fetch CSP, and prepared a free asset-only release | See section 17.1; external publication remains pending |
 | 2026-11-13 | Owner approved implementation; carried the plan from the stale preparation checkout onto current main and renumbered the 3D ADR to 0011 because comparison already owns 0010 | Branch `agent/specimen-3d-viewer`, base `ddbdc65`; unrelated owner edits retained |
@@ -561,6 +576,8 @@ Actively maintain the plan and canonical documentation as you discover evidence,
 
 Primary sources checked on 2026-11-12; recheck unstable versions/limits at implementation time.
 
+- [Sketchfab Model Inspector and UV-checker reference](https://sketchfab.com/blogs/community/inspect-models-and-textures-like-never-before/); owner screenshot supplies the Model Info reference. No claim of copied rendering or branding.
+- [Three.js unlit material](https://threejs.org/docs/pages/MeshBasicMaterial.html) and [material tone mapping](https://threejs.org/docs/pages/Material.html).
 - [React Three Fiber installation and React major compatibility](https://r3f.docs.pmnd.rs/getting-started/installation).
 - [React Three Fiber performance and demand rendering](https://r3f.docs.pmnd.rs/advanced/scaling-performance).
 - [R3F v10 migration guide: alpha status and renderer/postprocessing compatibility](https://r3f.docs.pmnd.rs/next/migration/v10).
