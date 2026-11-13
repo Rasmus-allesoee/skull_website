@@ -34,6 +34,8 @@ export interface TaxonCardRecord {
 }
 
 export interface SpecimenCardRecord {
+  /** Eligibility comes from the server's compiled model manifest. */
+  modelHref?: string;
   specimen: SpecimenRecord;
   taxon: TaxonRecord;
   image: MediaAsset | null;

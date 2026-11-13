@@ -27,7 +27,7 @@ const defaultContentSecurityPolicy = [
   "object-src 'none'",
   "frame-ancestors 'none'",
   "form-action 'self'",
-  "frame-src 'none'",
+  "frame-src 'self'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
   "style-src 'self' 'unsafe-inline'",
@@ -41,7 +41,7 @@ const mapContentSecurityPolicy = [
   "object-src 'none'",
   "frame-ancestors 'none'",
   "form-action 'self'",
-  "frame-src 'none'",
+  "frame-src 'self'",
   "img-src 'self' data: blob:",
   "font-src 'self' data: https://tiles.openfreemap.org",
   "style-src 'self' 'unsafe-inline'",
@@ -113,6 +113,22 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   async headers() {
     return [
+      {
+        source: "/species/:taxonSlug/specimens/:specimenId/3d/embed",
+        headers: [
+          ...commonSecurityHeaders.filter(
+            (header) => header.key !== "X-Frame-Options",
+          ),
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          {
+            key: "Content-Security-Policy",
+            value: modelContentSecurityPolicy.replace(
+              "frame-ancestors 'none'",
+              "frame-ancestors 'self'",
+            ),
+          },
+        ],
+      },
       {
         source: "/species/:taxonSlug/specimens/:specimenId/3d",
         headers: [

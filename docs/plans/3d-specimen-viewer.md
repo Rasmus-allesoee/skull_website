@@ -94,7 +94,7 @@ Use WebGL2 for the first supported renderer because the selected controls and po
 
 Do not install competing full viewer frameworks or a second independent Three.js version. Import only required helpers; measure the resulting route chunks instead of assuming that package-level tree shaking removes everything.
 
-### 3.2 Dedicated viewer, discoverable beside photographs
+### 3.2 Dedicated inspection, inline gallery access, and catalog discovery
 
 Create `/species/{taxonSlug}/specimens/{specimenId}/3d` for published specimens with a published model. Pilot URL:
 
@@ -102,9 +102,9 @@ Create `/species/{taxonSlug}/specimens/{specimenId}/3d` for published specimens 
 /species/european-hare/specimens/SPEC-0007/3d
 ```
 
-The specimen gallery gets a visible `Explore in 3D` action. The taxon page action resolves to its currently selected/default physical specimen; switching to an unmodeled specimen removes that action. Do not imply that a model represents an entire species.
+The specimen gallery gets a compact `3D` action on its heading row (accessible name Explore in 3D) and a final interactive model thumbnail. Selecting the model creates the shared renderer in an isolated same-origin document, with compact controls and a View in detail link. Ordinary photo browsing creates no frame. Catalog cards add exact-specimen model links beside Compare, and `models=1` filters either result mode to model-capable records. [ADR 0012](../decisions/0012-inline-specimen-3d-and-model-discovery.md) records the expanded entry/security design. The taxon page action resolves to its currently selected/default physical specimen; switching to an unmodeled specimen removes that action. Do not imply that a model represents an entire species.
 
-The child route keeps specimen identity, breadcrumbs, a return link, and the static poster in server-rendered HTML. Credits/statistics and navigation instructions are available through compact Model Info and help dialogs; the owner rejected permanent caption/instruction rows in feedback 1. Its large interactive stage is the route-local client island. Existing photograph and measurement sections retain their layout and behavior.
+The child route keeps specimen identity, breadcrumbs, a return link, and the static poster in server-rendered HTML. Credits/statistics and navigation instructions are available through compact Model Info and help dialogs; the owner rejected permanent caption/instruction rows in feedback 1. Its large interactive stage is the route-local client island. Photo inspection stays photo-only; the model is a distinct gallery entry, and existing measurement data/URLs remain unchanged. Exhibit headings are 30% smaller and sit closer to breadcrumbs per feedback 2.
 
 Use native document navigation across the viewer boundary. Like the existing map route, the 3D document needs its own CSP. A client-side transition can retain the previous document's stricter CSP and block workers/WASM/external assets. Keep entry and return navigation deliberate and test the first click from a freshly loaded ordinary page.
 
@@ -170,6 +170,7 @@ Extra controls are part of the intended experience. Progressive disclosure organ
 | Surface | Initial capabilities | Defaults / semantics |
 | --- | --- | --- |
 | Primary bar | Photographic texture toggle, Reset view, zoom −/+, fullscreen and Settings icons, help icon, Model Info | Accessible names/tooltips remain; keyboard and touch usable |
+| Camera | True perspective/orthographic selection, 1–179° vertical FOV, Reset camera | Perspective 35° initially; 180° is excluded as a singular projection; changing projection retains apparent scale and target |
 | Appearance | Photographic, original texture (unlit), matte surface, matcap diagnostic, normal-direction diagnostic, UV checker; surface colour and roughness | Photographic initially; metalness zero for the skull |
 | Lighting | Neutral/studio/raking presets and None (original texture); light azimuth/elevation, key intensity, fill/environment intensity, exposure; Reset lighting | A restrained neutral/studio presentation; no animated lights |
 | Effects | Ambient occlusion, contrast, saturation, sharpening, bloom, vignette; individual enable/intensity and Reset effects | Neutral baseline; optional low AO candidate assessed against source; bloom/vignette/sharpening initially off |
@@ -327,7 +328,7 @@ The declaration should contain:
 - Optional validated `statistics`: source format, triangle/vertex/mesh/material counts, UV sets, vertex-colour presence, animations, embedded texture dimensions/formats, and nullable capture-image count. Preparation extracts GLB facts into this reviewed declaration so opening Model Info never downloads the model. Unknown capture counts remain Not recorded. On 2026-11-13 the owner explicitly confirmed 214 source photographs for this SPEC-0007 mosaic model; that number is curated evidence rather than inferred GLB metadata.
 - One active revision identifier and approved source hash; maintenance input map links the hash to a local source path without exposing private absolute paths publicly.
 - A versioned entry path, format, required extensions, package file inventory with bytes/checksums, and poster declaration. Inventory is generated/verified from the package, not hand-maintained file sizes.
-- Orientation root, landmark/reference key, and derived calibration status in the documented coordinate spaces. Framing comes from precise transformed bounds; camera presets use the calibrated anatomical frame.
+- Orientation root, optional validated three-point midline-plane evidence, independent scale landmark/reference key, and derived calibration status in the documented coordinate spaces. Framing fits precise transformed bounds for both viewport dimensions, with depth-appropriate near/far planes; camera presets use the calibrated anatomical frame.
 - Lighting/appearance defaults remain in shared viewer configuration; no per-model overrides were needed for the pilot. Add explicit overrides only for a demonstrated requirement.
 - Processing recipe/tool versions and source fingerprint in maintenance evidence. Only public-safe technical fields enter the browser manifest.
 
@@ -436,7 +437,7 @@ Exit: one selected fidelity-reviewed package and calibration record; external pu
 3. Integrate keyboard/touch/trackpad behavior, responsive settings, fullscreen fallback, reduced motion, lifecycle cancellation/disposal, and route CSP.
 4. Expose the pilot only after its model declaration is published and the referenced approved assets are reachable. Future draft manifests must not create dead public routes.
 
-Exit: complete local/preview feature with no model downloads on ordinary pages.
+Exit: complete local/preview feature with no initial or unselected-photograph model downloads; explicit gallery selection and detailed-page activation remain intentional.
 
 ### Gate E — verification, documentation, and reviewable checkpoint
 
@@ -544,6 +545,19 @@ The binding input is ignored `agent_context/3d_model/feedback_1_3d_specimen_page
 - Applied a small +2° roll about the world/anterior X axis through the existing source-hash-linked maintenance calibration workflow, retaining both scale landmarks and the original asset bytes. This is an orientation refinement, not mesh modification.
 - Verification: `pnpm check` passed all 135 tests in 30 files and six expected invalid-fixture failures; the final production-preview build passed with 80 routes; all six viewer Chromium journeys passed together in 5.3 minutes. Open Model Info and the workspace have zero automated accessibility violations. The dialog check caught a missing keyboard scroll target, fixed with a named/focusable region and visible focus. Headed Chrome checks also verified the full numbered UV grid, photographic restoration, slider double-click/Delete reset, native fullscreen drawer scrolling, and the 390 × 844 fixed fallback. These are local functional checks, not new phone GPU evidence. External publication and real-phone acceptance remain separate. See project status for the checkpoint.
 
+## 17.3 Owner feedback 2 (2026-11-13)
+
+The owner approved interactive 3D as the final gallery item, catalog discovery/filtering, camera FOV, a proper orientation correction, and compact exhibit headings. Source input and screenshots stay ignored under `agent_context/3d_model/`.
+
+- **Discovery:** Eligible model hrefs are overlaid by server adapters on typed specimen-card projections. Both catalog modes expose native exact-specimen 3D links; `models=1` composes with the existing query/filter state, reload, history, and clear actions. A single physical specimen must satisfy the full intersection. Filtered taxon model actions cannot come from an excluded specimen; prefer a matching model-capable representative rather than displaying the wrong skull.
+- **Inline architecture:** Reuse the complete renderer through `/3d/embed`, only mounted after gallery selection. The parent keeps its ordinary worker/WASM/connect restrictions and permits only same-origin frames. Only the embed allows same-origin ancestors. It is excluded from indexing, sitemap, and analytics. The detailed viewer remains a native top-level link, with `#load` conveying the explicit prior interaction. No model/decoder/renderer request starts merely because photographs or catalog cards are viewed.
+- **Embedded controls/fallback:** Texture, reset, expansion, and View in detail stay compact. Fullscreen exposes the rich controls. Origin-and-source-validated child/host messages expand the parent wrapper when native fullscreen is unavailable; parent inertness/scroll restoration and child focus/dialog controls have separate owners. Returning to photographs removes the context. Gallery identity is keyed to the physical specimen to prevent automatic model activation on another specimen's route.
+- **Camera:** True perspective and orthographic cameras share one loaded mesh. Perspective FOV is 1–179° with 35° default and individual/group reset. Camera swaps retain target/magnification and do not replay stale commands or download geometry again. Corner-based fitting covers narrow/wide viewports and anatomical views; resize preserves zoom relative to the exact bounds fit for the current direction. Near/far clipping follows camera depth, avoiding poor depth precision when a narrow FOV moves the camera far away. Neutral lights/materials and full source detail are preserved.
+- **Orientation:** Replaced the earlier visual roll adjustment with a source-linked plane from three widely spaced visible median landmarks (nasal/frontal roof, nasal tip, premaxillary suture). The new quaternion is `[0.0018308527196444068,-0.9996842468749985,-0.02495475534586508,-0.0023053663297700755]`, a 5.1729° correction from feedback 1. All three rotated source points have Z ≈ 0.0129782613; the frontal camera targets that plane rather than the asymmetric bounds centre. Validation rejects collinear evidence or a quaternion that breaks plane alignment. The two scale endpoints, 98 mm reference, geometry, texture pixels, and asset inventory stay unchanged.
+- **Compact layout:** The gallery entry action shares the photography-heading row, the final thumbnail clearly identifies 3D, and the exhibit title uses 70% of the former responsive size with substantially reduced top spacing. No separate model-action paragraph remains.
+- **Scope:** A collection-wide 3D hub is deferred. Free-host account/publication, promotion after live verification, real-phone GPU acceptance, and production release remain separate gates. The current verification evidence belongs in project status; no new infrastructure or asset publication is implied.
+- **Verification:** Final checks pass 143 tests in 31 files; the ordinary production build has 79 routes and 103 passing browser journeys, with six draft-only skips. The final preview build has 81 routes. All seven full-model journeys are verified across the broad run and focused inline rerun, including complete phone fullscreen bounds. The software-rendered host-collapse transition has a trace-supported 15-second test budget; expected behavior/assertions are unchanged. See project status for exact evidence and remaining device/publication gates.
+
 ## 18. Living-plan update procedure and change log
 
 During implementation, update this file in the same coherent change as any deviation. Do not leave abandoned instructions in the active sections and rely on chat history to correct them.
@@ -556,6 +570,7 @@ During implementation, update this file in the same coherent change as any devia
 
 | Date | Change | Evidence / state |
 | --- | --- | --- |
+| 2026-11-13 | Implemented owner feedback 2: inline selected-model document/host, catalog discovery/filtering, camera controls/framing, reviewed midline plane, compact headings | ADR 0012; local checks and remaining publication/device gates are recorded in project status |
 | 2026-11-13 | Applied owner feedback 1: larger stage, hidden right-side fullscreen settings, on-demand help/stats, individual/group resets, unlit and UV inspection, small roll correction | Owner selected drawer and confirmed 214 photos; see section 17.2 and current project status |
 | 2026-11-13 | Completed local verification, corrected first-click hydration readiness, and prepared the implementation commit | 134 unit/component tests; 103 normal browser regressions; six full-model journeys verified across focused runs; no external publication or production release |
 | 2026-11-13 | Implemented the local viewer/tooling and preserved original geometry; tested KTX2 packaging, recorded calibration, corrected blob-fetch CSP, and prepared a free asset-only release | See section 17.1; external publication remains pending |

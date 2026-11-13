@@ -8,10 +8,16 @@ import {
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
+  type MouseEvent as ReactMouseEvent,
 } from "react";
 
+import { EmbeddedModelFrame } from "./EmbeddedModelFrame";
 import { canonicalViewLabels, type MediaAsset } from "@/domain/content/types";
 
+const subscribeToHydration = () => () => {};
+const clientReady = () => true;
+const serverReady = () => false;
 const minimumZoom = 1;
 const maximumZoom = 5;
 const swipeThreshold = 48;
@@ -24,10 +30,22 @@ interface Point {
 export function Gallery({
   assets,
   commonName,
+  model = null,
 }: {
   assets: MediaAsset[];
   commonName: string;
+  model?: {
+    href: string;
+    title: string;
+    poster: string;
+    downloadBytes: number;
+  } | null;
 }) {
+  const hydrated = useSyncExternalStore(
+    subscribeToHydration,
+    clientReady,
+    serverReady,
+  );
   const [requestedIndex, setActiveIndex] = useState(0);
   const [zoom, setZoom] = useState(minimumZoom);
   const [pan, setPan] = useState<Point>({ x: 0, y: 0 });
@@ -78,8 +96,11 @@ export function Gallery({
     () => undefined,
   );
   const inspectionScrollYRef = useRef(0);
-  const activeIndex = assets.length === 0 ? 0 : requestedIndex % assets.length;
-  const activeAsset = assets[activeIndex];
+  const viewCount = assets.length + (model ? 1 : 0);
+  const activeIndex = viewCount === 0 ? 0 : requestedIndex % viewCount;
+  const modelActive = !!model && activeIndex === assets.length;
+  const activeAsset =
+    assets[modelActive ? Math.max(0, assets.length - 1) : activeIndex];
 
   function resetInspection() {
     zoomRef.current = minimumZoom;
@@ -94,8 +115,22 @@ export function Gallery({
     inspectionGestureHadMultiplePointers.current = false;
   }
 
+  function selectModel(event: ReactMouseEvent<HTMLAnchorElement>) {
+    if (
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    )
+      return;
+    event.preventDefault();
+    selectIndex(assets.length);
+  }
+
   function selectIndex(index: number) {
-    setActiveIndex((index + assets.length) % assets.length);
+    const count = dialogRef.current?.open ? assets.length : viewCount;
+    setActiveIndex((index + count) % count);
     resetInspection();
   }
 
@@ -114,7 +149,7 @@ export function Gallery({
     }
     if (event.key === "End") {
       event.preventDefault();
-      selectIndex(assets.length - 1);
+      selectIndex(viewCount - 1);
     }
     if (event.key === "Enter") {
       event.preventDefault();
@@ -555,68 +590,96 @@ export function Gallery({
     <section className="gallery" aria-labelledby="gallery-title">
       <div className="gallery-heading">
         <h2 id="gallery-title">Specimen photography</h2>
+        {model && (
+          <a
+            className="gallery-model-entry"
+            aria-label="Explore in 3D"
+            title="Explore in 3D"
+            aria-current={modelActive ? "true" : undefined}
+            href={model.href}
+            onClick={selectModel}
+          >
+            3D ↗
+          </a>
+        )}
         <p className="gallery-count" aria-live="polite">
-          {activeIndex + 1} / {assets.length} ·{" "}
-          {canonicalViewLabels[activeAsset.view]}
+          {activeIndex + 1} / {viewCount} ·{" "}
+          {modelActive ? "3D model" : canonicalViewLabels[activeAsset.view]}
         </p>
       </div>
 
       <div className="gallery-viewer">
         <div className="gallery-main">
-          <figure
-            ref={stageRef}
-            className="gallery-stage"
-            tabIndex={0}
-            aria-label={`${commonName} gallery. Use left and right arrow keys to change view; press Enter to inspect the image.`}
-            onDoubleClick={(event) => {
-              event.preventDefault();
-              openInspection(event.currentTarget);
-            }}
-            onKeyDown={handleGalleryKeyDown}
-            onPointerCancel={handleGalleryPointerCancel}
-            onPointerDown={handleGalleryPointerDown}
-            onPointerUp={handleGalleryPointerUp}
-            onTouchCancel={handleGalleryTouchCancel}
-            onTouchEnd={handleGalleryTouchEnd}
-            onTouchMove={handleGalleryTouchMove}
-            onTouchStart={handleGalleryTouchStart}
-          >
-            <div className="gallery-light" aria-hidden="true" />
-            <GallerySubjectImage
-              key={activeAsset.publicPath}
-              asset={activeAsset}
+          {modelActive && model ? (
+            <EmbeddedModelFrame
+              key={model.href}
+              href={model.href}
+              title={model.title}
             />
-            <figcaption>
-              <span>{canonicalViewLabels[activeAsset.view]} view</span>
-              <span>Photo: {activeAsset.credit}</span>
-            </figcaption>
-          </figure>
+          ) : (
+            <figure
+              ref={stageRef}
+              className="gallery-stage"
+              tabIndex={0}
+              aria-label={`${commonName} gallery. Use left and right arrow keys to change view; press Enter to inspect the image.`}
+              onDoubleClick={(event) => {
+                event.preventDefault();
+                openInspection(event.currentTarget);
+              }}
+              onKeyDown={handleGalleryKeyDown}
+              onPointerCancel={handleGalleryPointerCancel}
+              onPointerDown={handleGalleryPointerDown}
+              onPointerUp={handleGalleryPointerUp}
+              onTouchCancel={handleGalleryTouchCancel}
+              onTouchEnd={handleGalleryTouchEnd}
+              onTouchMove={handleGalleryTouchMove}
+              onTouchStart={handleGalleryTouchStart}
+            >
+              <div className="gallery-light" aria-hidden="true" />
+              <GallerySubjectImage
+                key={activeAsset.publicPath}
+                asset={activeAsset}
+              />
+              <figcaption>
+                <span>{canonicalViewLabels[activeAsset.view]} view</span>
+                <span>Photo: {activeAsset.credit}</span>
+              </figcaption>
+            </figure>
+          )}
 
           <div className="gallery-controls" aria-label="Gallery controls">
             <button type="button" onClick={() => selectIndex(activeIndex - 1)}>
               <span aria-hidden="true">←</span> Previous
             </button>
-            <button
-              ref={inspectButtonRef}
-              type="button"
-              onClick={(event) => openInspection(event.currentTarget)}
-            >
-              Inspect image
-            </button>
+            {modelActive ? (
+              <button type="button" onClick={() => selectIndex(0)}>
+                Photographs
+              </button>
+            ) : (
+              <button
+                ref={inspectButtonRef}
+                type="button"
+                onClick={(event) => openInspection(event.currentTarget)}
+              >
+                Inspect image
+              </button>
+            )}
             <button type="button" onClick={() => selectIndex(activeIndex + 1)}>
               Next <span aria-hidden="true">→</span>
             </button>
           </div>
 
-          <p className="gallery-hint">
-            <span className="desktop-gallery-hint">
-              Click the image, then use ← or → to change view. Double-click to
-              inspect.
-            </span>
-            <span className="touch-gallery-hint">
-              Swipe to change view. Double-tap to inspect.
-            </span>
-          </p>
+          {!modelActive && (
+            <p className="gallery-hint">
+              <span className="desktop-gallery-hint">
+                Click the image, then use ← or → to change view. Double-click to
+                inspect.
+              </span>
+              <span className="touch-gallery-hint">
+                Swipe to change view. Double-tap to inspect.
+              </span>
+            </p>
+          )}
         </div>
 
         <div className="gallery-thumbnails" aria-label="Choose specimen view">
@@ -640,6 +703,29 @@ export function Gallery({
               <span>{canonicalViewLabels[asset.view]}</span>
             </button>
           ))}
+          {model && (
+            <button
+              type="button"
+              className={
+                modelActive
+                  ? "is-selected gallery-model-thumbnail"
+                  : "gallery-model-thumbnail"
+              }
+              aria-pressed={modelActive}
+              disabled={!hydrated}
+              aria-label={`Show 3D model (${(model.downloadBytes / 1e6).toFixed(1)} MB)`}
+              onClick={() => selectIndex(assets.length)}
+            >
+              <Image
+                src={model.poster}
+                alt=""
+                width={1000}
+                height={800}
+                sizes="220px"
+              />
+              <span>3D model</span>
+            </button>
+          )}
         </div>
       </div>
 

@@ -40,6 +40,8 @@ import {
   Object3D,
   NeutralToneMapping,
   PMREMGenerator,
+  OrthographicCamera,
+  PerspectiveCamera,
   Quaternion,
   SRGBColorSpace,
   Texture,
@@ -58,6 +60,8 @@ import {
   type CameraAction,
   type ViewerSettings,
 } from "./settings";
+import { useCameraProjection } from "./useCameraProjection";
+import { updateInspectionClipping } from "./camera-fit";
 import { createUvChecker } from "./uv-checker";
 
 export interface ModelRuntimeProps {
@@ -137,12 +141,20 @@ function Scene(props: ModelRuntimeProps) {
   } = props;
   const { gl, camera, scene, invalidate, size } = useThree();
   const [loaded, setLoaded] = useState<Group | null>(null);
-  const [frame, setFrame] = useState({ center: new Vector3(), radius: 1 });
+  const [frame, setFrame] = useState({
+    center: new Vector3(),
+    radius: 1,
+    corners: [] as Vector3[],
+  });
   const root = useRef<Group>(null);
   const controls = useRef<OrbitControls | null>(null);
   const visible = useRef(true);
   const originalMaterials = useRef(new Map<Mesh, Material | Material[]>());
   const frames = useRef(0);
+  const commandSerial = useRef(-1);
+  const controlTarget = useRef(new Vector3());
+  const controlsFrame = useRef<typeof frame | null>(null);
+  const fitView = useCameraProjection(settings, frame, !!loaded, controls);
 
   useEffect(() => {
     const abort = new AbortController();
@@ -285,27 +297,39 @@ function Scene(props: ModelRuntimeProps) {
     if (!root.current || !loaded) return;
     root.current.updateWorldMatrix(true, true);
     const box = new Box3().setFromObject(root.current, true);
-    const center = box.getCenter(new Vector3());
-    const radius = box.getSize(new Vector3()).length() / 2;
+    const geometricCenter = box.getCenter(new Vector3());
+    const center = geometricCenter.clone();
+    if (model.orientationReference) {
+      const midline = new Vector3();
+      for (const point of model.orientationReference.landmarks)
+        midline.add(new Vector3(...point));
+      root.current.localToWorld(midline.multiplyScalar(1 / 3));
+      center.z = midline.z;
+    }
+    const offset = center.clone().sub(geometricCenter);
+    offset.set(Math.abs(offset.x), Math.abs(offset.y), Math.abs(offset.z));
+    const radius = box
+      .getSize(new Vector3())
+      .multiplyScalar(0.5)
+      .add(offset)
+      .length();
     if (!Number.isFinite(radius) || radius <= 0) {
       onFailure("The model has no usable bounds.");
       return;
     }
-    setFrame({ center, radius });
-    applyProps(camera, { near: radius / 1000, far: radius * 100 });
-    camera.updateProjectionMatrix();
-    camera.position
-      .copy(center)
-      .add(new Vector3(0.35, 0.2, 2.5).multiplyScalar(radius));
-    controls.current?.target.copy(center);
-    controls.current?.update();
+    const corners: Vector3[] = [];
+    for (const x of [box.min.x, box.max.x])
+      for (const y of [box.min.y, box.max.y])
+        for (const z of [box.min.z, box.max.z])
+          corners.push(new Vector3(x, y, z));
+    setFrame({ center, radius, corners });
     onPhase("ready");
     invalidate();
   }, [
     loaded,
     orientation,
     model.scale,
-    camera,
+    model.orientationReference,
     invalidate,
     onFailure,
     onPhase,
@@ -316,10 +340,22 @@ function Scene(props: ModelRuntimeProps) {
     orbit.enableDamping = true;
     orbit.dampingFactor = 0.13;
     orbit.screenSpacePanning = true;
-    orbit.target.copy(frame.center);
+    orbit.target.copy(
+      controlsFrame.current === frame ? controlTarget.current : frame.center,
+    );
+    controlsFrame.current = frame;
     orbit.minDistance = frame.radius * 0.15;
-    orbit.maxDistance = frame.radius * 10;
-    const changed = () => invalidate();
+    orbit.maxDistance = Math.max(
+      frame.radius * 10,
+      camera.position.distanceTo(frame.center) * 5,
+    );
+    orbit.minZoom = 0.05;
+    orbit.maxZoom = 40;
+    const savedTarget = controlTarget.current;
+    const changed = () => {
+      savedTarget.copy(orbit.target);
+      invalidate();
+    };
     orbit.addEventListener("change", changed);
     orbit.addEventListener("start", onInteraction);
     controls.current = orbit;
@@ -329,6 +365,7 @@ function Scene(props: ModelRuntimeProps) {
     };
     document.addEventListener("visibilitychange", visibility);
     return () => {
+      savedTarget.copy(orbit.target);
       orbit.removeEventListener("change", changed);
       orbit.removeEventListener("start", onInteraction);
       orbit.dispose();
@@ -339,7 +376,18 @@ function Scene(props: ModelRuntimeProps) {
 
   useEffect(() => {
     const orbit = controls.current;
-    if (!orbit) return;
+    if (
+      !orbit ||
+      frame.corners.length === 0 ||
+      commandSerial.current === command.serial
+    )
+      return;
+    if (
+      camera instanceof OrthographicCamera !==
+      (settings.projection === "orthographic")
+    )
+      return;
+    commandSerial.current = command.serial;
     const { action } = command;
     if (action === "in") orbit.dollyIn(1 / 1.2);
     else if (action === "out") orbit.dollyOut(1 / 1.2);
@@ -373,14 +421,12 @@ function Scene(props: ModelRuntimeProps) {
       const direction = directions[action];
       if (direction) {
         orbit.target.copy(frame.center);
-        camera.position
-          .copy(frame.center)
-          .add(new Vector3(...direction).multiplyScalar(frame.radius));
+        fitView(new Vector3(...direction));
       }
     }
     orbit.update();
     invalidate();
-  }, [command, camera, frame, invalidate]);
+  }, [command, camera, frame, invalidate, settings.projection, fitView]);
 
   useEffect(() => {
     if (!loaded) return;
@@ -518,8 +564,25 @@ function Scene(props: ModelRuntimeProps) {
       const changed = orbit.update(delta);
       if (changed || orbit.autoRotate) invalidate();
     }
+    if (frame.corners.length) updateInspectionClipping(camera, frame);
     if (model.preview) {
+      camera.updateMatrixWorld();
+      const extent = Math.max(
+        ...frame.corners.map((point) => {
+          const projected = point.clone().project(camera);
+          return Math.max(Math.abs(projected.x), Math.abs(projected.y));
+        }),
+      );
+      if (frame.corners.length)
+        gl.domElement.setAttribute("data-bounds-max", String(extent));
       gl.domElement.setAttribute("data-frames", String(++frames.current));
+      gl.domElement.setAttribute(
+        "data-projection",
+        camera instanceof OrthographicCamera ? "orthographic" : "perspective",
+      );
+      gl.domElement.setAttribute("data-camera-zoom", String(camera.zoom));
+      if (camera instanceof PerspectiveCamera)
+        gl.domElement.setAttribute("data-camera-fov", String(camera.fov));
       if (orbit)
         gl.domElement.setAttribute(
           "data-camera-distance",

@@ -38,10 +38,18 @@
   ],
   "requiredExtensions": ["KHR_draco_mesh_compression"],
   "orientation": [
-    0.0007363089183608578, -0.9989574559345183, -0.017436867253864074,
-    0.04218310968127952
+    0.0018308527196444068, -0.9996842468749985, -0.02495475534586508,
+    -0.0023053663297700755
   ],
   "translation": [0, 0, 0],
+  "orientationReference": {
+    "landmarks": [
+      [-0.28181872165947003, 0.30671343975076293, 0.0036515527510701997],
+      [-0.747853040640823, 0.07726241940262413, -0.005615657184929762],
+      [-0.7124646809020254, -0.2679400537421117, -0.023024405295492767]
+    ],
+    "note": "Three visible median landmarks picked in orthographic frontal view: caudal nasal/frontal midline, rostral nasal midline tip, and premaxillary median suture above the incisors. Align their plane to XY; centre frontal/ventral/dorsal inspection on that plane. Source scene-root coordinates after original glTF transforms. Scale endpoints remain unchanged."
+  },
   "calibration": {
     "measurementKey": "skullLength",
     "landmarks": [

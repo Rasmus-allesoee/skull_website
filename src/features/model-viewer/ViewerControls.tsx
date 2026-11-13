@@ -22,7 +22,7 @@ function SettingsGroup({
   open = false,
 }: {
   title: string;
-  icon: "appearance" | "lighting" | "effects" | "display";
+  icon: "appearance" | "lighting" | "effects" | "display" | "camera";
   onReset: () => void;
   children: ReactNode;
   open?: boolean;
@@ -197,6 +197,46 @@ export function ViewerControls({
           </label>
           {range("roughness", "Surface roughness", 0.1, 1)}
         </fieldset>
+      </SettingsGroup>
+      <SettingsGroup
+        title="Camera"
+        icon="camera"
+        onReset={() => {
+          onChange({
+            ...settings,
+            projection: defaultSettings.projection,
+            fov: defaultSettings.fov,
+          });
+          onCamera("reset");
+        }}
+      >
+        <label>
+          Projection
+          <select
+            aria-label="Camera projection"
+            value={settings.projection}
+            onChange={(event) =>
+              onChange({
+                ...settings,
+                projection: event.target.value as ViewerSettings["projection"],
+              })
+            }
+          >
+            <option value="perspective">Perspective</option>
+            <option value="orthographic">Orthographic</option>
+          </select>
+        </label>
+        <fieldset
+          className="model-subcontrols"
+          disabled={settings.projection === "orthographic"}
+        >
+          {range("fov", "Field of view (degrees)", 1, 179, 1)}
+        </fieldset>
+        <p className="model-note">
+          {settings.projection === "orthographic"
+            ? "Parallel view without perspective distortion. Zoom and rotation remain available."
+            : "Lower angles flatten perspective; wider angles exaggerate depth. Orthographic removes perspective entirely."}
+        </p>
       </SettingsGroup>
       <SettingsGroup
         title="Lighting"

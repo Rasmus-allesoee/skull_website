@@ -56,13 +56,18 @@ test.describe("full-quality local/published 3D pilot", () => {
       if (r.url().includes("/model-decoders/") || r.url() === model!.assetUrl)
         requests.push(r.url());
     });
-    await page.goto("/species/european-hare/specimens/SPEC-0007");
+    await page.goto("/species?models=1");
+    await expect(
+      page.getByRole("button", { name: "Only show 3D models", exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
     const navigation = page.waitForResponse(
       (response) =>
         response.request().isNavigationRequest() &&
         new URL(response.url()).pathname === href,
     );
-    await page.getByRole("link", { name: /Explore in 3D/ }).click();
+    await page
+      .getByRole("link", { name: "View SPEC-0007 in 3D", exact: true })
+      .click();
     const response = await navigation;
     const policy = response?.headers()["content-security-policy"] ?? "";
     expect(policy).toContain("'wasm-unsafe-eval'");
@@ -162,6 +167,38 @@ test.describe("full-quality local/published 3D pilot", () => {
     await page
       .getByLabel("Surface display", { exact: true })
       .selectOption("photographic");
+    await page.getByText("Camera", { exact: true }).click();
+    const fov = page.getByRole("slider", {
+      name: "Field of view (degrees)",
+      exact: true,
+    });
+    await fov.focus();
+    await page.keyboard.press("Home");
+    if (model!.preview)
+      await expect(canvas).toHaveAttribute("data-camera-fov", "1");
+    await page.keyboard.press("End");
+    if (model!.preview)
+      await expect(canvas).toHaveAttribute("data-camera-fov", "179");
+    await fov.dblclick();
+    await expect(fov).toHaveValue("35");
+    await page
+      .getByLabel("Camera projection", { exact: true })
+      .selectOption("orthographic");
+    if (model!.preview)
+      await expect(canvas).toHaveAttribute("data-projection", "orthographic");
+    await expect(fov).toBeDisabled();
+    await page
+      .getByRole("button", { name: "Reset camera", exact: true })
+      .click();
+    await expect(
+      page.getByLabel("Camera projection", { exact: true }),
+    ).toHaveValue("perspective");
+    if (model!.preview) {
+      await expect(canvas).toHaveAttribute("data-bounds-max", /.+/);
+      await expect
+        .poll(async () => Number(await canvas.getAttribute("data-bounds-max")))
+        .toBeLessThan(1);
+    }
     await page.getByText("Lighting", { exact: true }).click();
     await page
       .getByLabel("Lighting preset", { exact: true })
@@ -280,6 +317,154 @@ test.describe("full-quality local/published 3D pilot", () => {
       (await returning).headers()["content-security-policy"] ?? "";
     expect(ordinaryPolicy).toContain("worker-src 'none'");
     expect(ordinaryPolicy).not.toContain("wasm-unsafe-eval");
+  });
+
+  test("discovers model records and loads an isolated carousel viewer only on selection", async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    const downloads: string[] = [];
+    const errors: string[] = [];
+    page.on("request", (request) => {
+      if (/model-decoders|\.(glb|gltf)(?:\?|$)/.test(request.url()))
+        downloads.push(request.url());
+    });
+    page.on("pageerror", (error) => errors.push(error.message));
+    const response = await page.goto("/species");
+    const policy = response!.headers()["content-security-policy"]!;
+    expect(policy).toContain("worker-src 'none'");
+    expect(policy).toContain("frame-src 'self'");
+    expect(policy).not.toContain("wasm-unsafe-eval");
+    await page
+      .getByRole("button", { name: "Only show 3D models", exact: true })
+      .click();
+    await expect(page).toHaveURL(/models=1/);
+    await expect(page.locator("#catalog-results .collection-card")).toHaveCount(
+      1,
+    );
+    await page.getByRole("radio", { name: "Specimens", exact: true }).check();
+    await page.reload();
+    await expect(
+      page.getByRole("button", { name: "Only show 3D models", exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await expect(
+      page.getByRole("radio", { name: "Specimens", exact: true }),
+    ).toBeChecked();
+    const card = page.locator("#catalog-results .collection-card");
+    await expect(
+      card.getByRole("link", { name: "View SPEC-0007 in 3D", exact: true }),
+    ).toHaveAttribute("href", href);
+    await card.locator(".collection-card-link").click();
+    await expect(page).toHaveURL(/\/specimens\/SPEC-0007$/);
+    await expect(page.locator(".gallery-model-stage iframe")).toHaveCount(0);
+    expect(downloads).toEqual([]);
+    await page.getByRole("button", { name: /Show 3D model/ }).click();
+    const frame = page.frameLocator(".gallery-model-stage iframe");
+    await expect(frame.locator("[data-model-phase]")).toHaveAttribute(
+      "data-model-phase",
+      "ready",
+      { timeout: 60_000 },
+    );
+    if (model!.preview)
+      await expect(frame.locator("canvas")).toHaveAttribute(
+        "data-triangles",
+        "2999496",
+      );
+    await expect(
+      frame.getByRole("link", { name: /View in detail/ }),
+    ).toHaveAttribute("target", "_top");
+    // A fallback in a child document must expand its parent host as well.
+    await frame.locator(".model-workspace").evaluate(() =>
+      Object.defineProperty(Element.prototype, "requestFullscreen", {
+        configurable: true,
+        value: undefined,
+      }),
+    );
+    await frame
+      .getByRole("button", { name: "Fullscreen", exact: true })
+      .click();
+    await expect(page.locator(".gallery-model-expanded")).toHaveCSS(
+      "position",
+      "fixed",
+    );
+    await expect(frame.locator(".model-expanded")).toBeVisible();
+    expect(
+      await page
+        .locator(".exhibit-intro")
+        .evaluate((node) => !!node.closest("[inert]")),
+    ).toBe(true);
+    await frame
+      .getByRole("button", { name: "Exit expanded view", exact: true })
+      .click();
+    // Full-resolution software WebGL can block a resize/host-message round trip
+    // beyond five seconds; the retained trace shows the correct collapsed view.
+    await expect(page.locator(".gallery-model-expanded")).toHaveCount(0, {
+      timeout: 15_000,
+    });
+    await page
+      .getByRole("button", { name: "Photographs", exact: true })
+      .click();
+    await expect(page.locator(".gallery-model-stage iframe")).toHaveCount(0);
+    await expect(page.locator(".gallery-stage")).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole("button", { name: /Show 3D model/ }).click();
+    await expect(frame.locator("[data-model-phase]")).toHaveAttribute(
+      "data-model-phase",
+      "ready",
+      { timeout: 60_000 },
+    );
+    await frame
+      .getByRole("button", { name: "Reset view", exact: true })
+      .click();
+    if (model!.preview)
+      await expect
+        .poll(async () =>
+          Number(await frame.locator("canvas").getAttribute("data-bounds-max")),
+        )
+        .toBeLessThan(1);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await frame.locator(".model-workspace").evaluate(() =>
+      Object.defineProperty(Element.prototype, "requestFullscreen", {
+        configurable: true,
+        value: undefined,
+      }),
+    );
+    await frame
+      .getByRole("button", { name: "Fullscreen", exact: true })
+      .click();
+    await expect(page.locator(".gallery-model-expanded")).toHaveCSS(
+      "height",
+      "844px",
+    );
+    if (model!.preview)
+      await expect
+        .poll(async () =>
+          Number(await frame.locator("canvas").getAttribute("data-bounds-max")),
+        )
+        .toBeLessThan(1);
+    await frame
+      .getByRole("button", { name: "Exit expanded view", exact: true })
+      .click();
+    const entering = page.waitForResponse(
+      (result) =>
+        result.request().isNavigationRequest() &&
+        new URL(result.url()).pathname === href,
+    );
+    await frame.getByRole("link", { name: /View in detail/ }).click();
+    expect((await entering).headers()["content-security-policy"]).toContain(
+      "wasm-unsafe-eval",
+    );
+    await expect(page.locator(".model-workspace")).toHaveAttribute(
+      "data-model-phase",
+      "ready",
+      { timeout: 60_000 },
+    );
+    expect(errors).toEqual([]);
   });
 
   test("recovers from a failed download and retains photographs after context loss", async ({

@@ -474,3 +474,48 @@ body:has(.model-dialog[open]) {
     border: 1px solid ButtonText;
   }
 }
+
+/* The same renderer lives in an isolated document only after gallery selection. */
+body:has(.model-embed-document) {
+  overflow: hidden;
+}
+.model-embed-document {
+  width: 100%;
+  height: 100dvh;
+}
+.model-embedded {
+  width: 100%;
+  height: 100dvh;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  border: 0;
+  border-radius: 0;
+}
+.model-embedded .model-stage {
+  grid-area: 1 / 1;
+  height: 100%;
+}
+.model-embedded .model-toolbar {
+  grid-area: 2 / 1;
+  padding: 0.45rem;
+  gap: 0.35rem;
+}
+.model-embedded:not(.model-expanded) .model-expand-button {
+  margin-left: 0;
+}
+.model-detail-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  margin-left: auto;
+  padding: 0.4rem 0.55rem;
+  color: var(--color-accent);
+  border: 1px solid var(--color-border);
+  border-radius: 0.3rem;
+  font-size: 0.8rem;
+}
+.model-embedded:not(.model-expanded) .model-toolbar button {
+  font-size: 0.8rem;
+  padding-inline: 0.6rem;
+}

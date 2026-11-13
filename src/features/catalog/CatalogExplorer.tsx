@@ -341,6 +341,18 @@ export function CatalogExplorer({ catalog }: { catalog: CatalogModel }) {
               triggerRef={filterTriggerRef}
               onApply={(next) => commitState(next)}
             />
+            <button
+              type="button"
+              className="catalog-icon-button catalog-model-toggle"
+              aria-label="Only show 3D models"
+              title="Only show 3D models"
+              aria-pressed={state.modelsOnly}
+              onClick={() =>
+                commitState({ ...state, modelsOnly: !state.modelsOnly })
+              }
+            >
+              3D
+            </button>
             <div className="catalog-sort-controls">
               <label className="catalog-sort-control">
                 <span>Sort</span>
@@ -500,6 +512,7 @@ export function CatalogExplorer({ catalog }: { catalog: CatalogModel }) {
                 matchSummaries={filtered.summaries}
                 showMatchSummary={featureFiltersActive}
                 representatives={filtered.taxonRepresentatives}
+                modelSpecimens={filtered.taxonModelSpecimens}
                 metricSpecimens={filtered.taxonMetricSpecimens}
                 measurementSort={measurementSort}
                 direction={state.direction}
@@ -510,6 +523,7 @@ export function CatalogExplorer({ catalog }: { catalog: CatalogModel }) {
                 matchSummaries={filtered.summaries}
                 showMatchSummary={featureFiltersActive}
                 representatives={filtered.taxonRepresentatives}
+                modelSpecimens={filtered.taxonModelSpecimens}
                 metricSpecimens={filtered.taxonMetricSpecimens}
                 measurementSort={measurementSort}
               />
@@ -542,6 +556,12 @@ function ActiveStateChips({
   onChange: (state: CatalogState) => void;
 }) {
   const chips: Array<{ key: string; label: string; clear: () => void }> = [];
+  if (state.modelsOnly)
+    chips.push({
+      key: "models",
+      label: "3D models",
+      clear: () => onChange({ ...state, modelsOnly: false }),
+    });
   if (state.query.trim()) {
     chips.push({
       key: "query",

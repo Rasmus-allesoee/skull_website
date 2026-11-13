@@ -1,4 +1,6 @@
 export const defaultSettings = {
+  projection: "perspective" as "perspective" | "orthographic",
+  fov: 35,
   material: "photographic" as
     "photographic" | "unlit" | "surface" | "matcap" | "normals" | "uv",
   surfaceColor: "#e5dfd1",

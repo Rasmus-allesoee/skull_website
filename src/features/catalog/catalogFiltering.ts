@@ -25,6 +25,7 @@ export interface FilteredCatalog {
   specimens: SpecimenCardRecord[];
   summaries: Record<string, SpeciesMatchSummary>;
   taxonRepresentatives: Record<string, SpecimenCardRecord>;
+  taxonModelSpecimens: Record<string, SpecimenCardRecord | null>;
   taxonMetricSpecimens: Record<string, TaxonMetricSpecimens>;
 }
 
@@ -59,6 +60,7 @@ export function filterCatalog(
 
   const summaries: Record<string, SpeciesMatchSummary> = {};
   const taxonRepresentatives: Record<string, SpecimenCardRecord> = {};
+  const taxonModelSpecimens: Record<string, SpecimenCardRecord | null> = {};
   const taxonMetricSpecimens: Record<string, TaxonMetricSpecimens> = {};
   const filteredTaxa = catalog.taxa.flatMap((card) => {
     if (!taxonMatchesScope(card, state)) return [];
@@ -101,6 +103,15 @@ export function filterCatalog(
       matchingSpecimens,
       state,
     );
+    taxonModelSpecimens[card.taxon.taxonId] =
+      matchingSpecimens.find(
+        (item) =>
+          item.modelHref &&
+          item.specimen.specimenId ===
+            taxonRepresentatives[card.taxon.taxonId]?.specimen.specimenId,
+      ) ??
+      matchingSpecimens.find((item) => item.modelHref) ??
+      null;
     taxonMetricSpecimens[card.taxon.taxonId] = {
       skullLength: selectLargestTaxonSpecimenForMeasurement(
         matchingSpecimens,
@@ -136,12 +147,14 @@ export function filterCatalog(
     ),
     summaries,
     taxonRepresentatives,
+    taxonModelSpecimens,
     taxonMetricSpecimens,
   };
 }
 
 export function hasSpecimenFeatureFilters(state: CatalogState): boolean {
   return (
+    state.modelsOnly ||
     state.sex.length > 0 ||
     state.age.length > 0 ||
     state.condition.length > 0 ||
@@ -182,6 +195,7 @@ function specimenMatchesFeatures(
   state: CatalogState,
 ): boolean {
   const specimen = card.specimen;
+  if (state.modelsOnly && !card.modelHref) return false;
   if (state.sex.length > 0 && !state.sex.includes(specimen.sex)) return false;
   if (state.age.length > 0 && !state.age.includes(specimen.ageClass)) {
     return false;
@@ -397,7 +411,12 @@ function selectTaxonRepresentative(
       ({ specimen }) => specimen.specimenId === card.defaultSpecimen.specimenId,
     ) ?? card.specimens[0]!;
   if (state.sort !== "skull-length" && state.sort !== "skull-mass") {
-    return defaultCard;
+    return state.modelsOnly
+      ? (matchingSpecimens.find(
+          (candidate) =>
+            candidate.specimen.specimenId === defaultCard.specimen.specimenId,
+        ) ?? matchingSpecimens[0]!)
+      : defaultCard;
   }
 
   const key = state.sort === "skull-length" ? "skullLength" : "skullMass";

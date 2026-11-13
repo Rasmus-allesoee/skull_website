@@ -1,4 +1,10 @@
 import { getCollection } from "@/data/collection";
+import { getModels } from "@/data/models";
+import type {
+  SpecimenCardRecord,
+  TaxonCardRecord,
+} from "@/domain/catalog/queries";
+
 import {
   getCatalogModel,
   getSpecimenCardRecords,
@@ -9,8 +15,32 @@ import {
   type TaxonomyRank,
 } from "@/domain/catalog/queries";
 
+function modelLinks() {
+  return new Map(getModels().map((model) => [model.specimenId, model.href]));
+}
+function modelSpecimens(
+  cards: SpecimenCardRecord[],
+  links: Map<string, string>,
+) {
+  return cards.map((card) => ({
+    ...card,
+    modelHref: links.get(card.specimen.specimenId),
+  }));
+}
+function modelTaxa(cards: TaxonCardRecord[], links: Map<string, string>) {
+  return cards.map((card) => ({
+    ...card,
+    specimens: modelSpecimens(card.specimens, links),
+  }));
+}
 export function getCatalog() {
-  return getCatalogModel(getCollection());
+  const catalog = getCatalogModel(getCollection());
+  const links = modelLinks();
+  return {
+    ...catalog,
+    taxa: modelTaxa(catalog.taxa, links),
+    specimens: modelSpecimens(catalog.specimens, links),
+  };
 }
 
 export function getTaxonomyStaticParams() {
@@ -21,11 +51,19 @@ export function getTaxonomyStaticParams() {
 }
 
 export function getRankLanding(rank: TaxonomyRank, slug: string) {
-  return getTaxonomyLanding(getCollection(), rank, slug);
+  const landing = getTaxonomyLanding(getCollection(), rank, slug);
+  return landing
+    ? { ...landing, taxa: modelTaxa(landing.taxa, modelLinks()) }
+    : null;
 }
 
 export function getRelatedTaxa(taxonId: string) {
-  return getTaxonSuggestions(getCollection(), taxonId);
+  const related = getTaxonSuggestions(getCollection(), taxonId);
+  const links = modelLinks();
+  return {
+    sameFamily: modelTaxa(related.sameFamily, links),
+    collectionWide: modelTaxa(related.collectionWide, links),
+  };
 }
 
 export function getGeographicSpecimens() {

@@ -6,10 +6,37 @@ import {
   calibrationScale,
   compileModel,
   modelSchema,
+  orientModelPoint,
   resolveModelOrigin,
 } from "./model";
 
 describe("3D model contract", () => {
+  it("keeps the reviewed anatomical midline parallel to the frontal camera plane", () => {
+    const model = modelSchema.parse(source);
+    const points = model.orientationReference!.landmarks.map((point) =>
+      orientModelPoint(point, model.orientation),
+    );
+    expect(
+      Math.max(...points.map((p) => p[2])) -
+        Math.min(...points.map((p) => p[2])),
+    ).toBeLessThan(1e-10);
+    expect(() =>
+      modelSchema.parse({ ...source, orientation: [0, 0, 0, 1] }),
+    ).toThrow(/midline/);
+    expect(() =>
+      modelSchema.parse({
+        ...source,
+        orientationReference: {
+          ...source.orientationReference,
+          landmarks: [
+            source.orientationReference!.landmarks[0],
+            source.orientationReference!.landmarks[0],
+            source.orientationReference!.landmarks[0],
+          ],
+        },
+      }),
+    ).toThrow(/non-collinear/);
+  });
   it("keeps the pilot full quality and draft until verified publication", () => {
     const model = modelSchema.parse(source);
     expect(model.publicationStatus).toBe("draft");

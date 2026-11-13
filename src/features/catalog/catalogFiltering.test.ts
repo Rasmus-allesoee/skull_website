@@ -15,6 +15,48 @@ describe("catalog filtering", () => {
     expect(catalog.specimens).toHaveLength(18);
   });
 
+  it("requires one physical specimen to satisfy both model availability and feature filters", () => {
+    const fixture = structuredClone(catalog);
+    const taxon = fixture.taxa.find((card) => card.specimenCount > 1)!;
+    const [female, male] = taxon.specimens;
+    for (const card of [
+      ...fixture.specimens,
+      ...fixture.taxa.flatMap((item) => item.specimens),
+    ]) {
+      card.modelHref =
+        card.specimen.specimenId === female!.specimen.specimenId
+          ? `${female!.href}/3d`
+          : undefined;
+      if (card.specimen.specimenId === female!.specimen.specimenId)
+        card.specimen.sex = "female";
+      if (card.specimen.specimenId === male!.specimen.specimenId)
+        card.specimen.sex = "male";
+    }
+    const matching = filterCatalog(
+      fixture,
+      { ...defaultCatalogState, modelsOnly: true },
+      null,
+    );
+    expect(matching.specimens.map((card) => card.specimen.specimenId)).toEqual([
+      female!.specimen.specimenId,
+    ]);
+    expect(
+      matching.taxonRepresentatives[taxon.taxon.taxonId]?.specimen.specimenId,
+    ).toBe(female!.specimen.specimenId);
+    const excluded = filterCatalog(
+      fixture,
+      { ...defaultCatalogState, modelsOnly: true, sex: ["male"] },
+      null,
+    );
+    expect(excluded.taxa).toHaveLength(0);
+    expect(excluded.specimens).toHaveLength(0);
+    const noWrongModel = filterCatalog(
+      fixture,
+      { ...defaultCatalogState, sex: ["male"] },
+      null,
+    );
+    expect(noWrongModel.taxonModelSpecimens[taxon.taxon.taxonId]).toBeNull();
+  });
   it("narrows class and taxonomy scopes without changing canonical records", () => {
     const result = filterCatalog(
       catalog,

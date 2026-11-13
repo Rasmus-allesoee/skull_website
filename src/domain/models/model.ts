@@ -89,6 +89,14 @@ export const modelSchema = z
         "Orientation must be a unit quaternion",
       ),
     translation: vector,
+    orientationReference: z
+      .object({
+        landmarks: z.tuple([vector, vector, vector]),
+        note: z.string().min(1),
+      })
+      .strict()
+      .nullable()
+      .optional(),
     calibration: z
       .object({
         measurementKey: z.literal("skullLength"),
@@ -109,6 +117,32 @@ export const modelSchema = z
   })
   .strict()
   .superRefine((m, ctx) => {
+    if (m.orientationReference) {
+      const points = m.orientationReference.landmarks.map((point) =>
+        orientModelPoint(point, m.orientation),
+      );
+      const [a, b, c] = points as [Point3, Point3, Point3];
+      const u = b.map((value, i) => value - a[i]!) as Point3;
+      const v = c.map((value, i) => value - a[i]!) as Point3;
+      const area = Math.hypot(
+        u[1] * v[2] - u[2] * v[1],
+        u[2] * v[0] - u[0] * v[2],
+        u[0] * v[1] - u[1] * v[0],
+      );
+      if (
+        !Number.isFinite(area) ||
+        area <= Math.max(Math.hypot(...u), Math.hypot(...v)) ** 2 * 1e-6 ||
+        Math.max(...points.map((point) => point[2])) -
+          Math.min(...points.map((point) => point[2])) >
+          Math.max(Math.hypot(...u), Math.hypot(...v)) * 1e-4
+      )
+        ctx.addIssue({
+          code: "custom",
+          path: ["orientationReference"],
+          message:
+            "Orientation reference must be non-collinear and align the reviewed midline points to the XY plane",
+        });
+    }
     if (!m.resources.some((r) => r.path === m.entry))
       ctx.addIssue({
         code: "custom",
@@ -214,4 +248,20 @@ export function compileModel(
     referenceLengthMm: reference?.value ?? null,
     preview,
   };
+}
+
+/** Quaternion rotation without pulling Three.js into the domain/client metadata. */
+export function orientModelPoint(
+  point: Point3,
+  q: [number, number, number, number],
+): Point3 {
+  const [x, y, z, w] = q;
+  const tx = 2 * (y * point[2] - z * point[1]);
+  const ty = 2 * (z * point[0] - x * point[2]);
+  const tz = 2 * (x * point[1] - y * point[0]);
+  return [
+    point[0] + w * tx + y * tz - z * ty,
+    point[1] + w * ty + z * tx - x * tz,
+    point[2] + w * tz + x * ty - y * tx,
+  ];
 }

@@ -76,14 +76,24 @@ export function ExhibitPage({
         </div>
       </section>
 
-      <Gallery assets={media} commonName={commonName} />
-      {model && (
-        <p className="model-entry-action">
-          <a href={model.href}>
-            Explore in 3D <span aria-hidden="true">↗</span>
-          </a>
-        </p>
-      )}
+      <Gallery
+        key={specimen.specimenId}
+        assets={media}
+        commonName={commonName}
+        model={
+          model
+            ? {
+                href: model.href,
+                title: model.title,
+                poster: model.poster,
+                downloadBytes: model.resources.reduce(
+                  (total, resource) => total + resource.bytes,
+                  0,
+                ),
+              }
+            : null
+        }
+      />
       <SpecimenSelector
         taxon={taxon}
         specimens={specimens}

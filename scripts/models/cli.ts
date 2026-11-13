@@ -405,6 +405,10 @@ try {
     const next = modelSchema.parse({
       ...current,
       orientation: update.orientation,
+      orientationReference:
+        "orientationReference" in update
+          ? update.orientationReference
+          : current.orientationReference,
       translation: update.translation,
       calibration: update.calibration,
     });

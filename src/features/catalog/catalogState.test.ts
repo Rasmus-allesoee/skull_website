@@ -7,6 +7,15 @@ import {
 } from "./catalogState";
 
 describe("catalog URL state", () => {
+  it("restores model availability with other filters and omits inactive defaults", () => {
+    const state = parseCatalogState("?mode=specimens&models=1&sex=male");
+    expect(state.modelsOnly).toBe(true);
+    expect(serializeCatalogState(state)).toBe(
+      "mode=specimens&models=1&sex=male",
+    );
+    expect(parseCatalogState("?models=yes").modelsOnly).toBe(false);
+    expect(serializeCatalogState(defaultCatalogState)).toBe("");
+  });
   it("round-trips meaningful catalog state deterministically", () => {
     const state = parseCatalogState(
       "?massMax=900&mode=specimens&q=M%C3%A5rhund&condition=good,fair&scope=family:canidae&sort=skull-length&direction=descending",

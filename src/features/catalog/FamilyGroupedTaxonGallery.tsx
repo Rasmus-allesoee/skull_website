@@ -23,6 +23,7 @@ export function FamilyGroupedTaxonGallery({
   representatives,
   metricSpecimens,
   measurementSort,
+  modelSpecimens,
   direction = "ascending",
 }: {
   cards: TaxonCardRecord[];
@@ -31,6 +32,7 @@ export function FamilyGroupedTaxonGallery({
   representatives?: Record<string, SpecimenCardRecord>;
   metricSpecimens?: Record<string, TaxonMetricSpecimens>;
   measurementSort?: Extract<CatalogViewSort, "skull-length" | "skull-mass">;
+  modelSpecimens?: Record<string, SpecimenCardRecord | null>;
   direction?: SortDirection;
 }) {
   return (
@@ -61,6 +63,7 @@ export function FamilyGroupedTaxonGallery({
               representatives={representatives}
               metricSpecimens={metricSpecimens}
               measurementSort={measurementSort}
+              modelSpecimens={modelSpecimens}
             />
           </section>
         );
