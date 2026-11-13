@@ -1,4 +1,16 @@
 @import "tailwindcss";
+
+.model-entry-action {
+  margin-top: 0.75rem;
+  text-align: right;
+}
+.model-entry-action a {
+  color: var(--color-accent);
+  display: inline-block;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.3rem;
+}
 @import "@fontsource-variable/newsreader/wght-italic.css";
 @import "@fontsource-variable/newsreader/wght.css";
 @import "@fontsource/ibm-plex-sans/latin-400-italic.css";

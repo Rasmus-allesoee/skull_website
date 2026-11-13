@@ -79,7 +79,7 @@ The v1.1.0 release is live at the assigned production domain. It adds the standa
 - Direct uploads, moderation dashboards, or a public submission database.
 - Runtime database or headless CMS.
 - Custom event analytics, advertising, and behavioral tracking. Production-only automatic page-view analytics is included in v1.0.1 without third-party cookies.
-- 360° turntables, 3D models, and animal-around-skull illustrations.
+- 360° turntables and animal-around-skull illustrations. Specimen 3D viewing is an owner-approved addition in progress, gated by asset publication; see the maintained 3D plan.
 - Full Danish interface translation.
 - A public API or licensed dataset download.
 - E-commerce or monetization.
@@ -337,4 +337,11 @@ The first public release is complete only when:
 
 The owner selected “Skull Collection” as the public v1 name. The first deployment uses its assigned Vercel domain and `rasmus.allesoee@gmail.com` as the public contact. The existing repository-created skull favicon is the no-cost v1 mark; a custom domain or replacement identity can be added later without changing product structure.
 
-The Phase 2.2 specimen-page scale card established the reusable calibrated comparison primitives now composed by the approved post-v1 `/compare` workbench. The workbench supports up to five selected subjects and ten calibrated view layers while retaining one explicit directed measurement-difference pair. The owner later authorized analysis-ready CSV export of selected source measurements and a field-only PNG export. Split sliders, 360°, 3D, illustrations, direct contributions, database administration, custom-event analytics, localization, and broader data export remain deferred work and require their documented prerequisites and a new scope decision.
+The Phase 2.2 specimen-page scale card established the reusable calibrated comparison primitives now composed by the approved post-v1 `/compare` workbench. The workbench supports up to five selected subjects and ten calibrated view layers while retaining one explicit directed measurement-difference pair. The owner later authorized analysis-ready CSV export of selected source measurements and a field-only PNG export. Split sliders, 360°, illustrations, direct contributions, database administration, custom-event analytics, localization, and broader data export remain deferred work and require their documented prerequisites and a new scope decision.
+
+
+## 12. Specimen 3D addition
+
+The owner approved the [specimen 3D viewer plan](plans/3d-specimen-viewer.md) on 2026-11-13. Each published model belongs to an exact physical specimen at `/species/{taxonSlug}/specimens/{specimenId}/3d`. An eligible gallery links to that viewer; its static identity/poster and return link are useful before activation. The visitor explicitly loads one full-quality model, then rotates, pans, zooms, switches texture/material modes, adjusts lights/effects, and optionally expands the view. Ordinary photographic browsing starts no model/rendering download.
+
+The initial European hare model remains a draft until free external asset publication is verified. Local preview supports implementation review without turning a draft into a public exhibit. Rich optional controls are intentional; geometry reduction is evidence-triggered and owner-reviewed. Orientation and reference-linked scale preparation belong to maintainer tooling, with no recurring owner defect inventory or public admin service. A collection-wide 3D hub, AR, downloads, clipping/measurement tools, and multi-model 3D comparisons require later scoped work.

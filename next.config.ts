@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 import { fileURLToPath } from "node:url";
 import { networkInterfaces } from "node:os";
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
 
 const projectRoot = fileURLToPath(new URL(".", import.meta.url));
 const developmentScriptSources =
@@ -47,6 +49,49 @@ const mapContentSecurityPolicy = [
   "worker-src 'self' blob:",
   "connect-src 'self' https://tiles.openfreemap.org",
 ].join("; ");
+const configuredModelOrigin = process.env.MODEL_ASSET_ORIGIN;
+const verifiedModelOrigins = readdirSync(
+  path.join(projectRoot, "content/models"),
+)
+  .filter((file) => file.endsWith(".json"))
+  .flatMap((file) => {
+    const model = JSON.parse(
+      readFileSync(path.join(projectRoot, "content/models", file), "utf8"),
+    );
+    return model.publicationStatus === "published" && model.delivery
+      ? [new URL(model.delivery.verifiedOrigin).origin]
+      : [];
+  });
+if (configuredModelOrigin) {
+  const url = new URL(configuredModelOrigin);
+  const local =
+    process.env.MODEL_PREVIEW === "1" &&
+    !process.env.VERCEL &&
+    ["127.0.0.1", "localhost"].includes(url.hostname);
+  if (
+    url.username ||
+    url.password ||
+    url.search ||
+    url.hash ||
+    url.pathname !== "/" ||
+    (url.protocol !== "https:" && !(local && url.protocol === "http:"))
+  )
+    throw new Error("Invalid MODEL_ASSET_ORIGIN");
+}
+const modelOrigins = [
+  ...new Set(
+    configuredModelOrigin
+      ? [new URL(configuredModelOrigin).origin]
+      : verifiedModelOrigins,
+  ),
+];
+const modelContentSecurityPolicy = defaultContentSecurityPolicy
+  .replace("worker-src 'none'", "worker-src 'self' blob:")
+  .replace("script-src 'self'", "script-src 'self' 'wasm-unsafe-eval'")
+  .replace(
+    "connect-src 'self'",
+    ["connect-src 'self' blob:", ...modelOrigins].join(" "),
+  );
 const localDevelopmentOrigins = new Set(["127.0.0.1", "0.0.0.0"]);
 for (const addresses of Object.values(networkInterfaces())) {
   for (const address of addresses ?? []) {
@@ -69,6 +114,20 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        source: "/species/:taxonSlug/specimens/:specimenId/3d",
+        headers: [
+          ...commonSecurityHeaders,
+          { key: "Content-Security-Policy", value: modelContentSecurityPolicy },
+        ],
+      },
+      {
+        source: "/model-decoders/:path*",
+        headers: [
+          ...commonSecurityHeaders,
+          { key: "Content-Security-Policy", value: modelContentSecurityPolicy },
+        ],
+      },
+      {
         source: "/map/:path*",
         headers: [
           ...commonSecurityHeaders,
@@ -86,7 +145,8 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        source: "/((?!map(?:/|$)|maplibre(?:/|$)).*)",
+        source:
+          "/((?!map(?:/|$)|maplibre(?:/|$)|model-decoders(?:/|$)|species/[^/]+/specimens/[^/]+/3d(?:/|$)).*)",
         headers: [
           ...commonSecurityHeaders,
           {

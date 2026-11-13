@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "specimenId": "SPEC-0007",
+  "publicationStatus": "draft",
+  "revision": "87e91f734e73-web1",
+  "sourceHash": "87e91f734e73936ac506157fa235d941a112eda19b640b5ce55aa5414de9b5a4",
+  "title": "European hare skull",
+  "description": "Photogrammetric reconstruction of European hare skull specimen SPEC-0007. Explore its photographs and recorded measurements in the linked specimen record.",
+  "credit": "Rasmus",
+  "rights": "all_rights_reserved",
+  "poster": "/media/models/SPEC-0007.webp",
+  "entry": "model.glb",
+  "resources": [
+    {
+      "path": "model.glb",
+      "bytes": 19715188,
+      "sha256": "f8fb66982ec2377df4afc3c1bcb5ee4089b4f1b63bf4aa149fee3178c81fd904",
+      "mime": "model/gltf-binary"
+    }
+  ],
+  "requiredExtensions": ["KHR_draco_mesh_compression"],
+  "orientation": [0, -0.9991096251697278, 0, 0.04218953535186321],
+  "translation": [0, 0, 0],
+  "calibration": {
+    "measurementKey": "skullLength",
+    "landmarks": [
+      [-0.6926622157069278, -0.2903781938590549, -0.03554993898412426],
+      [0.5874124199870641, 0.18407315675740477, 0.07275412321552309]
+    ],
+    "note": "Prosthion to Akrokranion, excluding projecting incisors; picked in source scene-root space in local calibration inspector."
+  },
+  "delivery": null
+}

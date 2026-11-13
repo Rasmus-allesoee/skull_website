@@ -2,7 +2,14 @@ import Link from "next/link";
 
 import { siteConfig } from "@/config/site";
 
-export function SiteFooter({ context }: { context?: string }) {
+export function SiteFooter({
+  context,
+  documentNavigation = false,
+}: {
+  context?: string;
+  documentNavigation?: boolean;
+}) {
+  const FooterLink = documentNavigation ? "a" : Link;
   return (
     <footer className="site-footer">
       <div>
@@ -13,11 +20,13 @@ export function SiteFooter({ context }: { context?: string }) {
         </p>
       </div>
       <nav aria-label="Footer navigation">
-        <Link href="/species">Browse species</Link>
-        <Link href="/compare">Compare skulls</Link>
-        <Link href="/methodology">Measurements</Link>
-        <Link href="/guides/skull-preparation">Preparation guide</Link>
-        <Link href="/privacy">Privacy and analytics</Link>
+        <FooterLink href="/species">Browse species</FooterLink>
+        <FooterLink href="/compare">Compare skulls</FooterLink>
+        <FooterLink href="/methodology">Measurements</FooterLink>
+        <FooterLink href="/guides/skull-preparation">
+          Preparation guide
+        </FooterLink>
+        <FooterLink href="/privacy">Privacy and analytics</FooterLink>
         <a href={`mailto:${siteConfig.contactEmail}`}>Contact</a>
       </nav>
       <p className="footer-rights">{siteConfig.copyright}</p>

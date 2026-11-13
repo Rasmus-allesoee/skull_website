@@ -18,7 +18,7 @@ Start at `/`, browse the catalog at `/species`, compare calibrated skull views a
 - Missing, uncertain, and genus-level data is represented honestly.
 - Archival image masters and private working data never enter the public repository.
 
-The approved scope and experience are specified in [docs/project_overview.md](docs/project_overview.md). The implementation sequence lives in [docs/implementation_plan.md](docs/implementation_plan.md), and the current checkpoint is in [docs/project_status.md](docs/project_status.md). Maintained feature plans are indexed in [docs/plans/README.md](docs/plans/README.md); material architectural decisions remain in [docs/decisions/](docs/decisions/README.md). The [specimen 3D viewer proposal](docs/plans/3d-specimen-viewer.md) was approved on 2026-11-13 and is being implemented on its feature branch.
+The approved scope and experience are specified in [docs/project_overview.md](docs/project_overview.md). The implementation sequence lives in [docs/implementation_plan.md](docs/implementation_plan.md), and the current checkpoint is in [docs/project_status.md](docs/project_status.md). Maintained feature plans are indexed in [docs/plans/README.md](docs/plans/README.md); material architectural decisions remain in [docs/decisions/](docs/decisions/README.md). The [specimen 3D viewer](docs/plans/3d-specimen-viewer.md) is implemented locally on its feature branch; the draft pilot remains excluded from ordinary builds until free asset publication and live delivery verification.
 
 ## Technology baseline
 
@@ -26,6 +26,7 @@ The approved scope and experience are specified in [docs/project_overview.md](do
 - pnpm `11.21.0`
 - Next.js `16.3.4` with the App Router
 - React `19.2.8`
+- Three.js `0.187.0`, React Three Fiber `9.8.2`, and React Postprocessing `3.2.2`, loaded only after explicit activation on a specimen's 3D route
 - strict TypeScript
 - Orama `3.1.18` for the build-generated, browser-side catalog index
 - MapLibre GL JS `5.7.3` with OpenFreeMap vector styles, loaded only on `/map`
@@ -109,6 +110,49 @@ On macOS, find the computer's active LAN IPv4 address (commonly with `ipconfig g
 | `pnpm check` | Run the local non-browser CI checks |
 
 `pnpm build` currently requests Next.js's supported webpack compiler explicitly. The Phase 2 Turbopack production build did not terminate reliably in the pinned local environment; the deterministic webpack build passed locally and is the CI contract until a focused toolchain update proves that workaround unnecessary.
+
+## Specimen 3D maintenance and local review
+
+The [3D implementation plan](docs/plans/3d-specimen-viewer.md) owns the fidelity policy, calibration workflow, experiments, performance evidence, and external publication gates. A model has one active declaration in `content/models/`; it is separate from the specimen's photographs and measurement CSV. Source GLBs, texture experiments, upload directories, and benchmark artifacts stay ignored. An ordinary build validates declarations and posters offline; it never needs the large source files or a live asset host.
+
+For the supplied full-quality hare pilot, prepare the reviewed source and upload directory explicitly:
+
+```bash
+pnpm models:inspect -- --specimen SPEC-0007
+pnpm models:prepare -- --specimen SPEC-0007
+pnpm validate:models
+pnpm models:assets:prepare
+pnpm models:assets:publish -- --dry-run
+```
+
+Preparation removes embedded JPEG metadata without recompressing its pixels or changing geometry. It records hashes proving those invariants. No texture or geometry reduction is automatic. The pilot's original JPEG is selected; KTX2 experiments are not publishable until a CSP-compatible Basis transcoder is integrated and tested. Do not add `unsafe-eval` to enable the bundled transcoder.
+
+To review the draft in a production build, run the allowlisted asset server in one terminal:
+
+```bash
+pnpm models:serve
+```
+
+In another terminal, build and start with deliberate loopback preview enabled:
+
+```bash
+MODEL_PREVIEW=1 MODEL_ASSET_ORIGIN=http://127.0.0.1:4317 pnpm build
+MODEL_PREVIEW=1 MODEL_ASSET_ORIGIN=http://127.0.0.1:4317 pnpm start --hostname 127.0.0.1 --port 3000
+```
+
+Open <http://127.0.0.1:3000/species/european-hare/specimens/SPEC-0007/3d>. The photograph appears first; **Load 3D model** starts the renderer and model download. Run `pnpm exec playwright test tests/e2e/model-viewer.spec.ts --project=chromium` against that build for the full pilot browser gate. Stop the server before rebuilding; preview and normal builds share ignored generated manifests. `MODEL_PREVIEW` is rejected on Vercel.
+
+For agent-operated orientation and scale maintenance, stop both preview servers, then run `pnpm models:calibrate -- --specimen SPEC-0007`. This starts the local inspector and asset server together. Preserve the imported glTF transforms, orient dorsal +Y/anterior +X, pick the two canonical skull-length endpoints, confirm them, and export the calibration JSON. Apply it with `pnpm models:apply-calibration -- --specimen SPEC-0007 --file /absolute/path/SPEC-0007-calibration.json`. The source hash must match. The compiler derives uniform scale from the specimen's current recorded measurement, rather than storing a second length value or using bounding-box length.
+
+External delivery is prepared under `.staging/models/`: `release.json` lists exact paths/hashes, `asset-host/` contains only reviewed resources and `_headers`, and `wrangler.json` has only static assets, an included `workers.dev` hostname, and no custom script or billable bindings. After the owner reviews that exact release and authorizes a **Workers Free** account/publication, the explicit publication command requires its inventory fingerprint:
+
+```bash
+pnpm models:assets:publish -- --release <reviewed-inventory-hash> --confirm-free-account
+pnpm models:assets:verify -- --origin https://<verified-free-host>.workers.dev
+pnpm models:assets:promote -- --specimen SPEC-0007
+```
+
+Verify bytes, MIME, CORS, immutable caching, and real 404s before promotion. Commit the promoted declaration through the normal release workflow; asset publication does not deploy the website. Retain approved packages outside Git and retain their published paths in `content/model-assets.json` so new asset deployments preserve production, preview, and rollback references. Never enable a paid plan or storage binding. Later specimens follow the same declaration/source-recipe/calibration workflow; see plan section 15.
 
 ## Repository map
 

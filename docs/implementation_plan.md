@@ -530,7 +530,7 @@ After Phase 0/1:
 - Prefer focused draft pull requests that close one coherent issue or vertical sub-slice.
 - Keep future ideas in this document's deferred backlog until promoted through planning.
 
-## 15. Deferred backlog and prerequisites
+## 15. Approved additions and deferred backlog
 
 ### Skull comparison
 
@@ -548,9 +548,9 @@ Phase 5 completed the concise `View on map` action beside Collection record loca
 
 Requires dedicated turntable capture, angle naming/order, consistent center/scale/lighting, efficient sequence delivery, touch/keyboard controls, and static fallback. Six standard views cannot be interpolated and presented as documentary 360° evidence.
 
-### 3D models
+### 3D models — approved implementation
 
-The owner requested a detailed proposal on 2026-11-12. The maintained [specimen 3D viewer plan](plans/3d-specimen-viewer.md) and [Accepted ADR 0011](decisions/0011-specimen-3d-viewer-and-free-delivery.md) now define the pilot, fidelity policy, free static delivery, extensible Three.js architecture, model-specific manifest, calibration, controls, and verification gates. The owner approved implementation on 2026-11-13; follow the feature plan's execution gates and keep the production release boundary explicit. The proposal preserves one full-quality model by default and makes geometry reduction evidence-triggered rather than prescribing LOD tiers.
+The owner approved the maintained [specimen 3D viewer plan](plans/3d-specimen-viewer.md) and [Accepted ADR 0011](decisions/0011-specimen-3d-viewer-and-free-delivery.md) on 2026-11-13. The feature branch implements the static child route, isolated Three.js/R3F runtime, rich inspection controls, model declaration/compiler, measurement-linked calibration, metadata-safe full-quality package, and free asset-only publication tooling. The pilot remains draft until authorized external publication and live delivery verification; production release and real-device acceptance remain separate gates. The original Draco/JPEG package is selected after texture experiments; source geometry is preserved. KTX2 publication is gated on a tested CSP-compatible transcoder rather than relaxing the site's policy. See the feature plan and project status for exact local evidence and remaining actions.
 
 ### Animal-around-skull illustration
 

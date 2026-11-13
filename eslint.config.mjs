@@ -12,11 +12,13 @@ export default defineConfig([
   },
   globalIgnores([
     ".generated/**",
+    ".staging/**",
     ".next/**",
     "coverage/**",
     "next-env.d.ts",
     "out/**",
     "public/maplibre/**",
+    "public/model-decoders/**",
     "playwright-report/**",
     "test-results/**",
   ]),

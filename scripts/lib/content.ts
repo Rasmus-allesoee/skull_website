@@ -30,6 +30,7 @@ import { loadPreparationGuide } from "./preparation";
 import { loadHomeMedia } from "./home-media";
 import { loadMeasurementReference } from "./measurements";
 import { fromRepositoryRoot } from "./paths";
+import { buildModels } from "./models";
 
 export interface ContentBuildResult {
   collection: CompiledCollection;
@@ -95,6 +96,7 @@ export async function buildContent(options?: {
   });
   const searchArtifact = buildCatalogSearchArtifact(result.collection);
   const mapProjection = buildMapProjection(result.collection);
+  await buildModels(result.collection, options?.writeArtifact ?? false);
 
   if (options?.writeArtifact) {
     const generatedDirectory = fromRepositoryRoot(".generated");

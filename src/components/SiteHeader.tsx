@@ -2,32 +2,60 @@ import Link from "next/link";
 
 import { siteConfig } from "@/config/site";
 
-export function SiteHeader({ activePath }: { activePath: string }) {
+export function SiteHeader({
+  activePath,
+  documentNavigation = false,
+}: {
+  activePath: string;
+  documentNavigation?: boolean;
+}) {
+  const HomeLink = documentNavigation ? "a" : Link;
   return (
     <header className="site-header" aria-label="Site header">
-      <Link className="wordmark" href="/">
+      <HomeLink className="wordmark" href="/">
         {siteConfig.name}
-      </Link>
-      <DesktopNavigation activePath={activePath} />
+      </HomeLink>
+      <DesktopNavigation
+        activePath={activePath}
+        documentNavigation={documentNavigation}
+      />
       <details className="mobile-navigation">
         <summary>Menu</summary>
         <nav aria-label="Mobile navigation">
-          <NavigationLinks activePath={activePath} />
+          <NavigationLinks
+            activePath={activePath}
+            documentNavigation={documentNavigation}
+          />
         </nav>
       </details>
     </header>
   );
 }
 
-function DesktopNavigation({ activePath }: { activePath: string }) {
+function DesktopNavigation({
+  activePath,
+  documentNavigation,
+}: {
+  activePath: string;
+  documentNavigation: boolean;
+}) {
   return (
     <nav className="desktop-navigation" aria-label="Primary navigation">
-      <NavigationLinks activePath={activePath} />
+      <NavigationLinks
+        activePath={activePath}
+        documentNavigation={documentNavigation}
+      />
     </nav>
   );
 }
 
-function NavigationLinks({ activePath }: { activePath: string }) {
+function NavigationLinks({
+  activePath,
+  documentNavigation,
+}: {
+  activePath: string;
+  documentNavigation: boolean;
+}) {
   return (
     <ul>
       {siteConfig.navigation.map((item) => {
@@ -36,7 +64,7 @@ function NavigationLinks({ activePath }: { activePath: string }) {
           (item.href !== "/" && activePath.startsWith(`${item.href}/`));
         return (
           <li key={item.href}>
-            {item.href === "/map" ? (
+            {documentNavigation || item.href === "/map" ? (
               // /map has a route-specific CSP for MapLibre/OpenFreeMap. A
               // native document navigation applies that header when entering
               // from another page instead of retaining the previous route's

@@ -10,6 +10,7 @@ dist/
 .staging/
 public/generated/
 public/maplibre/
+public/model-decoders/
 *.tsbuildinfo
 
 # Tests and reports

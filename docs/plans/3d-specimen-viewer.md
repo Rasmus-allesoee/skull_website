@@ -1,6 +1,6 @@
 # Specimen 3D viewer implementation plan
 
-**Status:** Approved by the owner on 2026-11-13; implementation started. Gate A admitted on `agent/specimen-3d-viewer` from integrated `main` (`ddbdc65`).
+**Status:** Approved by the owner on 2026-11-13; local implementation, asset preparation, and authorized local checks complete on `agent/specimen-3d-viewer` from integrated `main` (`ddbdc65`). External publication, live delivery, real-device acceptance, and production release remain gated.
 
 **Created:** 2026-11-12. **Last reviewed:** 2026-11-13.
 
@@ -12,9 +12,9 @@
 
 Add a high-quality, extensible 3D inspection experience to Skull Collection. The owner's carefully prepared scans are the exhibits. Website delivery must preserve that work, provide rich inspection controls, remain free to operate, and avoid slowing ordinary photographic browsing.
 
-This plan synthesizes the owner's [3D planning feedback](../../agent_context/3d_model/prompt_3d_planning.md) and the preceding discussion. The prompt is local context; this maintained plan owns the proposed implementation. Existing canonical contracts remain authoritative for shipped behavior until the owner approves this addition and its implementation updates those contracts. The current release's exclusion of 3D is therefore not a claim that the proposed feature already exists.
+This plan synthesizes the owner's [3D planning feedback](../../agent_context/3d_model/prompt_3d_planning.md) and the preceding discussion. The prompt is local context; this maintained plan owns the approved implementation and its execution evidence. The owner approved implementation on 2026-11-13. Canonical contracts now describe the feature-branch implementation; public availability remains gated by verified asset publication. The released v1.1.0 does not gain a public model merely because the local viewer is implemented.
 
-Approval of this plan authorizes its implementation when the owner sends the initiation prompt in section 19. It does not itself publish models, create a paid service, authorize charges, land a pull request, or deploy production. No accounts, uploads, dependencies, conversions, benchmarks, or website code were created in the planning task.
+The owner sent the initiation prompt on 2026-11-13, authorizing local implementation and checks. It does not itself publish models, create a paid service, authorize charges, land a pull request, or deploy production. The original planning task created documentation only. Implementation activity and current external boundaries are recorded below.
 
 ### 1.1 Owner constraints and how they affect the design
 
@@ -84,7 +84,7 @@ The canonical specimen record currently provides `skull_length_mm = 98`, status 
 
 ### 3.1 Three.js with React Three Fiber
 
-Use Three.js as the graphics engine, stable React Three Fiber as its React integration, selected Drei helpers, and `postprocessing` through its compatible React integration where appropriate.
+Use Three.js as the graphics engine, stable React Three Fiber as its React integration, and `postprocessing` through its compatible React integration. Direct Three.js OrbitControls and procedural RoomEnvironment cover the helpers needed here; an initially installed Drei dependency was removed because no helper was needed. Add a helper library later only for a concrete feature.
 
 `<model-viewer>` is capable and itself uses Three.js. It is not intrinsically lower visual quality. It was a sensible option for a narrower control surface, but the owner's preference for direct lighting, diagnostic modes, postprocessing, and future inspection tools favors owning the scene and rendering pipeline. Three.js gives us direct access to cameras, lights, materials, picking, clipping, and geometry without depending on a higher-level component's exposed API.
 
@@ -118,9 +118,9 @@ One logical model can consist of a GLB, or a glTF entry plus external binary/tex
 
 ### 3.4 Free static delivery, separate from the application
 
-Propose Cloudflare **Workers Static Assets on Workers Free, in asset-only mode**. Despite the product name, this plan adds no request-processing Worker script. Files are delivered by the static asset system, not a billable API. Use the included `workers.dev` hostname; buying a domain is unnecessary. Keep the main Next.js application on its existing host.
+Use Cloudflare **Workers Static Assets on Workers Free, in asset-only mode**. Despite the product name, this plan adds no custom request-processing Worker script. Wrangler emits its platform-standard no-op 404 stub internally; valid files use static asset delivery, with no application API or billable binding. Use the included `workers.dev` hostname; buying a domain is unnecessary. Keep the main Next.js application on its existing host.
 
-Official documentation checked on 2026-11-12 states that static asset requests are free and unlimited, asset storage has no additional cost, and Workers Free allows 20,000 files per deployment version with a 25 MiB individual-file limit. These are provider terms and limits, not a promise of perpetual unlimited service. Recheck before provisioning and publication. Never enable a paid plan or attach a billable fallback to preserve availability.
+Official documentation rechecked on 2026-11-13 states that static asset requests are free and unlimited, asset storage has no additional cost, and Workers Free allows 20,000 files per deployment version with a 25 MiB individual-file limit. These are provider terms and limits, not a promise of perpetual unlimited service. Recheck before provisioning and publication. Never enable a paid plan or attach a billable fallback to preserve availability.
 
 The 18.80 MiB mosaic GLB fits the current individual-file limit. The natural 25.78 MiB GLB does not. For future oversized GLBs, first separate geometry and textures into a normal glTF resource package when each resource fits. This preserves quality. Do not arbitrarily split a GLB into nonstandard network chunks. If a single resource remains oversized, record the exact obstacle and propose a compatible packaging or approved texture intervention; do not silently purchase storage or reduce the model.
 
@@ -244,7 +244,9 @@ KHR Meshopt is a newer successor with improved attribute encoding; its official 
 
 ### 7.3 KTX2/Basis Universal texture experiment
 
-Keep the original 8192 × 8192 JPEG initially. Generate KTX2 candidates after baseline profiling, starting with high-quality UASTC plus appropriate supercompression and mipmaps at the same resolution. Compare an ETC1S candidate only if size requires it; these encodings have different quality and size tradeoffs. Do not assume KTX2 is lossless, always smaller over the network, or always below the hosting limit.
+**Pilot decision:** retain the original 8192 × 8192 JPEG. Same-resolution UASTC exceeded the host's individual-file limit; the comparison 4K package increased transfer size and reduced resolution. Neither was promoted. The actual browser experiment additionally reproduced the upstream Basis transcoder's `unsafe-eval` requirement under production CSP. KTX2 publication is rejected and local candidate viewing fails clearly until a CSP-compatible upstream build is pinned and tested. Do not maintain an unreviewed minified patch or relax CSP to make this experiment load. [Three.js issue 34389](https://github.com/mrdoob/three.js/issues/34389) documents the bundled build; [Basis Universal PR 474](https://github.com/BinomialLLC/basis_universal/pull/474) adds an opt-in CSP-safe build, without changing the distributed default binaries. This is an explicit deferred optimization, not a silent visual downgrade or a completed GPU-format benchmark.
+
+The maintenance experiment starts with high-quality UASTC plus appropriate supercompression and mipmaps at the same resolution. Compare an ETC1S candidate later only if device/size evidence justifies further investigation and the transcoder gate has been resolved; these encodings have different quality and size tradeoffs. Do not assume KTX2 is lossless, always smaller over the network, or always below the hosting limit.
 
 KTX2 can transcode into a supported GPU-compressed format. At 8K, typical 4/8-bits-per-pixel GPU blocks with mipmaps use roughly 43/85 MiB, compared with roughly 341 MiB for an RGBA8 texture with mipmaps. Actual supported formats and allocations vary. Measure the selected device path, texture detail, seams, and colour rather than presenting these estimates as observed savings.
 
@@ -262,13 +264,13 @@ Do not ask the owner to regenerate the hare now. If loading/rendering remains un
 
 ### 8.1 Agent-operated local calibration
 
-Provide a maintenance-only local inspector, bound to loopback and absent from production route generation. Reuse scene code where practical, without importing maintenance filesystem/export code into the public viewer. It loads an allowlisted local source, provides orientation gizmos/numeric controls, landmark picking, camera framing, and a JSON export consumed by the manifest workflow. Exporting through a local file/download is sufficient; no public admin/authentication service is needed.
+The maintenance-only inspector reuses the viewer/scene with an explicitly local server flag, bound to loopback. Its orientation-number inputs, landmark picking, confirmation, and calibration download are absent from the public UI; Vercel rejects local preview flags. Filesystem writes, source access, and asset publication stay in CLI tooling. The local UI exports a source-hash-linked JSON download consumed by the CLI; no public admin/authentication service or write API is introduced.
 
 The agent handles model preparation. Owner involvement is needed only if specimen identity, anatomical orientation, or reference landmarks cannot be resolved from source and existing photographs/measurement definitions. Do not add a recurring manual orientation/defect form to the owner's model-making process.
 
 ### 8.2 Coordinate contract
 
-Use right-handed Three.js coordinates, Y up. Define the neutral anatomical frame with anterior toward +X, dorsal toward +Y, and +Z the remaining right-handed axis. Record which camera side represents anatomical left/right after comparison with the photographs; never mirror a skull to force agreement.
+Use right-handed Three.js coordinates, Y up. Define the neutral anatomical frame with anterior toward +X, dorsal toward +Y, and +Z the remaining right-handed axis. The pilot uses Lateral/Opposite lateral labels; do not add anatomical left/right labels without a verified side mapping. Never mirror a skull to force agreement.
 
 Preserve all glTF node transforms on import. Add one presentation/calibration root above them. Store a normalized quaternion, translation, and positive uniform scale for that root. Quaternion rotation avoids confusing sequences of angle rotations; UI may show angles, but the stored contract is unambiguous. Document matrix order and coordinate spaces explicitly in executable types/tests.
 
@@ -291,9 +293,9 @@ Numeric grid labels require verified calibration. The first release has no dista
 
 ## 9. Source, manifest, and module boundaries
 
-### 9.1 Proposed repository map
+### 9.1 Repository map
 
-These are planned responsibilities; adjust names to fit the live checkout and update this plan before implementation diverges.
+These responsibilities are implemented in the feature branch. Keep this map current if modules move.
 
 ```text
 content/models/SPEC-0007.json       reviewed model declaration and calibration
@@ -302,9 +304,9 @@ src/data/models.ts                 server-side compiled-model adapter
 src/features/model-viewer/         public client scene, controls, materials, effects
 src/app/species/[taxonSlug]/specimens/[specimenId]/3d/page.tsx
 scripts/models/                    inspect, package, verify, local calibration
-scripts/models/asset-host/         asset-only deploy config/header template
+scripts/models/publication.ts     reviewed asset-only publication/promotion gate
 public/media/models/               reviewed lightweight WebP posters only
-public/model-decoders/             generated self-hosted decoder/transcoder copies
+public/model-decoders/             generated self-hosted Draco/Meshopt decoder copies
 .staging/models/                   ignored prepared packages and maintenance reports
 .generated/                       ignored typed model manifest
 docs/plans/                        this maintained plan and future feature plans
@@ -315,15 +317,15 @@ Do not move the raw `agent_context` input files. Protect the entire `agent_conte
 
 ### 9.2 Model declaration
 
-Use a separate typed `ModelAsset`/`SpecimenModel` record linked by immutable specimen ID. Do not force a 3D file into the current photo `MediaAsset` fields requiring width, alpha bounds, and canonical photographic view. Extend the exhibit/query result with an optional model capability while preserving its photograph array and existing callers.
+Use a separate typed `ModelDeclaration`/compiled `ModelRecord` linked by immutable specimen ID. Do not force a 3D file into the current photo `MediaAsset` fields requiring width, alpha bounds, and canonical photographic view. The server exhibit adapter looks up the optional model through `src/data/models.ts`; it preserves the existing exhibit record and photograph arrays.
 
 The declaration should contain:
 
 - Schema version, specimen ID, publication state, human-readable title/alt description, credit, and existing reserved-rights declaration.
 - One active revision identifier and approved source hash; maintenance input map links the hash to a local source path without exposing private absolute paths publicly.
 - A versioned entry path, format, required extensions, package file inventory with bytes/checksums, and poster declaration. Inventory is generated/verified from the package, not hand-maintained file sizes.
-- Orientation root, landmark/reference key, calibration status, and default camera framing/preset definitions in the documented coordinate spaces.
-- Default lighting/appearance profile with only the small per-model overrides actually needed; global defaults remain in viewer code/configuration.
+- Orientation root, landmark/reference key, and derived calibration status in the documented coordinate spaces. Framing comes from precise transformed bounds; camera presets use the calibrated anatomical frame.
+- Lighting/appearance defaults remain in shared viewer configuration; no per-model overrides were needed for the pilot. Add explicit overrides only for a demonstrated requirement.
 - Processing recipe/tool versions and source fingerprint in maintenance evidence. Only public-safe technical fields enter the browser manifest.
 
 No required repair inventory, missing-anatomy notes, capture diary, or reconstruction-quality grading is added. Existing specimen records and rights remain canonical; do not infer new biological data or licensing terms from a filename.
@@ -332,7 +334,7 @@ Allow a model declaration to exist as draft without exposing its public route/ac
 
 ### 9.3 Loader and state boundaries
 
-Use a small typed state model for camera, material mode, lighting, effects, display, and loading. Keep network/renderer lifecycle separate from toolbar presentation. A single asset loader configures Draco, Meshopt when required, and KTX2 when required. Load decoder assets only when needed, from generated same-origin paths with retained license notices.
+Use a small typed state model for camera, material mode, lighting, effects, display, and loading. Keep network/renderer lifecycle separate from toolbar presentation. A single asset loader configures Draco and Meshopt when required. KTX2 remains gated as described in section 7.3; it is not advertised as supported merely because a texture candidate can be encoded. Load decoder assets only when needed, from generated same-origin paths with retained license notices.
 
 Do not couple the manifest to React component names, GLSL shader text, or arbitrary JavaScript. Future clipping/picking panels should consume a scene/controller interface rather than rewriting the domain compiler.
 
@@ -385,7 +387,7 @@ Measure before reducing geometry. Suggested operational targets guide investigat
 | Memory | Repeated enter/exit, mode changes, and resizing do not cause unbounded retained scenes/textures/workers; do not claim precise GPU memory from unavailable browser APIs |
 | Mobile | Real device evidence, including iOS Safari if available and Android Chrome where available; emulation is not represented as real GPU evidence |
 | Loading failure | Retry, missing-file, decoder failure, unsupported WebGL2, and context loss retain a working path to photographs |
-| Free delivery | Published files satisfy the exact provider limits, no script/billable product is deployed, and real URL headers/CORS/cache behavior pass |
+| Free delivery | Published files satisfy the exact provider limits, no custom Worker/billable product is deployed, and real URL headers/CORS/cache behavior pass |
 
 Source anatomy has already been reviewed by the owner. Do not make the owner repeat that review to accept a byte-preserving package. Visual comparison is necessary for changes we introduce: KTX2 artefacts, resized texture detail/seams, geometry conversion precision, colour-management differences, orientation, scale, and postprocessing. Keep it focused on those changes.
 
@@ -393,7 +395,7 @@ If real-phone access is unavailable, finish safe local work and record the exact
 
 ## 13. Implementation gates and sequence
 
-These are dependency/acceptance gates; GitHub issues and milestones remain the work tracker. Gate A is admitted; remaining gates require their stated evidence.
+These are dependency/acceptance gates; GitHub issues and milestones remain the work tracker. Gate A is complete. Local viewer, calibration, package preparation, and desktop evidence satisfy the local parts of B–D. Gate E's exact checks are recorded below; live asset delivery, real devices, and release approval remain explicit outstanding acceptance work. Rejected KTX2 experiments satisfy the investigation requirement, not a KTX2 runtime acceptance claim.
 
 ### Gate A — approval and checkout admission
 
@@ -444,21 +446,26 @@ Exit: complete local/preview feature with no model downloads on ordinary pages.
 
 Exit: reviewable, verified implementation with honest outstanding device/external gates; no paid infrastructure.
 
-## 14. Planned maintenance commands
+## 14. Maintenance commands
 
-Names below are a proposed interface, not commands available in today's checkout. Implement and document only the commands actually needed; change this section if the interface changes.
+These commands are implemented. Conversion, asset preparation, publication, and network verification remain explicit maintenance actions; ordinary builds are offline.
 
-| Proposed command | Responsibility |
+| Command | Responsibility |
 | --- | --- |
 | `pnpm models:inspect -- --specimen SPEC-0007` | Read source/extension/texture/geometry metadata and hashes; no conversion |
 | `pnpm models:calibrate -- --specimen SPEC-0007` | Start the local-only orientation/landmark inspector |
 | `pnpm models:prepare -- --specimen SPEC-0007` | Produce explicit delivery candidates in ignored staging from the approved recipe |
-| `pnpm validate:models` | Validate committed declarations, package evidence, source linkage, safe paths, and calibration consistency without live network calls |
+| `pnpm validate:models` | Validate committed declarations/posters, collection links, safe paths, and calibration consistency offline; large package/source checks belong to explicit preparation |
 | `pnpm models:assets:prepare` | Assemble the complete approved asset-host directory and retained versions; check file-size/count limits; no upload |
 | `pnpm models:assets:publish` | Explicit credentialed asset publication, available only after review of the prepared release and authorization |
+| `pnpm models:texture-candidate -- --specimen SPEC-0007 --encoder /path/to/toktx [--size 4096]` | Create an ignored experiment, preserve non-image buffer bytes, and produce GLB/multi-resource glTF candidates; never promote automatically |
+| `pnpm models:assets:publish -- --dry-run` | Validate the exact reviewed upload/configuration through pinned Wrangler without publishing |
+| `pnpm models:assets:promote -- --specimen SPEC-0007` | Promote a declaration only after its current revision is in the live verified inventory; retain its paths for rollback |
+| `pnpm models:apply-calibration -- --specimen SPEC-0007 --file /path/export.json` | Apply a source-hash-matching local inspector export |
+| `pnpm models:serve` | Serve only allowlisted prepared/experimental model resources on loopback port 4317 |
 | `pnpm models:assets:verify` | Explicit network check of published paths, sizes, hashes, MIME, CORS, and caching; separate from ordinary builds |
 
-Extend `pnpm check`/content compilation with deterministic model declaration validation. Large asset inspection/conversion remains explicit maintenance. CI can validate hashes/inventories and schemas offline; large binary integration runs need an explicit source fixture/package rather than fetching mutable URLs during normal builds. Generated decoder copying must be deterministic and retain license files, like the existing self-hosted map worker preparation.
+Content compilation and `pnpm check` include deterministic model declaration/poster validation. Large asset inspection/conversion remains explicit maintenance. CI validates the committed hashes/inventories and schemas offline; large binary integration runs need an explicit source fixture/package rather than fetching mutable URLs during normal builds. Generated decoder copying is deterministic and retains license files, like the existing self-hosted map worker preparation.
 
 ## 15. Adding later skulls
 
@@ -475,8 +482,8 @@ Replacing a model follows the same steps with a new immutable revision. Existing
 
 - `docs/plans/README.md`: index, status, and rules for living implementation plans.
 - This file: feature intent, proposed/current implementation approach, evidence, gates, and update log.
-- `docs/decisions/0011-specimen-3d-viewer-and-free-delivery.md`: material viewer, route, and storage decision; Proposed until approval.
-- `docs/implementation_plan.md`: overall sequencing and link to this feature; 3D implementation remains awaiting approval.
+- `docs/decisions/0011-specimen-3d-viewer-and-free-delivery.md`: accepted material viewer, route, and storage decision (approved 2026-11-13).
+- `docs/implementation_plan.md`: overall sequencing and link to this feature; 3D implementation is approved; external asset publication and production release remain separate gates.
 - `docs/project_status.md`: actual planning/implementation checkpoint and next action; do not rewrite unrelated release history as if newly verified.
 - `docs/project_overview.md`: visitor routes/journeys when implemented.
 - `docs/architecture.md`: accepted runtime, loader, asset-delivery, and CSP boundaries when implemented.
@@ -491,7 +498,7 @@ Keep existing ADRs in `docs/decisions/`. Creating `docs/plans/` does not authori
 | Item | Current plan | Evidence needed / response |
 | --- | --- | --- |
 | Full 3-million-triangle mobile performance | Preserve full pilot | Actual device result; adjust effects/drawing resolution/textures before proposing geometry changes |
-| KTX2 encoding and resolution | Same-resolution high-quality candidate first | Appearance, GPU format, file size, preparation time; owner reviews new lossy visual conversion before promotion |
+| KTX2 encoding and resolution | Original JPEG selected; KTX2 deferred | Same-resolution UASTC exceeds host limit, 4K increases transfer/reduces resolution, bundled decoder violates CSP; resolve transcoder gate before further GPU/appearance claims |
 | Codec beyond source Draco | Draco baseline | Fair equivalent-geometry benchmark if alternative can materially help |
 | Initial studio/AO profile | Neutral baseline with adjustable richer effects | Rendered comparison; avoid making dark cavities or colour shifts the only default representation |
 | Correct anatomical frame and landmark picks | Agent handles local calibration | Inspect source against photographs and canonical definitions; keep unresolved if uncertain |
@@ -501,6 +508,27 @@ Keep existing ADRs in `docs/decisions/`. Creating `docs/plans/` does not authori
 | Device matrix coverage | Real devices when available | Record precise gaps; finish independent work without pretending emulation is a phone |
 
 Routine technical decisions within these constraints do not need repeated permission. A geometry reduction, material change with meaningful visual loss, paid-service proposal, or material scope/architecture change must be presented with evidence and options for the owner's decision.
+
+## 17.1 Implementation evidence and decisions (2026-11-13)
+
+- Planning checkpoint committed as `c610a2a`; branch `agent/specimen-3d-viewer` starts from current integrated main `ddbdc65`. Comparison already owns ADR 0010, so 3D uses accepted ADR 0011.
+- Pinned runtime: Three.js 0.187.0, React Three Fiber 9.8.2, React Postprocessing 3.2.2, postprocessing 6.39.6. No second viewer engine or unused Drei helper dependency remains.
+- The untouched source remains 19,715,204 bytes with the source SHA-256 above. Its publication-safe `87e91f734e73-web1` package is 19,715,188 bytes, SHA-256 `f8fb66982ec2377df4afc3c1bcb5ee4089b4f1b63bf4aa149fee3178c81fd904`. Preparation removes a small embedded JPEG EXIF segment without recompressing the image: decoded-pixel SHA-256 `e53d1116c3c219dd2873d694f2257e7b73d00402f1b9f2dc7fc1d21f85108a67` is identical before/after, and every non-image buffer view is copied verbatim (compressed geometry SHA-256 `15c3f986b32de75be14aee6cb2b7c1be8a2bdc258d9e13f4aeeb678b3c18115b`). The browser decodes all 2,999,496 triangles. No mesh decimation, texture resizing, or lossy texture conversion was promoted.
+- A clean headed Chrome run on this Intel Mac (ANGLE Metal/Intel Iris Plus; 1440 × 1000 viewport, DPR 1, 920 × 640 canvas, effects off) loaded/prepared the publication-safe primary in 4001 ms. Loopback transfer accounted for 199 ms and 19,715,188 body bytes, with no HTTP content compression of the GLB. This is local transfer plus decode/preparation, not a public-network or first-GPU-frame promise. Rotation rendered 288 frames in 5006 ms, approximately 57.5 fps; idle remained at nine frames across a one-second settled sample. These measurements justify retaining full geometry on the tested desktop. They do not establish phone/Retina GPU performance, exact VRAM, or public cold-network latency. The earlier 53.1 fps sample overlapped texture encoding and is superseded by this clean sample.
+- Production CSP initially blocked ImageBitmap's blob fetch for the embedded JPEG. The 3D/decoder policy now includes blob in connect-src as well as the scoped WASM/worker allowances. Loading-manager errors now prevent silently accepting a model whose texture failed to load. Ordinary routes retain their stricter policy.
+- Fresh native entry exposed an early-click hydration race: the server-rendered Load button could be clicked before its React handler was ready, leaving the viewer idle. Load/expand/settings actions now use the repository's `useSyncExternalStore` hydration-readiness pattern and remain disabled until usable. The browser gate exercises ordinary-specimen entry and native return, not only a direct hydrated viewer load.
+- Calibration was performed in the local inspector against the Prosthion/Akrokranion definition: landmarks `[-0.6926622157069278,-0.2903781938590549,-0.03554993898412426]` and `[0.5874124199870641,0.18407315675740477,0.07275412321552309]`, source span 1.3694615463523734. The canonical 98 mm measurement yields 0.07156097245740686 metres/source-unit. The additional Y rotation is -175.164 degrees; original glTF node transforms remain intact. This is a manually selected reference calibration, not a new measurement of reconstruction accuracy.
+- Same-resolution UASTC KTX2 (toktx 4.4.2, quality 3, Zstd 18, mipmaps) produced a 60,419,887-byte 8K texture and a 72,108,784-byte GLB, preserving the compressed geometry hash. The texture alone exceeds 25 MiB; this candidate was not selected.
+- The comparison-only 4K UASTC texture is 16,901,340 bytes; combined GLB is 28,590,236 bytes, also above 25 MiB. A valid external-resource package keeps the geometry at 11,687,392 bytes and texture at 16,901,340 bytes, each within the limit. It changes texture resolution and increases total transfer versus the original; it remains an ignored experiment, not the primary model or a visitor quality tier. Local `MODEL_CANDIDATE=4096` preview is isolated from publication preparation.
+- The candidate browser run reproduced `EvalError` from Basis embind's runtime `Function` construction under production CSP. The stock decoder does not return a normal load rejection, so retaining it would leave a stalled Preparing state. The unused Basis runtime copy/loader was removed, explicit failure replaces that hang, and declaration validation blocks KTX2 publication. A future opt-in upstream `NO_DYNAMIC_EXECUTION` build must be pinned, licensed, and tested through the actual worker/loader path before this gate is removed.
+- Texture encoding uses a hash-verified official KTX-Software package extracted entirely under ignored staging; no system package installation. Source/candidate geometry buffer SHA-256 equality is checked in the preparation tool.
+- Asset preparation publishes only declared candidates/published resources plus the explicit retained inventory in `content/model-assets.json`. It does not upload arbitrary staged experiments. Revision rollback requires the archived packages; no cached-copy-as-backup assumption.
+- Wrangler 4.155.0 is pinned instead of the newly published latest version, avoiding new-release policy exceptions. Its exact workerd runtime build is allowlisted. Compatibility date `2026-10-28` is within that pinned runtime's supported range; newer dates are unnecessary for static delivery. Local dry runs use a staging-local config directory and disable CLI metrics. The asset-only dry run passes with no bindings and no upload. Wrangler internally emits its standard no-op 404 stub; there is no custom application Worker or billable binding. Valid assets use the static delivery path; Free remains the required account tier. The local workerd host returned `200 model/gltf-binary`, wildcard CORS, one-year immutable caching, ETag/nosniff/noindex headers, and a real missing-file 404. That is local preparation evidence, not live `workers.dev` verification.
+- Prepared release fingerprint: `5ce8da2acc9abff1a09bd2b0130d247c2b82e7c624ed798da542482ebb830e16`. It contains only `models/SPEC-0007/87e91f734e73-web1/model.glb` plus `_headers`; no source photographs, private context, alternate models, or experiments. Review `.staging/models/release.json`, `wrangler.json`, and `asset-host/` before authorizing the external publication step.
+- The final `pnpm check` passed formatting, ESLint, media/content/model validation, strict TypeScript, **134 tests in 30 files**, and **six expected invalid-fixture failures**. The existing four optional-frontal-view warnings remain unchanged. Production/default and explicit-preview browser evidence is recorded at the final implementation checkpoint.
+- Normal production build generated **79 routes** with an empty public model manifest. The complete Chromium regression rerun passed **103 tests**, with **five draft-only pilot journeys deliberately skipped**. Its initial run had a five-second map-popup timeout; the popup appeared in the failure screenshot, and the unchanged clean rerun passed. No map code or assertion was changed. Final control refinements passed focused lint/TypeScript and **22 tests in four files**; the latest explicit-preview production build generates **80 routes**.
+- All **six pilot browser journeys are verified** across the focused runs. Five navigation-boundary/recovery/mobile/no-JavaScript journeys passed together. The comprehensive inspection journey passed its final focused rerun in **3.3 minutes**, covering the complete control surface, native entry/exit policies, preserved decoded geometry, fullscreen/focus, and zero automated workspace accessibility violations. Its six-minute functional-test budget accommodates software WebGL and teardown; the previous four-minute trace completed every assertion but timed out during cleanup. This test budget is not a desktop/phone performance acceptance target. Hardware performance uses the separate headed-Chrome evidence above. The laptop screenshot is ignored evidence at `output/playwright/hare-full-quality-laptop.png`.
+- External host account creation/publication, live HTTPS verification, declaration promotion, real-phone GPU evidence, PR landing, and production deployment have not been completed or implicitly authorized. Authorized local implementation and checks are complete; obtain the remaining account/publication authorization before the external step. No claim of full production or device acceptance follows from the local evidence above.
 
 ## 18. Living-plan update procedure and change log
 
@@ -514,10 +542,12 @@ During implementation, update this file in the same coherent change as any devia
 
 | Date | Change | Evidence / state |
 | --- | --- | --- |
+| 2026-11-13 | Completed local verification, corrected first-click hydration readiness, and prepared the implementation commit | 134 unit/component tests; 103 normal browser regressions; six full-model journeys verified across focused runs; no external publication or production release |
+| 2026-11-13 | Implemented the local viewer/tooling and preserved original geometry; tested KTX2 packaging, recorded calibration, corrected blob-fetch CSP, and prepared a free asset-only release | See section 17.1; external publication remains pending |
 | 2026-11-13 | Owner approved implementation; carried the plan from the stale preparation checkout onto current main and renumbered the 3D ADR to 0011 because comparison already owns 0010 | Branch `agent/specimen-3d-viewer`, base `ddbdc65`; unrelated owner edits retained |
 | 2026-11-12 | Initial owner-review draft; replaces the earlier smaller-model/model-viewer/usage-billed-storage proposal with a full-quality custom Three.js viewer and free static delivery | Read-only three-file inventory and primary-source documentation; no renderer benchmark, conversion, infrastructure, or implementation yet |
 
-## 19. Exact implementation initiation prompt
+## 19. Implementation initiation prompt (approved 2026-11-13)
 
 ```text
 I approve docs/plans/3d-specimen-viewer.md. Begin implementing the specimen 3D viewer according to that plan and the repository's AGENTS.md.

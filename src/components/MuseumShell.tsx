@@ -8,19 +8,27 @@ export function MuseumShell({
   children,
   footerContext,
   mainClassName,
+  documentNavigation = false,
 }: {
   activePath: string;
   children: ReactNode;
   footerContext?: string;
   mainClassName?: string;
+  documentNavigation?: boolean;
 }) {
   return (
     <div className="site-shell">
-      <SiteHeader activePath={activePath} />
+      <SiteHeader
+        activePath={activePath}
+        documentNavigation={documentNavigation}
+      />
       <main id="main-content" className={mainClassName}>
         {children}
       </main>
-      <SiteFooter context={footerContext} />
+      <SiteFooter
+        context={footerContext}
+        documentNavigation={documentNavigation}
+      />
     </div>
   );
 }

@@ -24,7 +24,7 @@ Current phase: **v1.1.0 is released from `main`**, adding the standalone skull-c
 
 Use the owner-selected public v1 name **Skull Collection** from central site configuration.
 
-**3D implementation boundary (2026-11-13):** The owner approved [the maintained specimen 3D plan](docs/plans/3d-specimen-viewer.md) and [ADR 0011](docs/decisions/0011-specimen-3d-viewer-and-free-delivery.md). Implement on `agent/specimen-3d-viewer` from integrated main. Preserve uploaded geometry by default, use one active logical model per specimen, handle orientation/measurement-linked scale through local maintenance, and keep operation free. Complete local implementation and concrete asset-publication preparation before requesting any remaining account/publication authorization. No paid services, production merge, or production deployment is authorized. Actively maintain the plan as evidence changes the approach.
+**3D implementation boundary (2026-11-13):** The owner approved [the maintained specimen 3D plan](docs/plans/3d-specimen-viewer.md) and [ADR 0011](docs/decisions/0011-specimen-3d-viewer-and-free-delivery.md). Local implementation and the concrete free asset package are on `agent/specimen-3d-viewer` from integrated main; exact verification and outstanding gates live in project status/the plan. Preserve uploaded geometry by default, use one active logical model per specimen, and handle orientation/measurement-linked scale through local maintenance. The full mosaic Draco/JPEG pilot remains draft until authorized free-host publication and live verification. KTX2 publication is blocked until a CSP-compatible Basis build is integrated; never add production `unsafe-eval` to bypass it. No paid services, production merge, or production deployment is authorized. Actively maintain the plan as evidence changes the approach.
 
 ## 2. Mandatory reading order
 
@@ -59,7 +59,8 @@ Substantial new feature plans belong in `docs/plans/`; material decision records
 ## 4. Architecture invariants
 
 - Node.js 24.x is required (local validation baseline: 24.18.0), with pnpm 11.21.0, Next.js 16.3.4, React 19.2.8, and strict TypeScript.
-- Next.js App Router and React Server Components by default; client islands only for search/filters, gallery, calibrated comparison, guidance/specimen-chooser dialogs, the preparation contents drawer, a future interactive tree, and MapLibre.
+- Next.js App Router and React Server Components by default; client islands only for search/filters, gallery, calibrated comparison, guidance/specimen-chooser dialogs, the preparation contents drawer, a future interactive tree, the approved route-local specimen 3D viewer, and MapLibre.
+- Specimen 3D follows `docs/plans/3d-specimen-viewer.md` and ADR 0011. Keep `content/models/` distinct from photo declarations, preserve source geometry by default, and use one active logical revision. Source GLBs and experiments stay ignored; only posters/manifests/recipes enter application Git. Assets require explicit free-host publication and live verification before draft promotion. Never enable paid infrastructure or production release implicitly.
 - Known public routes are statically generated and useful before interactive JavaScript finishes.
 - Canonical structured sources are two UTF-8 linked CSVs (`taxa.csv`, `specimens.csv`), cited MDX, and reviewed media/reference declarations.
 - Normal builds never call a live spreadsheet, GBIF, map API, or runtime database.
@@ -81,7 +82,7 @@ Substantial new feature plans belong in `docs/plans/`; material decision records
 
 Local context paths:
 
-- `agent_context/3d_model/` — ignored photogrammetry discussions, the owner's `prompt_3d_planning.md`, and source GLBs for the approved specimen 3D viewer. Never publish these files directly. The maintained implementation proposal is `docs/plans/3d-specimen-viewer.md`; approval and asset-publication gates are explicit there.
+- `agent_context/3d_model/` — ignored photogrammetry discussions, the owner's `prompt_3d_planning.md`, and source GLBs for the approved specimen 3D viewer. Never publish these files directly. The maintained implementation plan is `docs/plans/3d-specimen-viewer.md`; approval and asset-publication gates are explicit there. Actual commands and local-review instructions live in `README.md`; `scripts/models/sources.json` is the explicit source allowlist, and `.staging/models/` is ignored package/experiment/release evidence.
 
 - `agent_context/skulls_meta.csv` — incomplete illustrative draft; ignored by Git; never production input.
 - `agent_context/skull_images_clean/` — local high-resolution staging images; ignored by Git; never publish directly.
