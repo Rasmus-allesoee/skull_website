@@ -102,7 +102,7 @@ Create `/species/{taxonSlug}/specimens/{specimenId}/3d` for published specimens 
 /species/european-hare/specimens/SPEC-0007/3d
 ```
 
-The specimen gallery gets a compact `3D` action on its heading row (accessible name Explore in 3D) and a final interactive model thumbnail. Selecting the model creates the shared renderer in an isolated same-origin document, with compact controls and a View in detail link. Ordinary photo browsing creates no frame. Catalog cards add exact-specimen model links beside Compare, and `models=1` filters either result mode to model-capable records. [ADR 0012](../decisions/0012-inline-specimen-3d-and-model-discovery.md) records the expanded entry/security design. The taxon page action resolves to its currently selected/default physical specimen; switching to an unmodeled specimen removes that action. Do not imply that a model represents an entire species.
+The specimen gallery gets a compact `3D` action on its heading row (accessible name Explore in 3D) and a final interactive model thumbnail. Selecting the model creates the shared renderer in an isolated same-origin document, with the full inspection toolbar, an on-demand settings drawer, and a View in detail link. Ordinary photo browsing creates no frame. Catalog cards add exact-specimen model links beside Compare, and `models=1` filters either result mode to model-capable records. [ADR 0012](../decisions/0012-inline-specimen-3d-and-model-discovery.md) records the expanded entry/security design. The taxon page action resolves to its currently selected/default physical specimen; switching to an unmodeled specimen removes that action. Do not imply that a model represents an entire species.
 
 The child route keeps specimen identity, breadcrumbs, a return link, and the static poster in server-rendered HTML. Credits/statistics and navigation instructions are available through compact Model Info and help dialogs; the owner rejected permanent caption/instruction rows in feedback 1. Its large interactive stage is the route-local client island. Photo inspection stays photo-only; the model is a distinct gallery entry, and existing measurement data/URLs remain unchanged. Exhibit headings are 30% smaller and sit closer to breadcrumbs per feedback 2.
 
@@ -147,11 +147,11 @@ European hare · SPEC-0007                    3D model
 Help and model facts open on demand; no permanent caption.
 ```
 
-The sketch describes hierarchy, not a fixed pixel layout. Feedback 1 enlarges the stage, using the vertical space previously lost to a conservative laptop height and permanent caption/help rows. The normal desktop stage targets the remaining viewport height with a practical minimum; the compact toolbar remains directly below it. Settings may be collapsed to maximize the stage. Use one continuous viewing surface; controls must not obscure anatomy or require a long page scroll to reach Reset.
+The sketch describes hierarchy, not a fixed pixel layout. Feedback 1 enlarges the stage, using the vertical space previously lost to a conservative laptop height and permanent caption/help rows. The normal desktop stage targets the remaining viewport height with a practical minimum; the compact toolbar remains directly below it. Settings start closed on both viewer surfaces. Use one continuous viewing surface; controls must not obscure anatomy or require a long page scroll to reach Reset.
 
 ### 4.2 Mobile composition
 
-Use a stable bounded stage, then a compact control bar and expandable settings below. Fullscreen settings always start hidden. The owner explicitly selected a right-side drawer in feedback 1; it overlays the stage and scrolls within the available height on desktop, mobile, and the in-page expansion fallback. Account for safe areas and changing browser chrome; avoid canvas resize loops. Use a visible Done/Exit action in the expanded view.
+Use a stable bounded stage and a compact control bar below. The right-side settings drawer overlays the stage and scrolls within the available height on desktop, mobile, and the in-page expansion fallback. It starts closed on normal and fullscreen entry. Account for safe areas and changing browser chrome; avoid canvas resize loops. Use a visible Done/Exit action in the expanded view.
 
 Support the browser Fullscreen API where available and an in-page expanded stage where it is unavailable, including affected iOS browsers. Do not promise identical native fullscreen behavior everywhere. Restore prior focus and scroll position on exit.
 
@@ -466,6 +466,7 @@ These commands are implemented. Conversion, asset preparation, publication, and 
 | `pnpm models:assets:publish -- --dry-run` | Validate the exact reviewed upload/configuration through pinned Wrangler without publishing |
 | `pnpm models:assets:promote -- --specimen SPEC-0007` | Promote a declaration only after its current revision is in the live verified inventory; retain its paths for rollback |
 | `pnpm models:apply-calibration -- --specimen SPEC-0007 --file /path/export.json` | Apply a source-hash-matching local inspector export |
+| `pnpm models:preview` | Verify prepared local assets and run loopback draft development on ports 3000 and 4317 together. Defaults to SPEC-0007. |
 | `pnpm models:serve` | Serve only allowlisted prepared/experimental model resources on loopback port 4317 |
 | `pnpm models:assets:verify` | Explicit network check of published paths, sizes, hashes, MIME, CORS, and caching; separate from ordinary builds |
 
@@ -558,6 +559,12 @@ The owner approved interactive 3D as the final gallery item, catalog discovery/f
 - **Scope:** A collection-wide 3D hub is deferred. Free-host account/publication, promotion after live verification, real-phone GPU acceptance, and production release remain separate gates. The current verification evidence belongs in project status; no new infrastructure or asset publication is implied.
 - **Verification:** Final checks pass 143 tests in 31 files; the ordinary production build has 79 routes and 103 passing browser journeys, with six draft-only skips. The final preview build has 81 routes. All seven full-model journeys are verified across the broad run and focused inline rerun, including complete phone fullscreen bounds. The software-rendered host-collapse transition has a trace-supported 15-second test budget; expected behavior/assertions are unchanged. See project status for exact evidence and remaining device/publication gates.
 
+## 17.4 Local draft review and gallery control parity (2026-11-18)
+
+Ordinary content compilation skips drafts. The owner's standard Next.js startup reproduced the empty 3D catalog and a 404 at the hare's dedicated model URL. The local review command `pnpm models:preview` verifies the prepared model against the declaration, then starts the asset server and preview-enabled development together. Both listeners bind to loopback. The existing production publication gates still apply.
+
+The gallery and dedicated page now share all visitor tools and settings in normal and fullscreen views. The gear opens the same bounded right drawer without changing the canvas dimensions. Close or Escape returns focus to the gear. The gallery keeps its View in detail link. This replaces the compact-only gallery toolbar from feedback 2. See project status for verification.
+
 ## 18. Living-plan update procedure and change log
 
 During implementation, update this file in the same coherent change as any deviation. Do not leave abandoned instructions in the active sections and rely on chat history to correct them.
@@ -570,6 +577,7 @@ During implementation, update this file in the same coherent change as any devia
 
 | Date | Change | Evidence / state |
 | --- | --- | --- |
+| 2026-11-18 | Added a single local draft-preview command and shared all inspection controls with the gallery | Loopback only, verified prepared asset, and settings closed on entry |
 | 2026-11-13 | Implemented owner feedback 2: inline selected-model document/host, catalog discovery/filtering, camera controls/framing, reviewed midline plane, compact headings | ADR 0012; local checks and remaining publication/device gates are recorded in project status |
 | 2026-11-13 | Applied owner feedback 1: larger stage, hidden right-side fullscreen settings, on-demand help/stats, individual/group resets, unlit and UV inspection, small roll correction | Owner selected drawer and confirmed 214 photos; see section 17.2 and current project status |
 | 2026-11-13 | Completed local verification, corrected first-click hydration readiness, and prepared the implementation commit | 134 unit/component tests; 103 normal browser regressions; six full-model journeys verified across focused runs; no external publication or production release |

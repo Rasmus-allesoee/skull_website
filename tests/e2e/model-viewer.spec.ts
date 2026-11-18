@@ -148,6 +148,10 @@ test.describe("full-quality local/published 3D pilot", () => {
         )
         .toBeLessThan(wheelStart);
     }
+    await expect(
+      page.getByRole("complementary", { name: "Model settings", exact: true }),
+    ).toHaveCount(0);
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
     await page.getByRole("button", { name: "Texture on", exact: true }).click();
     await expect(
       page.getByLabel("Surface display", { exact: true }),
@@ -374,6 +378,38 @@ test.describe("full-quality local/published 3D pilot", () => {
     await expect(
       frame.getByRole("link", { name: /View in detail/ }),
     ).toHaveAttribute("target", "_top");
+    const settings = frame.getByRole("complementary", {
+      name: "Model settings",
+      exact: true,
+    });
+    const settingsButton = frame.getByRole("button", {
+      name: "Settings",
+      exact: true,
+    });
+    await expect(settingsButton).toHaveAttribute("aria-expanded", "false");
+    await expect(settings).toHaveCount(0);
+    for (const name of ["Zoom in", "Zoom out", "Viewer help", "Model Info"]) {
+      await expect(
+        frame.getByRole("button", { name, exact: true }),
+      ).toBeEnabled();
+    }
+    await settingsButton.click();
+    await expect(settings).toBeVisible();
+    await settings.getByText("Camera", { exact: true }).click();
+    const projection = settings.getByLabel("Camera projection", {
+      exact: true,
+    });
+    await projection.selectOption("orthographic");
+    if (model!.preview)
+      await expect(frame.locator("canvas")).toHaveAttribute(
+        "data-projection",
+        "orthographic",
+      );
+    await settings
+      .getByRole("button", { name: "Close settings" })
+      .press("Escape");
+    await expect(settingsButton).toBeFocused();
+    await expect(settings).toHaveCount(0);
     // A fallback in a child document must expand its parent host as well.
     await frame.locator(".model-workspace").evaluate(() =>
       Object.defineProperty(Element.prototype, "requestFullscreen", {
@@ -417,6 +453,12 @@ test.describe("full-quality local/published 3D pilot", () => {
     await frame
       .getByRole("button", { name: "Reset view", exact: true })
       .click();
+    await settingsButton.click();
+    await settings.getByText("Display", { exact: true }).click();
+    const anatomicalView = settings.getByLabel("Anatomical view");
+    await anatomicalView.scrollIntoViewIfNeeded();
+    await expect(anatomicalView).toBeInViewport();
+    await settings.getByRole("button", { name: "Close settings" }).click();
     if (model!.preview)
       await expect
         .poll(async () =>
@@ -509,6 +551,7 @@ test.describe("full-quality local/published 3D pilot", () => {
       "ready",
       { timeout: 60_000 },
     );
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
     await page.getByText("Display", { exact: true }).click();
     await expect(
       page.getByLabel("Rotate automatically", { exact: true }),

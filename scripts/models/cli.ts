@@ -282,7 +282,19 @@ async function verifyHost() {
   );
 }
 
-function serve(calibrate: boolean) {
+async function serve(mode: "serve" | "preview" | "calibrate") {
+  if (mode === "preview") {
+    if (process.env.VERCEL) throw new Error("Model preview is local only.");
+    const model = await declaration();
+    for (const resource of model.resources) {
+      const relative = `${resourceBase(id, model.revision)}/${resource.path}`;
+      const bytes = await readFile(path.join(host, relative)).catch(() => null);
+      if (bytes?.length !== resource.bytes || sha256(bytes) !== resource.sha256)
+        throw new Error(
+          `Missing or invalid local preview asset ${relative}. Run pnpm models:prepare --specimen ${id} and pnpm models:assets:prepare --specimen ${id}, then retry.`,
+        );
+    }
+  }
   const server = createServer(async (request, response) => {
     try {
       const pathname = decodeURIComponent(
@@ -330,32 +342,51 @@ function serve(calibrate: boolean) {
       response.end("Model resource not found");
     }
   });
-  server.listen(4317, "127.0.0.1", () =>
-    console.log("Allowlisted local model assets: http://127.0.0.1:4317"),
-  );
-  if (calibrate) {
+  await new Promise<void>((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(4317, "127.0.0.1", resolve);
+  });
+  console.log("Allowlisted local model assets: http://127.0.0.1:4317");
+  if (mode !== "serve") {
+    const grouped = process.platform !== "win32";
     const child = spawn(
       "pnpm",
       ["dev", "--hostname", "127.0.0.1", "--port", "3000"],
       {
+        detached: grouped,
         stdio: "inherit",
         env: {
           ...process.env,
           MODEL_PREVIEW: "1",
           WATCHPACK_POLLING: process.env.WATCHPACK_POLLING ?? "1000",
           MODEL_PREVIEW_SPECIMEN: id,
-          MODEL_CALIBRATION: "1",
+          MODEL_CALIBRATION: mode === "calibrate" ? "1" : "0",
           MODEL_ASSET_ORIGIN: "http://127.0.0.1:4317",
         },
       },
     );
     const stop = () => {
-      child.kill("SIGTERM");
       server.close();
+      if (!child.pid || child.exitCode !== null || child.signalCode !== null)
+        return;
+      try {
+        if (grouped) process.kill(-child.pid, "SIGTERM");
+        else child.kill("SIGTERM");
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
+      }
     };
     process.once("SIGINT", stop);
     process.once("SIGTERM", stop);
-    child.once("exit", () => server.close());
+    child.once("error", (error) => {
+      console.error(error.message);
+      process.exitCode = 1;
+      server.close();
+    });
+    child.once("exit", (code) => {
+      server.close();
+      process.exitCode = code ?? 0;
+    });
   }
 }
 
@@ -386,8 +417,12 @@ try {
   else if (command === "assets:publish") await publishHost(staging, args);
   else if (command === "assets:promote")
     await promote(staging, await declaration());
-  else if (command === "serve" || command === "calibrate")
-    serve(command === "calibrate");
+  else if (
+    command === "serve" ||
+    command === "preview" ||
+    command === "calibrate"
+  )
+    await serve(command);
   else if (command === "validate") {
     await buildContent({ writeArtifact: false });
     console.log("Model declarations and collection links validated offline.");

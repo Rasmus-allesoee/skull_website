@@ -103,6 +103,8 @@ for (const addresses of Object.values(networkInterfaces())) {
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: [...localDevelopmentOrigins],
+  // The dev indicator otherwise covers controls inside the preview iframe.
+  ...(process.env.MODEL_PREVIEW === "1" ? { devIndicators: false } : {}),
   images: {
     deviceSizes: [360, 640, 768, 1024, 1280, 1536, 1920],
     formats: ["image/avif", "image/webp"],

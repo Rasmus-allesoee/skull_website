@@ -1,12 +1,24 @@
 # Project status
 
-**Snapshot date:** 2026-11-13 (local 3D implementation; historical release evidence below retains its original dates)
+**Snapshot date:** 2026-11-19 (local 3D review and gallery controls)
 
-**Current phase:** Specimen 3D owner feedback 2 is implemented and verified locally on `agent/specimen-3d-viewer`, awaiting owner review and free asset-publication authorization. Production remains the released v1.1.0
+**Current phase:** Specimen 3D local draft review and gallery control parity on `agent/specimen-3d-viewer`. Production remains the released v1.1.0.
 
 **Overall state:** The released baseline is GitHub release [v1.1.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.1.0), targeting `33f907416658bcaccf2b9b1b543dcd3f95f3b9a7`, with its dated release evidence preserved below. The 3D branch starts from integrated `main` `ddbdc65`. It implements the viewer, model compiler/maintenance workflow, and free static-asset preparation while keeping SPEC-0007 draft. This task has not published assets or deployed the site. Local verification uses the pinned Node 24.18.0 and pnpm 11.21.0; the older release's unavailable-local-toolchain note does not describe this implementation session.
 
-**Next action:** Review the refined local viewer and the prepared asset-only release, then obtain the remaining Cloudflare Workers Free account/publication authorization. Wrangler reports no signed-in account. After authorized publication, verify live HTTPS delivery before promoting the draft declaration. Real-phone GPU evidence and normal PR/production-release approval remain separate gates. Paid infrastructure is forbidden.
+**Next action:** Use `pnpm models:preview` to review the inline viewer and its full controls at port 3000. The prepared asset-only release still needs Cloudflare Workers Free account/publication authorization and live HTTPS delivery verification before draft promotion. Real-phone GPU evidence and normal PR/production-release approval remain separate gates. Paid infrastructure is forbidden.
+
+## 0.26 Local draft review and gallery control parity (2026-11-19)
+
+- Reproduced the owner's startup sequence against the running ordinary dev instance. The compiled model manifest was empty, catalog and photographs returned 200, and the dedicated hare route returned 404. The draft declaration and prepared full-quality asset were present on disk.
+- `pnpm models:preview` checks the prepared asset's byte count and SHA-256, then runs the local site and asset server together on loopback. It defaults to SPEC-0007 and stops both processes on Ctrl+C. Ordinary page data reads also exclude draft preview records if generated output came from a prior preview.
+- The gallery and dedicated viewer now share the full toolbar, help, Model Info, and all five settings groups. The scrollable right-side drawer starts closed, overlays the canvas, and returns focus to Settings when closed with its button or Escape. Fullscreen starts with the drawer closed. The gallery retains View in detail and lazy activation from the final thumbnail.
+
+### Verification
+
+- `pnpm check` passed 143 tests across 31 files and six expected invalid fixtures. The production preview build passed with 81 routes. Chromium confirmed lazy photographic browsing, catalog discovery, gallery controls and orthographic inspection, keyboard drawer closure, and phone fullscreen framing.
+- The dedicated mobile test caught focus moving to the drawer when leaving fullscreen. Focus now moves into the drawer only when deliberately opened. Focused lint and the dedicated mobile test pass on the running `pnpm models:preview` server, including reduced-motion behavior and returning focus to Fullscreen. The local launcher compiled the hare as a preview record, serves the 19,715,188-byte GLB on loopback, and rejects Vercel execution.
+- Headed Chrome confirmed one filtered catalog card, 2,999,496 rendered triangles, all eight toolbar buttons, and all five settings groups in the gallery. Opening the drawer leaves canvas dimensions stable. Draft preview disables the Next.js dev badge because it covered the texture control in the iframe.
 
 ## 0.25 Specimen 3D owner feedback 2 (2026-11-13)
 

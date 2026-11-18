@@ -67,6 +67,8 @@ pnpm dev
 
 Open <http://localhost:3000>.
 
+Use `pnpm models:preview` in place of `pnpm dev` when reviewing the unpublished hare model. See [local 3D review](#review-the-draft-locally).
+
 ### Test on another device
 
 For a phone or tablet on the same network, expose the development server:
@@ -82,6 +84,7 @@ On macOS, find the computer's active LAN IPv4 address (commonly with `ipconfig g
 | Command | Purpose |
 |---|---|
 | `pnpm dev` | Start the local development server |
+| `pnpm models:preview` | Review the draft hare model with the website and its local assets started together |
 | `pnpm dev:network` | Start development on the local network for phone/tablet testing |
 | `pnpm preview:network` | Build and serve the production app on the local network |
 | `pnpm build` | Compile content and create the production Next.js build |
@@ -114,6 +117,18 @@ On macOS, find the computer's active LAN IPv4 address (commonly with `ipconfig g
 ## Specimen 3D maintenance and local review
 
 The [3D implementation plan](docs/plans/3d-specimen-viewer.md) owns the fidelity policy, calibration workflow, experiments, performance evidence, and external publication gates. A model has one active declaration in `content/models/`; it is separate from the specimen's photographs and measurement CSV. Source GLBs, texture experiments, upload directories, and benchmark artifacts stay ignored. An ordinary build validates declarations and posters offline; it never needs the large source files or a live asset host.
+
+### Review the draft locally
+
+SPEC-0007 is still a draft. A plain `pnpm content:build` followed by `next dev` excludes it, so the catalog has zero eligible models and the dedicated model URL returns 404. After the usual Node and dependency setup, stop the current development server with Ctrl+C and run this from the repository:
+
+```bash
+pnpm models:preview
+```
+
+This verifies the prepared asset, compiles the selected draft into the local catalog, and starts the site at `127.0.0.1:3000` and its asset server at `127.0.0.1:4317`. Ctrl+C stops both. Browse [3D in the catalog](http://127.0.0.1:3000/species?models=1) or [the hare specimen gallery](http://127.0.0.1:3000/species/european-hare/specimens/SPEC-0007). Select **3D**, then use the gear to open all inspection settings. This preview works in a browser on the same computer. Use one site server per checkout because builds share generated content. The draft remains unpublished.
+
+### Prepare and verify the asset
 
 For the supplied full-quality hare pilot, prepare the reviewed source and upload directory explicitly:
 

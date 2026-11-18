@@ -26,7 +26,7 @@
   --model-stage-height: clamp(30rem, calc(100dvh - 17rem), 65rem);
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 19rem;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: var(--model-stage-height) auto;
   border: 1px solid var(--color-border);
   background: var(--color-bg);
@@ -34,6 +34,7 @@
   overflow: clip;
 }
 .model-stage {
+  grid-area: 1 / 1;
   position: relative;
   height: 100%;
   min-height: 0;
@@ -117,6 +118,10 @@
   color: var(--color-text-muted);
 }
 .model-settings {
+  grid-area: 1 / 1;
+  justify-self: end;
+  z-index: 2;
+  width: min(21rem, 88%);
   padding: 0.75rem 1rem;
   max-height: 100%;
   min-height: 0;
@@ -124,6 +129,8 @@
   border-left: 1px solid var(--color-border);
   scrollbar-gutter: stable;
   background: var(--color-surface);
+  box-shadow: -0.5rem 0 2rem rgb(0 0 0 / 25%);
+  overscroll-behavior: contain;
 }
 .model-controls {
   margin: 0;
@@ -197,7 +204,7 @@
   line-height: 1.5;
 }
 .model-toolbar {
-  grid-column: 1 / -1;
+  grid-area: 2 / 1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -208,9 +215,6 @@
 }
 .model-toolbar .model-expand-button {
   margin-left: auto;
-}
-.model-settings-hidden {
-  grid-template-columns: minmax(0, 1fr);
 }
 .model-expanded {
   position: fixed;
@@ -227,26 +231,6 @@
     env(safe-area-inset-bottom) env(safe-area-inset-left);
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto;
-}
-.model-expanded .model-stage {
-  grid-area: 1 / 1;
-  height: 100%;
-  min-height: 0;
-}
-.model-expanded .model-settings {
-  grid-area: 1 / 1;
-  justify-self: end;
-  z-index: 2;
-  width: min(21rem, 88vw);
-  height: 100%;
-  max-height: none;
-  border: 0;
-  border-left: 1px solid var(--color-border);
-  box-shadow: -0.5rem 0 2rem rgb(0 0 0 / 25%);
-  overscroll-behavior: contain;
-}
-.model-expanded .model-toolbar {
-  grid-area: 2 / 1;
 }
 .model-settings-heading {
   display: flex;
@@ -432,20 +416,8 @@ body:has(.model-dialog[open]) {
   }
   .model-workspace {
     --model-stage-height: clamp(25rem, 62dvh, 40rem);
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: var(--model-stage-height) auto auto;
-  }
-  .model-stage {
-    height: 100%;
-  }
-  .model-settings {
-    grid-row: 3;
-    border-left: 0;
-    border-top: 1px solid var(--color-border);
-    max-height: 25rem;
   }
   .model-toolbar {
-    grid-row: 2;
     gap: 0.4rem;
   }
   .model-toolbar button {
@@ -454,14 +426,6 @@ body:has(.model-dialog[open]) {
   }
   .model-toolbar .model-expand-button {
     margin-left: 0;
-  }
-  .model-expanded {
-    grid-template-rows: minmax(0, 1fr) auto;
-  }
-  .model-expanded .model-settings {
-    grid-area: 1 / 1;
-    border-top: 0;
-    max-height: none;
   }
   .model-workspace select,
   .model-maintenance input[type="number"] {
@@ -491,12 +455,7 @@ body:has(.model-embed-document) {
   border: 0;
   border-radius: 0;
 }
-.model-embedded .model-stage {
-  grid-area: 1 / 1;
-  height: 100%;
-}
 .model-embedded .model-toolbar {
-  grid-area: 2 / 1;
   padding: 0.45rem;
   gap: 0.35rem;
 }
