@@ -2,7 +2,7 @@
 
 **Status:** Approved by the owner on 2026-11-13; local implementation, asset preparation, and authorized local checks complete on `agent/specimen-3d-viewer` from integrated `main` (`ddbdc65`). External publication, live delivery, real-device acceptance, and production release remain gated.
 
-**Created:** 2026-11-12. **Last reviewed:** 2026-11-13.
+**Created:** 2026-11-12. **Last reviewed:** 2026-11-19.
 
 **Pilot:** European hare, `SPEC-0007`, linked to `TAX-0007`.
 
@@ -84,7 +84,7 @@ The canonical specimen record currently provides `skull_length_mm = 98`, status 
 
 ### 3.1 Three.js with React Three Fiber
 
-Use Three.js as the graphics engine, stable React Three Fiber as its React integration, and `postprocessing` through its compatible React integration. Direct Three.js OrbitControls and procedural RoomEnvironment cover the helpers needed here; an initially installed Drei dependency was removed because no helper was needed. Add a helper library later only for a concrete feature.
+Use Three.js as the graphics engine, stable React Three Fiber as its React integration, and `postprocessing` through its compatible React integration. Use the shared Auto Depth controller and procedural RoomEnvironment. The viewer uses three-mesh-bvh for full-resolution surface picks. The spatial index stays local to the loaded model and adds no transfer to the model package.
 
 `<model-viewer>` is capable and itself uses Three.js. It is not intrinsically lower visual quality. It was a sensible option for a narrower control surface, but the owner's preference for direct lighting, diagnostic modes, postprocessing, and future inspection tools favors owning the scene and rendering pipeline. Three.js gives us direct access to cameras, lights, materials, picking, clipping, and geometry without depending on a higher-level component's exposed API.
 
@@ -102,7 +102,7 @@ Create `/species/{taxonSlug}/specimens/{specimenId}/3d` for published specimens 
 /species/european-hare/specimens/SPEC-0007/3d
 ```
 
-The specimen gallery gets a compact `3D` action on its heading row (accessible name Explore in 3D) and a final interactive model thumbnail. Selecting the model creates the shared renderer in an isolated same-origin document, with the full inspection toolbar, an on-demand settings drawer, and a View in detail link. Ordinary photo browsing creates no frame. Catalog cards add exact-specimen model links beside Compare, and `models=1` filters either result mode to model-capable records. [ADR 0012](../decisions/0012-inline-specimen-3d-and-model-discovery.md) records the expanded entry/security design. The taxon page action resolves to its currently selected/default physical specimen; switching to an unmodeled specimen removes that action. Do not imply that a model represents an entire species.
+The specimen gallery gets a compact `3D` action on its heading row (accessible name Explore in 3D) and a final interactive model thumbnail. Selecting the model creates the shared renderer in an isolated same-origin document, with the full inspection toolbar and on-demand settings. The heading action is a native link to the dedicated viewer. Ordinary photo browsing creates no frame. Catalog cards add exact-specimen model links beside Compare, and `models=1` filters either result mode to model-capable records. [ADR 0012](../decisions/0012-inline-specimen-3d-and-model-discovery.md) records the expanded entry/security design. The taxon page action resolves to its currently selected/default physical specimen; switching to an unmodeled specimen removes that action. Do not imply that a model represents an entire species.
 
 The child route keeps specimen identity, breadcrumbs, a return link, and the static poster in server-rendered HTML. Credits/statistics and navigation instructions are available through compact Model Info and help dialogs; the owner rejected permanent caption/instruction rows in feedback 1. Its large interactive stage is the route-local client island. Photo inspection stays photo-only; the model is a distinct gallery entry, and existing measurement data/URLs remain unchanged. Exhibit headings are 30% smaller and sit closer to breadcrumbs per feedback 2.
 
@@ -151,7 +151,7 @@ The sketch describes hierarchy, not a fixed pixel layout. Feedback 1 enlarges th
 
 ### 4.2 Mobile composition
 
-Use a stable bounded stage and a compact control bar below. The right-side settings drawer overlays the stage and scrolls within the available height on desktop, mobile, and the in-page expansion fallback. It starts closed on normal and fullscreen entry. Account for safe areas and changing browser chrome; avoid canvas resize loops. Use a visible Done/Exit action in the expanded view.
+Keep the normal gallery model canvas as tall as the photographic stage, with a separate row of eight labelled icons. On narrow viewers the closed-by-default settings open below the toolbar. Use two compact columns at phone widths and three when space permits. Bound the settings scroll area and keep its close control visible. During fullscreen use the same narrow layout with a viewport-relative panel cap. The desktop settings remain a right-side overlay. Respect safe-area insets and preserve a labelled exit control.
 
 Support the browser Fullscreen API where available and an in-page expanded stage where it is unavailable, including affected iOS browsers. Do not promise identical native fullscreen behavior everywhere. Restore prior focus and scroll position on exit.
 
@@ -187,13 +187,12 @@ Session preferences are local component/session state initially; no account, tra
 
 ### 5.1 Camera, mouse, and touch
 
-- Orbit freely around the skull, including the underside. Do not add a floor or a restrictive vertical camera clamp that prevents ventral inspection.
-- Primary desktop zoom is wheel and normalized trackpad scroll. Support pinch behavior reported by real trackpads, including browser wheel events carrying a modifier; do not require the user to hold Command/Ctrl.
-- Use pointer dragging to rotate and an explicit supported gesture/button for panning; provide concise platform-appropriate help.
-- Touch: one finger rotates in the activated viewer; two fingers pinch/pan. Contain model gestures inside the active stage and preserve native page zoom/scroll elsewhere. A poster does not capture gestures.
+- At rotation start use the closest visible triangle beneath the start position. Apply the same rotation to the camera position and orientation to preserve the point’s pixel and avoid recentering on click. Empty-space rotation uses the last surface hit or the specimen centre. Rotation remains free through the underside and small details get finer motion at close range.
+- Mouse wheel, trackpad scroll, and pinch zoom toward the cursor or gesture midpoint. Use perspective distance scaling or orthographic magnification with a compensating translation. Background zoom uses a plane at the current inspection depth.
+- One finger rotates. Two fingers pinch and pan together. Right-drag and Shift-drag pan with a mouse or trackpad. The canvas owns gesture capture only after activation. Ordinary page scroll and zoom work outside it.
 - Capture wheel/pinch only while the activated stage is the deliberate interaction target. Do not install a global wheel preventDefault handler. Preserve ordinary browser shortcuts outside it.
 - Keyboard while the stage is focused: arrows rotate, +/− zoom, a documented modifier/action pans, and a reset shortcut returns to the initial camera. Ignore shortcuts in form fields. Tab leaves the canvas normally.
-- Camera presets animate only when reduced motion is not requested. Auto-rotate is always opt-in, pauses on explicit interaction, and stops when hidden or reduced motion requires it.
+- Camera presets fit the calibrated bounds directly. Auto-rotate is opt-in, pauses on explicit interaction, and stops when hidden or reduced motion requires it.
 
 ## 6. Rendering, texture switching, and postprocessing
 
@@ -565,6 +564,14 @@ Ordinary content compilation skips drafts. The owner's standard Next.js startup 
 
 The gallery and dedicated page now share all visitor tools and settings in normal and fullscreen views. The gear opens the same bounded right drawer without changing the canvas dimensions. Close or Escape returns focus to the gear. The gallery keeps its View in detail link. This replaces the compact-only gallery toolbar from feedback 2. See project status for verification.
 
+## 17.5 Owner feedback 3 (2026-11-19)
+
+The owner supplied `feedback_3_3d_model.md` and narrow-screen screenshots. Replacing the fixed orbit target required preserving both the world-space pivot and the camera's orientation. Calling `lookAt(pivot)` on pointer-down would move the inspected detail toward the canvas centre. Applying a rigid rotation around the picked point preserves its screen position. Lens/FOV changes preserve pose and magnification at the active inspection point. Reset and anatomical presets still fit the calibrated bounds.
+
+Raycast only at input boundaries and reuse an anchored point during a scroll burst. A same-origin worker builds an indirect bounding volume hierarchy from copies of large static triangle meshes' positions and indices after the viewer first displays. This adds a search structure without modifying the model's triangles, UVs, or original index order. It runs under the existing model document worker policy and is cancelled with the scene. Before the index is ready or when a worker cannot build one, exact Three.js picking remains available.
+
+Both viewer surfaces keep the full control set. On narrow screens the settings go below the icon toolbar so the complete stage stays visible. The mobile gallery iframe reports its controls' height to the parent, which adds it to the existing photographic stage height. Wide right drawers, fullscreen fallback and escape/focus behavior still use the shared viewer. The `3D` heading link enters the dedicated document; the final thumbnail starts inline inspection. The inline View in detail link is retired. See project status for measured and verified evidence.
+
 ## 18. Living-plan update procedure and change log
 
 During implementation, update this file in the same coherent change as any deviation. Do not leave abandoned instructions in the active sections and rely on chat history to correct them.
@@ -577,6 +584,7 @@ During implementation, update this file in the same coherent change as any devia
 
 | Date | Change | Evidence / state |
 | --- | --- | --- |
+| 2026-11-19 | Switched to surface-centred navigation, compact bottom settings, and native gallery 3D links | Section 17.5 and project status record local verification |
 | 2026-11-18 | Added a single local draft-preview command and shared all inspection controls with the gallery | Loopback only, verified prepared asset, and settings closed on entry |
 | 2026-11-13 | Implemented owner feedback 2: inline selected-model document/host, catalog discovery/filtering, camera controls/framing, reviewed midline plane, compact headings | ADR 0012; local checks and remaining publication/device gates are recorded in project status |
 | 2026-11-13 | Applied owner feedback 1: larger stage, hidden right-side fullscreen settings, on-demand help/stats, individual/group resets, unlit and UV inspection, small roll correction | Owner selected drawer and confirmed 214 photos; see section 17.2 and current project status |
@@ -600,6 +608,7 @@ Actively maintain the plan and canonical documentation as you discover evidence,
 Primary sources checked on 2026-11-12; recheck unstable versions/limits at implementation time.
 
 - [Sketchfab Model Inspector and UV-checker reference](https://sketchfab.com/blogs/community/inspect-models-and-textures-like-never-before/); owner screenshot supplies the Model Info reference. No claim of copied rendering or branding.
+- [Three.js raycasting](https://threejs.org/docs/pages/Raycaster) and [three-mesh-bvh API](https://github.com/gkjohnson/three-mesh-bvh/blob/master/API.md), checked 2026-11-19.
 - [Three.js unlit material](https://threejs.org/docs/pages/MeshBasicMaterial.html) and [material tone mapping](https://threejs.org/docs/pages/Material.html).
 - [React Three Fiber installation and React major compatibility](https://r3f.docs.pmnd.rs/getting-started/installation).
 - [React Three Fiber performance and demand rendering](https://r3f.docs.pmnd.rs/advanced/scaling-performance).

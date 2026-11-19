@@ -17,6 +17,10 @@ The owner prefers an interactive 3D entry as the final photograph-carousel item,
 - Keep embedded documents out of the sitemap and indexing, and exclude them from production page-view analytics. They are a presentation surface of the specimen, not a separate catalog exhibit.
 - Server adapters attach only eligible model hrefs to typed specimen-card projections. Catalog model-only filtering intersects with the same physical specimen's other filters and search matches. Preserve URL-backed state, history, and lazy search-index loading. A species link chooses its displayed model-capable representative when possible, otherwise a deterministic available specimen; it never assigns another specimen's model to the displayed skull.
 
+## Gallery and responsive refinement (2026-11-19)
+
+The gallery and dedicated page share the full controls. The native gallery heading link opens the dedicated viewer, replacing the inline View in detail link. Selecting the final thumbnail still starts the model in place. At narrow widths, the child reports its toolbar and bottom settings heights so the parent can reserve the photographic stage height for the model. As with fullscreen, the host accepts layout messages only from its selected child Window and its own origin. Height values are bounded before they can affect layout. This extends the existing layout contract without changing frame or asset permissions.
+
 ## Consequences and alternatives
 
 An isolated frame has another document/React tree, with a small startup cost and independent transient controls. Its assets share normal browser HTTP caching. That cost is modest beside this model's decode/texture workload and buys clear CSP, input, CSS, fullscreen, and lifecycle ownership. The embedded and dedicated view use one component implementation; future viewer improvements do not fork.

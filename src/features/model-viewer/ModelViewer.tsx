@@ -79,10 +79,15 @@ export function ModelViewer({
   const [landmarks, setLandmarks] = useState<Point3[]>([]);
   const [calibrationConfirmed, setCalibrationConfirmed] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  const toolbar = useRef<HTMLDivElement>(null);
+  const settingsPanel = useRef<HTMLElement>(null);
   const loadButton = useRef<HTMLButtonElement>(null);
   const expandButton = useRef<HTMLButtonElement>(null);
   const originScroll = useRef(0);
   const ready = phase === "ready";
+  const textureOn =
+    settings.material === "photographic" || settings.material === "unlit";
+  const textureLabel = textureOn ? "Texture on" : "Texture off";
 
   useEffect(() => {
     if (!settingsVisible || !focusSettingsOnOpen.current) return;
@@ -103,6 +108,35 @@ export function ModelViewer({
         window.location.origin,
       );
   }, [embedded, expanded]);
+  useEffect(() => {
+    if (!embedded || expanded || window.parent === window || !toolbar.current)
+      return;
+    const compact = window.matchMedia("(max-width: 48rem)");
+    const bar = toolbar.current;
+    const panel = settingsPanel.current;
+    const report = () => {
+      const controlsHeight = compact.matches
+        ? Math.ceil(
+            bar.getBoundingClientRect().height +
+              (panel?.getBoundingClientRect().height ?? 0),
+          )
+        : 0;
+      window.parent.postMessage(
+        { type: "skull-collection:model-controls-height", controlsHeight },
+        window.location.origin,
+      );
+    };
+    const observer = new ResizeObserver(report);
+    observer.observe(bar);
+    if (panel) observer.observe(panel);
+    compact.addEventListener("change", report);
+    report();
+    return () => {
+      observer.disconnect();
+      compact.removeEventListener("change", report);
+    };
+  }, [embedded, expanded, settingsVisible]);
+
   useEffect(() => {
     if (!embedded) return;
     const receive = (event: MessageEvent) => {
@@ -417,39 +451,8 @@ export function ModelViewer({
           </div>
         )}
       </div>
-      {settingsVisible && (
-        <aside
-          id={settingsId}
-          className="model-settings"
-          aria-label="Model settings"
-        >
-          <header className="model-settings-heading">
-            <h2>
-              <ModelIcon name="settings" />
-              Settings
-            </h2>
-            <button
-              type="button"
-              ref={closeSettingsButton}
-              className="model-icon-button"
-              aria-label="Close settings"
-              title="Close settings"
-              onClick={closeSettings}
-            >
-              <ModelIcon name="close" />
-            </button>
-          </header>
-          <ViewerControls
-            settings={settings}
-            onChange={setSettings}
-            onCamera={command}
-            ready={ready}
-            reducedMotion={reducedMotion}
-            hasUvs={model.statistics ? model.statistics.uvSets > 0 : true}
-          />
-        </aside>
-      )}
       <div
+        ref={toolbar}
         className="model-toolbar"
         role="group"
         aria-label="3D viewer controls"
@@ -457,25 +460,20 @@ export function ModelViewer({
         <button
           type="button"
           disabled={!ready}
-          aria-pressed={
-            settings.material === "photographic" ||
-            settings.material === "unlit"
-          }
+          aria-pressed={textureOn}
+          aria-label={textureLabel}
+          title={textureLabel}
           onClick={() =>
             setSettings({
               ...settings,
-              material:
-                settings.material === "photographic" ||
-                settings.material === "unlit"
-                  ? "surface"
-                  : "photographic",
+              material: textureOn ? "surface" : "photographic",
             })
           }
         >
-          Texture{" "}
-          {settings.material === "photographic" || settings.material === "unlit"
-            ? "on"
-            : "off"}
+          <span className="model-toolbar-compact-icon">
+            <ModelIcon name="texture" />
+          </span>
+          <span className="model-toolbar-label">{textureLabel}</span>
         </button>
         <button
           type="button"
@@ -484,7 +482,10 @@ export function ModelViewer({
           title="Reset view"
           onClick={() => command("reset")}
         >
-          Reset view
+          <span className="model-toolbar-compact-icon">
+            <ModelIcon name="reset" />
+          </span>
+          <span className="model-toolbar-label">Reset view</span>
         </button>
         <button
           type="button"
@@ -541,15 +542,18 @@ export function ModelViewer({
           <dl className="model-facts model-help">
             <div>
               <dt>Rotate</dt>
-              <dd>Drag with one finger or the left mouse button.</dd>
+              <dd>
+                Drag with one finger or the left mouse button to orbit the spot
+                where you start.
+              </dd>
             </div>
             <div>
               <dt>Zoom</dt>
-              <dd>Scroll the mouse wheel, pinch, or use + and −.</dd>
+              <dd>Scroll or pinch toward a detail, or use + and −.</dd>
             </div>
             <div>
               <dt>Pan</dt>
-              <dd>Right-drag, or drag with two fingers.</dd>
+              <dd>Right-drag, Shift-drag, or drag with two fingers.</dd>
             </div>
             <div>
               <dt>Keyboard</dt>
@@ -575,16 +579,40 @@ export function ModelViewer({
         >
           <ModelInformation model={model} />
         </ViewerDialog>
-        {embedded && !expanded && (
-          <a
-            className="model-detail-link"
-            href={`${model.href}#load`}
-            target="_top"
-          >
-            View in detail ↗
-          </a>
-        )}
       </div>
+      {settingsVisible && (
+        <aside
+          id={settingsId}
+          ref={settingsPanel}
+          className="model-settings"
+          aria-label="Model settings"
+        >
+          <header className="model-settings-heading">
+            <h2>
+              <ModelIcon name="settings" />
+              Settings
+            </h2>
+            <button
+              type="button"
+              ref={closeSettingsButton}
+              className="model-icon-button"
+              aria-label="Close settings"
+              title="Close settings"
+              onClick={closeSettings}
+            >
+              <ModelIcon name="close" />
+            </button>
+          </header>
+          <ViewerControls
+            settings={settings}
+            onChange={setSettings}
+            onCamera={command}
+            ready={ready}
+            reducedMotion={reducedMotion}
+            hasUvs={model.statistics ? model.statistics.uvSets > 0 : true}
+          />
+        </aside>
+      )}
       {maintenance && (
         <details className="model-maintenance" open>
           <summary>Local calibration inspector</summary>

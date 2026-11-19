@@ -9,7 +9,6 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
-  type MouseEvent as ReactMouseEvent,
 } from "react";
 
 import { EmbeddedModelFrame } from "./EmbeddedModelFrame";
@@ -113,19 +112,6 @@ export function Gallery({
     pinchGesture.current = null;
     inspectionSwipe.current = null;
     inspectionGestureHadMultiplePointers.current = false;
-  }
-
-  function selectModel(event: ReactMouseEvent<HTMLAnchorElement>) {
-    if (
-      event.button !== 0 ||
-      event.metaKey ||
-      event.ctrlKey ||
-      event.shiftKey ||
-      event.altKey
-    )
-      return;
-    event.preventDefault();
-    selectIndex(assets.length);
   }
 
   function selectIndex(index: number) {
@@ -595,9 +581,7 @@ export function Gallery({
             className="gallery-model-entry"
             aria-label="Explore in 3D"
             title="Explore in 3D"
-            aria-current={modelActive ? "true" : undefined}
             href={model.href}
-            onClick={selectModel}
           >
             3D ↗
           </a>

@@ -1820,8 +1820,8 @@ h3 {
     grid-template-columns: 1fr;
   }
 
-  .gallery-stage {
-    height: clamp(23rem, 62svh, 32rem);
+  .gallery {
+    --gallery-stage-height: clamp(23rem, 62svh, 32rem);
   }
 
   .gallery-stage figcaption {
@@ -1942,8 +1942,8 @@ h3 {
     font-size: clamp(2.24rem, 11.9vw, 3.5rem);
   }
 
-  .gallery-stage {
-    height: 21rem;
+  .gallery {
+    --gallery-stage-height: 21rem;
   }
 
   .gallery-image {
@@ -7764,11 +7764,10 @@ h3 {
   font-size: 0.8rem;
   cursor: pointer;
 }
-.gallery-model-entry[aria-current="true"] {
-  border-color: var(--color-accent);
-}
 .gallery-model-stage {
-  height: var(--gallery-stage-height);
+  height: calc(
+    var(--gallery-stage-height) + var(--gallery-model-controls-height, 0px)
+  );
   min-width: 0;
   overflow: hidden;
   border: 1px solid var(--color-border);
@@ -7793,12 +7792,6 @@ h3 {
   }
   .gallery-count {
     font-size: 0.68rem;
-  }
-}
-
-@media (max-width: 48rem) {
-  .gallery-model-stage {
-    height: 21rem;
   }
 }
 

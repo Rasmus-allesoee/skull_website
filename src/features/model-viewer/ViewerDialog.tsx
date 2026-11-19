@@ -37,7 +37,9 @@ export function ViewerDialog({
         }}
       >
         <ModelIcon name={icon} />
-        <span className={iconOnly ? "sr-only" : undefined}>{label}</span>
+        <span className={iconOnly ? "sr-only" : "model-toolbar-label"}>
+          {label}
+        </span>
       </button>
       <dialog
         ref={dialog}

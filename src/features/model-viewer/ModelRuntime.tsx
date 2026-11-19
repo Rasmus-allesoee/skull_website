@@ -51,7 +51,6 @@ import {
 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
-import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
 import type { ModelRecord, Point3 } from "@/domain/models/model";
@@ -61,6 +60,8 @@ import {
   type ViewerSettings,
 } from "./settings";
 import { useCameraProjection } from "./useCameraProjection";
+import { InspectionNavigation } from "./InspectionNavigation";
+import { prepareSurfacePicking } from "./surface-picking";
 import { updateInspectionClipping } from "./camera-fit";
 import { createUvChecker } from "./uv-checker";
 
@@ -81,6 +82,7 @@ function disposeModel(scene: Group) {
   const materials = new Set<Material>();
   scene.traverse((object) => {
     if (!(object instanceof Mesh)) return;
+    object.geometry.boundsTree = undefined;
     object.geometry.dispose();
     for (const material of Array.isArray(object.material)
       ? object.material
@@ -147,19 +149,19 @@ function Scene(props: ModelRuntimeProps) {
     corners: [] as Vector3[],
   });
   const root = useRef<Group>(null);
-  const controls = useRef<OrbitControls | null>(null);
+  const controls = useRef<InspectionNavigation | null>(null);
   const visible = useRef(true);
   const originalMaterials = useRef(new Map<Mesh, Material | Material[]>());
   const frames = useRef(0);
   const commandSerial = useRef(-1);
-  const controlTarget = useRef(new Vector3());
-  const controlsFrame = useRef<typeof frame | null>(null);
-  const fitView = useCameraProjection(settings, frame, !!loaded, controls);
+  const [pivot] = useState(() => new Vector3());
+  const fitView = useCameraProjection(settings, frame, pivot, controls);
 
   useEffect(() => {
     const abort = new AbortController();
     const sources = originalMaterials.current;
     let cancelled = false;
+    let indexFrame = 0;
     let ownedScene: Group | null = null;
     const draco = new DRACOLoader()
       .setDecoderPath("/model-decoders/draco/gltf/")
@@ -248,6 +250,27 @@ function Scene(props: ModelRuntimeProps) {
       }
       setLoaded(result.scene);
       invalidate();
+      // Show the specimen before copying input for the index. The first
+      // gesture can still use exact triangle picking while the worker runs.
+      indexFrame = requestAnimationFrame(() => {
+        indexFrame = requestAnimationFrame(() => {
+          const indexStart = performance.now();
+          void prepareSurfacePicking(result.scene, abort.signal).then(
+            (indexed) => {
+              if (!cancelled && model.preview) {
+                gl.domElement.setAttribute(
+                  "data-spatial-index",
+                  indexed ? "bvh" : "raycast",
+                );
+                gl.domElement.setAttribute(
+                  "data-index-milliseconds",
+                  String(Math.round(performance.now() - indexStart)),
+                );
+              }
+            },
+          );
+        });
+      });
     })().catch((error: unknown) => {
       if (!cancelled)
         onFailure(
@@ -258,6 +281,7 @@ function Scene(props: ModelRuntimeProps) {
     });
     return () => {
       cancelled = true;
+      cancelAnimationFrame(indexFrame);
       abort.abort();
       draco.dispose();
       if (ownedScene) {
@@ -335,49 +359,44 @@ function Scene(props: ModelRuntimeProps) {
     onPhase,
   ]);
 
-  useEffect(() => {
-    const orbit = new OrbitControls(camera, gl.domElement);
-    orbit.enableDamping = true;
-    orbit.dampingFactor = 0.13;
-    orbit.screenSpacePanning = true;
-    orbit.target.copy(
-      controlsFrame.current === frame ? controlTarget.current : frame.center,
+  useLayoutEffect(() => {
+    if (
+      !root.current ||
+      !frame.corners.length ||
+      !(
+        camera instanceof PerspectiveCamera ||
+        camera instanceof OrthographicCamera
+      )
+    )
+      return;
+    const navigation = new InspectionNavigation(
+      camera,
+      gl.domElement,
+      root.current,
+      frame,
+      pivot,
+      invalidate,
+      onInteraction,
+      model.preview,
     );
-    controlsFrame.current = frame;
-    orbit.minDistance = frame.radius * 0.15;
-    orbit.maxDistance = Math.max(
-      frame.radius * 10,
-      camera.position.distanceTo(frame.center) * 5,
-    );
-    orbit.minZoom = 0.05;
-    orbit.maxZoom = 40;
-    const savedTarget = controlTarget.current;
-    const changed = () => {
-      savedTarget.copy(orbit.target);
-      invalidate();
-    };
-    orbit.addEventListener("change", changed);
-    orbit.addEventListener("start", onInteraction);
-    controls.current = orbit;
+    controls.current = navigation;
     const visibility = () => {
       visible.current = !document.hidden;
       invalidate();
     };
     document.addEventListener("visibilitychange", visibility);
+    visibility();
     return () => {
-      savedTarget.copy(orbit.target);
-      orbit.removeEventListener("change", changed);
-      orbit.removeEventListener("start", onInteraction);
-      orbit.dispose();
+      navigation.dispose();
       controls.current = null;
       document.removeEventListener("visibilitychange", visibility);
     };
-  }, [camera, gl, invalidate, frame, onInteraction]);
+  }, [camera, gl, invalidate, frame, pivot, onInteraction, model.preview]);
 
   useEffect(() => {
-    const orbit = controls.current;
+    const navigation = controls.current;
     if (
-      !orbit ||
+      !navigation ||
       frame.corners.length === 0 ||
       commandSerial.current === command.serial
     )
@@ -389,26 +408,23 @@ function Scene(props: ModelRuntimeProps) {
       return;
     commandSerial.current = command.serial;
     const { action } = command;
-    if (action === "in") orbit.dollyIn(1 / 1.2);
-    else if (action === "out") orbit.dollyOut(1 / 1.2);
-    else if (["left", "right"].includes(action))
-      orbit.rotateLeft(action === "left" ? 0.12 : -0.12);
-    else if (["up", "down"].includes(action))
-      orbit.rotateUp(action === "up" ? 0.12 : -0.12);
+    navigation.clearZoomAnchor();
+    if (action === "in") navigation.zoom(1 / 1.2);
+    else if (action === "out") navigation.zoom(1.2);
+    else if (action === "left" || action === "right")
+      navigation.rotate(action === "left" ? 0.12 : -0.12, 0);
+    else if (action === "up" || action === "down")
+      navigation.rotate(0, action === "up" ? 0.12 : -0.12);
     else if (action.startsWith("pan-")) {
-      const x = new Vector3().setFromMatrixColumn(camera.matrix, 0);
-      const y = new Vector3().setFromMatrixColumn(camera.matrix, 1);
-      const delta = (
-        action.includes("left")
-          ? x.negate()
-          : action.includes("right")
-            ? x
-            : action.includes("down")
-              ? y.negate()
-              : y
-      ).multiplyScalar(frame.radius * 0.08);
-      camera.position.add(delta);
-      orbit.target.add(delta);
+      const distance = size.height * 0.05;
+      navigation.pan(
+        action === "pan-left"
+          ? distance
+          : action === "pan-right"
+            ? -distance
+            : 0,
+        action === "pan-up" ? distance : action === "pan-down" ? -distance : 0,
+      );
     } else {
       const directions: Partial<Record<CameraAction, Point3>> = {
         reset: [0.35, 0.2, 2.5],
@@ -419,14 +435,9 @@ function Scene(props: ModelRuntimeProps) {
         ventral: [0, -2.5, 0.001],
       };
       const direction = directions[action];
-      if (direction) {
-        orbit.target.copy(frame.center);
-        fitView(new Vector3(...direction));
-      }
+      if (direction) fitView(new Vector3(...direction));
     }
-    orbit.update();
-    invalidate();
-  }, [command, camera, frame, invalidate, settings.projection, fitView]);
+  }, [command, camera, frame, settings.projection, fitView, size.height]);
 
   useEffect(() => {
     if (!loaded) return;
@@ -557,13 +568,13 @@ function Scene(props: ModelRuntimeProps) {
   }, [gl, onFailure]);
 
   useFrame((_state, delta) => {
-    const orbit = controls.current;
-    if (orbit) {
-      orbit.autoRotate = settings.autoRotate && visible.current;
-      orbit.autoRotateSpeed = settings.rotationSpeed;
-      const changed = orbit.update(delta);
-      if (changed || orbit.autoRotate) invalidate();
-    }
+    const navigation = controls.current;
+    if (navigation && settings.autoRotate && visible.current)
+      navigation.rotate(
+        Math.min(delta, 0.05) * (Math.PI / 30) * settings.rotationSpeed,
+        0,
+        frame.center,
+      );
     if (frame.corners.length) updateInspectionClipping(camera, frame);
     if (model.preview) {
       camera.updateMatrixWorld();
@@ -583,11 +594,22 @@ function Scene(props: ModelRuntimeProps) {
       gl.domElement.setAttribute("data-camera-zoom", String(camera.zoom));
       if (camera instanceof PerspectiveCamera)
         gl.domElement.setAttribute("data-camera-fov", String(camera.fov));
-      if (orbit)
-        gl.domElement.setAttribute(
+      if (navigation) {
+        const canvas = gl.domElement;
+        canvas.setAttribute(
           "data-camera-distance",
-          String(camera.position.distanceTo(orbit.target)),
+          String(camera.position.distanceTo(pivot)),
         );
+        canvas.setAttribute(
+          "data-camera-pose",
+          [...camera.position, ...camera.quaternion].join(","),
+        );
+        canvas.setAttribute("data-pivot-world", pivot.toArray().join(","));
+        canvas.setAttribute(
+          "data-pivot-screen",
+          pivot.clone().project(camera).toArray().join(","),
+        );
+      }
     }
   });
 

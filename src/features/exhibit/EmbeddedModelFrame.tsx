@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 
-/** Own the selected frame and the parent-document fullscreen fallback. */
+/** Own the frame height and the parent-document fullscreen fallback. */
 export function EmbeddedModelFrame({
   href,
   title,
@@ -12,6 +12,7 @@ export function EmbeddedModelFrame({
 }) {
   const root = useRef<HTMLDivElement>(null);
   const iframe = useRef<HTMLIFrameElement>(null);
+  const [controlsHeight, setControlsHeight] = useState(0);
   const [expanded, setExpanded] = useState(false);
   useEffect(() => {
     const element = root.current;
@@ -21,12 +22,25 @@ export function EmbeddedModelFrame({
     const receive = (event: MessageEvent) => {
       if (
         event.origin !== window.location.origin ||
-        event.source !== iframe.current?.contentWindow ||
-        event.data?.type !== "skull-collection:model-expansion" ||
-        typeof event.data.expanded !== "boolean"
+        event.source !== iframe.current?.contentWindow
       )
         return;
-      setExpanded(event.data.expanded);
+      if (
+        event.data?.type === "skull-collection:model-expansion" &&
+        typeof event.data.expanded === "boolean"
+      ) {
+        setExpanded(event.data.expanded);
+      } else if (
+        event.data?.type === "skull-collection:model-controls-height"
+      ) {
+        const height = event.data.controlsHeight;
+        if (
+          Number.isInteger(height) &&
+          height >= 0 &&
+          height <= window.innerHeight
+        )
+          setControlsHeight(height);
+      }
     };
     window.addEventListener("message", receive);
     return () => window.removeEventListener("message", receive);
@@ -69,6 +83,11 @@ export function EmbeddedModelFrame({
       className={["gallery-model-stage", expanded && "gallery-model-expanded"]
         .filter(Boolean)
         .join(" ")}
+      style={
+        {
+          "--gallery-model-controls-height": `${controlsHeight}px`,
+        } as CSSProperties
+      }
       role={expanded ? "dialog" : undefined}
       aria-modal={expanded || undefined}
       aria-label={expanded ? `${title} expanded viewer` : undefined}

@@ -298,6 +298,11 @@ test.describe("full-quality local/published 3D pilot", () => {
     await expect(page.locator(".model-expanded")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(
+      page.getByRole("complementary", { name: "Model settings", exact: true }),
+    ).toHaveCount(0);
+    await expect(page.locator(".model-expanded")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(
       page.getByRole("dialog", { name: /expanded viewer/ }),
     ).toHaveCount(0);
     await expect(
@@ -377,7 +382,12 @@ test.describe("full-quality local/published 3D pilot", () => {
       );
     await expect(
       frame.getByRole("link", { name: /View in detail/ }),
-    ).toHaveAttribute("target", "_top");
+    ).toHaveCount(0);
+    const detailedViewer = page.getByRole("link", {
+      name: "Explore in 3D",
+      exact: true,
+    });
+    await expect(detailedViewer).toHaveAttribute("href", href);
     const settings = frame.getByRole("complementary", {
       name: "Model settings",
       exact: true,
@@ -444,16 +454,47 @@ test.describe("full-quality local/published 3D pilot", () => {
     await expect(page.locator(".gallery-model-stage iframe")).toHaveCount(0);
     await expect(page.locator(".gallery-stage")).toBeVisible();
     await page.setViewportSize({ width: 390, height: 844 });
+    const photoHeight = (await page.locator(".gallery-stage").boundingBox())!
+      .height;
     await page.getByRole("button", { name: /Show 3D model/ }).click();
     await expect(frame.locator("[data-model-phase]")).toHaveAttribute(
       "data-model-phase",
       "ready",
       { timeout: 60_000 },
     );
+    const mobileStage = frame.locator(".model-stage");
+    await expect
+      .poll(async () =>
+        Math.abs((await mobileStage.boundingBox())!.height - (photoHeight - 2)),
+      )
+      .toBeLessThan(1);
+    const toolbar = frame.getByRole("group", { name: "3D viewer controls" });
+    const toolbarButtons = await toolbar.getByRole("button").all();
+    expect(toolbarButtons).toHaveLength(8);
+    const buttonRows = await Promise.all(
+      toolbarButtons.map(async (button) => (await button.boundingBox())!.y),
+    );
+    expect(new Set(buttonRows).size).toBe(1);
     await frame
       .getByRole("button", { name: "Reset view", exact: true })
       .click();
     await settingsButton.click();
+    await expect
+      .poll(async () =>
+        Math.abs((await mobileStage.boundingBox())!.height - (photoHeight - 2)),
+      )
+      .toBeLessThan(1);
+    expect((await settings.boundingBox())!.y).toBeGreaterThan(
+      (await toolbar.boundingBox())!.y,
+    );
+    const appearance = (await settings
+      .getByText("Appearance", { exact: true })
+      .boundingBox())!;
+    const cameraGroup = (await settings
+      .getByText("Camera", { exact: true })
+      .boundingBox())!;
+    expect(appearance.y).toBe(cameraGroup.y);
+    expect(appearance.x).toBeLessThan(cameraGroup.x);
     await settings.getByText("Display", { exact: true }).click();
     const anatomicalView = settings.getByLabel("Anatomical view");
     await anatomicalView.scrollIntoViewIfNeeded();
@@ -497,16 +538,129 @@ test.describe("full-quality local/published 3D pilot", () => {
         result.request().isNavigationRequest() &&
         new URL(result.url()).pathname === href,
     );
-    await frame.getByRole("link", { name: /View in detail/ }).click();
+    await detailedViewer.click();
     expect((await entering).headers()["content-security-policy"]).toContain(
       "wasm-unsafe-eval",
     );
-    await expect(page.locator(".model-workspace")).toHaveAttribute(
-      "data-model-phase",
-      "ready",
-      { timeout: 60_000 },
-    );
+    await expect(page).toHaveURL(href);
+    await expect(
+      page.getByRole("button", { name: /Load 3D model/ }),
+    ).toBeVisible();
     expect(errors).toEqual([]);
+  });
+
+  test("preserves the selected point through off-centre orbit, scroll and touch", async ({
+    browser,
+    browserName,
+    baseURL,
+  }) => {
+    test.skip(
+      !model?.preview || browserName !== "chromium",
+      "Uses local camera diagnostics and Chromium touch input.",
+    );
+    const context = await browser.newContext({
+      baseURL,
+      hasTouch: true,
+      viewport: { width: 1100, height: 850 },
+    });
+    try {
+      const page = await context.newPage();
+      await page.goto(href);
+      await page.getByRole("button", { name: /Load 3D model/ }).click();
+      const canvas = page.locator("canvas");
+      await expect(canvas).toHaveAttribute("data-spatial-index", "bvh", {
+        timeout: 60_000,
+      });
+      await expect(canvas).toHaveAttribute("data-camera-pose", /.+/);
+      await canvas.scrollIntoViewIfNeeded();
+      const bounds = (await canvas.boundingBox())!;
+      const x = Math.round(bounds.x + bounds.width / 2);
+      const y = Math.round(bounds.y + bounds.height / 2);
+      const shift = Math.round(bounds.width * 0.13);
+      const detail = x - shift;
+      await page.mouse.move(x, y);
+      await page.mouse.down({ button: "right" });
+      await page.mouse.move(detail, y);
+      await page.mouse.up({ button: "right" });
+
+      const pose = () => canvas.getAttribute("data-camera-pose");
+      const beforeDrag = await pose();
+      await page.mouse.move(detail, y);
+      await page.mouse.down();
+      expect(await pose()).toBe(beforeDrag);
+      await page.mouse.move(detail + 32, y + 13);
+      await page.mouse.up();
+      await expect.poll(pose).not.toBe(beforeDrag);
+      await expect(canvas).toHaveAttribute("data-pick-kind", "surface");
+      const pivot = await canvas.getAttribute("data-pivot-world");
+      const screen = async () =>
+        (await canvas.getAttribute("data-pivot-screen"))!
+          .split(",")
+          .map(Number);
+      const expectedX = (2 * (detail - bounds.x)) / bounds.width - 1;
+      const expectedY = 1 - (2 * (y - bounds.y)) / bounds.height;
+      expect((await screen())[0]).toBeCloseTo(expectedX, 2);
+      expect((await screen())[1]).toBeCloseTo(expectedY, 2);
+
+      const background = Math.round(bounds.x + bounds.width * 0.85);
+      await page.mouse.move(background, y);
+      await page.mouse.down();
+      await page.mouse.move(background + 16, y);
+      await page.mouse.up();
+      await expect(canvas).toHaveAttribute("data-pick-kind", "background");
+      expect(await canvas.getAttribute("data-pivot-world")).toBe(pivot);
+      const distance = async () =>
+        Number(await canvas.getAttribute("data-camera-distance"));
+      const beforeZoom = await distance();
+      await page.mouse.move(detail, y);
+      await page.keyboard.down("Control");
+      await page.mouse.wheel(0, -100);
+      await page.keyboard.up("Control");
+      await expect.poll(distance).toBeLessThan(beforeZoom);
+      expect((await screen())[0]).toBeCloseTo(expectedX, 2);
+      expect((await screen())[1]).toBeCloseTo(expectedY, 2);
+
+      await page
+        .getByRole("button", { name: "Reset view", exact: true })
+        .click();
+      await page.setViewportSize({ width: 390, height: 844 });
+      await canvas.scrollIntoViewIfNeeded();
+      const mobile = (await canvas.boundingBox())!;
+      const cx = Math.round(mobile.x + mobile.width / 2);
+      const cy = Math.round(mobile.y + mobile.height / 2);
+      const client = await context.newCDPSession(page);
+      const touch = (
+        type: "touchStart" | "touchMove" | "touchEnd",
+        points: { x: number; y: number; id: number }[],
+      ) =>
+        client.send("Input.dispatchTouchEvent", { type, touchPoints: points });
+      const mobilePose = await pose();
+      await touch("touchStart", [{ x: cx, y: cy, id: 1 }]);
+      expect(await pose()).toBe(mobilePose);
+      await touch("touchMove", [{ x: cx + 18, y: cy + 8, id: 1 }]);
+      await touch("touchEnd", []);
+      await expect.poll(pose).not.toBe(mobilePose);
+      await expect(canvas).toHaveAttribute("data-pick-kind", "surface");
+
+      const pinchStart = [
+        { x: cx - 28, y: cy, id: 1 },
+        { x: cx + 28, y: cy, id: 2 },
+      ];
+      await touch("touchStart", pinchStart);
+      const beforePinch = await distance();
+      await touch("touchMove", [
+        { x: cx - 48, y: cy + 10, id: 1 },
+        { x: cx + 48, y: cy + 10, id: 2 },
+      ]);
+      await touch("touchEnd", []);
+      await expect.poll(distance).toBeLessThan(beforePinch);
+      expect((await screen())[1]).toBeCloseTo(
+        1 - (2 * (cy + 10 - mobile.y)) / mobile.height,
+        2,
+      );
+    } finally {
+      await context.close();
+    }
   });
 
   test("recovers from a failed download and retains photographs after context loss", async ({

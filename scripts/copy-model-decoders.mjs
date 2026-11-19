@@ -25,3 +25,7 @@ await cp(
   path.resolve("docs/licenses/Meshoptimizer-MIT.txt"),
   path.join(out, "LICENSE-meshoptimizer.txt"),
 );
+await cp(
+  path.resolve("docs/licenses/Three-Mesh-BVH-MIT.txt"),
+  path.join(out, "LICENSE-three-mesh-bvh.txt"),
+);

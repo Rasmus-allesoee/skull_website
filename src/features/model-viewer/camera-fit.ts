@@ -37,18 +37,16 @@ export function inspectionViewFit(
   direction: Vector3,
   aspect: number,
   fov: number | null,
-  target = frame.center,
+  viewUp = new Vector3(0, 1, 0),
 ) {
   const outward = direction.clone().normalize();
-  const right = new Vector3()
-    .crossVectors(new Vector3(0, 1, 0), outward)
-    .normalize();
+  const right = new Vector3().crossVectors(viewUp, outward).normalize();
   const up = new Vector3().crossVectors(outward, right).normalize();
   const tangent = fov === null ? 1 : Math.tan(MathUtils.degToRad(fov / 2));
   let halfHeight = 0;
   let distance = frame.radius * 1.1;
   for (const corner of frame.corners) {
-    const relative = corner.clone().sub(target);
+    const relative = corner.clone().sub(frame.center);
     const half =
       1.08 *
       Math.max(

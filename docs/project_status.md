@@ -1,12 +1,25 @@
 # Project status
 
-**Snapshot date:** 2026-11-19 (local 3D review and gallery controls)
+**Snapshot date:** 2026-11-19 (3D navigation and narrow-screen inspection)
 
-**Current phase:** Specimen 3D local draft review and gallery control parity on `agent/specimen-3d-viewer`. Production remains the released v1.1.0.
+**Current phase:** Specimen 3D local draft review after owner feedback 3 on `agent/specimen-3d-viewer`. Production remains the released v1.1.0.
 
 **Overall state:** The released baseline is GitHub release [v1.1.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.1.0), targeting `33f907416658bcaccf2b9b1b543dcd3f95f3b9a7`, with its dated release evidence preserved below. The 3D branch starts from integrated `main` `ddbdc65`. It implements the viewer, model compiler/maintenance workflow, and free static-asset preparation while keeping SPEC-0007 draft. This task has not published assets or deployed the site. Local verification uses the pinned Node 24.18.0 and pnpm 11.21.0; the older release's unavailable-local-toolchain note does not describe this implementation session.
 
-**Next action:** Use `pnpm models:preview` to review the inline viewer and its full controls at port 3000. The prepared asset-only release still needs Cloudflare Workers Free account/publication authorization and live HTTPS delivery verification before draft promotion. Real-phone GPU evidence and normal PR/production-release approval remain separate gates. Paid infrastructure is forbidden.
+**Next action:** Use `pnpm models:preview` to review Auto Depth, narrow settings, and the two gallery entry paths at port 3000. The prepared asset-only release still needs Cloudflare Workers Free account/publication authorization and live HTTPS delivery verification before draft promotion. Real-phone GPU evidence and normal PR/production-release approval remain separate gates. Paid infrastructure is forbidden.
+
+## 0.27 Specimen 3D owner feedback 3 (2026-11-19)
+
+- Added shared surface-centred camera navigation. Drag onset preserves the exact camera pose, then orbits around the nearest visible hit. An empty-space drag keeps the last surface pivot or specimen depth. Wheel, trackpad and touch zoom preserve the screen anchor. Two-finger motion combines pinch/pan; keyboard commands, projection, reset and presets remain available.
+- Headed Chrome on this Intel Iris Plus Mac measured approximately 350 ms per stock triangle pick on the full-quality hare. The final production-mode sample measured 1.3 ms for a drag-start pick and 0.2 ms for a wheel pick. Download/decode took 4.62 seconds on loopback; the worker built the indirect index in 1.92 seconds after display. The exact fallback remains available while the worker builds or if it fails.
+- The gallery heading’s **3D** link opens the dedicated page as a native navigation with its own CSP and load action. The final thumbnail starts inline inspection. Removed the duplicate inline link. At 390 px the eight icons occupied a single 47.4 px toolbar and the 334.6 px drawing area preserved the photo stage’s 334 px interior with settings open or closed. Narrow settings are below the toolbar and scroll independently. Wide right-side settings are unchanged.
+- The prepared mosaic retains all 2,999,496 triangles and its approved SHA-256 `f8fb66982ec2377df4afc3c1bcb5ee4089b4f1b63bf4aa149fee3178c81fd904`. Free-host authorization, live verification, and real-device acceptance remain open.
+
+### Verification
+
+- `pnpm check` passed 148 tests in 32 files and six expected invalid-fixture failures. The draft production-mode build generated 81 routes. The new worker uses the existing viewer CSP; both model routes returned 200 and the generated support assets include the pinned BVH library’s MIT notice.
+- All eight headed Chromium viewer journeys passed across the suite and focused rerun. Coverage includes the exact no-jump pose at pointer-down, off-centre pick projection after panning, background fallback, cursor-anchored scroll, emulated trackpad pinch-wheel and touch rotation/pinch-pan, all inspection controls, gallery sizing and direct navigation, fullscreen, and photographic fallbacks. The initial comprehensive test expected Escape to close the viewer while settings were still open. Its corrected regression checks the expected Model Info → settings → fullscreen dismissal order and focus return.
+- Headed Chrome confirmed the 390 px two-column layout with the model fully visible while settings were open. At simulated 320 and 640 px widths, the panel fit without horizontal overflow. The final screenshot is ignored local evidence at `output/playwright/hare-mobile-bottom-settings.png`. Touch and trackpad event verification used Chromium emulation.
 
 ## 0.26 Local draft review and gallery control parity (2026-11-19)
 

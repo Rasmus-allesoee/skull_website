@@ -12,21 +12,22 @@ import {
   PerspectiveCamera,
   Vector3,
 } from "three";
-import type { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import type { ViewerSettings } from "./settings";
-
+import type { InspectionNavigation } from "./InspectionNavigation";
+import { viewDepth, viewHeight } from "./camera-navigation";
 import {
   fitInspectionCamera,
   inspectionViewFit,
-  type InspectionFrame as Frame,
+  updateInspectionClipping,
+  type InspectionFrame,
 } from "./camera-fit";
 
-/** Swap true cameras without reloading geometry or replaying a camera command. */
+/** Change the lens without orbiting toward an off-axis inspection pivot. */
 export function useCameraProjection(
   settings: ViewerSettings,
-  frame: Frame,
-  loaded: boolean,
-  controls: RefObject<OrbitControls | null>,
+  frame: InspectionFrame,
+  pivot: Vector3,
+  controls: RefObject<InspectionNavigation | null>,
 ) {
   const { camera, set, size, invalidate } = useThree();
   const cameras = useMemo(
@@ -36,11 +37,12 @@ export function useCameraProjection(
     }),
     [],
   );
-  const previous = useRef<{ frame: Frame; fov: number; aspect: number } | null>(
-    null,
-  );
-  const target = useRef(new Vector3());
-  const orthoHeight = useRef(1);
+  const previous = useRef<{
+    frame: InspectionFrame;
+    fov: number;
+    aspect: number;
+  } | null>(null);
+  const aspect = size.width / Math.max(1, size.height);
   const fitView = useCallback(
     (direction: Vector3) => {
       if (!(
@@ -48,141 +50,99 @@ export function useCameraProjection(
         camera instanceof OrthographicCamera
       ))
         return;
-      orthoHeight.current = fitInspectionCamera(
-        camera,
-        frame,
-        direction,
-        size.width / Math.max(1, size.height),
-      );
-      const orbit = controls.current;
-      if (orbit) {
-        orbit.target.copy(frame.center);
-        applyProps(orbit, {
-          maxDistance: Math.max(
-            frame.radius * 10,
-            camera.position.distanceTo(frame.center) * 5,
-          ),
-        });
-      }
+      pivot.copy(frame.center);
+      controls.current?.reset();
+      fitInspectionCamera(camera, frame, direction, aspect);
       invalidate();
     },
-    [camera, frame, size.width, size.height, controls, invalidate],
+    [camera, frame, aspect, pivot, controls, invalidate],
   );
+
   useLayoutEffect(() => {
-    if (!loaded || frame.corners.length === 0) return;
+    if (!frame.corners.length || aspect <= 0) return;
     const next = cameras[settings.projection];
-    const fresh = previous.current?.frame !== frame;
-    const fov = Math.max(1, Math.min(179, settings.fov));
-    const tangent = Math.tan(MathUtils.degToRad(fov / 2));
-    if (fresh) {
-      target.current.copy(frame.center);
+    const last = previous.current;
+    const fov = MathUtils.clamp(settings.fov, 1, 179);
+    if (
+      last?.frame !== frame ||
+      !(
+        camera instanceof PerspectiveCamera ||
+        camera instanceof OrthographicCamera
+      )
+    ) {
+      pivot.copy(frame.center);
       if (next instanceof PerspectiveCamera) applyProps(next, { fov });
-      orthoHeight.current = fitInspectionCamera(
-        next,
-        frame,
-        new Vector3(0.35, 0.2, 2.5),
-        size.width / Math.max(1, size.height),
+      fitInspectionCamera(next, frame, new Vector3(0.35, 0.2, 2.5), aspect);
+    } else if (camera !== next || last.fov !== fov || last.aspect !== aspect) {
+      camera.updateMatrixWorld();
+      const anchor =
+        viewDepth(camera, pivot) > camera.near ? pivot : frame.center;
+      const screen = anchor.clone().project(camera);
+      const oldDepth = Math.max(
+        frame.radius * 0.015,
+        viewDepth(camera, anchor),
       );
-      applyProps(next, { zoom: 1 });
-    } else {
-      if (controls.current) target.current.copy(controls.current.target);
-      const distance = camera.position.distanceTo(target.current);
-      if (next !== camera) {
-        next.position.copy(camera.position);
-        next.up.copy(camera.up);
-        applyProps(next, { zoom: 1 });
-        if (camera instanceof PerspectiveCamera)
-          orthoHeight.current =
-            (distance * 2 * Math.tan(MathUtils.degToRad(camera.fov / 2))) /
-            camera.zoom;
-        if (
-          next instanceof PerspectiveCamera &&
-          camera instanceof OrthographicCamera
-        ) {
-          const halfHeight = (camera.top - camera.bottom) / 2 / camera.zoom;
-          next.position
-            .sub(target.current)
-            .setLength(Math.max(frame.radius * 1.1, halfHeight / tangent))
-            .add(target.current);
-        }
-      } else if (
-        next instanceof PerspectiveCamera &&
-        previous.current?.fov !== fov
-      ) {
-        const oldTangent = Math.tan(MathUtils.degToRad(next.fov / 2));
-        next.position
-          .sub(target.current)
-          .setLength(
-            Math.max(frame.radius * 1.1, (distance * oldTangent) / tangent),
-          )
-          .add(target.current);
+      let height = viewHeight(camera, oldDepth);
+      const direction = camera.getWorldDirection(new Vector3()).negate();
+      if (last.aspect !== aspect) {
+        // Fit changes are measured against the specimen centre, independent
+        // of the cursor's current inspection point.
+        const lens = next instanceof PerspectiveCamera ? fov : null;
+        const up = new Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
+        const oldFit = inspectionViewFit(
+          frame,
+          direction,
+          last.aspect,
+          lens,
+          up,
+        );
+        const newFit = inspectionViewFit(frame, direction, aspect, lens, up);
+        height *=
+          lens === null
+            ? newFit.height / oldFit.height
+            : newFit.distance / oldFit.distance;
       }
-    }
-    const aspect = size.width / Math.max(1, size.height);
-    if (!fresh && previous.current && previous.current.aspect !== aspect) {
-      const direction = next.position.clone().sub(target.current).normalize();
-      const oldFit = inspectionViewFit(
-        frame,
-        direction,
-        previous.current.aspect,
-        next instanceof PerspectiveCamera ? fov : null,
-        target.current,
-      );
-      const newFit = inspectionViewFit(
-        frame,
-        direction,
-        aspect,
-        next instanceof PerspectiveCamera ? fov : null,
-        target.current,
-      );
-      const ratio =
-        next instanceof PerspectiveCamera
-          ? newFit.distance / oldFit.distance
-          : newFit.height / oldFit.height;
+      next.quaternion.copy(camera.quaternion);
+      next.position.copy(camera.position);
+      let depth = oldDepth;
       if (next instanceof PerspectiveCamera) {
-        const distance = next.position.distanceTo(target.current);
-        next.position
-          .sub(target.current)
-          .setLength(Math.max(frame.radius * 0.15, distance * ratio))
-          .add(target.current);
-      } else orthoHeight.current *= ratio;
-    }
-    if (next instanceof PerspectiveCamera) {
-      applyProps(next, { fov, aspect });
-    } else {
-      const half = orthoHeight.current / 2;
-      applyProps(next, {
-        top: half,
-        bottom: -half,
-        left: -half * aspect,
-        right: half * aspect,
-      });
-    }
-    const distance = next.position.distanceTo(target.current);
-    applyProps(next, {
-      near: frame.radius / 1000,
-      far: Math.max(frame.radius * 100, distance * 20),
-    });
-    next.lookAt(target.current);
-    next.updateProjectionMatrix();
-    if (controls.current?.object === next) {
-      controls.current.target.copy(target.current);
-      applyProps(controls.current, {
-        maxDistance: Math.max(frame.radius * 10, distance * 5),
-      });
+        applyProps(next, { fov, aspect });
+        depth = height / (2 * Math.tan(MathUtils.degToRad(fov / 2)));
+        // Preserve close inspection while keeping the selected point in front.
+        depth = Math.max(frame.radius * 0.015, depth);
+        height = viewHeight(next, depth);
+      } else {
+        const half = height / 2;
+        applyProps(next, {
+          zoom: 1,
+          top: half,
+          bottom: -half,
+          right: half * aspect,
+          left: -half * aspect,
+        });
+      }
+      // Solve where the eye must be for the same world point and screen pixel.
+      const offset = new Vector3(
+        (screen.x * height * aspect) / 2,
+        (screen.y * height) / 2,
+        -depth,
+      );
+      next.position.copy(anchor).sub(offset.applyQuaternion(next.quaternion));
+      updateInspectionClipping(next, frame);
+      next.updateProjectionMatrix();
+      controls.current?.clearZoomAnchor();
     }
     previous.current = { frame, fov, aspect };
     if (camera !== next) set({ camera: next });
     invalidate();
   }, [
-    loaded,
     cameras,
     camera,
     frame,
     settings.projection,
     settings.fov,
-    size.width,
-    size.height,
+    aspect,
+    pivot,
     controls,
     set,
     invalidate,

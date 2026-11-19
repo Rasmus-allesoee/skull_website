@@ -27,7 +27,7 @@ Taxonomic names, factual references, citations, software dependencies, fonts, ma
 
 The self-hosted Newsreader and IBM Plex Sans font files are distributed under the SIL Open Font License 1.1. Reviewed notice copies are retained in `docs/licenses/`.
 
-Self-hosted Three.js decoder assets retain their software licences, independently of reserved specimen/model rights. Draco's Apache License 2.0 and Meshoptimizer's MIT notices are retained in `docs/licenses/` and copied with generated decoder assets, alongside Three.js's MIT notice.
+Self-hosted Three.js decoder assets retain their software licences, independently of reserved specimen/model rights. Draco's Apache License 2.0 and Meshoptimizer's MIT notices are retained in `docs/licenses/` and copied with generated decoder assets, alongside Three.js's MIT notice. The viewer’s three-mesh-bvh spatial index library retains its [MIT notice](docs/licenses/Three-Mesh-BVH-MIT.txt), also copied into the generated model support assets.
 
 ## Requests and corrections
 

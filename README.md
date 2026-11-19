@@ -126,7 +126,7 @@ SPEC-0007 is still a draft. A plain `pnpm content:build` followed by `next dev` 
 pnpm models:preview
 ```
 
-This verifies the prepared asset, compiles the selected draft into the local catalog, and starts the site at `127.0.0.1:3000` and its asset server at `127.0.0.1:4317`. Ctrl+C stops both. Browse [3D in the catalog](http://127.0.0.1:3000/species?models=1) or [the hare specimen gallery](http://127.0.0.1:3000/species/european-hare/specimens/SPEC-0007). Select **3D**, then use the gear to open all inspection settings. This preview works in a browser on the same computer. Use one site server per checkout because builds share generated content. The draft remains unpublished.
+This verifies the prepared asset, compiles the selected draft into the local catalog, and starts the site at `127.0.0.1:3000` and its asset server at `127.0.0.1:4317`. Ctrl+C stops both. Browse [3D in the catalog](http://127.0.0.1:3000/species?models=1) or [the hare specimen gallery](http://127.0.0.1:3000/species/european-hare/specimens/SPEC-0007). Select the final **3D model** thumbnail for inline inspection or use the gallery heading’s **3D** link for the dedicated viewer. Drag from a skull detail to rotate around it, and use the gear to open all inspection settings. This preview works in a browser on the same computer. Use one site server per checkout because builds share generated content. The draft remains unpublished.
 
 ### Prepare and verify the asset
 
