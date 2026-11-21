@@ -26,6 +26,7 @@ export const defaultSettings = {
   resolution: 1.5,
 };
 export type ViewerSettings = typeof defaultSettings;
+export type NavigationMode = "orbit" | "auto-depth";
 export const backgroundPresets = {
   "Museum dark": "#0b0d0c",
   "Neutral grey": "#454b48",

@@ -94,7 +94,7 @@ export function EmbeddedModelFrame({
     >
       <iframe
         ref={iframe}
-        src={`${href}/embed#load`}
+        src={`${href}/embed`}
         title={`Interactive 3D model of ${title}`}
         allowFullScreen
       />

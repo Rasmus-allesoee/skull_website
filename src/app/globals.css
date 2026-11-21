@@ -646,7 +646,7 @@ h3 {
   scrollbar-color: var(--color-border) transparent;
 }
 
-.gallery-thumbnails button {
+.gallery-thumbnails :is(button, .gallery-model-thumbnail) {
   display: grid;
   min-width: 0;
   padding: 0;
@@ -654,7 +654,25 @@ h3 {
   text-align: left;
 }
 
-.gallery-thumbnails button.is-selected {
+.gallery-model-thumbnail {
+  border: 1px solid var(--color-border);
+  border-radius: 0.25rem;
+  background: var(--color-surface);
+  text-decoration: none;
+}
+
+.gallery-model-thumbnail:hover {
+  border-color: var(--color-accent);
+  background: var(--color-surface-elevated);
+}
+
+@media (scripting: none) {
+  .gallery-thumbnails .gallery-model-thumbnail {
+    display: none;
+  }
+}
+
+.gallery-thumbnails .is-selected {
   border-color: var(--color-accent);
   box-shadow: inset 0 0 0 1px var(--color-accent);
 }
@@ -2053,6 +2071,7 @@ h3 {
   button,
   .gallery-stage,
   .gallery-thumbnails button,
+  .gallery-model-thumbnail,
   .specimen-selector a,
   .scale-comparison,
   .guide-dialog,
@@ -2599,14 +2618,18 @@ h3 {
 .home-hub-with-models .home-hub-card-comparison {
   display: block;
   grid-column: auto;
+  background: var(--color-surface);
+}
+
+.home-hub-with-models
+  :is(.home-hub-card-comparison, .home-hub-card-models)
+  > a {
+  height: 100%;
+  grid-template-rows: 1fr auto;
 }
 
 .home-model-preview img {
   object-fit: contain;
-}
-
-.home-model-preview {
-  background: #0b0d0c;
 }
 
 .home-comparison-title-row {
@@ -2639,7 +2662,7 @@ h3 {
   color: var(--color-text-muted);
 }
 
-.home-comparison-preview {
+.home-hub-grid:not(.home-hub-with-models) .home-comparison-preview {
   min-height: 22rem;
 }
 
@@ -2826,7 +2849,9 @@ h3 {
   .home-species-preview,
   .home-location-preview,
   .home-measurement-preview,
-  .home-preparation-preview {
+  .home-preparation-preview,
+  .home-model-preview,
+  .home-comparison-preview {
     height: 15rem;
     min-height: 15rem;
   }
@@ -2835,7 +2860,7 @@ h3 {
     font-size: clamp(2.2rem, 10vw, 3rem);
   }
 
-  .home-comparison-preview {
+  .home-hub-grid:not(.home-hub-with-models) .home-comparison-preview {
     height: 20rem;
     min-height: 19rem;
     padding-top: 0;

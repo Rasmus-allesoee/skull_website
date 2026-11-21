@@ -40,7 +40,7 @@ export default function Home() {
   const measurementsThumbnail = getHomeAsset("measurements-thumbnail");
   const preparationThumbnail = getHomeAsset("preparation-guide-thumbnail");
   const comparisonThumbnail = getHomeAsset("skull-comparison-thumbnail");
-  const modelPoster = getModels().find(({ poster }) => poster !== null)?.poster;
+  const hasModels = getModels().some(({ poster }) => poster !== null);
 
   return (
     <MuseumShell
@@ -107,7 +107,7 @@ export default function Home() {
 
         <div
           className={
-            modelPoster ? "home-hub-grid home-hub-with-models" : "home-hub-grid"
+            hasModels ? "home-hub-grid home-hub-with-models" : "home-hub-grid"
           }
         >
           <article className="home-hub-card home-hub-card-species">
@@ -192,18 +192,19 @@ export default function Home() {
               <ComparisonCardPreview asset={comparisonThumbnail} />
             </Link>
           </article>
-          {modelPoster && (
-            <article className="home-hub-card">
+          {hasModels && (
+            <article className="home-hub-card home-hub-card-models">
               <CatalogDocumentLink href="/3d" aria-label="Browse 3D models">
                 <div className="home-hub-copy">
+                  <p className="card-overline">Interactive inspection</p>
                   <h3>3D models</h3>
                   <p>
-                    Rotate scanned skulls and examine their textures and anatomy
-                    from any angle.
+                    Rotate scanned skulls, zoom in on fine details, and adjust
+                    the lighting to examine the bone surface.
                   </p>
-                  <span className="home-card-action">Browse 3D models</span>
+                  <span className="home-card-action">Browse 3D models →</span>
                 </div>
-                <ModelCardPreview poster={modelPoster} />
+                <ModelCardPreview asset={getHomeAsset("3d-models-thumbnail")} />
               </CatalogDocumentLink>
             </article>
           )}

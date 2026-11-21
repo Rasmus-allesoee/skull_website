@@ -68,6 +68,7 @@ export function ViewerControls({
     min: number,
     max: number,
     step = 0.1,
+    disabled = false,
   ) {
     const reset = () => onChange({ ...settings, [key]: defaultSettings[key] });
     return (
@@ -88,6 +89,7 @@ export function ViewerControls({
           min={min}
           max={max}
           step={step}
+          disabled={disabled}
           value={Number(settings[key])}
           onChange={(e) =>
             onChange({ ...settings, [key]: Number(e.target.value) })
@@ -195,7 +197,14 @@ export function ViewerControls({
               }
             />
           </label>
-          {range("roughness", "Surface roughness", 0.1, 1)}
+          {range(
+            "roughness",
+            "Surface roughness",
+            0.1,
+            1,
+            0.1,
+            settings.material === "matcap",
+          )}
         </fieldset>
       </SettingsGroup>
       <SettingsGroup
@@ -232,6 +241,25 @@ export function ViewerControls({
         >
           {range("fov", "Field of view (degrees)", 1, 179, 1)}
         </fieldset>
+        <div className="model-camera-zoom" role="group" aria-label="Zoom">
+          <span>Zoom</span>
+          <button
+            type="button"
+            className="model-icon-button"
+            aria-label="Zoom out"
+            onClick={() => onCamera("out")}
+          >
+            −
+          </button>
+          <button
+            type="button"
+            className="model-icon-button"
+            aria-label="Zoom in"
+            onClick={() => onCamera("in")}
+          >
+            +
+          </button>
+        </div>
         <p className="model-note">
           {settings.projection === "orthographic"
             ? "Parallel view without perspective distortion. Zoom and rotation remain available."

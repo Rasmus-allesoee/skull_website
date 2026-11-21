@@ -21,6 +21,10 @@ The owner prefers an interactive 3D entry as the final photograph-carousel item,
 
 The gallery and dedicated page share the full controls. The native gallery heading link opens the dedicated viewer, replacing the inline View in detail link. Selecting the final thumbnail still starts the model in place. At narrow widths, the child reports its toolbar and bottom settings heights so the parent can reserve the photographic stage height for the model. As with fullscreen, the host accepts layout messages only from its selected child Window and its own origin. Height values are bounded before they can affect layout. This extends the existing layout contract without changing frame or asset permissions.
 
+## First-click gallery activation (2026-11-21)
+
+The final thumbnail links to the same specimen page’s `#specimen-3d` fragment. This records the visitor’s choice before the gallery hydrates and retains it across a reload. The gallery consumes the fragment after hydration, then mounts the same isolated `/3d/embed` document. The child starts loading when framed, so its activation survives document navigation without a second fragment. A direct visit to the detailed viewer keeps the load button. Selecting a photograph clears the fragment and removes the frame. The gallery heading keeps its native link to the dedicated viewer.
+
 ## Consequences and alternatives
 
 An isolated frame has another document/React tree, with a small startup cost and independent transient controls. Its assets share normal browser HTTP caching. That cost is modest beside this model's decode/texture workload and buys clear CSP, input, CSS, fullscreen, and lifecycle ownership. The embedded and dedicated view use one component implementation; future viewer improvements do not fork.

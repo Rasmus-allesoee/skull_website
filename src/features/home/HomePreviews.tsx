@@ -26,12 +26,8 @@ export function ComparisonCardPreview({ asset }: { asset: HomeMediaAsset }) {
   return <HomeMediaPreview asset={asset} className="home-comparison-preview" />;
 }
 
-export function ModelCardPreview({ poster }: { poster: string }) {
-  return (
-    <div className="home-model-preview" aria-hidden="true">
-      <Image src={poster} alt="" fill sizes="(max-width: 48rem) 92vw, 42vw" />
-    </div>
-  );
+export function ModelCardPreview({ asset }: { asset: HomeMediaAsset }) {
+  return <HomeMediaPreview asset={asset} className="home-model-preview" />;
 }
 
 function HomeMediaPreview({

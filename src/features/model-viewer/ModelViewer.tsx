@@ -17,7 +17,11 @@ import { ViewerControls } from "./ViewerControls";
 import { ModelIcon } from "./ModelIcon";
 import { ViewerDialog } from "./ViewerDialog";
 import { ModelInformation } from "./ModelInformation";
-import { defaultSettings, type CameraAction } from "./settings";
+import {
+  defaultSettings,
+  type CameraAction,
+  type NavigationMode,
+} from "./settings";
 import type { ModelRuntimeProps } from "./ModelRuntime";
 
 type RuntimeComponent = React.ComponentType<ModelRuntimeProps>;
@@ -59,6 +63,7 @@ export function ModelViewer({
   );
   const [Runtime, setRuntime] = useState<RuntimeComponent | null>(null);
   const [settings, setSettings] = useState(defaultSettings);
+  const [navigationMode, setNavigationMode] = useState<NavigationMode>("orbit");
   const [phase, setPhase] = useState("idle");
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -154,7 +159,9 @@ export function ModelViewer({
   }, [embedded]);
   useEffect(() => {
     if (ready && document.activeElement === document.body)
-      root.current?.querySelector<HTMLElement>(".model-stage")?.focus();
+      root.current
+        ?.querySelector<HTMLElement>(".model-stage")
+        ?.focus({ preventScroll: true });
   }, [ready]);
 
   useEffect(() => {
@@ -260,10 +267,12 @@ export function ModelViewer({
     }
   }, [onFailure]);
   useEffect(() => {
-    if (window.location.hash !== "#load") return;
+    // The gallery only creates this frame after the visitor selects 3D.
+    const selectedInGallery = embedded && window.parent !== window;
+    if (!selectedInGallery && window.location.hash !== "#load") return;
     const timer = window.setTimeout(() => void activate(), 0);
     return () => window.clearTimeout(timer);
-  }, [activate]);
+  }, [activate, embedded]);
   async function expand() {
     if (expanded) {
       if (document.fullscreenElement) await document.exitFullscreen();
@@ -375,6 +384,7 @@ export function ModelViewer({
             <Runtime
               key={model.revision}
               model={model}
+              navigationMode={navigationMode}
               settings={{
                 ...settings,
                 autoRotate: settings.autoRotate && !reducedMotion,
@@ -392,10 +402,11 @@ export function ModelViewer({
           <Image
             src={model.poster}
             width={1000}
-            height={800}
+            height={580}
             alt={`Rendered preview of ${model.title}`}
             className="model-poster"
             priority
+            unoptimized
           />
         ) : null}
         {!ready && (
@@ -492,18 +503,18 @@ export function ModelViewer({
         <button
           type="button"
           disabled={!ready}
-          aria-label="Zoom out"
-          onClick={() => command("out")}
+          aria-pressed={navigationMode === "auto-depth"}
+          aria-label="Auto Depth"
+          title="Orbit and zoom around a detail"
+          onClick={() => {
+            pauseRotation();
+            setNavigationMode((mode) =>
+              mode === "orbit" ? "auto-depth" : "orbit",
+            );
+          }}
         >
-          −
-        </button>
-        <button
-          type="button"
-          disabled={!ready}
-          aria-label="Zoom in"
-          onClick={() => command("in")}
-        >
-          +
+          <ModelIcon name="target" />
+          <span className="model-toolbar-label">Auto Depth</span>
         </button>
         <button
           type="button"
@@ -545,13 +556,18 @@ export function ModelViewer({
             <div>
               <dt>Rotate</dt>
               <dd>
-                Drag with one finger or the left mouse button to orbit the spot
-                where you start.
+                Drag with one finger or the left mouse button to orbit the
+                skull’s centre. Turn on Auto Depth to orbit the surface detail
+                where you start dragging.
               </dd>
             </div>
             <div>
               <dt>Zoom</dt>
-              <dd>Scroll or pinch toward a detail, or use + and −.</dd>
+              <dd>
+                Scroll or pinch to zoom. With Auto Depth on, zoom follows the
+                cursor or the centre of your pinch. Use the zoom buttons under
+                Camera for single-tap zoom.
+              </dd>
             </div>
             <div>
               <dt>Pan</dt>

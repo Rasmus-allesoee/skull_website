@@ -35,6 +35,7 @@ import {
   MeshBasicMaterial,
   MeshMatcapMaterial,
   MeshNormalMaterial,
+  MeshPhysicalMaterial,
   MeshStandardMaterial,
   LoadingManager,
   Object3D,
@@ -57,6 +58,7 @@ import type { ModelRecord, Point3 } from "@/domain/models/model";
 import {
   isDirectDisplay,
   type CameraAction,
+  type NavigationMode,
   type ViewerSettings,
 } from "./settings";
 import { useCameraProjection } from "./useCameraProjection";
@@ -68,6 +70,7 @@ import { createUvChecker } from "./uv-checker";
 export interface ModelRuntimeProps {
   model: ModelRecord;
   settings: ViewerSettings;
+  navigationMode: NavigationMode;
   command: { action: CameraAction; serial: number };
   onPhase: (phase: string, percent?: number | null) => void;
   onFailure: (message: string) => void;
@@ -133,6 +136,7 @@ function Scene(props: ModelRuntimeProps) {
   const {
     model,
     settings,
+    navigationMode,
     command,
     onPhase,
     onFailure,
@@ -378,6 +382,7 @@ function Scene(props: ModelRuntimeProps) {
       invalidate,
       onInteraction,
       model.preview,
+      navigationMode,
     );
     controls.current = navigation;
     const visibility = () => {
@@ -391,7 +396,16 @@ function Scene(props: ModelRuntimeProps) {
       controls.current = null;
       document.removeEventListener("visibilitychange", visibility);
     };
-  }, [camera, gl, invalidate, frame, pivot, onInteraction, model.preview]);
+  }, [
+    camera,
+    gl,
+    invalidate,
+    frame,
+    pivot,
+    onInteraction,
+    model.preview,
+    navigationMode,
+  ]);
 
   useEffect(() => {
     const navigation = controls.current;
@@ -519,6 +533,15 @@ function Scene(props: ModelRuntimeProps) {
             });
           if (material instanceof MeshStandardMaterial)
             material.roughness = settings.roughness;
+          // Some exports disable the dielectric highlight entirely. Restore
+          // the studio highlight on the viewer clone so roughness is visible.
+          if (
+            material instanceof MeshPhysicalMaterial &&
+            material.metalness === 0 &&
+            material.specularIntensity === 0 &&
+            !material.specularIntensityMap
+          )
+            material.specularIntensity = 1;
           if ("wireframe" in material) material.wireframe = settings.wireframe;
           materials.push(material);
           return material;
@@ -609,6 +632,7 @@ function Scene(props: ModelRuntimeProps) {
           "data-pivot-screen",
           pivot.clone().project(camera).toArray().join(","),
         );
+        canvas.setAttribute("data-navigation-mode", navigationMode);
       }
     }
   });

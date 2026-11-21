@@ -14,9 +14,7 @@ import {
 import { EmbeddedModelFrame } from "./EmbeddedModelFrame";
 import { canonicalViewLabels, type MediaAsset } from "@/domain/content/types";
 
-const subscribeToHydration = () => () => {};
-const clientReady = () => true;
-const serverReady = () => false;
+const modelFragment = "#specimen-3d";
 const minimumZoom = 1;
 const maximumZoom = 5;
 const swipeThreshold = 48;
@@ -24,6 +22,23 @@ const swipeThreshold = 48;
 interface Point {
   x: number;
   y: number;
+}
+
+function subscribeToFragment(change: () => void) {
+  window.addEventListener("hashchange", change);
+  return () => window.removeEventListener("hashchange", change);
+}
+
+function hasModelFragment() {
+  return window.location.hash === modelFragment;
+}
+
+function setModelFragment(active: boolean) {
+  if (hasModelFragment() === active) return;
+  const url = new URL(window.location.href);
+  url.hash = active ? modelFragment : "";
+  window.history.replaceState(window.history.state, "", url);
+  window.dispatchEvent(new HashChangeEvent("hashchange"));
 }
 
 export function Gallery({
@@ -40,10 +55,11 @@ export function Gallery({
     downloadBytes: number;
   } | null;
 }) {
-  const hydrated = useSyncExternalStore(
-    subscribeToHydration,
-    clientReady,
-    serverReady,
+  // A native fragment link preserves an early click while the gallery hydrates.
+  const modelRequested = useSyncExternalStore(
+    subscribeToFragment,
+    hasModelFragment,
+    () => false,
   );
   const [requestedIndex, setActiveIndex] = useState(0);
   const [zoom, setZoom] = useState(minimumZoom);
@@ -96,8 +112,10 @@ export function Gallery({
   );
   const inspectionScrollYRef = useRef(0);
   const viewCount = assets.length + (model ? 1 : 0);
-  const activeIndex = viewCount === 0 ? 0 : requestedIndex % viewCount;
-  const modelActive = !!model && activeIndex === assets.length;
+  const modelActive = !!model && modelRequested;
+  const activeIndex = modelActive
+    ? assets.length
+    : requestedIndex % Math.max(1, assets.length);
   const activeAsset =
     assets[modelActive ? Math.max(0, assets.length - 1) : activeIndex];
 
@@ -116,7 +134,10 @@ export function Gallery({
 
   function selectIndex(index: number) {
     const count = dialogRef.current?.open ? assets.length : viewCount;
-    setActiveIndex((index + count) % count);
+    const next = (index + count) % count;
+    const nextModel = !!model && next === assets.length;
+    if (model) setModelFragment(nextModel);
+    if (!nextModel) setActiveIndex(next);
     resetInspection();
   }
 
@@ -593,7 +614,10 @@ export function Gallery({
       </div>
 
       <div className="gallery-viewer">
-        <div className="gallery-main">
+        <div
+          id={model ? modelFragment.slice(1) : undefined}
+          className="gallery-main"
+        >
           {modelActive && model ? (
             <EmbeddedModelFrame
               key={model.href}
@@ -688,27 +712,38 @@ export function Gallery({
             </button>
           ))}
           {model && (
-            <button
-              type="button"
+            <a
+              href={modelFragment}
               className={
                 modelActive
                   ? "is-selected gallery-model-thumbnail"
                   : "gallery-model-thumbnail"
               }
-              aria-pressed={modelActive}
-              disabled={!hydrated}
+              aria-current={modelActive || undefined}
               aria-label={`Show 3D model (${(model.downloadBytes / 1e6).toFixed(1)} MB)`}
-              onClick={() => selectIndex(assets.length)}
+              onClick={(event) => {
+                // Leave native navigation available before hydration and for
+                // modified clicks. Once ready, the embedded stage owns scroll.
+                if (
+                  event.altKey ||
+                  event.ctrlKey ||
+                  event.metaKey ||
+                  event.shiftKey
+                )
+                  return;
+                event.preventDefault();
+                selectIndex(assets.length);
+              }}
             >
               <Image
                 src={model.poster}
                 alt=""
                 width={1000}
-                height={800}
-                sizes="220px"
+                height={580}
+                unoptimized
               />
               <span>3D model</span>
-            </button>
+            </a>
           )}
         </div>
       </div>

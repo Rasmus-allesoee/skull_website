@@ -37,7 +37,40 @@ export function orbitAt(
     new Vector3(1, 0, 0).applyQuaternion(camera.quaternion),
     pitch,
   );
-  const rotation = yawRotation.multiply(pitchRotation);
+  rotateAbout(camera, pivot, yawRotation.multiply(pitchRotation));
+}
+
+/** Keep world-up yaw and stop before the poles without moving the centre's
+ * screen position, even when the visitor has panned away from it. */
+export function orbitUprightAt(
+  camera: InspectionCamera,
+  center: Vector3,
+  yaw: number,
+  pitch: number,
+) {
+  const backward = camera.getWorldDirection(new Vector3()).negate();
+  const right = new Vector3().crossVectors(camera.up, backward);
+  const polar = Math.atan2(right.length(), backward.dot(camera.up));
+  const minPolar = 0.0001;
+  const nextPolar = MathUtils.clamp(
+    polar + pitch,
+    minPolar,
+    Math.PI - minPolar,
+  );
+  const rotation = new Quaternion().setFromAxisAngle(camera.up, yaw);
+  if (pitch && right.lengthSq() > 1e-12) {
+    rotation.multiply(
+      new Quaternion().setFromAxisAngle(right.normalize(), nextPolar - polar),
+    );
+  }
+  rotateAbout(camera, center, rotation);
+}
+
+function rotateAbout(
+  camera: InspectionCamera,
+  pivot: Vector3,
+  rotation: Quaternion,
+) {
   camera.position.sub(pivot).applyQuaternion(rotation).add(pivot);
   camera.quaternion.premultiply(rotation).normalize();
 }

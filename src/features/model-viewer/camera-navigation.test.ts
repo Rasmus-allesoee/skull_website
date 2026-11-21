@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { OrthographicCamera, PerspectiveCamera, Vector3 } from "three";
-import { orbitAt, panBy, viewDepth, zoomAt } from "./camera-navigation";
+import {
+  orbitAt,
+  orbitUprightAt,
+  panBy,
+  viewDepth,
+  zoomAt,
+} from "./camera-navigation";
 
 describe.each([
   {
@@ -12,6 +18,30 @@ describe.each([
     camera: () => new OrthographicCamera(-1.5, 1.5, 1, -1, 0.001, 100),
   },
 ])("$projection inspection camera", ({ camera: makeCamera }) => {
+  it("keeps a panned skull centred on its own pivot and avoids rolling over the poles", () => {
+    const camera = makeCamera();
+    camera.position.set(0, 0, 4);
+    const center = new Vector3();
+    panBy(camera, 60, 30, 400, 4);
+    camera.updateMatrixWorld();
+    const screen = center.clone().project(camera);
+    const distance = center.distanceTo(camera.position);
+    for (const pitch of [0.36, -0.7, 0.38, Math.PI, -Math.PI, 0.25]) {
+      orbitUprightAt(camera, center, 0.46, pitch);
+      camera.updateMatrixWorld();
+      const projected = center.clone().project(camera);
+      expect(projected.x).toBeCloseTo(screen.x, 10);
+      expect(projected.y).toBeCloseTo(screen.y, 10);
+      expect(center.distanceTo(camera.position)).toBeCloseTo(distance, 10);
+      expect(
+        new Vector3(1, 0, 0).applyQuaternion(camera.quaternion).y,
+      ).toBeCloseTo(0, 10);
+      expect(
+        new Vector3(0, 1, 0).applyQuaternion(camera.quaternion).y,
+      ).toBeGreaterThan(0);
+    }
+  });
+
   it("orbits around the off-centre picked point and keeps its screen position", () => {
     const camera = makeCamera();
     camera.position.set(0, 0, 4);

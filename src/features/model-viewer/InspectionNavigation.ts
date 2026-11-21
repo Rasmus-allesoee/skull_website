@@ -2,12 +2,14 @@ import { MathUtils, Raycaster, Vector2, Vector3, type Object3D } from "three";
 import { updateInspectionClipping, type InspectionFrame } from "./camera-fit";
 import {
   orbitAt,
+  orbitUprightAt,
   panBy,
   viewDepth,
   viewHeight,
   zoomAt,
   type InspectionCamera,
 } from "./camera-navigation";
+import type { NavigationMode } from "./settings";
 
 function point(event: MouseEvent) {
   return new Vector2(event.clientX, event.clientY);
@@ -42,7 +44,9 @@ export class InspectionNavigation {
     private readonly invalidate: () => void,
     private readonly onInteraction: () => void,
     private readonly preview: boolean,
+    private readonly mode: NavigationMode,
   ) {
+    if (mode === "orbit") pivot.copy(frame.center);
     const signal = this.listeners.signal;
     canvas.addEventListener("pointerdown", this.down, { signal });
     canvas.addEventListener("pointermove", this.move, { signal });
@@ -133,7 +137,8 @@ export class InspectionNavigation {
     this.needsAnchor = this.orbiting || !!second;
     // Keep the exact down position for the first rotation. Postpone the raycast
     // until movement so just clicking never changes the camera or does pick work.
-    if (first && second) this.anchorAt(midpoint(first, second));
+    if (this.mode === "auto-depth" && first && second)
+      this.anchorAt(midpoint(first, second));
   };
 
   private move = (event: PointerEvent) => {
@@ -156,7 +161,7 @@ export class InspectionNavigation {
       );
       this.pan(delta.x, delta.y);
     } else if (this.orbiting) {
-      if (this.needsAnchor) {
+      if (this.mode === "auto-depth" && this.needsAnchor) {
         this.anchorAt(previous, true);
         this.needsAnchor = false;
       }
@@ -192,14 +197,16 @@ export class InspectionNavigation {
     this.onInteraction();
     const cursor = point(event);
     const previous = this.wheelAnchor;
-    if (
-      !previous ||
-      event.timeStamp - previous.time > 180 ||
-      previous.point.distanceToSquared(cursor) > 4
-    ) {
-      this.anchorAt(cursor);
-      this.wheelAnchor = { point: cursor, time: event.timeStamp };
-    } else previous.time = event.timeStamp;
+    if (this.mode === "auto-depth") {
+      if (
+        !previous ||
+        event.timeStamp - previous.time > 180 ||
+        previous.point.distanceToSquared(cursor) > 4
+      ) {
+        this.anchorAt(cursor);
+        this.wheelAnchor = { point: cursor, time: event.timeStamp };
+      } else previous.time = event.timeStamp;
+    }
     const unit =
       event.deltaMode === 1
         ? 16
@@ -218,22 +225,24 @@ export class InspectionNavigation {
     if (event.type === "gesturestart") {
       this.onInteraction();
       this.clearZoomAnchor();
-      const bounds = this.canvas.getBoundingClientRect();
-      const cursor = point(native);
-      this.anchorAt(
-        Number.isFinite(cursor.x) &&
-          cursor.x >= bounds.left &&
-          cursor.x <= bounds.right &&
-          Number.isFinite(cursor.y) &&
-          cursor.y >= bounds.top &&
-          cursor.y <= bounds.bottom
-          ? cursor
-          : (this.mouse ??
-              new Vector2(
-                bounds.left + bounds.width / 2,
-                bounds.top + bounds.height / 2,
-              )),
-      );
+      if (this.mode === "auto-depth") {
+        const bounds = this.canvas.getBoundingClientRect();
+        const cursor = point(native);
+        this.anchorAt(
+          Number.isFinite(cursor.x) &&
+            cursor.x >= bounds.left &&
+            cursor.x <= bounds.right &&
+            Number.isFinite(cursor.y) &&
+            cursor.y >= bounds.top &&
+            cursor.y <= bounds.bottom
+            ? cursor
+            : (this.mouse ??
+                new Vector2(
+                  bounds.left + bounds.width / 2,
+                  bounds.top + bounds.height / 2,
+                )),
+        );
+      }
       this.gesture = { scale: native.scale || 1 };
     } else if (
       event.type === "gesturechange" &&
@@ -248,7 +257,8 @@ export class InspectionNavigation {
   };
 
   rotate(yaw: number, pitch: number, pivot = this.pivot) {
-    orbitAt(this.camera, pivot, yaw, pitch);
+    if (this.mode === "orbit") orbitUprightAt(this.camera, pivot, yaw, pitch);
+    else orbitAt(this.camera, pivot, yaw, pitch);
     this.invalidate();
   }
 

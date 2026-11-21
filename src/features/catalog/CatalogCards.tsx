@@ -336,12 +336,7 @@ export function ModelCatalogCard({
         aria-label={`View ${commonName} (${specimen?.specimenId ?? model.modelId}) in 3D`}
       >
         <div className="collection-card-image model-catalog-image">
-          <Image
-            src={model.poster}
-            alt=""
-            fill
-            sizes="(max-width: 48rem) 92vw, (max-width: 80rem) 45vw, 30vw"
-          />
+          <Image src={model.poster} alt="" fill unoptimized />
         </div>
         <div className="collection-card-copy">
           <p className="card-overline card-overline-split">

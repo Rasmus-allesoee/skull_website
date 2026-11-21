@@ -1,12 +1,25 @@
 # Project status
 
-**Snapshot date:** 2026-11-21 (3D catalog and three new scans)
+**Snapshot date:** 2026-11-21 (3D review feedback 4)
 
 **Current phase:** Review the four-model draft catalog on `agent/specimen-3d-viewer`. Production remains the released v1.1.0.
 
 **Overall state:** The released baseline is [v1.1.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.1.0) at `33f907416658bcaccf2b9b1b543dcd3f95f3b9a7`. The 3D branch starts from integrated `main` `ddbdc65`. It implements the shared viewer, catalog, model compiler, and free asset preparation. The hare, marten, badger, and raccoon dog scans remain drafts. Local verification uses Node 24.18.0 and pnpm 11.21.0.
 
-**Next action:** Review `/3d` with `pnpm models:preview`. The prepared four-file asset release requires Cloudflare Workers Free account/publication authorization and live verification before promotion. Real-phone GPU evidence and normal PR and production-release approvals remain separate gates.
+**Next action:** Review the Home preview and both navigation modes with `pnpm models:preview`. The prepared four-file asset release requires Cloudflare Workers Free account/publication authorization and live verification before promotion. Real-phone GPU evidence and normal PR and production-release approvals remain separate gates.
+
+## 0.29 Home preview, gallery activation, and camera navigation (2026-11-21)
+
+- The Home card matches the comparison card’s background, thumbnail geometry, brass overline, and arrow. A 1200 × 720 WebP illustrates orbit and zoom using two views captured from the same hare mesh. The hare catalog poster uses a distinct dorsal-oblique render. The model poster URLs return the prepared WebP directly with revalidation.
+- A delayed-script check reproduced an ignored first thumbnail click, leaving the gallery on Lateral. The native `#specimen-3d` link retains selection through hydration and reload. The private frame then initiates the model load when mounted. Selecting a photograph removes the frame. The dedicated viewer keeps its explicit load action.
+- The default orbit stays upright around the skull’s centre, including after panning. Auto Depth preserves the detailed surface pivot and cursor zoom. Switching modes preserves the pose. The toolbar has seven controls and the Camera group holds the two single-tap zoom buttons.
+- The marten export disables specular highlights, which removed the visual response to roughness. The lit viewer restores the standard dielectric highlight on its material clone. The four prepared packages still match their recorded SHA-256 hashes.
+
+### Verification
+
+- `pnpm check` passed 151 tests in 32 files and detected all six expected invalid-fixture failures. The ordinary build generated 80 static routes and passed six focused Chromium journeys covering Home, photographic inspection, and draft eligibility. The production-style draft build generated 86 routes. All 11 headed Chromium viewer journeys passed, including the delayed-script thumbnail click, exact surface pivot, zoom, fullscreen, reduced motion, and no-JavaScript fallback. Touch and trackpad events used Chromium emulation.
+- Headed Chrome measured matching preview dimensions at 1440, 390, and 320 CSS px with no horizontal overflow. Both surfaces use the same card and preview background colours. Browsing Home and the catalog started no model or decoder requests. Local captures are retained under ignored `output/playwright/3d-feedback4/`.
+- At a fixed pose the prior marten screenshots at roughness 1 and 0.1 were pixel-identical. With the fix, 31,124 of 940,487 canvas pixels differed by more than six red-channel levels between those endpoints. The default lit appearance also changes slightly. Original Texture still presents the source image under unlit display.
 
 ## 0.28 Model catalog and expanded draft inventory (2026-11-21)
 

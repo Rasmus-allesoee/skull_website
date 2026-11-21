@@ -84,7 +84,7 @@ The canonical specimen record currently provides `skull_length_mm = 98`, status 
 
 ### 3.1 Three.js with React Three Fiber
 
-Use Three.js as the graphics engine, stable React Three Fiber as its React integration, and `postprocessing` through its compatible React integration. Use the shared Auto Depth controller and procedural RoomEnvironment. The viewer uses three-mesh-bvh for full-resolution surface picks. The spatial index stays local to the loaded model and adds no transfer to the model package.
+Use Three.js as the graphics engine, stable React Three Fiber as its React integration, and `postprocessing` through its compatible React integration. Use the shared centred-orbit and Auto Depth controller and procedural RoomEnvironment. The viewer uses three-mesh-bvh for full-resolution surface picks. The spatial index stays local to the loaded model and adds no transfer to the model package.
 
 `<model-viewer>` is capable and itself uses Three.js. It is not intrinsically lower visual quality. It was a sensible option for a narrower control surface, but the owner's preference for direct lighting, diagnostic modes, postprocessing, and future inspection tools favors owning the scene and rendering pipeline. Three.js gives us direct access to cameras, lights, materials, picking, clipping, and geometry without depending on a higher-level component's exposed API.
 
@@ -108,7 +108,7 @@ The child route keeps specimen identity, breadcrumbs, a return link, and the sta
 
 Use native document navigation across the viewer boundary. Like the existing map route, the 3D document needs its own CSP. A client-side transition can retain the previous document's stricter CSP and block workers/WASM/external assets. Keep entry and return navigation deliberate and test the first click from a freshly loaded ordinary page.
 
-Home, catalogs and galleries use small rendered WebP posters for discovery. Model bytes, the renderer, decoders, effects, and the environment remain behind viewer activation.
+Catalogs and galleries use small rendered WebP posters for discovery. Home uses a lightweight static composition of two viewer renders that illustrates rotation and close inspection. Model bytes, the renderer, decoders, effects, and the environment remain behind viewer activation.
 
 ### 3.3 One logical full-quality model
 
@@ -151,13 +151,13 @@ The sketch describes hierarchy, not a fixed pixel layout. Feedback 1 enlarges th
 
 ### 4.2 Mobile composition
 
-Keep the normal gallery model canvas as tall as the photographic stage, with a separate row of eight labelled icons. On narrow viewers the closed-by-default settings open below the toolbar. Use two compact columns at phone widths and three when space permits. Bound the settings scroll area and keep its close control visible. During fullscreen use the same narrow layout with a viewport-relative panel cap. The desktop settings remain a right-side overlay. Respect safe-area insets and preserve a labelled exit control.
+Keep the normal gallery model canvas as tall as the photographic stage, with a separate row of seven labelled icons. On narrow viewers the closed-by-default settings open below the toolbar. Use two compact columns at phone widths and three when space permits. Bound the settings scroll area and keep its close control visible. During fullscreen use the same narrow layout with a viewport-relative panel cap. The desktop settings remain a right-side overlay. Respect safe-area insets and preserve a labelled exit control.
 
 Support the browser Fullscreen API where available and an in-page expanded stage where it is unavailable, including affected iOS browsers. Do not promise identical native fullscreen behavior everywhere. Restore prior focus and scroll position on exit.
 
 ### 4.3 Loading and failure states
 
-Show a small WebP poster with fixed dimensions immediately. The ordinary specimen page never initiates the 3D download. On the dedicated route, an explicit `Load 3D model · {size}` action activates the renderer and asset request, making data usage intentional. A shared viewer link lands on that same useful static state. There is no autoplaying network-heavy gallery.
+Show a small WebP poster with fixed dimensions immediately. A specimen page starts downloading the model only after the visitor selects the 3D thumbnail or opens its `#specimen-3d` link. On the dedicated route, an explicit `Load 3D model · {size}` action activates the renderer and asset request, making data usage intentional. A shared viewer link lands on that same useful static state. There is no autoplaying network-heavy gallery.
 
 Distinguish downloading, decoding/preparing, and ready. Show byte progress only when the response provides trustworthy totals; do not present download completion as complete rendering. Do not fabricate progress or fail after an arbitrary short loading timeout. A long-load message can offer the photographic record while loading continues.
 
@@ -169,8 +169,8 @@ Extra controls are part of the intended experience. Progressive disclosure organ
 
 | Surface | Initial capabilities | Defaults / semantics |
 | --- | --- | --- |
-| Primary bar | Photographic texture toggle, Reset view, zoom −/+, fullscreen and Settings icons, help icon, Model Info | Accessible names/tooltips remain; keyboard and touch usable |
-| Camera | True perspective/orthographic selection, 1–179° vertical FOV, Reset camera | Perspective 35° initially; 180° is excluded as a singular projection; changing projection retains apparent scale and target |
+| Primary bar | Photographic texture toggle, Reset view, Auto Depth, fullscreen and Settings icons, help icon, Model Info | Accessible names/tooltips remain; keyboard and touch usable |
+| Camera | True perspective/orthographic selection, 1–179° vertical FOV, single-tap zoom, Reset camera | Perspective 35° initially; 180° is excluded as a singular projection; changing projection retains apparent scale and target |
 | Appearance | Photographic, original texture (unlit), matte surface, matcap diagnostic, normal-direction diagnostic, UV checker; surface colour and roughness | Photographic initially; metalness zero for the skull |
 | Lighting | Neutral/studio/raking presets and None (original texture); light azimuth/elevation, key intensity, fill/environment intensity, exposure; Reset lighting | A restrained neutral/studio presentation; no animated lights |
 | Effects | Ambient occlusion, contrast, saturation, sharpening, bloom, vignette; individual enable/intensity and Reset effects | Neutral baseline; optional low AO candidate assessed against source; bloom/vignette/sharpening initially off |
@@ -586,6 +586,17 @@ The owner's `prompt_add_new_models.md` asks for short discovery paths for all sc
 
 The three additional packages preserve their 8K JPEG pixels and all 1,500,000, 1,505,126, and 1,500,308 source triangles respectively. Cover renders are captured with the same inspected geometry. New source-photo counts remain “Not recorded”. Package and browser evidence live in project status. Official Cloudflare documentation still lists free static asset storage and delivery with a 25 MiB file limit and a 20,000-file limit on Workers Free. [Static asset billing](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/) · [Platform limits](https://developers.cloudflare.com/workers/platform/limits/#static-assets)
 
+## 17.7 Home preview and simpler default navigation (2026-11-21)
+
+The owner’s fourth 3D review asks for a Home card that communicates inspection, an unmistakable hare render, working roughness on the marten, and first-click gallery activation. It prioritizes a predictable full-skull orbit and keeps surface-centred navigation for details.
+
+- **Discovery.** The Home card uses the destination grid, brass overline and arrow action. Its 1200 × 720 WebP combines a rotated render and a detail render of SPEC-0007 with concise rotation and zoom cues. The catalog, gallery, and viewer use a separate dorsal-oblique render of the hare. Serve these small model posters directly so a replacement can revalidate at the stable path.
+- **Navigation.** The default camera orbits the model centre. It keeps the vertical direction stable through repeated drags and keeps the model centred around its own projected position even after a pan. Auto Depth retains exact surface picks, background fallback, and pointer-anchored zoom. The toolbar toggle switches modes in place. Wheel, pinch, and keyboard zoom remain available. Camera settings holds the two single-tap zoom controls.
+- **Gallery.** The original disabled thumbnail was visible before its event handlers were ready. A native `#specimen-3d` link records the click during that interval. After hydration the gallery creates the same isolated document, which starts loading inside the selected frame. Photo selection removes the fragment and frame.
+- **Materials.** The marten’s `KHR_materials_specular` factor of zero removed its dielectric highlights. For a nonmetallic photographic display material with completely disabled, unmapped specular intensity, restore the standard highlight on the renderer’s material clone. Roughness then controls its spread. Original Texture still uses the source pixels without viewer lighting. The source and delivery files retain their checked hashes.
+
+See project status for verification. The four-model asset release retains its publication and device review gates.
+
 ## 18. Living-plan update procedure and change log
 
 During implementation, update this file in the same coherent change as any deviation. Do not leave abandoned instructions in the active sections and rely on chat history to correct them.
@@ -598,6 +609,7 @@ During implementation, update this file in the same coherent change as any devia
 
 | Date | Change | Evidence / state |
 | --- | --- | --- |
+| 2026-11-21 | Refined Home discovery and adopted centred orbit with opt-in Auto Depth | Section 17.7 records the gallery and material fixes. The checked GLB packages are unchanged. |
 | 2026-11-21 | Added the model catalog, independent scan identity and specimen-linked poster cards | ADR 0013, four draft packages and rendered posters, local review and asset approval remain separate |
 | 2026-11-19 | Switched to surface-centred navigation, compact bottom settings, and native gallery 3D links | Section 17.5 and project status record local verification |
 | 2026-11-18 | Added a single local draft-preview command and shared all inspection controls with the gallery | Loopback only, verified prepared asset, and settings closed on entry |

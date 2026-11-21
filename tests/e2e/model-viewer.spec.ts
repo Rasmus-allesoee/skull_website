@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import sharp from "sharp";
 
 import {
   modelsArtifactPath,
@@ -12,6 +13,7 @@ const models = JSON.parse(
   readFileSync(path.join(process.cwd(), modelsArtifactPath), "utf8"),
 ) as ModelRecord[];
 const model = models.find((m) => m.specimenId === "SPEC-0007");
+const marten = models.find((m) => m.specimenId === "SPEC-0008");
 const href = "/species/european-hare/specimens/SPEC-0007/3d";
 
 test("photographic browsing does not start a 3D download and honors draft eligibility", async ({
@@ -67,11 +69,28 @@ test("lists eligible scans with their own records and defers graphics on catalog
     exact: true,
   });
   await homeEntry.scrollIntoViewIfNeeded();
+  await expect(homeEntry.getByText("Interactive inspection")).toBeVisible();
+  await expect(homeEntry.getByText("Browse 3D models →")).toBeVisible();
+  const preview = homeEntry.locator(".home-model-preview");
+  await expect(preview.locator("img")).toHaveAttribute(
+    "src",
+    /3d-models-thumbnail\.webp/,
+  );
+  const comparison = page.locator(".home-comparison-preview");
+  expect((await preview.boundingBox())!.height).toBe(
+    (await comparison.boundingBox())!.height,
+  );
   await homeEntry.click();
   await expect(page).toHaveURL(/\/3d$/);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   const cards = page.locator(".model-catalog-card");
   await expect(cards).toHaveCount(catalog.length);
+  if (model?.poster)
+    await expect(
+      cards
+        .getByRole("link", { name: /View European hare.*in 3D/ })
+        .locator("img"),
+    ).toHaveAttribute("src", model.poster);
   expect(
     (await page.request.get("/3d")).headers()["content-security-policy"],
   ).not.toContain("wasm-unsafe-eval");
@@ -121,6 +140,41 @@ test("lists eligible scans with their own records and defers graphics on catalog
     await expect(page.getByText("Not verified", { exact: true })).toBeVisible();
   }
   expect(requests).toEqual([]);
+});
+
+test("the marten's lit photographic surface responds to roughness", async ({
+  page,
+}) => {
+  test.skip(!marten?.poster, "Requires the prepared beech marten scan.");
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 700, height: 920 });
+  await page.goto(marten!.href);
+  await page.getByRole("button", { name: /Load 3D model/ }).click();
+  await expect(page.locator("[data-model-phase]")).toHaveAttribute(
+    "data-model-phase",
+    "ready",
+    { timeout: 60_000 },
+  );
+  const canvas = page.locator("canvas");
+  await canvas.scrollIntoViewIfNeeded();
+  const readPixels = async () =>
+    sharp(await canvas.screenshot())
+      .removeAlpha()
+      .raw()
+      .toBuffer();
+  const matte = await readPixels();
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  const roughness = page.getByRole("slider", { name: "Surface roughness" });
+  await roughness.press("Home");
+  await expect(roughness).toHaveValue("0.1");
+  await page.getByRole("button", { name: "Close settings" }).click();
+  const shiny = await readPixels();
+  expect(shiny.length).toBe(matte.length);
+  let changed = 0;
+  for (let i = 0; i < matte.length; i += 3) {
+    if (Math.abs(matte[i]! - shiny[i]!) > 6) changed++;
+  }
+  expect(changed / (matte.length / 3)).toBeGreaterThan(0.01);
 });
 
 test.describe("full-quality local/published 3D pilot", () => {
@@ -210,7 +264,7 @@ test.describe("full-quality local/published 3D pilot", () => {
     if (model!.preview) {
       await expect(canvas).toHaveAttribute("data-triangles", "2999496");
       const before = Number(await canvas.getAttribute("data-camera-distance"));
-      await page.getByRole("button", { name: "Zoom in", exact: true }).click();
+      await page.locator(".model-stage").press("+");
       await expect
         .poll(async () =>
           Number(await canvas.getAttribute("data-camera-distance")),
@@ -361,7 +415,7 @@ test.describe("full-quality local/published 3D pilot", () => {
       await page.getByLabel(name, { exact: true }).uncheck();
     }
     await page.getByLabel("Rotate automatically", { exact: true }).check();
-    await page.getByRole("button", { name: "Zoom out", exact: true }).click();
+    await page.locator(".model-stage").press("-");
     await expect(
       page.getByLabel("Rotate automatically", { exact: true }),
     ).not.toBeChecked();
@@ -430,6 +484,41 @@ test.describe("full-quality local/published 3D pilot", () => {
     expect(ordinaryPolicy).not.toContain("wasm-unsafe-eval");
   });
 
+  test("honors the first gallery 3D click while page scripts are still loading", async ({
+    page,
+  }) => {
+    let releaseScripts!: () => void;
+    const scriptsReady = new Promise<void>((resolve) => {
+      releaseScripts = resolve;
+    });
+    await page.route(/\/_next\/static\/.*\.js(?:\?.*)?$/, async (route) => {
+      await scriptsReady;
+      await route.continue();
+    });
+    const frame = page.frameLocator(".gallery-model-stage iframe");
+    try {
+      await page.goto(href.slice(0, -3), { waitUntil: "commit" });
+      await page.getByRole("link", { name: /Show 3D model/ }).click();
+      await expect(page).toHaveURL(/#specimen-3d$/);
+      await expect(page.locator(".gallery-model-stage iframe")).toHaveCount(0);
+    } finally {
+      releaseScripts();
+    }
+    await expect(frame.locator("[data-model-phase]")).toHaveAttribute(
+      "data-model-phase",
+      "ready",
+      { timeout: 60_000 },
+    );
+    await expect(
+      page.getByRole("link", { name: /Show 3D model/ }),
+    ).toHaveAttribute("aria-current", "true");
+    await page
+      .getByRole("button", { name: "Photographs", exact: true })
+      .click();
+    await expect(page).toHaveURL(href.slice(0, -3));
+    await expect(page.locator(".gallery-stage")).toBeVisible();
+  });
+
   test("discovers model records and loads an isolated carousel viewer only on selection", async ({
     page,
   }) => {
@@ -489,7 +578,7 @@ test.describe("full-quality local/published 3D pilot", () => {
     await expect(page).toHaveURL(/\/specimens\/SPEC-0007$/);
     await expect(page.locator(".gallery-model-stage iframe")).toHaveCount(0);
     expect(downloads).toEqual([]);
-    await page.getByRole("button", { name: /Show 3D model/ }).click();
+    await page.getByRole("link", { name: /Show 3D model/ }).click();
     const frame = page.frameLocator(".gallery-model-stage iframe");
     await expect(frame.locator("[data-model-phase]")).toHaveAttribute(
       "data-model-phase",
@@ -519,7 +608,7 @@ test.describe("full-quality local/published 3D pilot", () => {
     });
     await expect(settingsButton).toHaveAttribute("aria-expanded", "false");
     await expect(settings).toHaveCount(0);
-    for (const name of ["Zoom in", "Zoom out", "Viewer help", "Model Info"]) {
+    for (const name of ["Auto Depth", "Viewer help", "Model Info"]) {
       await expect(
         frame.getByRole("button", { name, exact: true }),
       ).toBeEnabled();
@@ -527,6 +616,12 @@ test.describe("full-quality local/published 3D pilot", () => {
     await settingsButton.click();
     await expect(settings).toBeVisible();
     await settings.getByText("Camera", { exact: true }).click();
+    await expect(
+      settings.getByRole("button", { name: "Zoom in" }),
+    ).toBeEnabled();
+    await expect(
+      settings.getByRole("button", { name: "Zoom out" }),
+    ).toBeEnabled();
     const projection = settings.getByLabel("Camera projection", {
       exact: true,
     });
@@ -577,7 +672,7 @@ test.describe("full-quality local/published 3D pilot", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     const photoHeight = (await page.locator(".gallery-stage").boundingBox())!
       .height;
-    await page.getByRole("button", { name: /Show 3D model/ }).click();
+    await page.getByRole("link", { name: /Show 3D model/ }).click();
     await expect(frame.locator("[data-model-phase]")).toHaveAttribute(
       "data-model-phase",
       "ready",
@@ -591,7 +686,7 @@ test.describe("full-quality local/published 3D pilot", () => {
       .toBeLessThan(1);
     const toolbar = frame.getByRole("group", { name: "3D viewer controls" });
     const toolbarButtons = await toolbar.getByRole("button").all();
-    expect(toolbarButtons).toHaveLength(8);
+    expect(toolbarButtons).toHaveLength(7);
     const buttonRows = await Promise.all(
       toolbarButtons.map(async (button) => (await button.boundingBox())!.y),
     );
@@ -693,6 +788,18 @@ test.describe("full-quality local/published 3D pilot", () => {
         timeout: 60_000,
       });
       await expect(canvas).toHaveAttribute("data-camera-pose", /.+/);
+      const autoDepth = page.getByRole("button", { name: "Auto Depth" });
+      await expect(autoDepth).toHaveAttribute("aria-pressed", "false");
+      await expect(canvas).toHaveAttribute("data-navigation-mode", "orbit");
+      const pose = () => canvas.getAttribute("data-camera-pose");
+      const fittedPose = await pose();
+      await autoDepth.click();
+      await expect(autoDepth).toHaveAttribute("aria-pressed", "true");
+      await expect(canvas).toHaveAttribute(
+        "data-navigation-mode",
+        "auto-depth",
+      );
+      expect(await pose()).toBe(fittedPose);
       await canvas.scrollIntoViewIfNeeded();
       const bounds = (await canvas.boundingBox())!;
       const x = Math.round(bounds.x + bounds.width / 2);
@@ -704,7 +811,6 @@ test.describe("full-quality local/published 3D pilot", () => {
       await page.mouse.move(detail, y);
       await page.mouse.up({ button: "right" });
 
-      const pose = () => canvas.getAttribute("data-camera-pose");
       const beforeDrag = await pose();
       await page.mouse.move(detail, y);
       await page.mouse.down();
@@ -779,6 +885,10 @@ test.describe("full-quality local/published 3D pilot", () => {
         1 - (2 * (cy + 10 - mobile.y)) / mobile.height,
         2,
       );
+      const closeUp = await pose();
+      await autoDepth.click();
+      await expect(canvas).toHaveAttribute("data-navigation-mode", "orbit");
+      expect(await pose()).toBe(closeUp);
     } finally {
       await context.close();
     }
