@@ -302,22 +302,24 @@ export function ModelViewer({
       command(e.key === "0" ? "reset" : e.key === "-" ? "out" : "in");
     }
   }
-  async function exportCalibration() {
+  async function exportCalibration(withScale: boolean) {
     const { Euler, Quaternion, MathUtils } = await import("three");
     const adjustment = new Quaternion().setFromEuler(
       new Euler(...(rotation.map(MathUtils.degToRad) as Point3)),
     );
     adjustment.multiply(new Quaternion(...model.orientation));
     const data = {
-      specimenId: model.specimenId,
+      modelId: model.modelId,
       sourceHash: model.sourceHash,
       orientation: adjustment.toArray(),
       translation: model.translation,
-      calibration: {
-        measurementKey: "skullLength",
-        landmarks,
-        note: "Prosthion to Akrokranion, excluding projecting incisors; picked in source scene-root space in local calibration inspector.",
-      },
+      ...(withScale && {
+        calibration: {
+          measurementKey: "skullLength",
+          landmarks,
+          note: "Prosthion to Akrokranion, excluding projecting incisors; picked in source scene-root space in local calibration inspector.",
+        },
+      }),
     };
     const url = URL.createObjectURL(
       new Blob([JSON.stringify(data, null, 2) + "\n"], {
@@ -326,7 +328,7 @@ export function ModelViewer({
     );
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${model.specimenId}-calibration.json`;
+    a.download = `${model.modelId}-calibration.json`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
@@ -386,16 +388,16 @@ export function ModelViewer({
               onPick={pick}
             />
           </RenderBoundary>
-        ) : (
+        ) : model.poster ? (
           <Image
             src={model.poster}
             width={1000}
             height={800}
-            alt={`Preview photograph of ${model.title}, ${model.specimenId}`}
+            alt={`Rendered preview of ${model.title}`}
             className="model-poster"
             priority
           />
-        )}
+        ) : null}
         {!ready && (
           <div className="model-status" role="status">
             {phase === "idle" ? (
@@ -617,10 +619,7 @@ export function ModelViewer({
         <details className="model-maintenance" open>
           <summary>Local calibration inspector</summary>
           <p>
-            Source scene coordinates, after glTF transforms. Double-click
-            Prosthion, then Akrokranion. Exclude projecting incisors. Reference:
-            maximum skull length, {model.referenceLengthMm ?? "not recorded"}{" "}
-            mm.
+            Rotation adjusts the imported model in its source scene coordinates.
           </p>
           {(["X", "Y", "Z"] as const).map((axis, i) => (
             <label key={axis}>
@@ -641,37 +640,52 @@ export function ModelViewer({
               />
             </label>
           ))}
-          <pre data-testid="calibration-landmarks">
-            {JSON.stringify(landmarks, null, 2)}
-          </pre>
           <button
             type="button"
-            onClick={() => {
-              setLandmarks([]);
-              setCalibrationConfirmed(false);
-            }}
+            disabled={!ready}
+            onClick={() => void exportCalibration(false)}
           >
-            Clear landmarks
+            Export orientation
           </button>
-          <label>
-            <input
-              type="checkbox"
-              checked={calibrationConfirmed}
-              onChange={(e) => setCalibrationConfirmed(e.target.checked)}
-            />
-            I matched both landmarks to the collection measurement definition.
-          </label>
-          <button
-            type="button"
-            disabled={
-              landmarks.length !== 2 ||
-              !calibrationConfirmed ||
-              !model.referenceLengthMm
-            }
-            onClick={() => void exportCalibration()}
-          >
-            Export calibration
-          </button>
+          {model.referenceLengthMm ? (
+            <>
+              <p>
+                Double-click Prosthion, then Akrokranion. Exclude projecting
+                incisors. The recorded maximum skull length is{" "}
+                {model.referenceLengthMm} mm.
+              </p>
+              <pre data-testid="calibration-landmarks">
+                {JSON.stringify(landmarks, null, 2)}
+              </pre>
+              <button
+                type="button"
+                onClick={() => {
+                  setLandmarks([]);
+                  setCalibrationConfirmed(false);
+                }}
+              >
+                Clear landmarks
+              </button>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={calibrationConfirmed}
+                  onChange={(e) => setCalibrationConfirmed(e.target.checked)}
+                />
+                I matched both landmarks to the collection measurement
+                definition.
+              </label>
+              <button
+                type="button"
+                disabled={landmarks.length !== 2 || !calibrationConfirmed}
+                onClick={() => void exportCalibration(true)}
+              >
+                Export calibration
+              </button>
+            </>
+          ) : (
+            <p>Scale calibration needs a recorded skull length.</p>
+          )}
         </details>
       )}
     </div>

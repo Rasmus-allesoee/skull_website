@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 
 import { ScientificIdentification } from "@/components/ScientificIdentification";
 import { SubjectImage } from "@/components/SubjectImage";
@@ -13,6 +14,8 @@ import {
   formatPartialDate,
   humanizeToken,
 } from "@/domain/content/display";
+import type { SpecimenRecord, TaxonRecord } from "@/domain/content/types";
+import type { ModelCardMedia } from "@/domain/models/model";
 
 import { SpecimenQuickView } from "./SpecimenQuickView";
 import {
@@ -32,6 +35,7 @@ export function TaxonCardGrid({
   metricSpecimens,
   measurementSort,
   modelSpecimens,
+  modelsOnly = false,
 }: {
   cards: TaxonCardRecord[];
   matchSummaries?: Record<string, SpeciesMatchSummary>;
@@ -40,6 +44,7 @@ export function TaxonCardGrid({
   metricSpecimens?: Record<string, TaxonMetricSpecimens>;
   measurementSort?: MeasurementSort;
   modelSpecimens?: Record<string, SpecimenCardRecord | null>;
+  modelsOnly?: boolean;
 }) {
   return (
     <div className="catalog-grid">
@@ -53,6 +58,7 @@ export function TaxonCardGrid({
           metricSpecimens={metricSpecimens?.[card.taxon.taxonId]}
           measurementSort={measurementSort}
           modelSpecimen={modelSpecimens?.[card.taxon.taxonId]}
+          modelsOnly={modelsOnly}
         />
       ))}
     </div>
@@ -67,6 +73,7 @@ export function TaxonCard({
   metricSpecimens,
   measurementSort,
   modelSpecimen: matchedModelSpecimen,
+  modelsOnly = false,
 }: {
   card: TaxonCardRecord;
   matchSummary?: SpeciesMatchSummary;
@@ -75,10 +82,11 @@ export function TaxonCard({
   metricSpecimens?: TaxonMetricSpecimens;
   measurementSort?: MeasurementSort;
   modelSpecimen?: SpecimenCardRecord | null;
+  modelsOnly?: boolean;
 }) {
   const { taxon } = card;
   const displayImage =
-    measurementSort || representative?.modelHref
+    measurementSort || representative?.model
       ? (representative?.image ?? card.image)
       : card.image;
   const displayHref = measurementSort ? representative?.href : card.href;
@@ -101,8 +109,17 @@ export function TaxonCard({
       : (card.specimens.find(
           (item) =>
             item.specimen.specimenId === comparisonSpecimen.specimenId &&
-            item.modelHref,
-        ) ?? card.specimens.find((item) => item.modelHref));
+            item.model,
+        ) ?? card.specimens.find((item) => item.model));
+  if (modelsOnly && modelSpecimen?.model)
+    return (
+      <ModelCatalogCard
+        taxon={taxon}
+        specimen={modelSpecimen.specimen}
+        model={modelSpecimen.model}
+        matchSummary={showMatchSummary ? matchSummary : undefined}
+      />
+    );
   return (
     <article
       className={[
@@ -178,10 +195,10 @@ export function TaxonCard({
         >
           Compare {comparisonSpecimen.specimenId} →
         </Link>
-        {modelSpecimen?.modelHref && (
+        {modelSpecimen?.model && (
           <a
             className="collection-card-model"
-            href={modelSpecimen.modelHref}
+            href={modelSpecimen.model.href}
             aria-label={`View ${modelSpecimen.specimen.specimenId} in 3D`}
             title={`3D model · ${modelSpecimen.specimen.specimenId}`}
           >
@@ -220,7 +237,21 @@ function formatRange([minimum, maximum]: [number, number]): string {
     : `${format(minimum)}–${format(maximum)}`;
 }
 
-export function SpecimenCard({ card }: { card: SpecimenCardRecord }) {
+export function SpecimenCard({
+  card,
+  modelsOnly = false,
+}: {
+  card: SpecimenCardRecord;
+  modelsOnly?: boolean;
+}) {
+  if (modelsOnly && card.model)
+    return (
+      <ModelCatalogCard
+        taxon={card.taxon}
+        specimen={card.specimen}
+        model={card.model}
+      />
+    );
   const commonName = card.taxon.names.english ?? card.taxon.scientificName;
   return (
     <article className="collection-card specimen-card">
@@ -255,45 +286,15 @@ export function SpecimenCard({ card }: { card: SpecimenCardRecord }) {
               </span>
             ) : null}
           </p>
-          <dl className="card-facts specimen-card-facts">
-            <CardFact
-              label="Skull length"
-              value={formatMeasurement(card.specimen.measurements.skullLength)}
-            />
-            <CardFact
-              label="Skull mass"
-              value={formatMeasurement(card.specimen.measurements.skullMass)}
-            />
-            <CardFact
-              label="Age"
-              value={humanizeToken(card.specimen.ageClass)}
-            />
-            <CardFact label="Sex" value={humanizeToken(card.specimen.sex)} />
-            <CardFact
-              label="Condition"
-              value={humanizeToken(card.specimen.condition)}
-            />
-            <CardFact
-              label="Date"
-              value={formatPartialDate(card.specimen.acquisitionDate)}
-            />
-          </dl>
+          <SpecimenCardFacts specimen={card.specimen} />
         </div>
       </Link>
       <div className="collection-card-actions">
-        <Link
-          className="collection-card-compare"
-          href={buildComparisonHref([
-            { id: `specimen:${card.specimen.specimenId}` },
-          ])}
-          aria-label={`Compare skull ${card.specimen.specimenId}`}
-        >
-          Compare {card.specimen.specimenId} →
-        </Link>
-        {card.modelHref && (
+        <SpecimenCompareLink specimenId={card.specimen.specimenId} />
+        {card.model && (
           <a
             className="collection-card-model"
-            href={card.modelHref}
+            href={card.model.href}
             aria-label={`View ${card.specimen.specimenId} in 3D`}
           >
             3D ↗
@@ -301,6 +302,132 @@ export function SpecimenCard({ card }: { card: SpecimenCardRecord }) {
         )}
       </div>
     </article>
+  );
+}
+
+type CardSpecimen = Pick<
+  SpecimenRecord,
+  "specimenId" | "ageClass" | "sex" | "condition" | "acquisitionDate"
+> & {
+  measurements: Pick<
+    SpecimenRecord["measurements"],
+    "skullLength" | "skullMass"
+  >;
+};
+
+export interface ModelCatalogCardRecord {
+  model: ModelCardMedia;
+  taxon: TaxonRecord;
+  specimen: CardSpecimen | null;
+}
+
+export function ModelCatalogCard({
+  model,
+  taxon,
+  specimen,
+  matchSummary,
+}: ModelCatalogCardRecord & { matchSummary?: SpeciesMatchSummary }) {
+  const commonName = taxon.names.english ?? taxon.scientificName;
+  return (
+    <article className="collection-card specimen-card model-catalog-card">
+      <a
+        href={model.href}
+        className="collection-card-link"
+        aria-label={`View ${commonName} (${specimen?.specimenId ?? model.modelId}) in 3D`}
+      >
+        <div className="collection-card-image model-catalog-image">
+          <Image
+            src={model.poster}
+            alt=""
+            fill
+            sizes="(max-width: 48rem) 92vw, (max-width: 80rem) 45vw, 30vw"
+          />
+        </div>
+        <div className="collection-card-copy">
+          <p className="card-overline card-overline-split">
+            <span>
+              {taxon.hierarchy.className} ·{" "}
+              {taxon.hierarchy.familyName ?? taxon.rank}
+            </span>
+            <span>{specimen?.specimenId ?? model.modelId}</span>
+          </p>
+          <h3>{commonName}</h3>
+          <p className="card-scientific-name">
+            <ScientificIdentification taxon={taxon} />
+            {taxon.names.danish && (
+              <span className="card-danish-name"> · {taxon.names.danish}</span>
+            )}
+          </p>
+          {matchSummary && (
+            <p className="card-match-summary">
+              {formatSpeciesMatchSummary(matchSummary)}
+            </p>
+          )}
+          <SpecimenCardFacts specimen={specimen} />
+        </div>
+      </a>
+      <div className="collection-card-actions">
+        {specimen ? (
+          <SpecimenCompareLink specimenId={specimen.specimenId} />
+        ) : (
+          <span className="model-card-record-status">
+            Specimen record pending
+          </span>
+        )}
+      </div>
+    </article>
+  );
+}
+
+function SpecimenCardFacts({ specimen }: { specimen: CardSpecimen | null }) {
+  const missing = "Not recorded";
+  return (
+    <dl className="card-facts specimen-card-facts">
+      <CardFact
+        label="Skull length"
+        value={
+          specimen
+            ? formatMeasurement(specimen.measurements.skullLength)
+            : missing
+        }
+      />
+      <CardFact
+        label="Skull mass"
+        value={
+          specimen
+            ? formatMeasurement(specimen.measurements.skullMass)
+            : missing
+        }
+      />
+      <CardFact
+        label="Age"
+        value={specimen ? humanizeToken(specimen.ageClass) : missing}
+      />
+      <CardFact
+        label="Sex"
+        value={specimen ? humanizeToken(specimen.sex) : missing}
+      />
+      <CardFact
+        label="Condition"
+        value={specimen ? humanizeToken(specimen.condition) : missing}
+      />
+      <CardFact
+        label="Date"
+        value={specimen ? formatPartialDate(specimen.acquisitionDate) : missing}
+      />
+    </dl>
+  );
+}
+
+function SpecimenCompareLink({ specimenId }: { specimenId: string }) {
+  return (
+    <Link
+      className="collection-card-compare"
+      href={buildComparisonHref([{ id: `specimen:${specimenId}` }])}
+      aria-label={`Compare skull ${specimenId}`}
+    >
+      Compare {specimenId} →
+    </Link>
   );
 }
 

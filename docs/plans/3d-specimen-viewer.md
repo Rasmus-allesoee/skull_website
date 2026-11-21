@@ -2,11 +2,11 @@
 
 **Status:** Approved by the owner on 2026-11-13; local implementation, asset preparation, and authorized local checks complete on `agent/specimen-3d-viewer` from integrated `main` (`ddbdc65`). External publication, live delivery, real-device acceptance, and production release remain gated.
 
-**Created:** 2026-11-12. **Last reviewed:** 2026-11-19.
+**Created:** 2026-11-12. **Last reviewed:** 2026-11-21.
 
 **Pilot:** European hare, `SPEC-0007`, linked to `TAX-0007`.
 
-**Accepted architecture:** [ADR 0011](../decisions/0011-specimen-3d-viewer-and-free-delivery.md).
+**Accepted architecture:** [ADR 0011](../decisions/0011-specimen-3d-viewer-and-free-delivery.md), [ADR 0012](../decisions/0012-inline-specimen-3d-and-model-discovery.md), and [ADR 0013](../decisions/0013-model-catalog-and-independent-scans.md).
 
 ## 1. Purpose, authority, and approval boundary
 
@@ -40,7 +40,7 @@ Include one reusable viewer, one specimen integration, full-quality pilot delive
 
 Future extensibility includes clipping planes, picking/annotations, measurement tools, multi-model comparisons, additional render backends, and alternative asset hosts. These are architectural extension points, not features implicitly promised in this first implementation. Do not build a generic plugin framework, public admin application, database, or backend to anticipate them.
 
-Public downloads, augmented reality, jaw articulation, 3D catalog filtering, and a separate collection-wide 3D hub are not initial deliverables. Public assets are technically retrievable; omission of a download button is not access control. Existing reserved rights apply. Ask for an owner decision if an explicit download feature is later proposed.
+The owner later added model-only filtering and the 3D catalog. Sections 17.3 and 17.6 record the expanded scope. Public downloads, augmented reality, and jaw articulation remain deferred. Public assets are technically retrievable and existing reserved rights apply.
 
 ## 2. Evidence from the supplied files
 
@@ -102,13 +102,13 @@ Create `/species/{taxonSlug}/specimens/{specimenId}/3d` for published specimens 
 /species/european-hare/specimens/SPEC-0007/3d
 ```
 
-The specimen gallery gets a compact `3D` action on its heading row (accessible name Explore in 3D) and a final interactive model thumbnail. Selecting the model creates the shared renderer in an isolated same-origin document, with the full inspection toolbar and on-demand settings. The heading action is a native link to the dedicated viewer. Ordinary photo browsing creates no frame. Catalog cards add exact-specimen model links beside Compare, and `models=1` filters either result mode to model-capable records. [ADR 0012](../decisions/0012-inline-specimen-3d-and-model-discovery.md) records the expanded entry/security design. The taxon page action resolves to its currently selected/default physical specimen; switching to an unmodeled specimen removes that action. Do not imply that a model represents an entire species.
+The specimen gallery gets a compact `3D` action on its heading row and a final interactive model thumbnail. Selecting the model creates the shared renderer in an isolated same-origin document, with the full inspection toolbar and on-demand settings. The heading action links natively to the dedicated viewer. Ordinary photo browsing creates no frame. Catalog cards add exact-specimen model links beside Compare. In `models=1`, both result modes use the model render as the card image and a native viewer link as the primary action. The gallery action resolves to the currently selected physical specimen. The [complete 3D catalog](../decisions/0013-model-catalog-and-independent-scans.md) adds independent scans from published taxa with specimen records pending.
 
 The child route keeps specimen identity, breadcrumbs, a return link, and the static poster in server-rendered HTML. Credits/statistics and navigation instructions are available through compact Model Info and help dialogs; the owner rejected permanent caption/instruction rows in feedback 1. Its large interactive stage is the route-local client island. Photo inspection stays photo-only; the model is a distinct gallery entry, and existing measurement data/URLs remain unchanged. Exhibit headings are 30% smaller and sit closer to breadcrumbs per feedback 2.
 
 Use native document navigation across the viewer boundary. Like the existing map route, the 3D document needs its own CSP. A client-side transition can retain the previous document's stricter CSP and block workers/WASM/external assets. Keep entry and return navigation deliberate and test the first click from a freshly loaded ordinary page.
 
-No model bytes, renderer, decoder, effect bundle, or environment map should be requested from Home, catalog, comparison, or ordinary specimen pages merely because a model is available. The entry action may use the existing specimen photograph; a dedicated model poster is loaded only where useful.
+Home, catalogs and galleries use small rendered WebP posters for discovery. Model bytes, the renderer, decoders, effects, and the environment remain behind viewer activation.
 
 ### 3.3 One logical full-quality model
 
@@ -455,17 +455,18 @@ These commands are implemented. Conversion, asset preparation, publication, and 
 
 | Command | Responsibility |
 | --- | --- |
-| `pnpm models:inspect -- --specimen SPEC-0007` | Read source/extension/texture/geometry metadata and hashes; no conversion |
-| `pnpm models:calibrate -- --specimen SPEC-0007` | Start the local-only orientation/landmark inspector |
-| `pnpm models:prepare -- --specimen SPEC-0007` | Produce explicit delivery candidates in ignored staging from the approved recipe |
+| `pnpm models:inspect --model SPEC-0007` | Read source/extension/texture/geometry metadata and hashes |
+| `pnpm models:calibrate --model SPEC-0007` | Start the local orientation and landmark inspector |
+| `pnpm models:prepare --model SPEC-0007` | Produce a delivery package in ignored staging from the approved recipe |
+| `pnpm models:poster --model SPEC-0007 --file /path/render.png` | Prepare a bounded, metadata-stripped rendered WebP poster |
 | `pnpm validate:models` | Validate committed declarations/posters, collection links, safe paths, and calibration consistency offline; large package/source checks belong to explicit preparation |
-| `pnpm models:assets:prepare` | Assemble the complete approved asset-host directory and retained versions; check file-size/count limits; no upload |
+| `pnpm models:assets:prepare --all` | Assemble all current draft candidates, published models, and retained versions for review |
 | `pnpm models:assets:publish` | Explicit credentialed asset publication, available only after review of the prepared release and authorization |
 | `pnpm models:texture-candidate -- --specimen SPEC-0007 --encoder /path/to/toktx [--size 4096]` | Create an ignored experiment, preserve non-image buffer bytes, and produce GLB/multi-resource glTF candidates; never promote automatically |
 | `pnpm models:assets:publish -- --dry-run` | Validate the exact reviewed upload/configuration through pinned Wrangler without publishing |
 | `pnpm models:assets:promote -- --specimen SPEC-0007` | Promote a declaration only after its current revision is in the live verified inventory; retain its paths for rollback |
 | `pnpm models:apply-calibration -- --specimen SPEC-0007 --file /path/export.json` | Apply a source-hash-matching local inspector export |
-| `pnpm models:preview` | Verify prepared local assets and run loopback draft development on ports 3000 and 4317 together. Defaults to SPEC-0007. |
+| `pnpm models:preview` | Verify the prepared packages and start both loopback servers on ports 3000 and 4317. Includes all drafts unless selected with `--model`. |
 | `pnpm models:serve` | Serve only allowlisted prepared/experimental model resources on loopback port 4317 |
 | `pnpm models:assets:verify` | Explicit network check of published paths, sizes, hashes, MIME, CORS, and caching; separate from ordinary builds |
 
@@ -473,12 +474,12 @@ Content compilation and `pnpm check` include deterministic model declaration/pos
 
 ## 15. Adding later skulls
 
-1. Owner supplies the already reviewed model and identifies the specimen. It may be unscaled or misoriented; a conventional source filename is helpful but never identity evidence by itself.
-2. Agent/tooling inspects it, records its hash, and creates a draft model declaration linked to an existing specimen. No hard triangle ceiling; inspect actual performance characteristics.
-3. Agent calibrates orientation/centering and scale using existing specimen measurements/photographs. Ask only for genuinely unavailable/ambiguous information.
+1. The owner supplies the reviewed model, names its taxon, and confirms any existing specimen match. Use the owner confirmation and collection records to establish identity.
+2. Inspect the file, add its source hash to the allowlist, and declare a draft. Give an independent scan a `MODEL-####` ID and null specimen link when the corresponding record is pending.
+3. Prepare orientation and centring. Use the exact confirmed specimen's recorded length for scale. A pending record can be oriented and rendered with unverified scale.
 4. Preserve geometry. Prepare a suitable texture/package only where evidence supports it; review changes introduced by processing, rather than reopening the owner's source review.
 5. Agent prepares a poster, package inventory, and free asset release. After authorized publication and verification, promote the declaration to published.
-6. The compiler automatically adds the entry action and static 3D route. No handwritten per-specimen viewer component, route copy, or specimen CSV column is needed.
+6. The compiler adds the model to the catalog and enables any linked gallery entry. To connect an independent scan later, publish the confirmed specimen, fill in the declaration's `specimenId`, and calibrate from its measurement. The previous model URL redirects to the specimen viewer and the asset path carries forward.
 
 Replacing a model follows the same steps with a new immutable revision. Existing published paths remain available for supported rollback. No recurring source-repair notes are required.
 
@@ -555,7 +556,7 @@ The owner approved interactive 3D as the final gallery item, catalog discovery/f
 - **Camera:** True perspective and orthographic cameras share one loaded mesh. Perspective FOV is 1–179° with 35° default and individual/group reset. Camera swaps retain target/magnification and do not replay stale commands or download geometry again. Corner-based fitting covers narrow/wide viewports and anatomical views; resize preserves zoom relative to the exact bounds fit for the current direction. Near/far clipping follows camera depth, avoiding poor depth precision when a narrow FOV moves the camera far away. Neutral lights/materials and full source detail are preserved.
 - **Orientation:** Replaced the earlier visual roll adjustment with a source-linked plane from three widely spaced visible median landmarks (nasal/frontal roof, nasal tip, premaxillary suture). The new quaternion is `[0.0018308527196444068,-0.9996842468749985,-0.02495475534586508,-0.0023053663297700755]`, a 5.1729° correction from feedback 1. All three rotated source points have Z ≈ 0.0129782613; the frontal camera targets that plane rather than the asymmetric bounds centre. Validation rejects collinear evidence or a quaternion that breaks plane alignment. The two scale endpoints, 98 mm reference, geometry, texture pixels, and asset inventory stay unchanged.
 - **Compact layout:** The gallery entry action shares the photography-heading row, the final thumbnail clearly identifies 3D, and the exhibit title uses 70% of the former responsive size with substantially reduced top spacing. No separate model-action paragraph remains.
-- **Scope:** A collection-wide 3D hub is deferred. Free-host account/publication, promotion after live verification, real-phone GPU acceptance, and production release remain separate gates. The current verification evidence belongs in project status; no new infrastructure or asset publication is implied.
+- **Scope at this checkpoint:** The model catalog was added later in section 17.6. Free-host account/publication, live verification before promotion, real-phone GPU acceptance, and production release remain separate gates.
 - **Verification:** Final checks pass 143 tests in 31 files; the ordinary production build has 79 routes and 103 passing browser journeys, with six draft-only skips. The final preview build has 81 routes. All seven full-model journeys are verified across the broad run and focused inline rerun, including complete phone fullscreen bounds. The software-rendered host-collapse transition has a trace-supported 15-second test budget; expected behavior/assertions are unchanged. See project status for exact evidence and remaining device/publication gates.
 
 ## 17.4 Local draft review and gallery control parity (2026-11-18)
@@ -572,6 +573,19 @@ Raycast only at input boundaries and reuse an anchored point during a scroll bur
 
 Both viewer surfaces keep the full control set. On narrow screens the settings go below the icon toolbar so the complete stage stays visible. The mobile gallery iframe reports its controls' height to the parent, which adds it to the existing photographic stage height. Wide right drawers, fullscreen fallback and escape/focus behavior still use the shared viewer. The `3D` heading link enters the dedicated document; the final thumbnail starts inline inspection. The inline View in detail link is retired. See project status for measured and verified evidence.
 
+## 17.6 Model catalog and three more scans (2026-11-21)
+
+The owner's `prompt_add_new_models.md` asks for short discovery paths for all scans and support for scanned skulls with records still pending. [ADR 0013](../decisions/0013-model-catalog-and-independent-scans.md) records the model identity, linking, and route decisions. The **3D models** navigation and Home preview open `/3d`. It reuses the specimen card design, adds URL-backed name, family and ID search, record availability, and name sorting, and lists one card per eligible model. The Species 3D switch keeps the full specimen filter context and opens the precise model from its card. A link to the full model catalog lets visitors find independent scans.
+
+| Scan | Model ID | Taxon and specimen link | Preparation |
+| --- | --- | --- | --- |
+| European hare | SPEC-0007 | TAX-0007, SPEC-0007 | Existing 98 mm calibration and package, rendered poster |
+| Beech marten | SPEC-0008 | TAX-0008, SPEC-0008 | 180° Y rotation so the anterior side faces +X, separate 82 mm landmark calibration |
+| European badger | MODEL-0001 | TAX-0009, specimen pending | Checked exported orientation, scale unverified |
+| Raccoon dog | MODEL-0002 | TAX-0001, specimen pending | Checked exported orientation, scale unverified |
+
+The three additional packages preserve their 8K JPEG pixels and all 1,500,000, 1,505,126, and 1,500,308 source triangles respectively. Cover renders are captured with the same inspected geometry. New source-photo counts remain “Not recorded”. Package and browser evidence live in project status. Official Cloudflare documentation still lists free static asset storage and delivery with a 25 MiB file limit and a 20,000-file limit on Workers Free. [Static asset billing](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/) · [Platform limits](https://developers.cloudflare.com/workers/platform/limits/#static-assets)
+
 ## 18. Living-plan update procedure and change log
 
 During implementation, update this file in the same coherent change as any deviation. Do not leave abandoned instructions in the active sections and rely on chat history to correct them.
@@ -584,6 +598,7 @@ During implementation, update this file in the same coherent change as any devia
 
 | Date | Change | Evidence / state |
 | --- | --- | --- |
+| 2026-11-21 | Added the model catalog, independent scan identity and specimen-linked poster cards | ADR 0013, four draft packages and rendered posters, local review and asset approval remain separate |
 | 2026-11-19 | Switched to surface-centred navigation, compact bottom settings, and native gallery 3D links | Section 17.5 and project status record local verification |
 | 2026-11-18 | Added a single local draft-preview command and shared all inspection controls with the gallery | Loopback only, verified prepared asset, and settings closed on entry |
 | 2026-11-13 | Implemented owner feedback 2: inline selected-model document/host, catalog discovery/filtering, camera controls/framing, reviewed midline plane, compact headings | ADR 0012; local checks and remaining publication/device gates are recorded in project status |

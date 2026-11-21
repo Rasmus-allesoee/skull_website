@@ -139,6 +139,13 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        source: "/3d/:modelId(MODEL-\\d{4,})",
+        headers: [
+          ...commonSecurityHeaders,
+          { key: "Content-Security-Policy", value: modelContentSecurityPolicy },
+        ],
+      },
+      {
         source: "/model-decoders/:path*",
         headers: [
           ...commonSecurityHeaders,
@@ -164,7 +171,7 @@ const nextConfig: NextConfig = {
       },
       {
         source:
-          "/((?!map(?:/|$)|maplibre(?:/|$)|model-decoders(?:/|$)|species/[^/]+/specimens/[^/]+/3d(?:/|$)).*)",
+          "/((?!map(?:/|$)|maplibre(?:/|$)|model-decoders(?:/|$)|3d/MODEL-[0-9]{4,}/?$|species/[^/]+/specimens/[^/]+/3d(?:/|$)).*)",
         headers: [
           ...commonSecurityHeaders,
           {

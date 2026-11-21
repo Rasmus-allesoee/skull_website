@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 2,
+  "modelId": "SPEC-0008",
+  "taxonId": "TAX-0008",
+  "specimenId": "SPEC-0008",
+  "publicationStatus": "draft",
+  "revision": "eae3b19accb2-web1",
+  "sourceHash": "eae3b19accb2b31107f563df23b75813d7d3337a9865399806457432deb75f4c",
+  "title": "Beech marten skull",
+  "description": "Photogrammetric reconstruction of a beech marten skull.",
+  "credit": "Rasmus",
+  "rights": "all_rights_reserved",
+  "statistics": {
+    "sourceFormat": "glb",
+    "triangles": 1500000,
+    "vertices": 783674,
+    "meshes": 1,
+    "materials": 1,
+    "uvSets": 1,
+    "vertexColors": true,
+    "animations": 0,
+    "textures": [
+      {
+        "width": 8192,
+        "height": 8192,
+        "format": "jpeg"
+      }
+    ],
+    "captureImageCount": null
+  },
+  "poster": "/media/models/SPEC-0008.webp",
+  "entry": "model.glb",
+  "resources": [
+    {
+      "path": "model.glb",
+      "bytes": 12615852,
+      "sha256": "eae3b19accb2b31107f563df23b75813d7d3337a9865399806457432deb75f4c",
+      "mime": "model/gltf-binary"
+    }
+  ],
+  "requiredExtensions": ["KHR_draco_mesh_compression"],
+  "orientation": [0, 1, 0, 6.123233995736766e-17],
+  "translation": [0, 0, 0],
+  "orientationReference": null,
+  "calibration": {
+    "measurementKey": "skullLength",
+    "landmarks": [
+      [-2.327653291992994, -0.03471646361502881, -0.0006836283935160997],
+      [2.309571767381668, 0.6139934483031688, 0.02287740434953047]
+    ],
+    "note": "Prosthion to Akrokranion, excluding projecting incisors; picked in source scene-root space in local calibration inspector."
+  },
+  "delivery": null
+}

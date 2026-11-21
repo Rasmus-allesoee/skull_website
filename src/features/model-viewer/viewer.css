@@ -19,7 +19,7 @@
   margin: 0.5rem 0 0;
   color: var(--color-text-muted);
 }
-.model-intro > a {
+.model-intro-links a {
   color: var(--color-accent);
 }
 .model-workspace {
@@ -577,4 +577,10 @@ body:has(.model-embed-document) {
   .model-controls {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+.model-intro-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
 }

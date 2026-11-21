@@ -1,17 +1,14 @@
 import { notFound } from "next/navigation";
-import { getModels, getSpecimenModel } from "@/data/models";
+import { getSpecimenModel, getSpecimenModelParams } from "@/data/models";
 import { ModelViewer } from "@/features/model-viewer/ModelViewer";
-import "../viewer.css";
+import "@/features/model-viewer/viewer.css";
 
 export const metadata = {
   title: "3D specimen",
   robots: { index: false, follow: false },
 };
 export function generateStaticParams() {
-  return getModels().map((model) => ({
-    taxonSlug: model.href.split("/")[2]!,
-    specimenId: model.specimenId,
-  }));
+  return getSpecimenModelParams();
 }
 export default async function EmbeddedSpecimenModel({
   params,
@@ -20,7 +17,7 @@ export default async function EmbeddedSpecimenModel({
 }) {
   const { taxonSlug, specimenId } = await params;
   const model = getSpecimenModel(specimenId);
-  if (!model || model.href.split("/")[2] !== taxonSlug) notFound();
+  if (!model || model.taxonSlug !== taxonSlug) notFound();
   return (
     <main id="main-content" className="model-embed-document">
       <ModelViewer model={model} embedded />

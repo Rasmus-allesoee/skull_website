@@ -5,6 +5,9 @@ import type { Measurement, SpecimenRecord } from "../content/types";
 const finite = z.number().finite();
 const vector = z.tuple([finite, finite, finite]);
 const hash = z.string().regex(/^[a-f0-9]{64}$/);
+const specimenId = z.string().regex(/^SPEC-\d{4,}$/);
+export const modelIdSchema = z.string().regex(/^(?:SPEC|MODEL)-\d{4,}$/);
+export const modelsArtifactPath = ".generated/models-v2.json";
 const resourcePath = z
   .string()
   .regex(/^[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*$/)
@@ -15,8 +18,10 @@ const resourcePath = z
 
 export const modelSchema = z
   .object({
-    schemaVersion: z.literal(1),
-    specimenId: z.string().regex(/^SPEC-\d{4,}$/),
+    schemaVersion: z.literal(2),
+    modelId: modelIdSchema,
+    taxonId: z.string().regex(/^TAX-\d{4,}$/),
+    specimenId: specimenId.nullable(),
     publicationStatus: z.enum(["draft", "published", "archived"]),
     revision: z.string().regex(/^[a-z0-9-]+$/),
     sourceHash: hash,
@@ -117,6 +122,24 @@ export const modelSchema = z
   })
   .strict()
   .superRefine((m, ctx) => {
+    if (m.modelId.startsWith("SPEC-") && m.modelId !== m.specimenId)
+      ctx.addIssue({
+        code: "custom",
+        path: ["modelId"],
+        message: "A specimen-keyed model ID must match its linked specimen",
+      });
+    if (m.calibration && !m.specimenId)
+      ctx.addIssue({
+        code: "custom",
+        path: ["calibration"],
+        message: "Scale calibration requires a linked specimen measurement",
+      });
+    if (m.poster !== `/media/models/${m.modelId}.webp`)
+      ctx.addIssue({
+        code: "custom",
+        path: ["poster"],
+        message: "Poster path must match its model ID",
+      });
     if (m.orientationReference) {
       const points = m.orientationReference.landmarks.map((point) =>
         orientModelPoint(point, m.orientation),
@@ -171,7 +194,15 @@ export const modelSchema = z
 
 export type ModelDeclaration = z.infer<typeof modelSchema>;
 export type Point3 = [number, number, number];
-export type ModelRecord = ModelDeclaration & {
+export interface ModelCardMedia {
+  modelId: string;
+  href: string;
+  poster: string;
+}
+export type ModelRecord = Omit<ModelDeclaration, "poster"> & {
+  taxonSlug: string;
+  /** Null only while preparing a new poster in the local inspector. */
+  poster: string | null;
   href: string;
   assetUrl: string;
   scale: number;
@@ -223,18 +254,31 @@ export function modelHref(taxonSlug: string, specimenId: string) {
   return `/species/${taxonSlug}/specimens/${specimenId}/3d`;
 }
 
+export function standaloneModelHref(modelId: string) {
+  return `/3d/${modelId}`;
+}
+
+export function modelResourceBase(
+  model: Pick<ModelDeclaration, "modelId" | "revision">,
+) {
+  return `models/${model.modelId}/${model.revision}`;
+}
+
 export function compileModel(
   model: ModelDeclaration,
-  specimen: SpecimenRecord,
+  specimen: SpecimenRecord | null,
   slug: string,
   origin: string,
   preview: boolean,
 ): ModelRecord {
-  const reference = specimen.measurements.skullLength;
+  const reference = specimen?.measurements.skullLength;
   return {
     ...model,
-    href: modelHref(slug, model.specimenId),
-    assetUrl: `${resolveModelOrigin(origin, preview)}/models/${model.specimenId}/${model.revision}/${model.entry}`,
+    taxonSlug: slug,
+    href: model.specimenId
+      ? modelHref(slug, model.specimenId)
+      : standaloneModelHref(model.modelId),
+    assetUrl: `${resolveModelOrigin(origin, preview)}/${modelResourceBase(model)}/${model.entry}`,
     scale:
       model.calibration && reference
         ? calibrationScale(model.calibration.landmarks, reference)

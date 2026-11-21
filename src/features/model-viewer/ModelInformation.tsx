@@ -55,7 +55,7 @@ export function ModelInformation({ model }: { model: ModelRecord }) {
   return (
     <>
       <p className="model-info-identity">
-        {model.title} · {model.specimenId}
+        {model.title} · {model.specimenId ?? model.modelId}
       </p>
       <dl className="model-facts">
         {rows.map(([label, value]) => (

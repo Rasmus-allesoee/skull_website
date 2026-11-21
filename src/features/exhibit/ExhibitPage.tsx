@@ -81,7 +81,7 @@ export function ExhibitPage({
         assets={media}
         commonName={commonName}
         model={
-          model
+          model?.poster
             ? {
                 href: model.href,
                 title: model.title,

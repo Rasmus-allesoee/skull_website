@@ -1,5 +1,7 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
+  "modelId": "SPEC-0007",
+  "taxonId": "TAX-0007",
   "specimenId": "SPEC-0007",
   "publicationStatus": "draft",
   "revision": "87e91f734e73-web1",

@@ -67,7 +67,7 @@ pnpm dev
 
 Open <http://localhost:3000>.
 
-Use `pnpm models:preview` in place of `pnpm dev` when reviewing the unpublished hare model. See [local 3D review](#review-the-draft-locally).
+Use `pnpm models:preview` in place of `pnpm dev` when reviewing the draft 3D catalog. See [local 3D review](#review-the-draft-locally).
 
 ### Test on another device
 
@@ -84,7 +84,7 @@ On macOS, find the computer's active LAN IPv4 address (commonly with `ipconfig g
 | Command | Purpose |
 |---|---|
 | `pnpm dev` | Start the local development server |
-| `pnpm models:preview` | Review the draft hare model with the website and its local assets started together |
+| `pnpm models:preview` | Review prepared draft models with the website and its local assets started together |
 | `pnpm dev:network` | Start development on the local network for phone/tablet testing |
 | `pnpm preview:network` | Build and serve the production app on the local network |
 | `pnpm build` | Compile content and create the production Next.js build |
@@ -116,27 +116,27 @@ On macOS, find the computer's active LAN IPv4 address (commonly with `ipconfig g
 
 ## Specimen 3D maintenance and local review
 
-The [3D implementation plan](docs/plans/3d-specimen-viewer.md) owns the fidelity policy, calibration workflow, experiments, performance evidence, and external publication gates. A model has one active declaration in `content/models/`; it is separate from the specimen's photographs and measurement CSV. Source GLBs, texture experiments, upload directories, and benchmark artifacts stay ignored. An ordinary build validates declarations and posters offline; it never needs the large source files or a live asset host.
+The [3D implementation plan](docs/plans/3d-specimen-viewer.md) owns model fidelity, calibration, experiments, and the publication process. Each model has one active declaration in `content/models/`. It references a published taxon and can link to a confirmed specimen later. Source GLBs, texture experiments, upload folders, and browser evidence stay ignored. Ordinary builds validate declarations and posters offline.
 
 ### Review the draft locally
 
-SPEC-0007 is still a draft. A plain `pnpm content:build` followed by `next dev` excludes it, so the catalog has zero eligible models and the dedicated model URL returns 404. After the usual Node and dependency setup, stop the current development server with Ctrl+C and run this from the repository:
+The initial four scans are drafts. Ordinary builds show models only after verified publication. After the usual Node and dependency setup, stop the current development server with Ctrl+C and run this from the repository.
 
 ```bash
 pnpm models:preview
 ```
 
-This verifies the prepared asset, compiles the selected draft into the local catalog, and starts the site at `127.0.0.1:3000` and its asset server at `127.0.0.1:4317`. Ctrl+C stops both. Browse [3D in the catalog](http://127.0.0.1:3000/species?models=1) or [the hare specimen gallery](http://127.0.0.1:3000/species/european-hare/specimens/SPEC-0007). Select the final **3D model** thumbnail for inline inspection or use the gallery heading’s **3D** link for the dedicated viewer. Drag from a skull detail to rotate around it, and use the gear to open all inspection settings. This preview works in a browser on the same computer. Use one site server per checkout because builds share generated content. The draft remains unpublished.
+This verifies the prepared packages, compiles the drafts, and starts the website and assets on loopback ports 3000 and 4317. Ctrl+C stops both. Open the [3D catalog](http://127.0.0.1:3000/3d) for all four models or [Species in 3D mode](http://127.0.0.1:3000/species?models=1) for specimen-linked scans. The hare and beech marten galleries also provide inline inspection from the final thumbnail. To preview one draft, use `pnpm models:preview --model SPEC-0008`. Run one site server per checkout because builds share generated content.
 
 ### Prepare and verify the asset
 
 For the supplied full-quality hare pilot, prepare the reviewed source and upload directory explicitly:
 
 ```bash
-pnpm models:inspect -- --specimen SPEC-0007
-pnpm models:prepare -- --specimen SPEC-0007
+pnpm models:inspect --model SPEC-0007
+pnpm models:prepare --model SPEC-0007
 pnpm validate:models
-pnpm models:assets:prepare
+pnpm models:assets:prepare --all
 pnpm models:assets:publish -- --dry-run
 ```
 
@@ -155,9 +155,11 @@ MODEL_PREVIEW=1 MODEL_ASSET_ORIGIN=http://127.0.0.1:4317 pnpm build
 MODEL_PREVIEW=1 MODEL_ASSET_ORIGIN=http://127.0.0.1:4317 pnpm start --hostname 127.0.0.1 --port 3000
 ```
 
-Open <http://127.0.0.1:3000/species/european-hare/specimens/SPEC-0007/3d>. The photograph appears first; **Load 3D model** starts the renderer and model download. Run `pnpm exec playwright test tests/e2e/model-viewer.spec.ts --project=chromium` against that build for the full pilot browser gate. Stop the server before rebuilding; preview and normal builds share ignored generated manifests. `MODEL_PREVIEW` is rejected on Vercel.
+Open [the local 3D catalog](http://127.0.0.1:3000/3d). The render appears first. **Load 3D model** starts the renderer and download. Run `pnpm exec playwright test tests/e2e/model-viewer.spec.ts --project=chromium` against that build. Stop the server before rebuilding because preview and normal builds share ignored generated manifests. Draft preview is loopback-only.
 
-For agent-operated orientation and scale maintenance, stop both preview servers, then run `pnpm models:calibrate -- --specimen SPEC-0007`. This starts the local inspector and asset server together. Preserve the imported glTF transforms, orient dorsal +Y/anterior +X, pick the two canonical skull-length endpoints, confirm them, and export the calibration JSON. Apply it with `pnpm models:apply-calibration -- --specimen SPEC-0007 --file /absolute/path/SPEC-0007-calibration.json`. The source hash must match. The compiler derives uniform scale from the specimen's current recorded measurement, rather than storing a second length value or using bounding-box length.
+For orientation and scale maintenance, stop the preview and run `pnpm models:calibrate --model SPEC-0008`. Use `--all` in place of `--model SPEC-0008` to prepare several drafts during one inspector session. Open the model viewer and orient dorsal +Y and anterior +X. When the specimen has a recorded length, pick and verify the two canonical skull-length endpoints and choose **Export calibration**. For a pending record, use **Export orientation**. Apply the source-linked file with `pnpm models:apply-calibration --model SPEC-0008 --file /absolute/path/SPEC-0008-calibration.json`. The compiler derives uniform scale from the current specimen measurement.
+
+To register a poster, capture the oriented viewer canvas and save the image with `pnpm models:poster --model SPEC-0008 --file /absolute/path/render.png`. It writes a lightweight WebP with metadata removed. The local inspector can open a new draft during this step. For an independent model, use its `MODEL-####` ID and `/3d/{modelId}` path. After the owner confirms a corresponding published specimen, fill in `specimenId` and use its exact length for calibration. The model ID, source recipe, and asset path carry forward.
 
 Orientation maintenance can include three reviewed non-collinear midline points as `orientationReference` in the source-linked calibration export. Align their plane to XY and retain the independent scale landmarks. The compiler validates that evidence; frontal viewing centres on it. An existing reference is retained unless explicitly replaced or cleared with `null`; a conflicting rotation fails validation. Reload the browser after renderer/calibration edits in development, since hot refresh can retain disposed native graphics objects. Production verification uses a clean production build.
 
@@ -166,10 +168,10 @@ External delivery is prepared under `.staging/models/`: `release.json` lists exa
 ```bash
 pnpm models:assets:publish -- --release <reviewed-inventory-hash> --confirm-free-account
 pnpm models:assets:verify -- --origin https://<verified-free-host>.workers.dev
-pnpm models:assets:promote -- --specimen SPEC-0007
+pnpm models:assets:promote --model SPEC-0007
 ```
 
-Verify bytes, MIME, CORS, immutable caching, and real 404s before promotion. Commit the promoted declaration through the normal release workflow; asset publication does not deploy the website. Retain approved packages outside Git and retain their published paths in `content/model-assets.json` so new asset deployments preserve production, preview, and rollback references. Never enable a paid plan or storage binding. Later specimens follow the same declaration/source-recipe/calibration workflow; see plan section 15.
+Verify bytes, MIME, CORS, immutable caching, and real 404s before promoting each approved model ID. Commit the promoted declarations through the normal website release workflow. Keep approved packages outside Git and retain their published paths in `content/model-assets.json` for production, preview, and rollback references. Use Workers Free with static assets only. Later skulls follow the same declaration and calibration workflow in plan section 15.
 
 ## Repository map
 

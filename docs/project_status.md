@@ -1,12 +1,24 @@
 # Project status
 
-**Snapshot date:** 2026-11-19 (3D navigation and narrow-screen inspection)
+**Snapshot date:** 2026-11-21 (3D catalog and three new scans)
 
-**Current phase:** Specimen 3D local draft review after owner feedback 3 on `agent/specimen-3d-viewer`. Production remains the released v1.1.0.
+**Current phase:** Review the four-model draft catalog on `agent/specimen-3d-viewer`. Production remains the released v1.1.0.
 
-**Overall state:** The released baseline is GitHub release [v1.1.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.1.0), targeting `33f907416658bcaccf2b9b1b543dcd3f95f3b9a7`, with its dated release evidence preserved below. The 3D branch starts from integrated `main` `ddbdc65`. It implements the viewer, model compiler/maintenance workflow, and free static-asset preparation while keeping SPEC-0007 draft. This task has not published assets or deployed the site. Local verification uses the pinned Node 24.18.0 and pnpm 11.21.0; the older release's unavailable-local-toolchain note does not describe this implementation session.
+**Overall state:** The released baseline is [v1.1.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.1.0) at `33f907416658bcaccf2b9b1b543dcd3f95f3b9a7`. The 3D branch starts from integrated `main` `ddbdc65`. It implements the shared viewer, catalog, model compiler, and free asset preparation. The hare, marten, badger, and raccoon dog scans remain drafts. Local verification uses Node 24.18.0 and pnpm 11.21.0.
 
-**Next action:** Use `pnpm models:preview` to review Auto Depth, narrow settings, and the two gallery entry paths at port 3000. The prepared asset-only release still needs Cloudflare Workers Free account/publication authorization and live HTTPS delivery verification before draft promotion. Real-phone GPU evidence and normal PR/production-release approval remain separate gates. Paid infrastructure is forbidden.
+**Next action:** Review `/3d` with `pnpm models:preview`. The prepared four-file asset release requires Cloudflare Workers Free account/publication authorization and live verification before promotion. Real-phone GPU evidence and normal PR and production-release approvals remain separate gates.
+
+## 0.28 Model catalog and expanded draft inventory (2026-11-21)
+
+- [ADR 0013](decisions/0013-model-catalog-and-independent-scans.md) adds `/3d`, navigation and Home discovery, and reusable model cards with URL-backed search, record filtering, and sort. The Species 3D mode uses rendered cards with native links for matching specimen-linked models. Standalone cards and viewers display their own taxon and model ID with the specimen record pending. A future confirmed specimen link preserves the asset path and redirects the original model URL to the nested viewer.
+- Added the beech marten to SPEC-0008, rotated its inspection frame 180° around Y, and calibrated from its recorded 82 mm length. Added the European badger and raccoon dog as MODEL-0001 and MODEL-0002 with orientation checked in lateral, dorsal and frontal views. Both remain unscaled pending their own measurements. Headed Chrome rendered all four scans and supplied their metadata-stripped 1000 × 580 WebP previews (20–36 KB). All four Draco packages preserve geometry and 8192 × 8192 JPEG pixels.
+- Prepared the 57,337,844-byte four-file static release. The review inventory is `.staging/models/release.json`, SHA-256 fingerprint `6cb94334b44f47bfc6cead700c6bd6f66481a966971dca133db3de46fedd701e`. Wrangler 4.155.0 dry-run passed with no bindings. Local workerd verified each file's hash, size, MIME, wildcard CORS, immutable caching, and a missing asset's 404. The release awaits publication approval and live delivery verification.
+
+### Verification
+
+- `pnpm check` passed 149 tests in 32 files and detected the six expected invalid-fixture failures. The ordinary production build generated 80 static routes and the draft-preview build generated 86. The ordinary Chromium gate passed 34 journeys and skipped seven that require the draft viewer.
+- Headed Chrome compiled and rendered all four full-quality meshes under the production viewer CSP. Each activation fetched exactly one GLB. Neither Home nor the two catalogs started model or decoder requests. The viewer showed the 98 mm and 82 mm references and the two unverified scales. The catalog fit 320, 390 and 769 px viewports without horizontal overflow and exposed the mobile navigation entry.
+- All nine preview Chromium journeys passed across the suite and focused rerun, including catalog search and history, accessible labels, native entry, inline controls, and no-JavaScript fallbacks. The Home entry initially inherited the previous page's scroll position. The final native link opened at scroll position 0. The full controls test now waits for the reset camera pose to render before testing the subsequent keyboard zoom. The catalog passed its automated accessibility scan. A separate Chrome check found the marten through `Husmår` in Species 3D mode and rendered all 1,500,000 triangles from its specimen gallery. Desktop and 390 px captures are retained under ignored `output/playwright/3d-catalog/`.
 
 ## 0.27 Specimen 3D owner feedback 3 (2026-11-19)
 

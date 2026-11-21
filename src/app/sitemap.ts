@@ -5,11 +5,12 @@ import { getPublicRoutePaths } from "@/data/catalog";
 import { getModels } from "@/data/models";
 
 export default function sitemap(): MetadataRoute.Sitemap {
+  const publishedModels = getModels().filter((model) => !model.preview);
   return [
     ...getPublicRoutePaths(),
-    ...getModels()
-      .filter((model) => !model.preview)
-      .map((model) => model.href),
+    ...(publishedModels.length
+      ? ["/3d", ...publishedModels.map((model) => model.href)]
+      : []),
   ].map((path) => ({
     url: new URL(path, siteConfig.url).toString(),
     changeFrequency: path === "/" || path === "/species" ? "weekly" : "monthly",

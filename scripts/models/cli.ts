@@ -4,7 +4,12 @@ import { readFile, writeFile, mkdir, cp } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
 
-import { modelSchema, resolveModelOrigin } from "../../src/domain/models/model";
+import {
+  modelIdSchema,
+  modelResourceBase,
+  modelSchema,
+  resolveModelOrigin,
+} from "../../src/domain/models/model";
 import { readModelDeclarations } from "../lib/models";
 import { buildContent } from "../lib/content";
 import { fromRepositoryRoot } from "../lib/paths";
@@ -21,15 +26,16 @@ function option(name: string) {
   const i = args.indexOf(name);
   return i >= 0 ? args[i + 1] : undefined;
 }
-const id = option("--specimen") ?? "SPEC-0007";
+const selectedId = option("--model") ?? option("--specimen");
+const id = modelIdSchema.parse(selectedId ?? "SPEC-0007");
+const all = args.includes("--all");
 const staging = fromRepositoryRoot(".staging/models");
 const host = path.join(staging, "asset-host");
-const resourceBase = (specimen: string, revision: string) =>
-  `models/${specimen}/${revision}`;
+const packages = path.join(staging, "packages");
 
 async function declaration() {
   const declarations = await readModelDeclarations();
-  const found = declarations.find((m) => m.specimenId === id);
+  const found = declarations.find((m) => m.modelId === id);
   if (!found) throw new Error(`Unknown model ${id}`);
   return found;
 }
@@ -87,17 +93,9 @@ async function prepare() {
         },
       ],
     });
-    await writeFile(
-      fromRepositoryRoot(`content/models/${id}.json`),
-      JSON.stringify(model, null, 2) + "\n",
-    );
   }
   model = modelSchema.parse({ ...model, statistics });
-  await writeFile(
-    fromRepositoryRoot(`content/models/${id}.json`),
-    JSON.stringify(model, null, 2) + "\n",
-  );
-  const dir = path.join(staging, "packages", resourceBase(id, model.revision));
+  const dir = path.join(packages, modelResourceBase(model));
   await mkdir(dir, { recursive: true });
   await writeFile(path.join(dir, model.entry), bytes);
   await writeFile(
@@ -108,10 +106,20 @@ async function prepare() {
       2,
     ) + "\n",
   );
-  await mkdir(fromRepositoryRoot("public/media/models"), { recursive: true });
-  await sharp(
-    fromRepositoryRoot(`public/media/specimens/${id}/${id}__oblique.webp`),
-  )
+  await writeFile(
+    fromRepositoryRoot(`content/models/${id}.json`),
+    JSON.stringify(model, null, 2) + "\n",
+  );
+  console.log(
+    `Prepared ${id}: ${inventory.triangles.toLocaleString()} triangles; ${bytes.length} bytes; geometry and decoded texture pixels preserved; metadata stripped: ${sanitized.report.metadataStripped}.`,
+  );
+}
+
+async function savePoster() {
+  const model = await declaration();
+  const file = option("--file");
+  if (!file) throw new Error("Provide --file with a rendered model image");
+  const poster = await sharp(path.resolve(file))
     .resize({
       width: 1000,
       height: 800,
@@ -119,15 +127,24 @@ async function prepare() {
       withoutEnlargement: true,
     })
     .webp({ quality: 88 })
-    .toFile(fromRepositoryRoot("public", model.poster.slice(1)));
-  console.log(
-    `Prepared ${id}: ${inventory.triangles.toLocaleString()} triangles; ${bytes.length} bytes; geometry and decoded texture pixels preserved; metadata stripped: ${sanitized.report.metadataStripped}. Poster is a specimen photograph.`,
-  );
+    .toBuffer();
+  if (poster.length > 350_000)
+    throw new Error("Poster exceeds 350 KB; use a smaller rendered view");
+  const destination = fromRepositoryRoot("public", model.poster.slice(1));
+  await mkdir(path.dirname(destination), { recursive: true });
+  await writeFile(destination, poster);
+  console.log(`Saved model poster for ${id}: ${poster.length} bytes`);
 }
 
 async function prepareHost() {
   const declarations = await readModelDeclarations();
-  await mkdir(host, { recursive: true });
+  if (
+    !all &&
+    !declarations.some(
+      (model) => model.modelId === id && model.publicationStatus !== "archived",
+    )
+  )
+    throw new Error(`Unknown active model ${id}`);
   const inventory: {
     path: string;
     bytes: number;
@@ -137,11 +154,11 @@ async function prepareHost() {
   for (const model of declarations.filter(
     (m) =>
       m.publicationStatus === "published" ||
-      (m.publicationStatus === "draft" && m.specimenId === id),
+      (m.publicationStatus === "draft" && (all || m.modelId === id)),
   )) {
     for (const r of model.resources) {
-      const relative = `${resourceBase(model.specimenId, model.revision)}/${r.path}`;
-      const file = path.join(staging, "packages", relative);
+      const relative = `${modelResourceBase(model)}/${r.path}`;
+      const file = path.join(packages, relative);
       const bytes = await readFile(file);
       if (
         bytes.length !== r.bytes ||
@@ -149,14 +166,11 @@ async function prepareHost() {
         bytes.length > 25 * 1024 * 1024
       )
         throw new Error(`Invalid or oversized asset: ${relative}`);
-      const dest = path.join(host, relative);
-      await mkdir(path.dirname(dest), { recursive: true });
-      await cp(file, dest, { errorOnExist: false });
       inventory.push({ ...r, path: relative });
     }
   }
   // Only an explicit retained inventory can add old revisions. Never publish
-  // arbitrary staging files, experiments, or other draft specimens.
+  // arbitrary staging files, experiments, or unselected draft models.
   const retained = retainedAssets.retained as {
     path: string;
     bytes: number;
@@ -165,7 +179,9 @@ async function prepareHost() {
   }[];
   for (const r of retained) {
     if (
-      !/^models\/SPEC-\d+\/[a-z0-9-]+\/[A-Za-z0-9_.\/-]+$/.test(r.path) ||
+      !/^models\/(?:SPEC|MODEL)-\d{4,}\/[a-z0-9-]+\/[A-Za-z0-9_.\/-]+$/.test(
+        r.path,
+      ) ||
       r.path.split("/").includes("..")
     )
       throw new Error("Unsafe retained asset path");
@@ -179,16 +195,13 @@ async function prepareHost() {
         throw new Error(`Published resource paths are immutable: ${r.path}`);
       continue;
     }
-    const bytes = await readFile(path.join(staging, "packages", r.path));
+    const bytes = await readFile(path.join(packages, r.path));
     if (
       bytes.length !== r.bytes ||
       sha256(bytes) !== r.sha256 ||
       bytes.length > 25 * 1024 * 1024
     )
       throw new Error(`Retained asset mismatch: ${r.path}`);
-    const dest = path.join(host, r.path);
-    await mkdir(path.dirname(dest), { recursive: true });
-    await writeFile(dest, bytes);
     inventory.push(r);
   }
   if (inventory.length + 1 > 20000)
@@ -200,7 +213,7 @@ async function prepareHost() {
   for (const r of inventory) {
     const dest = path.join(host, r.path);
     await mkdir(path.dirname(dest), { recursive: true });
-    await cp(path.join(staging, "packages", r.path), dest);
+    await cp(path.join(packages, r.path), dest);
   }
   inventory.sort((a, b) => a.path.localeCompare(b.path));
   const release = {
@@ -283,16 +296,34 @@ async function verifyHost() {
 }
 
 async function serve(mode: "serve" | "preview" | "calibrate") {
-  if (mode === "preview") {
-    if (process.env.VERCEL) throw new Error("Model preview is local only.");
-    const model = await declaration();
+  if (process.env.VERCEL) throw new Error("Model preview is local only.");
+  const previewId = mode === "calibrate" && !all ? id : selectedId;
+  const declarations = await readModelDeclarations();
+  const selected = declarations.filter(
+    (model) =>
+      model.publicationStatus !== "archived" &&
+      (!previewId || model.modelId === previewId),
+  );
+  if (previewId && selected.length === 0)
+    throw new Error(`Unknown active model ${previewId}`);
+  const packageFiles = new Map<string, string>();
+  for (const model of selected) {
     for (const resource of model.resources) {
-      const relative = `${resourceBase(id, model.revision)}/${resource.path}`;
-      const bytes = await readFile(path.join(host, relative)).catch(() => null);
-      if (bytes?.length !== resource.bytes || sha256(bytes) !== resource.sha256)
-        throw new Error(
-          `Missing or invalid local preview asset ${relative}. Run pnpm models:prepare --specimen ${id} and pnpm models:assets:prepare --specimen ${id}, then retry.`,
+      const relative = `${modelResourceBase(model)}/${resource.path}`;
+      if (mode !== "serve" && model.publicationStatus === "draft") {
+        const bytes = await readFile(path.join(packages, relative)).catch(
+          () => null,
         );
+        if (
+          !bytes ||
+          bytes.length !== resource.bytes ||
+          sha256(bytes) !== resource.sha256
+        )
+          throw new Error(
+            `Missing or invalid local preview asset ${relative}. Run pnpm models:prepare --model ${model.modelId}, then retry.`,
+          );
+      }
+      packageFiles.set(relative, resource.mime);
     }
   }
   const server = createServer(async (request, response) => {
@@ -305,13 +336,7 @@ async function serve(mode: "serve" | "preview" | "calibrate") {
         /^experiments\/models\/(SPEC-\d+)\/[a-f0-9]{12}-uastc-(4096|8192)\/(model\.gltf|model\.glb|geometry\.bin|texture\.ktx2)$/.exec(
           relative,
         );
-      if (
-        (!experiment &&
-          !/^models\/[A-Z0-9_-]+\/[a-z0-9-]+\/[A-Za-z0-9_.\/-]+$/.test(
-            relative,
-          )) ||
-        relative.split("/").some((s) => s === "..")
-      )
+      if (!experiment && !packageFiles.has(relative))
         throw new Error("Not a model resource");
       const file = experiment
         ? path.join(
@@ -320,15 +345,15 @@ async function serve(mode: "serve" | "preview" | "calibrate") {
             `${experiment[1]}-uastc-${experiment[2]}`,
             experiment[3]!,
           )
-        : path.join(host, relative);
+        : path.join(packages, relative);
       const bytes = await readFile(file);
-      const mime = file.endsWith(".glb")
-        ? "model/gltf-binary"
-        : file.endsWith(".gltf")
+      const mime =
+        packageFiles.get(relative) ??
+        (file.endsWith(".gltf")
           ? "model/gltf+json"
           : file.endsWith(".ktx2")
             ? "image/ktx2"
-            : "application/octet-stream";
+            : "application/octet-stream");
       response.writeHead(200, {
         "Content-Type": mime,
         "Content-Length": bytes.length,
@@ -359,7 +384,8 @@ async function serve(mode: "serve" | "preview" | "calibrate") {
           ...process.env,
           MODEL_PREVIEW: "1",
           WATCHPACK_POLLING: process.env.WATCHPACK_POLLING ?? "1000",
-          MODEL_PREVIEW_SPECIMEN: id,
+          MODEL_PREVIEW_ID: previewId ?? "",
+          MODEL_PREVIEW_SPECIMEN: "",
           MODEL_CALIBRATION: mode === "calibrate" ? "1" : "0",
           MODEL_ASSET_ORIGIN: "http://127.0.0.1:4317",
         },
@@ -391,9 +417,11 @@ async function serve(mode: "serve" | "preview" | "calibrate") {
 }
 
 try {
+  if (selectedId && all) throw new Error("Use --model or --all");
   if (command === "inspect")
     console.log(JSON.stringify(inspectGlb(await sourceBytes()), null, 2));
   else if (command === "prepare") await prepare();
+  else if (command === "poster") await savePoster();
   else if (command === "assets:prepare") await prepareHost();
   else if (command === "texture-candidate") {
     const encoder = args[args.indexOf("--encoder") + 1];
@@ -434,7 +462,7 @@ try {
     const update = JSON.parse(await readFile(file, "utf8"));
     if (
       update.sourceHash !== current.sourceHash ||
-      update.specimenId !== current.specimenId
+      (update.modelId ?? update.specimenId) !== current.modelId
     )
       throw new Error("Calibration export belongs to a different source");
     const next = modelSchema.parse({
@@ -445,7 +473,8 @@ try {
           ? update.orientationReference
           : current.orientationReference,
       translation: update.translation,
-      calibration: update.calibration,
+      calibration:
+        "calibration" in update ? update.calibration : current.calibration,
     });
     await writeFile(
       fromRepositoryRoot(`content/models/${id}.json`),

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import source from "../../../content/models/SPEC-0007.json";
+import standalone from "../../../content/models/MODEL-0001.json";
 import { getExhibit } from "../../data/collection";
 import {
   calibrationScale,
@@ -158,5 +159,37 @@ describe("3D model contract", () => {
       `http://127.0.0.1:4317/models/SPEC-0007/${source.revision}/model.glb`,
     );
     expect(model.href).toBe("/species/european-hare/specimens/SPEC-0007/3d");
+  });
+
+  it("keeps a model-only scan independent of specimens and of later links", () => {
+    const declaration = modelSchema.parse(standalone);
+    const model = compileModel(
+      declaration,
+      null,
+      "european-badger",
+      "https://models.example.com",
+      true,
+    );
+    expect(model.href).toBe("/3d/MODEL-0001");
+    expect(model.referenceLengthMm).toBeNull();
+    expect(model.scaleStatus).toBe("unverified");
+    expect(() =>
+      modelSchema.parse({ ...standalone, calibration: source.calibration }),
+    ).toThrow(/linked specimen/);
+    expect(() =>
+      modelSchema.parse({ ...source, specimenId: "SPEC-0008" }),
+    ).toThrow(/match its linked specimen/);
+
+    // Simulates a future link using an existing record as a test fixture.
+    const { specimen, taxon } = getExhibit("european-badger", "SPEC-0009")!;
+    const linked = compileModel(
+      modelSchema.parse({ ...standalone, specimenId: specimen.specimenId }),
+      specimen,
+      taxon.slug,
+      "https://models.example.com",
+      true,
+    );
+    expect(linked.href).toBe("/species/european-badger/specimens/SPEC-0009/3d");
+    expect(linked.assetUrl).toBe(model.assetUrl);
   });
 });

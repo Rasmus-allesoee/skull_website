@@ -3,10 +3,13 @@ import path from "node:path";
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-import type { ModelRecord } from "../../src/domain/models/model";
+import {
+  modelsArtifactPath,
+  type ModelRecord,
+} from "../../src/domain/models/model";
 
 const models = JSON.parse(
-  readFileSync(path.join(process.cwd(), ".generated/models-v1.json"), "utf8"),
+  readFileSync(path.join(process.cwd(), modelsArtifactPath), "utf8"),
 ) as ModelRecord[];
 const model = models.find((m) => m.specimenId === "SPEC-0007");
 const href = "/species/european-hare/specimens/SPEC-0007/3d";
@@ -28,6 +31,96 @@ test("photographic browsing does not start a 3D download and honors draft eligib
   );
   expect(requests).toEqual([]);
   if (!model) expect((await page.goto(href))?.status()).toBe(404);
+});
+
+test("lists eligible scans with their own records and defers graphics on catalog routes", async ({
+  page,
+}) => {
+  const catalog = models.filter(({ poster }) => poster !== null);
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    if (/model-decoders|\.(glb|gltf|ktx2)(?:\?|$)/.test(request.url()))
+      requests.push(request.url());
+  });
+  await page.goto("/");
+  await expect(
+    page.getByRole("link", { name: "Browse 3D models", exact: true }),
+  ).toHaveCount(catalog.length ? 1 : 0);
+  if (!catalog.length) {
+    const empty = await page.goto("/3d");
+    expect(empty?.status()).toBe(200);
+    await expect(
+      page.getByRole("heading", {
+        name: "There are no published 3D models yet.",
+      }),
+    ).toBeVisible();
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+      "content",
+      /noindex/,
+    );
+    expect((await page.goto("/3d/MODEL-0001"))?.status()).toBe(404);
+    return;
+  }
+
+  const homeEntry = page.getByRole("link", {
+    name: "Browse 3D models",
+    exact: true,
+  });
+  await homeEntry.scrollIntoViewIfNeeded();
+  await homeEntry.click();
+  await expect(page).toHaveURL(/\/3d$/);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  const cards = page.locator(".model-catalog-card");
+  await expect(cards).toHaveCount(catalog.length);
+  expect(
+    (await page.request.get("/3d")).headers()["content-security-policy"],
+  ).not.toContain("wasm-unsafe-eval");
+  expect(
+    (await new AxeBuilder({ page }).include("main").analyze()).violations,
+  ).toEqual([]);
+
+  const standalone = catalog.find(
+    ({ modelId, specimenId }) => modelId === "MODEL-0002" && !specimenId,
+  );
+  if (standalone) {
+    const search = page.getByRole("searchbox", { name: "Search 3D models" });
+    await search.fill("Mårhund");
+    await expect(page).toHaveURL(/q=/);
+    await expect(cards).toHaveCount(1);
+    const link = cards.getByRole("link", { name: /Raccoon dog.*MODEL-0002/ });
+    await expect(link).toHaveAttribute("href", standalone.href);
+    await expect(cards.getByText("Specimen record pending")).toBeVisible();
+    await expect(cards.getByText("Not recorded", { exact: true })).toHaveCount(
+      6,
+    );
+    await expect(cards.getByRole("link", { name: /compare/i })).toHaveCount(0);
+    await page
+      .getByRole("combobox", { name: "Specimen record", exact: true })
+      .selectOption("linked");
+    await expect(cards).toHaveCount(0);
+    await page.goBack();
+    await expect(cards).toHaveCount(1);
+    await page.reload();
+    await expect(search).toHaveValue("Mårhund");
+    const entered = page.waitForResponse(
+      (response) =>
+        response.request().isNavigationRequest() &&
+        new URL(response.url()).pathname === standalone.href,
+    );
+    await link.click();
+    expect((await entered).headers()["content-security-policy"]).toContain(
+      "wasm-unsafe-eval",
+    );
+    await expect(
+      page.getByRole("button", { name: /Load 3D model/ }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: /Back to specimen/ }),
+    ).toHaveCount(0);
+    await page.getByRole("button", { name: "Model Info", exact: true }).click();
+    await expect(page.getByText("Not verified", { exact: true })).toBeVisible();
+  }
+  expect(requests).toEqual([]);
 });
 
 test.describe("full-quality local/published 3D pilot", () => {
@@ -66,7 +159,10 @@ test.describe("full-quality local/published 3D pilot", () => {
         new URL(response.url()).pathname === href,
     );
     await page
-      .getByRole("link", { name: "View SPEC-0007 in 3D", exact: true })
+      .getByRole("link", {
+        name: "View European hare (SPEC-0007) in 3D",
+        exact: true,
+      })
       .click();
     const response = await navigation;
     const policy = response?.headers()["content-security-policy"] ?? "";
@@ -120,9 +216,15 @@ test.describe("full-quality local/published 3D pilot", () => {
           Number(await canvas.getAttribute("data-camera-distance")),
         )
         .toBeLessThan(before);
+      const zoomed = Number(await canvas.getAttribute("data-camera-distance"));
       await page
         .getByRole("button", { name: "Reset view", exact: true })
         .click();
+      await expect
+        .poll(async () =>
+          Number(await canvas.getAttribute("data-camera-distance")),
+        )
+        .toBeGreaterThan(zoomed);
       const distance = Number(
         await canvas.getAttribute("data-camera-distance"),
       );
@@ -350,7 +452,11 @@ test.describe("full-quality local/published 3D pilot", () => {
       .click();
     await expect(page).toHaveURL(/models=1/);
     await expect(page.locator("#catalog-results .collection-card")).toHaveCount(
-      1,
+      new Set(
+        models
+          .filter((entry) => entry.specimenId && entry.poster)
+          .map((entry) => entry.taxonId),
+      ).size,
     );
     await page.getByRole("radio", { name: "Specimens", exact: true }).check();
     await page.reload();
@@ -360,11 +466,26 @@ test.describe("full-quality local/published 3D pilot", () => {
     await expect(
       page.getByRole("radio", { name: "Specimens", exact: true }),
     ).toBeChecked();
-    const card = page.locator("#catalog-results .collection-card");
+    const card = page.locator("#catalog-results .collection-card").filter({
+      has: page.getByRole("link", {
+        name: "View European hare (SPEC-0007) in 3D",
+        exact: true,
+      }),
+    });
     await expect(
-      card.getByRole("link", { name: "View SPEC-0007 in 3D", exact: true }),
+      card.getByRole("link", {
+        name: "View European hare (SPEC-0007) in 3D",
+        exact: true,
+      }),
     ).toHaveAttribute("href", href);
-    await card.locator(".collection-card-link").click();
+    await page
+      .getByRole("button", { name: "Only show 3D models", exact: true })
+      .click();
+    await page
+      .locator(
+        `#catalog-results .collection-card-link[href="${href.slice(0, -3)}"]`,
+      )
+      .click();
     await expect(page).toHaveURL(/\/specimens\/SPEC-0007$/);
     await expect(page.locator(".gallery-model-stage iframe")).toHaveCount(0);
     expect(downloads).toEqual([]);
@@ -672,7 +793,7 @@ test.describe("full-quality local/published 3D pilot", () => {
     await expect(
       page.getByRole("button", { name: "Try again", exact: true }),
     ).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByAltText(/Preview photograph/)).toBeVisible();
+    await expect(page.getByAltText(/Rendered preview/)).toBeVisible();
     await expect(
       page.getByRole("link", { name: /Back to specimen/ }),
     ).toBeVisible();
@@ -689,7 +810,7 @@ test.describe("full-quality local/published 3D pilot", () => {
         .getExtension("WEBGL_lose_context")!
         .loseContext();
     });
-    await expect(page.getByAltText(/Preview photograph/)).toBeVisible();
+    await expect(page.getByAltText(/Rendered preview/)).toBeVisible();
     await expect(
       page.getByText(/Graphics context was interrupted/),
     ).toBeVisible();
@@ -756,7 +877,7 @@ test.describe("full-quality local/published 3D pilot", () => {
     });
     await page.goto(href);
     await page.getByRole("button", { name: /Load 3D model/ }).click();
-    await expect(page.getByAltText(/Preview photograph/)).toBeVisible();
+    await expect(page.getByAltText(/Rendered preview/)).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Try again", exact: true }),
     ).toBeVisible();

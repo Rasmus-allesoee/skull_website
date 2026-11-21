@@ -23,9 +23,13 @@ describe("catalog filtering", () => {
       ...fixture.specimens,
       ...fixture.taxa.flatMap((item) => item.specimens),
     ]) {
-      card.modelHref =
+      card.model =
         card.specimen.specimenId === female!.specimen.specimenId
-          ? `${female!.href}/3d`
+          ? {
+              modelId: female!.specimen.specimenId,
+              href: `${female!.href}/3d`,
+              poster: "/media/models/test.webp",
+            }
           : undefined;
       if (card.specimen.specimenId === female!.specimen.specimenId)
         card.specimen.sex = "female";

@@ -1,6 +1,7 @@
 import { MuseumShell } from "@/components/MuseumShell";
 import { createPageMetadata } from "@/config/metadata";
 import { getCatalog } from "@/data/catalog";
+import { getModels } from "@/data/models";
 import { CatalogExplorer } from "@/features/catalog/CatalogExplorer";
 import { CatalogTaxonomyFallback } from "@/features/catalog/CatalogTaxonomy";
 
@@ -31,7 +32,12 @@ export default function SpeciesCatalogPage() {
         </p>
       </header>
 
-      <CatalogExplorer catalog={catalog} />
+      <CatalogExplorer
+        catalog={catalog}
+        modelCatalogAvailable={getModels().some(
+          ({ poster }) => poster !== null,
+        )}
+      />
 
       <noscript>
         <div className="catalog-no-script-note">

@@ -4,7 +4,7 @@ This directory holds maintained plans for substantial features and migrations. S
 
 | Plan | Status | Next action |
 | --- | --- | --- |
-| [Specimen 3D viewer](3d-specimen-viewer.md) | Approved 2026-11-13; local implementation and asset preparation complete | Review the concrete free asset release, authorize account/publication, verify live delivery, and complete device/release gates |
+| [Specimen 3D viewer](3d-specimen-viewer.md) | Approved 2026-11-13; local viewer and catalog with four drafts | Review the catalog and prepared free asset release, authorize publication, verify live delivery, and complete device/release gates |
 
 ## Document boundaries
 

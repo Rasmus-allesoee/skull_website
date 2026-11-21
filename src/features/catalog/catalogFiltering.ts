@@ -106,11 +106,11 @@ export function filterCatalog(
     taxonModelSpecimens[card.taxon.taxonId] =
       matchingSpecimens.find(
         (item) =>
-          item.modelHref &&
+          item.model &&
           item.specimen.specimenId ===
             taxonRepresentatives[card.taxon.taxonId]?.specimen.specimenId,
       ) ??
-      matchingSpecimens.find((item) => item.modelHref) ??
+      matchingSpecimens.find((item) => item.model) ??
       null;
     taxonMetricSpecimens[card.taxon.taxonId] = {
       skullLength: selectLargestTaxonSpecimenForMeasurement(
@@ -195,7 +195,7 @@ function specimenMatchesFeatures(
   state: CatalogState,
 ): boolean {
   const specimen = card.specimen;
-  if (state.modelsOnly && !card.modelHref) return false;
+  if (state.modelsOnly && !card.model) return false;
   if (state.sex.length > 0 && !state.sex.includes(specimen.sex)) return false;
   if (state.age.length > 0 && !state.age.includes(specimen.ageClass)) {
     return false;

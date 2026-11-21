@@ -4,10 +4,12 @@ import { MuseumShell } from "@/components/MuseumShell";
 import { createPageMetadata } from "@/config/metadata";
 import { siteConfig } from "@/config/site";
 import { getHomePageModel } from "@/data/home";
+import { getModels } from "@/data/models";
 import {
   ComparisonCardPreview,
   HomeMapPreview,
   MeasurementCardPreview,
+  ModelCardPreview,
   PreparationCardPreview,
   SpeciesCardPreview,
 } from "@/features/home/HomePreviews";
@@ -17,6 +19,9 @@ export const metadata = createPageMetadata({
   description: siteConfig.description,
   path: "/",
 });
+
+// Open the catalog at its heading even from the bottom of Home.
+const CatalogDocumentLink = "a";
 
 export default function Home() {
   const model = getHomePageModel();
@@ -35,6 +40,7 @@ export default function Home() {
   const measurementsThumbnail = getHomeAsset("measurements-thumbnail");
   const preparationThumbnail = getHomeAsset("preparation-guide-thumbnail");
   const comparisonThumbnail = getHomeAsset("skull-comparison-thumbnail");
+  const modelPoster = getModels().find(({ poster }) => poster !== null)?.poster;
 
   return (
     <MuseumShell
@@ -99,7 +105,11 @@ export default function Home() {
           </p>
         </header>
 
-        <div className="home-hub-grid">
+        <div
+          className={
+            modelPoster ? "home-hub-grid home-hub-with-models" : "home-hub-grid"
+          }
+        >
           <article className="home-hub-card home-hub-card-species">
             <Link href="/species" aria-label="Explore the Species catalog">
               <div className="home-hub-copy">
@@ -182,6 +192,21 @@ export default function Home() {
               <ComparisonCardPreview asset={comparisonThumbnail} />
             </Link>
           </article>
+          {modelPoster && (
+            <article className="home-hub-card">
+              <CatalogDocumentLink href="/3d" aria-label="Browse 3D models">
+                <div className="home-hub-copy">
+                  <h3>3D models</h3>
+                  <p>
+                    Rotate scanned skulls and examine their textures and anatomy
+                    from any angle.
+                  </p>
+                  <span className="home-card-action">Browse 3D models</span>
+                </div>
+                <ModelCardPreview poster={modelPoster} />
+              </CatalogDocumentLink>
+            </article>
+          )}
         </div>
       </section>
     </MuseumShell>

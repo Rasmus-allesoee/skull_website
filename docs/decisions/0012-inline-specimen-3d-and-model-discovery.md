@@ -27,4 +27,4 @@ An isolated frame has another document/React tree, with a small startup cost and
 
 A direct parent-page renderer could be made safe, but would require decoder permissions on more documents plus native navigation enforcement at all entry points. A preview-only tile would miss the owner's preferred direct interaction. A hosted external viewer would abandon the approved renderer/delivery boundary. None is selected.
 
-External asset account/publication, draft promotion, real-device acceptance, and production release retain their existing explicit gates. This decision authorizes no external publication or paid infrastructure. A dedicated 3D browsing hub remains deferred.
+External asset account/publication, draft promotion, real-device acceptance, and production release retain their existing explicit gates. [ADR 0013](0013-model-catalog-and-independent-scans.md) adds the dedicated catalog and extends the model identity and navigation contracts.

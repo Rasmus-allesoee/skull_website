@@ -4,6 +4,7 @@ import path from "node:path";
 
 import {
   modelSchema,
+  modelResourceBase,
   type ModelDeclaration,
 } from "../../src/domain/models/model";
 import { fromRepositoryRoot } from "../lib/paths";
@@ -133,8 +134,7 @@ export async function promote(staging: string, model: ModelDeclaration) {
     if (
       !release.inventory.some(
         (file) =>
-          file.path ===
-            `models/${model.specimenId}/${model.revision}/${r.path}` &&
+          file.path === `${modelResourceBase(model)}/${r.path}` &&
           file.sha256 === r.sha256 &&
           file.bytes === r.bytes,
       )
@@ -152,7 +152,7 @@ export async function promote(staging: string, model: ModelDeclaration) {
     },
   });
   await writeFile(
-    fromRepositoryRoot(`content/models/${model.specimenId}.json`),
+    fromRepositoryRoot(`content/models/${model.modelId}.json`),
     JSON.stringify(published, null, 2) + "\n",
   );
   await writeFile(
@@ -161,6 +161,6 @@ export async function promote(staging: string, model: ModelDeclaration) {
       "\n",
   );
   console.log(
-    `Promoted ${model.specimenId} using verified delivery; review and commit the declarations before a site release. No site deployment performed.`,
+    `Promoted ${model.modelId} using verified delivery; review and commit the declarations before a site release. No site deployment performed.`,
   );
 }

@@ -4,6 +4,7 @@ import sharp from "sharp";
 
 import {
   compileModel,
+  modelsArtifactPath,
   modelSchema,
   resolveModelOrigin,
   type ModelDeclaration,
@@ -20,8 +21,8 @@ export async function readModelDeclarations(): Promise<ModelDeclaration[]> {
       const result = modelSchema.parse(
         JSON.parse(await readFile(path.join(dir, name), "utf8")),
       );
-      if (name !== `${result.specimenId}.json`)
-        throw new Error(`Model filename must match ${result.specimenId}`);
+      if (name !== `${result.modelId}.json`)
+        throw new Error(`Model filename must match ${result.modelId}`);
       return result;
     }),
   );
@@ -39,12 +40,15 @@ export async function buildModels(
     );
   const origin = process.env.MODEL_ASSET_ORIGIN;
   if (origin) resolveModelOrigin(origin, preview);
+  const selected =
+    process.env.MODEL_PREVIEW_ID ?? process.env.MODEL_PREVIEW_SPECIMEN;
+  const linkedSpecimens = new Set<string>();
   const models: ModelRecord[] = [];
   for (const sourceDeclaration of declarations) {
     let declaration = sourceDeclaration;
     if (
       process.env.MODEL_CANDIDATE &&
-      sourceDeclaration.specimenId === "SPEC-0007"
+      sourceDeclaration.modelId === "SPEC-0007"
     ) {
       const candidateName = process.env.MODEL_CANDIDATE;
       if (
@@ -69,49 +73,77 @@ export async function buildModels(
         revision: `${sourceDeclaration.sourceHash.slice(0, 12)}-uastc-${candidateName}`,
       });
     }
-    const specimen = collection.specimens.find(
-      (s) => s.specimenId === declaration.specimenId,
+    const specimen = declaration.specimenId
+      ? collection.specimens.find(
+          (s) => s.specimenId === declaration.specimenId,
+        )
+      : null;
+    const taxon = collection.taxa.find(
+      (t) => t.taxonId === declaration.taxonId,
     );
-    const taxon = collection.taxa.find((t) => t.taxonId === specimen?.taxonId);
-    if (!specimen || !taxon)
-      throw new Error(`Unknown model specimen ${declaration.specimenId}`);
-    const poster = await readFile(
-      fromRepositoryRoot("public", declaration.poster.slice(1)),
-    );
-    const metadata = await sharp(poster).metadata();
+    if (taxon?.publicationStatus !== "published")
+      throw new Error(
+        `Model ${declaration.modelId} requires a published taxon`,
+      );
     if (
-      metadata.format !== "webp" ||
-      !metadata.width ||
-      !metadata.height ||
-      metadata.width > 1200 ||
-      metadata.height > 1200 ||
-      poster.length > 350_000 ||
-      metadata.exif ||
-      metadata.iptc ||
-      metadata.xmp
+      declaration.specimenId &&
+      (specimen?.publicationStatus !== "published" ||
+        specimen.taxonId !== taxon.taxonId)
     )
       throw new Error(
-        `Model poster must be a lightweight metadata-stripped WebP: ${declaration.specimenId}`,
+        `Model ${declaration.modelId} requires a published specimen of its own taxon`,
       );
-    const eligible =
-      declaration.publicationStatus === "published" ||
-      (preview &&
-        declaration.publicationStatus === "draft" &&
-        (!process.env.MODEL_PREVIEW_SPECIMEN ||
-          process.env.MODEL_PREVIEW_SPECIMEN === declaration.specimenId));
-    if (!eligible) continue;
     if (
-      specimen.publicationStatus !== "published" ||
-      taxon.publicationStatus !== "published"
+      declaration.specimenId &&
+      declaration.publicationStatus !== "archived"
+    ) {
+      if (linkedSpecimens.has(declaration.specimenId))
+        throw new Error(`Multiple active models for ${declaration.specimenId}`);
+      linkedSpecimens.add(declaration.specimenId);
+    }
+    const draftPreview =
+      preview &&
+      declaration.publicationStatus === "draft" &&
+      (!selected || selected === declaration.modelId);
+    const poster = await readFile(
+      fromRepositoryRoot("public", declaration.poster.slice(1)),
+    ).catch((error: NodeJS.ErrnoException) => {
+      if (
+        error.code === "ENOENT" &&
+        draftPreview &&
+        process.env.MODEL_CALIBRATION === "1"
+      )
+        return null;
+      throw error;
+    });
+    const metadata = poster ? await sharp(poster).metadata() : null;
+    if (
+      poster &&
+      (metadata?.format !== "webp" ||
+        !metadata.width ||
+        !metadata.height ||
+        metadata.width > 1200 ||
+        metadata.height > 1200 ||
+        poster.length > 350_000 ||
+        metadata.exif ||
+        metadata.iptc ||
+        metadata.xmp)
     )
-      throw new Error("A public model requires a published specimen and taxon");
-    const assetOrigin = origin ?? declaration.delivery?.verifiedOrigin;
+      throw new Error(
+        `Model poster must be a lightweight metadata-stripped WebP: ${declaration.modelId}`,
+      );
+    if (!draftPreview && declaration.publicationStatus !== "published")
+      continue;
+    const assetOrigin = draftPreview
+      ? origin
+      : ((preview ? undefined : origin) ??
+        declaration.delivery?.verifiedOrigin);
     if (!assetOrigin)
       throw new Error(
         "Model preview requires MODEL_ASSET_ORIGIN; published models require verified delivery",
       );
     if (
-      !preview &&
+      !draftPreview &&
       declaration.delivery?.verifiedOrigin !== resolveModelOrigin(assetOrigin)
     )
       throw new Error(
@@ -119,11 +151,12 @@ export async function buildModels(
       );
     const compiled = compileModel(
       declaration,
-      specimen,
+      specimen ?? null,
       taxon.slug,
       assetOrigin,
-      preview,
+      draftPreview,
     );
+    if (!poster) compiled.poster = null;
     if (process.env.MODEL_CANDIDATE && declaration.revision.includes("-uastc-"))
       compiled.assetUrl = compiled.assetUrl.replace(
         "/models/",
@@ -134,7 +167,7 @@ export async function buildModels(
   if (writeArtifact) {
     await mkdir(fromRepositoryRoot(".generated"), { recursive: true });
     await writeFile(
-      fromRepositoryRoot(".generated/models-v1.json"),
+      fromRepositoryRoot(modelsArtifactPath),
       JSON.stringify(models, null, 2) + "\n",
     );
   }

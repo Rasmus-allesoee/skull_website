@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 2,
+  "modelId": "MODEL-0002",
+  "taxonId": "TAX-0001",
+  "specimenId": null,
+  "publicationStatus": "draft",
+  "revision": "2fd826506f4a-web1",
+  "sourceHash": "2fd826506f4a78ef0e8eaf47b967dbe954e7100511056cd6a86de78bb6b4850e",
+  "title": "Raccoon dog skull",
+  "description": "Photogrammetric reconstruction of a raccoon dog skull.",
+  "credit": "Rasmus",
+  "rights": "all_rights_reserved",
+  "statistics": {
+    "sourceFormat": "glb",
+    "triangles": 1500308,
+    "vertices": 836835,
+    "meshes": 1,
+    "materials": 1,
+    "uvSets": 1,
+    "vertexColors": false,
+    "animations": 0,
+    "textures": [
+      {
+        "width": 8192,
+        "height": 8192,
+        "format": "jpeg"
+      }
+    ],
+    "captureImageCount": null
+  },
+  "poster": "/media/models/MODEL-0002.webp",
+  "entry": "model.glb",
+  "resources": [
+    {
+      "path": "model.glb",
+      "bytes": 10383852,
+      "sha256": "85602cb415fedb51fe4fcc73232713755fc09396e0d7ef2568fa3371594884aa",
+      "mime": "model/gltf-binary"
+    }
+  ],
+  "requiredExtensions": ["KHR_draco_mesh_compression"],
+  "orientation": [0, 0, 0, 1],
+  "translation": [0, 0, 0],
+  "orientationReference": null,
+  "calibration": null,
+  "delivery": null
+}
