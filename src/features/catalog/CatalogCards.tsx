@@ -1,5 +1,4 @@
 import Link from "next/link";
-import Image from "next/image";
 
 import { ScientificIdentification } from "@/components/ScientificIdentification";
 import { SubjectImage } from "@/components/SubjectImage";
@@ -17,6 +16,7 @@ import {
 import type { SpecimenRecord, TaxonRecord } from "@/domain/content/types";
 import type { ModelCardMedia } from "@/domain/models/model";
 
+import { ModelTurntablePreview } from "./ModelTurntablePreview";
 import { SpecimenQuickView } from "./SpecimenQuickView";
 import {
   selectLargestTaxonSpecimenForMeasurement,
@@ -336,7 +336,10 @@ export function ModelCatalogCard({
         aria-label={`View ${commonName} (${specimen?.specimenId ?? model.modelId}) in 3D`}
       >
         <div className="collection-card-image model-catalog-image">
-          <Image src={model.poster} alt="" fill unoptimized />
+          <ModelTurntablePreview
+            poster={model.poster}
+            turntable={model.turntable}
+          />
         </div>
         <div className="collection-card-copy">
           <p className="card-overline card-overline-split">

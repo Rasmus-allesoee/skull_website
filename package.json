@@ -46,7 +46,7 @@
     "media:process:preparation": "node --import tsx scripts/process-preparation-media.ts",
     "models:inspect": "node --import tsx scripts/models/cli.ts inspect",
     "models:prepare": "node --import tsx scripts/models/cli.ts prepare",
-    "models:poster": "node --import tsx scripts/models/cli.ts poster",
+    "models:turntable": "node --import tsx scripts/models/cli.ts turntable",
     "models:preview": "node --import tsx scripts/models/cli.ts preview",
     "models:calibrate": "node --import tsx scripts/models/cli.ts calibrate",
     "validate:models": "node --import tsx scripts/models/cli.ts validate",

@@ -29,6 +29,7 @@ describe("catalog filtering", () => {
               modelId: female!.specimen.specimenId,
               href: `${female!.href}/3d`,
               poster: "/media/models/test.webp",
+              turntable: null,
             }
           : undefined;
       if (card.specimen.specimenId === female!.specimen.specimenId)

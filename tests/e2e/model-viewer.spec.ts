@@ -177,6 +177,83 @@ test("the marten's lit photographic surface responds to roughness", async ({
   expect(changed / (matte.length / 3)).toBeGreaterThan(0.01);
 });
 
+test("model cards turn their poster by hover, keyboard and horizontal touch", async ({
+  page,
+}) => {
+  const turning = models.filter((m) => m.poster && m.turntable);
+  test.skip(turning.length < 2, "Requires two eligible turntable sheets.");
+  const sheets: string[] = [];
+  const heavy: string[] = [];
+  page.on("request", (request) => {
+    if (/-turntable\.webp/.test(request.url())) sheets.push(request.url());
+    if (/model-decoders|\.(glb|gltf|ktx2)(?:\?|$)/.test(request.url()))
+      heavy.push(request.url());
+  });
+  await page.setViewportSize({ width: 1100, height: 900 });
+  await page.goto("/3d");
+  const previews = page.locator(".model-turntable");
+  const first = previews.first();
+  await expect(first).toHaveAttribute("data-turntable", "idle");
+  await page.waitForTimeout(400);
+  expect(sheets).toEqual([]);
+
+  // Mouse: rest, then scrub a quarter of the width = a quarter turn.
+  const box = (await first.boundingBox())!;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(box.x + box.width * 0.3, y);
+  await expect(first).toHaveAttribute("data-turntable", "ready");
+  await expect(first).toHaveAttribute("data-turntable-frame", "poster");
+  await page.mouse.move(box.x + box.width * 0.55, y, { steps: 6 });
+  await expect(first).toHaveAttribute("data-turntable-frame", "turned");
+  const lit = await first.locator("canvas").evaluate((canvas) => {
+    const c = canvas as HTMLCanvasElement;
+    const data = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data;
+    let bright = 0;
+    for (let i = 0; i < data.length; i += 4) if (data[i]! > 120) bright++;
+    return bright / (data.length / 4);
+  });
+  expect(lit).toBeGreaterThan(0.05);
+  expect(sheets).toHaveLength(1);
+  expect(sheets[0]).toMatch(/\?v=[a-f0-9]{12}$/);
+  await page.mouse.move(box.x + box.width / 2, box.y - 40);
+  await expect(first).toHaveAttribute("data-turntable-frame", "poster");
+
+  // Keyboard on the focused card link; Escape returns to the poster.
+  const second = previews.nth(1);
+  const link = second.locator("xpath=ancestor::a[1]");
+  await link.focus();
+  await link.press("ArrowRight");
+  await expect(second).toHaveAttribute("data-turntable", "ready");
+  await expect(second).toHaveAttribute("data-turntable-frame", "turned");
+  await link.press("Escape");
+  await expect(second).toHaveAttribute("data-turntable-frame", "poster");
+
+  // Touch: a horizontal swipe turns the card and does not follow the link.
+  const url = page.url();
+  await second.evaluate(async (element) => {
+    const rect = element.getBoundingClientRect();
+    const at = (type: string, x: number) =>
+      element.dispatchEvent(
+        new PointerEvent(type, {
+          pointerType: "touch",
+          pointerId: 7,
+          isPrimary: true,
+          bubbles: true,
+          clientX: rect.left + x,
+          clientY: rect.top + rect.height / 2,
+        }),
+      );
+    at("pointerdown", rect.width * 0.2);
+    for (let step = 1; step <= 6; step++)
+      at("pointermove", rect.width * (0.2 + step * 0.05));
+    at("pointerup", rect.width * 0.5);
+    (element as HTMLElement).click();
+  });
+  await expect(second).toHaveAttribute("data-turntable-frame", "turned");
+  expect(page.url()).toBe(url);
+  expect(heavy).toEqual([]);
+});
+
 test.describe("full-quality local/published 3D pilot", () => {
   test.skip(
     !model,

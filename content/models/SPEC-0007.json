@@ -29,6 +29,16 @@
     "captureImageCount": 214
   },
   "poster": "/media/models/SPEC-0007.webp",
+  "turntable": {
+    "path": "/media/models/SPEC-0007-turntable.webp",
+    "frames": 36,
+    "columns": 6,
+    "rows": 6,
+    "frameWidth": 600,
+    "frameHeight": 348,
+    "bytes": 316836,
+    "sha256": "55929c14d67f78dc60da22763b0656c01790c8fe03dd8894a0ba488423438b9d"
+  },
   "entry": "model.glb",
   "resources": [
     {

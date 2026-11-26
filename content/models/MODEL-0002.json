@@ -29,6 +29,16 @@
     "captureImageCount": null
   },
   "poster": "/media/models/MODEL-0002.webp",
+  "turntable": {
+    "path": "/media/models/MODEL-0002-turntable.webp",
+    "frames": 36,
+    "columns": 6,
+    "rows": 6,
+    "frameWidth": 600,
+    "frameHeight": 348,
+    "bytes": 203712,
+    "sha256": "6f8f27606d54f6d909f6cb511e3314650d742433d3535c32e96b464af8e29868"
+  },
   "entry": "model.glb",
   "resources": [
     {

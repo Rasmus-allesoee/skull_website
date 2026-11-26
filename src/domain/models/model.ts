@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import type { Measurement, SpecimenRecord } from "../content/types";
+import { turntableSpritePath } from "./turntable";
 
 const finite = z.number().finite();
 const vector = z.tuple([finite, finite, finite]);
@@ -53,6 +54,23 @@ export const modelSchema = z
       .strict()
       .optional(),
     poster: z.string().regex(/^\/media\/models\/[A-Z0-9_-]+\.webp$/),
+    /** Hover/drag turntable sheet rendered with the poster by `models:turntable`. */
+    turntable: z
+      .object({
+        path: z
+          .string()
+          .regex(/^\/media\/models\/[A-Z0-9_-]+-turntable\.webp$/),
+        frames: z.number().int().min(12).max(72),
+        columns: z.number().int().positive(),
+        rows: z.number().int().positive(),
+        frameWidth: z.number().int().positive().max(1200),
+        frameHeight: z.number().int().positive().max(1200),
+        bytes: z.number().int().positive().max(1_200_000),
+        sha256: hash,
+      })
+      .strict()
+      .nullable()
+      .optional(),
     entry: resourcePath,
     resources: z
       .array(
@@ -140,6 +158,21 @@ export const modelSchema = z
         path: ["poster"],
         message: "Poster path must match its model ID",
       });
+    if (m.turntable) {
+      const { path, frames, columns, rows } = m.turntable;
+      if (path !== turntableSpritePath(m.modelId))
+        ctx.addIssue({
+          code: "custom",
+          path: ["turntable", "path"],
+          message: "Turntable path must match its model ID",
+        });
+      if (frames > columns * rows || frames <= (rows - 1) * columns)
+        ctx.addIssue({
+          code: "custom",
+          path: ["turntable", "frames"],
+          message: "Turntable frames must fill every sheet row",
+        });
+    }
     if (m.orientationReference) {
       const points = m.orientationReference.landmarks.map((point) =>
         orientModelPoint(point, m.orientation),
@@ -194,10 +227,29 @@ export const modelSchema = z
 
 export type ModelDeclaration = z.infer<typeof modelSchema>;
 export type Point3 = [number, number, number];
+export interface TurntableMedia {
+  /** Same-origin sheet URL, versioned by content hash. */
+  src: string;
+  frames: number;
+  columns: number;
+  rows: number;
+  frameWidth: number;
+  frameHeight: number;
+  bytes: number;
+}
 export interface ModelCardMedia {
   modelId: string;
   href: string;
   poster: string;
+  turntable: TurntableMedia | null;
+}
+
+export function turntableMedia(
+  model: Pick<ModelDeclaration, "turntable">,
+): TurntableMedia | null {
+  if (!model.turntable) return null;
+  const { path, sha256, ...layout } = model.turntable;
+  return { src: `${path}?v=${sha256.slice(0, 12)}`, ...layout };
 }
 export type ModelRecord = Omit<ModelDeclaration, "poster"> & {
   taxonSlug: string;

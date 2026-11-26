@@ -2,7 +2,6 @@ import { createServer } from "node:http";
 import { spawn } from "node:child_process";
 import { readFile, writeFile, mkdir, cp } from "node:fs/promises";
 import path from "node:path";
-import sharp from "sharp";
 
 import {
   modelIdSchema,
@@ -19,6 +18,7 @@ import { inspectGlb, inspectStatistics, sha256 } from "./glb";
 import { textureCandidate } from "./texture-candidate";
 import { publishHost, promote } from "./publication";
 import { sanitizeGlb } from "./metadata";
+import { renderTurntables } from "./turntable";
 
 const command = process.argv[2];
 const args = process.argv.slice(3);
@@ -113,27 +113,6 @@ async function prepare() {
   console.log(
     `Prepared ${id}: ${inventory.triangles.toLocaleString()} triangles; ${bytes.length} bytes; geometry and decoded texture pixels preserved; metadata stripped: ${sanitized.report.metadataStripped}.`,
   );
-}
-
-async function savePoster() {
-  const model = await declaration();
-  const file = option("--file");
-  if (!file) throw new Error("Provide --file with a rendered model image");
-  const poster = await sharp(path.resolve(file))
-    .resize({
-      width: 1000,
-      height: 800,
-      fit: "inside",
-      withoutEnlargement: true,
-    })
-    .webp({ quality: 88 })
-    .toBuffer();
-  if (poster.length > 350_000)
-    throw new Error("Poster exceeds 350 KB; use a smaller rendered view");
-  const destination = fromRepositoryRoot("public", model.poster.slice(1));
-  await mkdir(path.dirname(destination), { recursive: true });
-  await writeFile(destination, poster);
-  console.log(`Saved model poster for ${id}: ${poster.length} bytes`);
 }
 
 async function prepareHost() {
@@ -421,8 +400,15 @@ try {
   if (command === "inspect")
     console.log(JSON.stringify(inspectGlb(await sourceBytes()), null, 2));
   else if (command === "prepare") await prepare();
-  else if (command === "poster") await savePoster();
-  else if (command === "assets:prepare") await prepareHost();
+  else if (command === "turntable") {
+    const declarations = await readModelDeclarations();
+    await renderTurntables(
+      all
+        ? declarations.filter((m) => m.publicationStatus !== "archived")
+        : [await declaration()],
+      { headed: args.includes("--headed") },
+    );
+  } else if (command === "assets:prepare") await prepareHost();
   else if (command === "texture-candidate") {
     const encoder = args[args.indexOf("--encoder") + 1];
     if (!args.includes("--encoder") || !encoder)
@@ -485,7 +471,7 @@ try {
     );
   } else
     throw new Error(
-      "Use inspect, prepare, validate, assets:prepare, assets:verify, serve, calibrate, or apply-calibration",
+      "Use inspect, prepare, validate, turntable, assets:prepare, assets:verify, serve, calibrate, or apply-calibration",
     );
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);

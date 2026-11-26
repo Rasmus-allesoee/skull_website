@@ -66,6 +66,46 @@ import { InspectionNavigation } from "./InspectionNavigation";
 import { prepareSurfacePicking } from "./surface-picking";
 import { updateInspectionClipping } from "./camera-fit";
 import { createUvChecker } from "./uv-checker";
+import {
+  fitTurntableCamera,
+  turntableCameraDirection,
+  turntableSpec,
+  turntableYaw,
+  type TurntableFit,
+} from "@/domain/models/turntable";
+
+declare global {
+  interface Window {
+    /** Local draft-preview capture hook driven by `pnpm models:turntable`. */
+    __skullTurntable?: {
+      spec: typeof turntableSpec;
+      capture: (index: number) => string;
+    };
+  }
+}
+
+/** Evenly strided world-space surface vertices for a stable camera fit. */
+function sampleSurface(root: Object3D, limit: number) {
+  const meshes: Mesh[] = [];
+  let total = 0;
+  root.traverse((object) => {
+    if (object instanceof Mesh) {
+      meshes.push(object);
+      total += object.geometry.attributes.position!.count;
+    }
+  });
+  const stride = Math.max(1, Math.ceil(total / limit));
+  const points: number[] = [];
+  const point = new Vector3();
+  for (const mesh of meshes) {
+    const position = mesh.geometry.attributes.position!;
+    for (let i = 0; i < position.count; i += stride) {
+      point.fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld);
+      points.push(point.x, point.y, point.z);
+    }
+  }
+  return points;
+}
 
 export interface ModelRuntimeProps {
   model: ModelRecord;
@@ -452,6 +492,78 @@ function Scene(props: ModelRuntimeProps) {
       if (direction) fitView(new Vector3(...direction));
     }
   }, [command, camera, frame, settings.projection, fitView, size.height]);
+
+  useEffect(() => {
+    // Draft preview only exists in local maintenance (the build rejects it on
+    // Vercel), so production pages never expose this capture hook.
+    const group = root.current;
+    if (!model.preview || !loaded || !group || !frame.corners.length) return;
+    let fit: TurntableFit | null = null;
+    const spec = turntableSpec;
+    const api = {
+      spec,
+      capture(index: number) {
+        const baseQuaternion = group.quaternion.clone();
+        const basePosition = group.position.clone();
+        const background = scene.background;
+        const previousSize = gl.getSize(new Vector2());
+        const previousRatio = gl.getPixelRatio();
+        try {
+          if (!fit) {
+            group.updateWorldMatrix(true, true);
+            fit = fitTurntableCamera(
+              sampleSurface(group, 60_000),
+              frame.center.toArray(),
+            );
+          }
+          // Turn the skull about the vertical axis through its centre; the
+          // camera and studio lights stay fixed like a physical turntable.
+          const yaw = new Quaternion().setFromAxisAngle(
+            new Vector3(0, 1, 0),
+            turntableYaw(index, spec.frames),
+          );
+          group.position
+            .copy(basePosition)
+            .sub(frame.center)
+            .applyQuaternion(yaw)
+            .add(frame.center);
+          group.quaternion.copy(yaw).multiply(baseQuaternion);
+          group.updateWorldMatrix(true, true);
+          const camera = new PerspectiveCamera(
+            spec.fov,
+            spec.renderWidth / spec.renderHeight,
+            Math.max(fit.distance - fit.radius * 1.5, fit.distance * 0.01),
+            fit.distance + fit.radius * 1.5,
+          );
+          camera.position
+            .fromArray(fit.target)
+            .addScaledVector(
+              new Vector3(...turntableCameraDirection()),
+              fit.distance,
+            );
+          camera.lookAt(...fit.target);
+          camera.updateMatrixWorld();
+          scene.background = new Color(spec.background);
+          gl.setPixelRatio(1);
+          gl.setSize(spec.renderWidth, spec.renderHeight, false);
+          gl.render(scene, camera);
+          // Read before the browser composites; no preserved buffer needed.
+          return gl.domElement.toDataURL("image/png");
+        } finally {
+          group.position.copy(basePosition);
+          group.quaternion.copy(baseQuaternion);
+          scene.background = background;
+          gl.setPixelRatio(previousRatio);
+          gl.setSize(previousSize.x, previousSize.y, false);
+          invalidate();
+        }
+      },
+    };
+    window.__skullTurntable = api;
+    return () => {
+      if (window.__skullTurntable === api) delete window.__skullTurntable;
+    };
+  }, [model.preview, loaded, frame, gl, scene, invalidate]);
 
   useEffect(() => {
     if (!loaded) return;

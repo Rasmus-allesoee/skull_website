@@ -1,6 +1,6 @@
 import { getCollection } from "@/data/collection";
 import { getModels } from "@/data/models";
-import type { ModelCardMedia } from "@/domain/models/model";
+import { turntableMedia, type ModelCardMedia } from "@/domain/models/model";
 import type {
   SpecimenCardRecord,
   TaxonCardRecord,
@@ -18,8 +18,20 @@ import {
 
 function specimenModels() {
   return new Map<string, ModelCardMedia>(
-    getModels().flatMap(({ specimenId, modelId, href, poster }) =>
-      specimenId && poster ? [[specimenId, { modelId, href, poster }]] : [],
+    getModels().flatMap(({ specimenId, modelId, href, poster, turntable }) =>
+      specimenId && poster
+        ? [
+            [
+              specimenId,
+              {
+                modelId,
+                href,
+                poster,
+                turntable: turntableMedia({ turntable }),
+              },
+            ],
+          ]
+        : [],
     ),
   );
 }

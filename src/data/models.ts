@@ -6,6 +6,7 @@ import {
   modelsArtifactPath,
   type ModelCardMedia,
   type ModelRecord,
+  turntableMedia,
 } from "@/domain/models/model";
 
 export function getModels(): ModelRecord[] {
@@ -33,13 +34,18 @@ export function getModelCards() {
     specimens.map((specimen) => [specimen.specimenId, specimen]),
   );
   return getModels().flatMap(
-    ({ modelId, taxonId, specimenId, href, poster }) => {
+    ({ modelId, taxonId, specimenId, href, poster, turntable }) => {
       const taxon = taxaById.get(taxonId);
       const specimen = specimenId ? specimensById.get(specimenId) : null;
       if (!poster || !taxon || (specimenId && !specimen)) return [];
       return [
         {
-          model: { modelId, href, poster } satisfies ModelCardMedia,
+          model: {
+            modelId,
+            href,
+            poster,
+            turntable: turntableMedia({ turntable }),
+          } satisfies ModelCardMedia,
           taxon,
           specimen: specimen
             ? {

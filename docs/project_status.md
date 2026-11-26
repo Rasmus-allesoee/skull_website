@@ -1,12 +1,28 @@
 # Project status
 
-**Snapshot date:** 2026-11-21 (3D review feedback 4)
+**Snapshot date:** 2026-11-26 (turntable card previews)
 
-**Current phase:** Review the four-model draft catalog on `agent/specimen-3d-viewer`. Production remains the released v1.1.0.
+**Current phase:** Review the four-model draft catalog and its new turntable card previews on `agent/specimen-3d-viewer`. Production remains the released v1.1.0.
 
-**Overall state:** The released baseline is [v1.1.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.1.0) at `33f907416658bcaccf2b9b1b543dcd3f95f3b9a7`. The 3D branch starts from integrated `main` `ddbdc65`. It implements the shared viewer, catalog, model compiler, and free asset preparation. The hare, marten, badger, and raccoon dog scans remain drafts. Local verification uses Node 24.18.0 and pnpm 11.21.0.
+**Overall state:** The released baseline is [v1.1.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.1.0) at `33f907416658bcaccf2b9b1b543dcd3f95f3b9a7`. The 3D branch starts from integrated `main` `ddbdc65`. It implements the shared viewer, catalog, model compiler, turntable card previews, and free asset preparation. The hare, marten, badger, and raccoon dog scans remain drafts. Local verification uses Node 24.18.0 and pnpm 11.21.0.
 
-**Next action:** Review the Home preview and both navigation modes with `pnpm models:preview`. The prepared four-file asset release requires Cloudflare Workers Free account/publication authorization and live verification before promotion. Real-phone GPU evidence and normal PR and production-release approvals remain separate gates.
+**Next action:** Review the re-rendered shared-view posters and the hover, swipe, and keyboard turntables on `/3d` and `/species?models=1` with `pnpm models:preview`. The prepared four-file asset release requires Cloudflare Workers Free account/publication authorization and live verification before promotion. Real-phone GPU and touch evidence and normal PR and production-release approvals remain separate gates.
+
+## 0.30 Turntable card previews (2026-11-26)
+
+- Inspected Sketchfab's preview on the owner's profile through its production bundle and the `/i/models/{uid}/fallback` API. It uses 15 frames at 24° in a horizontal JPEG strip (e.g. 9600 × 360, 249 KB), a 500 ms debounce, an extra API call, staged progress at 10%, 50%, and 100%, and framing that differs from the thumbnail. [ADR 0014](decisions/0014-turntable-model-card-previews.md) records these findings and the rejected WebGL and video alternatives.
+- Owner choices: re-render posters as frame 0 with one shared view for every model, because the hare's dorsal-oblique poster was a flaw. Use 36 frames at 10°, relative cursor mapping, and horizontal turning only.
+- `pnpm models:turntable` replaces `models:poster`. It captures from the viewer scene in the running local preview, fits one camera distance over every angle, and writes the frame 0 poster and a 6 × 6 WebP sheet. Sheets are 203,712 B for MODEL-0002, 280,434 B for SPEC-0008, 281,120 B for MODEL-0001, and 316,836 B for SPEC-0007. The SHA-256 is recorded in each declaration and checked by content builds. The GLB packages are unchanged.
+- The `ModelTurntablePreview` island on `/3d` and Species 3D cards supports hover intent, real progress, horizontal touch swipes that preserve vertical scrolling, and arrow keys and Escape on the focused card. It respects Save-Data, caches sheets as blobs, and releases decoded bitmaps when idle.
+- Added `CLAUDE.md`, which imports `AGENTS.md` (the same form `next dev` scaffolds), so Claude Code and Codex read one rule set.
+
+### Verification
+
+- `pnpm check`: formatting, lint, media validation, content validation (including the new sheet checks), typecheck, and invalid fixtures passed. The first combined unit run reported three timeouts in unchanged Exhibit gallery component tests while the dev server was loaded. A rerun passed all 158 tests in 33 files, including 7 new turntable geometry and mapping tests.
+- The first batch capture exposed two failures. A model's declaration write restarted the watching dev server, and concurrent code edits produced black silhouette frames in two sheets. Declarations are now written after all captures, and a lit-frame guard rejects collapsed frames. It flags exactly the two broken sheets, and healthy frames stay at 57% or more of their median. Two clean runs produced byte-identical sheets.
+- Chromium on the draft preview passed the new journey "model cards turn their poster by hover, keyboard and horizontal touch". It confirms no sheet request before interaction, exactly one hash-versioned request on hover, a lit turned frame, poster restoration, keyboard turning and Escape, a swipe that does not navigate, and no model or decoder requests. The existing 3D discovery journeys and all 30 Catalog and Home journeys passed.
+- In the in-app browser, a quarter-card scrub showed frame 8 of the marten. A 200 KB/s throttled hover showed the brass bar at 41% real progress. With Pixel 7 emulation, CDP touch input turned the card with a horizontal swipe without scrolling or navigating, and a vertical swipe scrolled 185 px with no horizontal overflow. This is emulation, not real-device acceptance.
+- The ordinary production build passed with 80 static routes and no eligible public model. The draft-viewer Chromium journeys beyond 3D discovery and the ordinary-build full Chromium suite were not rerun for this checkpoint. This checkpoint is committed locally; nothing was pushed.
 
 ## 0.29 Home preview, gallery activation, and camera navigation (2026-11-21)
 

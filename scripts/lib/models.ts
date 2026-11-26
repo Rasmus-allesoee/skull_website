@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
@@ -132,6 +133,27 @@ export async function buildModels(
       throw new Error(
         `Model poster must be a lightweight metadata-stripped WebP: ${declaration.modelId}`,
       );
+    if (declaration.turntable) {
+      const sheet = await readFile(
+        fromRepositoryRoot("public", declaration.turntable.path.slice(1)),
+      );
+      const sheetMetadata = await sharp(sheet).metadata();
+      const { columns, rows, frameWidth, frameHeight, bytes, sha256 } =
+        declaration.turntable;
+      if (
+        sheetMetadata.format !== "webp" ||
+        sheetMetadata.width !== columns * frameWidth ||
+        sheetMetadata.height !== rows * frameHeight ||
+        sheet.length !== bytes ||
+        createHash("sha256").update(sheet).digest("hex") !== sha256 ||
+        sheetMetadata.exif ||
+        sheetMetadata.iptc ||
+        sheetMetadata.xmp
+      )
+        throw new Error(
+          `Model turntable must be the declared metadata-stripped WebP sheet: ${declaration.modelId}`,
+        );
+    }
     if (!draftPreview && declaration.publicationStatus !== "published")
       continue;
     const assetOrigin = draftPreview
