@@ -29,6 +29,7 @@ Each ADR contains context, decision, consequences, considered alternatives, and 
 - [0011 — Specimen 3D viewer and free static asset delivery](0011-specimen-3d-viewer-and-free-delivery.md) — approved 2026-11-13; implementation follows [the maintained plan](../plans/3d-specimen-viewer.md).
 - [0012 — Inline specimen 3D and model discovery](0012-inline-specimen-3d-and-model-discovery.md) — owner feedback 2 adds the isolated gallery renderer and catalog discovery; external publication and production gates remain unchanged.
 - [0013 — Model catalog and independent scans](0013-model-catalog-and-independent-scans.md) — separates model identity from an optional specimen link and adds the 3D catalog.
+- [0015 — Articulated mandible](0015-articulated-mandible.md) — declares separate skull/mandible nodes and a condylar hinge so the viewer can hide parts and open the jaw.
 - [0014 — Turntable model card previews](0014-turntable-model-card-previews.md) — renders a 36-frame turntable sheet per model from the viewer, makes frame 0 the shared-view poster, and scrubs it on catalog cards.
 
 ## Most recent decision audit

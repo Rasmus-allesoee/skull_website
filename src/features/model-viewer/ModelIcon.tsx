@@ -17,6 +17,7 @@ const paths = {
   help: "M9 9a3 3 0 1 1 4.5 2.6c-1 .5-1.5 1-1.5 2.4m0 3h.01M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z",
   info: "M12 11v6m0-10h.01M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z",
   close: "m6 6 12 12M6 18 18 6",
+  anatomy: "M3 9c2-4 7-5 11-4l7 3-3 3H8M8 11l-3 2 2 4 13-2m-9-4h.01",
 } as const;
 
 export function ModelIcon({ name }: { name: keyof typeof paths }) {

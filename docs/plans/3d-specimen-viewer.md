@@ -583,6 +583,7 @@ The owner's `prompt_add_new_models.md` asks for short discovery paths for all sc
 | Beech marten | SPEC-0008 | TAX-0008, SPEC-0008 | 180° Y rotation so the anterior side faces +X, separate 82 mm landmark calibration |
 | European badger | MODEL-0001 | TAX-0009, specimen pending | Checked exported orientation, scale unverified |
 | Raccoon dog | MODEL-0002 | TAX-0001, specimen pending | Checked exported orientation, scale unverified |
+| Red fox (added 2026-11-27) | SPEC-0018 | TAX-0015, SPEC-0018 | Separate skull and mandible nodes. Derived orientation, 164 mm calibration and condylar hinge (section 17.9) |
 
 The three additional packages preserve their 8K JPEG pixels and all 1,500,000, 1,505,126, and 1,500,308 source triangles respectively. Cover renders are captured with the same inspected geometry. New source-photo counts remain “Not recorded”. Package and browser evidence live in project status. Official Cloudflare documentation still lists free static asset storage and delivery with a 25 MiB file limit and a 20,000-file limit on Workers Free. [Static asset billing](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/) · [Platform limits](https://developers.cloudflare.com/workers/platform/limits/#static-assets)
 
@@ -595,7 +596,7 @@ The owner’s fourth 3D review asks for a Home card that communicates inspection
 - **Gallery.** The original disabled thumbnail was visible before its event handlers were ready. A native `#specimen-3d` link records the click during that interval. After hydration the gallery creates the same isolated document, which starts loading inside the selected frame. Photo selection removes the fragment and frame.
 - **Materials.** The marten’s `KHR_materials_specular` factor of zero removed its dielectric highlights. For a nonmetallic photographic display material with completely disabled, unmapped specular intensity, restore the standard highlight on the renderer’s material clone. Roughness then controls its spread. Original Texture still uses the source pixels without viewer lighting. The source and delivery files retain their checked hashes.
 
-See project status for verification. The four-model asset release retains its publication and device review gates.
+See project status for verification. The model asset release (five files since 2026-11-27) retains its publication and device review gates.
 
 ## 17.8 Turntable card previews (2026-11-26)
 
@@ -603,6 +604,18 @@ The owner asked for Sketchfab-style hover rotation on 3D cards and invited a str
 
 - **Assets.** `pnpm models:turntable` loads each model in the running local draft preview and captures 36 frames at 2000 × 1160 from the viewer's own scene and default appearance. The skull turns 10° per frame about its vertical axis while the camera and lights stay fixed. All models share one camera: 20° anterior-oblique of lateral, 12° elevation, 35° lens. Owner direction: every poster uses the same view, so the hare's dorsal-oblique poster was a flaw. One distance is fitted over surface samples from every angle, and the shared silhouette is centred. Frame 0 becomes the 1000 × 580 poster. The other frames are downscaled into a 6 × 6, 3600 × 2088 WebP sheet of 200–320 KB. Declaration writes are deferred until all captures finish, because a dev-server reload would dispose textures. A guard rejects any capture where a frame loses its lit surface. Rendering is deterministic: two clean runs produced byte-identical sheets.
 - **Cards.** `ModelTurntablePreview` keeps the server-rendered poster as frame 0 and draws other frames on a canvas from the exact sheet region. The turn is relative to the entry point: one card width is one full turn, it wraps, and half a frame of travel is needed before it changes. Hover waits 140 ms before downloading and shows real byte progress. A horizontal swipe turns the skull without following the link, and vertical scrolling is preserved. Arrow keys turn a focused card, and Escape or blur restores the poster. Save-Data disables hover loading. Sheets are cached as compressed blobs, and decoded bitmaps are released 10 seconds after use.
+
+## 17.9 Red fox and the articulated mandible (2026-11-27)
+
+The owner supplied `ræv_5_full_set_color_match_8K_draco.glb` for SPEC-0018, a published adult male red fox with a full set of recorded measurements. The package preserves all 1,506,432 triangles and both 8192 × 8192 JPEG textures, with metadata stripped. It is 16,802,512 bytes.
+
+- **Parts.** Node 0 is the cranium and node 1 the paired mandibles, stored articulated in occlusion. [ADR 0015](../decisions/0015-articulated-mandible.md) adds the `articulation` declaration and the **Skull parts** settings: skull and mandible visibility, and jaw opening up to the owner-chosen 45° about the bicondylar hinge.
+- **Derived maintenance values.** Each value is recorded in the declaration with its method, for owner review.
+  - **Orientation:** −90° about Y, plus a 2.6° roll/yaw correction from the cranium's principal lateral axis.
+  - **Calibration:** the cranium's anterior–posterior extreme points (incisor tips included) against the recorded 164 mm, giving 66.4 mm per unit. The mandible's extent gives 66.0 against its recorded 120.77 mm.
+  - **Hinge:** the condylar-head centroids where the mandible contacts each glenoid fossa.
+  - **Check:** renders at 22° and 45° keep the condyles seated while the coronoid process swings under the zygomatic arch.
+- **Release.** The fox joins the local asset release, which now has five files, 74,140,356 bytes, and fingerprint `7fd1aabb37fea0c44eb75fbd85f9b2583fc18f84eed4466b5d00dbf90c084d71`. The same publication and live-verification gates apply.
 
 ## 18. Living-plan update procedure and change log
 
@@ -616,6 +629,7 @@ During implementation, update this file in the same coherent change as any devia
 
 | Date | Change | Evidence / state |
 | --- | --- | --- |
+| 2026-11-27 | Added the SPEC-0018 red fox with an articulated mandible, part toggles and a jaw hinge | ADR 0015, section 17.9; derived orientation, scale and hinge await owner review |
 | 2026-11-26 | Added turntable card previews and re-rendered all posters from one shared camera | ADR 0014, section 17.8; `models:turntable` replaces `models:poster` |
 | 2026-11-21 | Refined Home discovery and adopted centred orbit with opt-in Auto Depth | Section 17.7 records the gallery and material fixes. The checked GLB packages are unchanged. |
 | 2026-11-21 | Added the model catalog, independent scan identity and specimen-linked poster cards | ADR 0013, four draft packages and rendered posters, local review and asset approval remain separate |

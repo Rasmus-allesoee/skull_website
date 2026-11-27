@@ -254,6 +254,54 @@ test("model cards turn their poster by hover, keyboard and horizontal touch", as
   expect(heavy).toEqual([]);
 });
 
+test("an articulated skull hides parts and opens the jaw about its hinge", async ({
+  page,
+}) => {
+  const articulated = models.find((m) => m.articulation);
+  test.skip(!articulated, "Requires an eligible articulated model.");
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(articulated!.href);
+  await page.getByRole("button", { name: /Load 3D model/ }).click();
+  await expect(page.locator("[data-model-phase]")).toHaveAttribute(
+    "data-model-phase",
+    "ready",
+    { timeout: 120_000 },
+  );
+  const canvas = page.locator("canvas");
+  await expect(canvas).toHaveAttribute("data-visible-parts", "skull mandible");
+  await expect(canvas).toHaveAttribute("data-jaw-open", "0");
+  const closed = await canvas.screenshot();
+
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.locator("summary", { hasText: "Skull parts" }).click();
+  const jaw = page.getByRole("slider", { name: "Jaw opening (°)" });
+  await jaw.press("End");
+  await expect(jaw).toHaveValue(
+    String(articulated!.articulation!.maxOpenDegrees),
+  );
+  await expect(canvas).toHaveAttribute(
+    "data-jaw-open",
+    String(articulated!.articulation!.maxOpenDegrees),
+  );
+  const open = await canvas.screenshot();
+  expect(open.equals(closed)).toBe(false);
+
+  await page.getByRole("checkbox", { name: "Show skull" }).uncheck();
+  await expect(canvas).toHaveAttribute("data-visible-parts", "mandible");
+  await page.getByRole("checkbox", { name: "Show mandible" }).uncheck();
+  await expect(jaw).toBeDisabled();
+  await expect(canvas).toHaveAttribute("data-visible-parts", "");
+
+  await page.getByRole("button", { name: "Reset skull parts" }).click();
+  await expect(canvas).toHaveAttribute("data-visible-parts", "skull mandible");
+  await expect(canvas).toHaveAttribute("data-jaw-open", "0");
+  const accessibility = await new AxeBuilder({ page })
+    .include(".model-controls")
+    .analyze();
+  expect(accessibility.violations).toEqual([]);
+});
+
 test.describe("full-quality local/published 3D pilot", () => {
   test.skip(
     !model,

@@ -1,12 +1,30 @@
 # Project status
 
-**Snapshot date:** 2026-11-26 (turntable card previews)
+**Snapshot date:** 2026-11-27 (red fox and articulated mandible)
 
-**Current phase:** Review the four-model draft catalog and its new turntable card previews on `agent/specimen-3d-viewer`. Production remains the released v1.1.0.
+**Current phase:** Review the five-model draft catalog, the turntable card previews and the red fox jaw controls on `agent/specimen-3d-viewer`. Production remains the released v1.1.0.
 
-**Overall state:** The released baseline is [v1.1.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.1.0) at `33f907416658bcaccf2b9b1b543dcd3f95f3b9a7`. The 3D branch starts from integrated `main` `ddbdc65`. It implements the shared viewer, catalog, model compiler, turntable card previews, and free asset preparation. The hare, marten, badger, and raccoon dog scans remain drafts. Local verification uses Node 24.18.0 and pnpm 11.21.0.
+**Overall state:** The released baseline is [v1.1.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.1.0) at `33f907416658bcaccf2b9b1b543dcd3f95f3b9a7`. The 3D branch starts from integrated `main` `ddbdc65`. It implements the shared viewer, catalog, model compiler, turntable card previews, articulated mandibles, and free asset preparation. The hare, marten, badger, raccoon dog and red fox scans remain drafts. Local verification uses Node 24.18.0 and pnpm 11.21.0.
 
-**Next action:** Review the re-rendered shared-view posters and the hover, swipe, and keyboard turntables on `/3d` and `/species?models=1` with `pnpm models:preview`. The prepared four-file asset release requires Cloudflare Workers Free account/publication authorization and live verification before promotion. Real-phone GPU and touch evidence and normal PR and production-release approvals remain separate gates.
+**Next action:** In the local preview, review the red fox's derived orientation, 164 mm scale and jaw hinge, along with the shared-view posters and turntables. The prepared five-file asset release requires Cloudflare Workers Free account/publication authorization and live verification before promotion. Real-phone GPU and touch evidence and normal PR and production-release approvals remain separate gates.
+
+## 0.31 Red fox and articulated mandible (2026-11-27)
+
+- Added SPEC-0018 (red fox, TAX-0015) from `ræv_5_full_set_color_match_8K_draco.glb`. The source SHA-256 is `f2c24908…5a28f`, and it is allowlisted in `scripts/models/sources.json`. The prepared package keeps all 1,506,432 triangles and both 8192 × 8192 JPEG textures, and the metadata is stripped. It is 16,802,512 bytes, revision `f2c24908091f-web1`.
+- The GLB keeps the cranium (node 0) and the paired mandibles (node 1) as separate meshes, articulated in occlusion. The owner chose part toggles plus a jaw slider with a maximum of about 45°. [ADR 0015](decisions/0015-articulated-mandible.md) adds the `articulation` declaration, the jaw rig, the **Skull parts** settings group, and visibility-aware picking.
+- Orientation, calibration landmarks and hinge were derived from the geometry, recorded with their method, and marked for owner review:
+  - **Orientation:** −90° Y plus a 2.6° principal-axis correction.
+  - **Scale:** 66.4 mm per unit from the 164 mm skull length. The mandible's extent independently gives 66.0 against its recorded 120.77 mm.
+  - **Hinge:** condylar heads at the glenoid contacts, about 49 mm apart and symmetric.
+- `pnpm models:turntable` rendered the shared-view poster (24,052 B) and turntable (266,450 B). The local asset release now has five files, 74,140,356 B, fingerprint `7fd1aabb…084d71`. No upload was performed.
+- With the owner's permission, the agent stopped their `pnpm models:preview` and restarted the local preview as `pnpm models:calibrate --all`. The fox had no poster yet, and that mode serves all drafts. It is still running.
+
+### Verification
+
+- Four new unit tests cover the hinge direction (independent of condyle order), seated condyles, restoration at 0°, part visibility, unrigging, and schema rejection of identical nodes or coincident condyles. They passed with 7 turntable tests, typecheck and lint.
+- Headed Chromium on the draft preview loaded all 1,506,432 triangles, showed the 164 mm reference, and opened the Skull parts group. End set the jaw to 45°, and mandible-only display worked. The new journey "an articulated skull hides parts and opens the jaw about its hinge" passed. It checks visibility states, the jaw angle, a changed render, the disabled slider while the mandible is hidden, the group reset, and zero accessibility violations in the controls. "Model cards turn their poster" passed with five cards.
+- "Lists eligible scans" first timed out waiting for the Model Info button while the restarted dev server compiled `/3d/[modelId]` for the first time. It passed unchanged on rerun, in 8.2 s.
+- `pnpm check` passed: formatting, lint, media and content validation, typecheck, 162 unit tests in 34 files, and six expected invalid-fixture failures. The ordinary production build generated 80 static routes, and the fox draft is excluded. This checkpoint is committed locally; nothing was pushed.
 
 ## 0.30 Turntable card previews (2026-11-26)
 

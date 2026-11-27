@@ -133,6 +133,30 @@ export const modelSchema = z
       })
       .strict()
       .nullable(),
+    /**
+     * Separate skull and mandible nodes (glTF node indices) and the jaw hinge:
+     * the two mandibular condyle centres in source scene-root space.
+     */
+    articulation: z
+      .object({
+        skullNode: z.number().int().nonnegative(),
+        mandibleNode: z.number().int().nonnegative(),
+        hinge: z
+          .tuple([vector, vector])
+          .refine(
+            ([a, b]) => Math.hypot(...a.map((n, i) => n - b[i]!)) > 1e-9,
+            "Hinge condyles must be distinct",
+          ),
+        maxOpenDegrees: z.number().min(5).max(80),
+        note: z.string().min(1),
+      })
+      .strict()
+      .refine(
+        (a) => a.skullNode !== a.mandibleNode,
+        "Skull and mandible must be different nodes",
+      )
+      .nullable()
+      .optional(),
     delivery: z
       .object({ verifiedOrigin: z.string().url(), inventoryHash: hash })
       .strict()

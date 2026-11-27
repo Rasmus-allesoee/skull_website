@@ -14,5 +14,9 @@
   "MODEL-0002": {
     "path": "agent_context/3d_model/models/mårhund_3_high_ultrahigh_1.5M_blender_mesh_texture_draco.glb",
     "sha256": "2fd826506f4a78ef0e8eaf47b967dbe954e7100511056cd6a86de78bb6b4850e"
+  },
+  "SPEC-0018": {
+    "path": "agent_context/3d_model/models/ræv_5_full_set_color_match_8K_draco.glb",
+    "sha256": "f2c24908091f5db0ce990a46b62d2534b92103edde6594fd963236db7655a28f"
   }
 }

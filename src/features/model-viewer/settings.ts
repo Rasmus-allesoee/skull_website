@@ -24,6 +24,10 @@ export const defaultSettings = {
   autoRotate: false,
   rotationSpeed: 1,
   resolution: 1.5,
+  /** Articulated models only: part visibility and jaw opening in degrees. */
+  showSkull: true,
+  showMandible: true,
+  jawOpen: 0,
 };
 export type ViewerSettings = typeof defaultSettings;
 export type NavigationMode = "orbit" | "auto-depth";
@@ -103,6 +107,15 @@ export function resetDisplay(settings: ViewerSettings): ViewerSettings {
     autoRotate: false,
     rotationSpeed: defaultSettings.rotationSpeed,
     resolution: defaultSettings.resolution,
+  };
+}
+
+export function resetAnatomy(settings: ViewerSettings): ViewerSettings {
+  return {
+    ...settings,
+    showSkull: defaultSettings.showSkull,
+    showMandible: defaultSettings.showMandible,
+    jawOpen: defaultSettings.jawOpen,
   };
 }
 

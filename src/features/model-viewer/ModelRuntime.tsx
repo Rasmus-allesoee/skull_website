@@ -66,6 +66,7 @@ import { InspectionNavigation } from "./InspectionNavigation";
 import { prepareSurfacePicking } from "./surface-picking";
 import { updateInspectionClipping } from "./camera-fit";
 import { createUvChecker } from "./uv-checker";
+import { poseJaw, rigJaw, type JawRig } from "./articulation";
 import {
   fitTurntableCamera,
   turntableCameraDirection,
@@ -198,6 +199,7 @@ function Scene(props: ModelRuntimeProps) {
   const originalMaterials = useRef(new Map<Mesh, Material | Material[]>());
   const frames = useRef(0);
   const commandSerial = useRef(-1);
+  const jawRig = useRef<JawRig | null>(null);
   const [pivot] = useState(() => new Vector3());
   const fitView = useCameraProjection(settings, frame, pivot, controls);
 
@@ -274,6 +276,20 @@ function Scene(props: ModelRuntimeProps) {
         disposeModel(ownedScene);
         ownedScene = null;
         return;
+      }
+      jawRig.current = null;
+      if (model.articulation) {
+        const parser = result.parser;
+        jawRig.current = rigJaw(
+          result.scene,
+          (object) => parser.associations.get(object)?.nodes,
+          model.articulation,
+          model.orientation,
+        );
+        if (!jawRig.current)
+          throw new Error(
+            "The declared skull and mandible parts were not found in this model.",
+          );
       }
       sources.clear();
       let triangles = 0;
@@ -492,6 +508,34 @@ function Scene(props: ModelRuntimeProps) {
       if (direction) fitView(new Vector3(...direction));
     }
   }, [command, camera, frame, settings.projection, fitView, size.height]);
+
+  useEffect(() => {
+    const rig = jawRig.current;
+    if (!loaded || !rig) return;
+    poseJaw(rig, {
+      showSkull: settings.showSkull,
+      showMandible: settings.showMandible,
+      jawOpen: settings.jawOpen,
+    });
+    if (model.preview) {
+      gl.domElement.setAttribute("data-jaw-open", String(settings.jawOpen));
+      gl.domElement.setAttribute(
+        "data-visible-parts",
+        [settings.showSkull && "skull", settings.showMandible && "mandible"]
+          .filter(Boolean)
+          .join(" "),
+      );
+    }
+    invalidate();
+  }, [
+    loaded,
+    settings.showSkull,
+    settings.showMandible,
+    settings.jawOpen,
+    model.preview,
+    gl,
+    invalidate,
+  ]);
 
   useEffect(() => {
     // Draft preview only exists in local maintenance (the build rejects it on

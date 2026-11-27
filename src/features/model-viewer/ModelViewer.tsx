@@ -628,6 +628,7 @@ export function ModelViewer({
             ready={ready}
             reducedMotion={reducedMotion}
             hasUvs={model.statistics ? model.statistics.uvSets > 0 : true}
+            maxJawOpen={model.articulation?.maxOpenDegrees ?? null}
           />
         </aside>
       )}

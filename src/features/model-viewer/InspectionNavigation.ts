@@ -102,7 +102,18 @@ export class InspectionNavigation {
     this.raycaster.near = this.camera.near / axial;
     this.raycaster.far = this.camera.far / axial;
     const start = this.preview ? performance.now() : 0;
-    const [hit] = this.raycaster.intersectObject(this.specimen, true);
+    // Raycasting ignores visibility; skip parts hidden in the viewer.
+    const hit = this.raycaster
+      .intersectObject(this.specimen, true)
+      .find((candidate) => {
+        for (
+          let object: Object3D | null = candidate.object;
+          object;
+          object = object.parent
+        )
+          if (!object.visible) return false;
+        return true;
+      });
     if (this.preview) {
       this.canvas.dataset.pickKind = hit ? "surface" : "background";
       this.canvas.dataset.pickMilliseconds = String(performance.now() - start);

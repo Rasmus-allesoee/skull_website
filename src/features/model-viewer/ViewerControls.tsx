@@ -8,6 +8,7 @@ import {
   effectDefaults,
   isDirectDisplay,
   lightPresets,
+  resetAnatomy,
   resetAppearance,
   resetDisplay,
   type CameraAction,
@@ -22,7 +23,8 @@ function SettingsGroup({
   open = false,
 }: {
   title: string;
-  icon: "appearance" | "lighting" | "effects" | "display" | "camera";
+  icon:
+    "appearance" | "lighting" | "effects" | "display" | "camera" | "anatomy";
   onReset: () => void;
   children: ReactNode;
   open?: boolean;
@@ -54,6 +56,7 @@ export function ViewerControls({
   ready,
   reducedMotion,
   hasUvs = true,
+  maxJawOpen = null,
 }: {
   settings: ViewerSettings;
   onChange: (next: ViewerSettings) => void;
@@ -61,6 +64,8 @@ export function ViewerControls({
   ready: boolean;
   reducedMotion: boolean;
   hasUvs?: boolean;
+  /** Present only for models with a declared skull/mandible articulation. */
+  maxJawOpen?: number | null;
 }) {
   function range(
     key: keyof ViewerSettings,
@@ -107,7 +112,13 @@ export function ViewerControls({
     );
   }
   function toggle(
-    key: "wireframe" | "grid" | "axes" | "autoRotate",
+    key:
+      | "wireframe"
+      | "grid"
+      | "axes"
+      | "autoRotate"
+      | "showSkull"
+      | "showMandible",
     label: string,
   ) {
     return (
@@ -340,6 +351,28 @@ export function ViewerControls({
           {range("vignette", "Vignette", 0, 1)}
         </fieldset>
       </SettingsGroup>
+      {maxJawOpen !== null && (
+        <SettingsGroup
+          title="Skull parts"
+          icon="anatomy"
+          onReset={() => onChange(resetAnatomy(settings))}
+        >
+          {toggle("showSkull", "Show skull")}
+          {toggle("showMandible", "Show mandible")}
+          {range(
+            "jawOpen",
+            "Jaw opening (°)",
+            0,
+            maxJawOpen,
+            1,
+            !settings.showMandible,
+          )}
+          <p className="model-note">
+            The mandible turns about the axis through both mandibular condyles,
+            the hinge of the jaw joint.
+          </p>
+        </SettingsGroup>
+      )}
       <SettingsGroup
         title="Display"
         icon="display"
