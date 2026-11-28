@@ -88,35 +88,54 @@ export const effectDefaults = {
   vignette: 0,
 };
 
-export function resetAppearance(settings: ViewerSettings): ViewerSettings {
-  return {
-    ...settings,
-    material: defaultSettings.material,
-    surfaceColor: defaultSettings.surfaceColor,
-    roughness: defaultSettings.roughness,
-  };
+/** The settings each panel group owns; its reset restores exactly these. */
+export const settingsGroupKeys = {
+  appearance: ["material", "surfaceColor", "roughness"],
+  anatomy: ["showSkull", "showMandible", "jawOpen"],
+  camera: ["projection", "fov"],
+  lighting: [
+    "keyAzimuth",
+    "keyElevation",
+    "keyIntensity",
+    "fillIntensity",
+    "environmentIntensity",
+    "exposure",
+  ],
+  effects: ["ao", "contrast", "saturation", "sharpening", "bloom", "vignette"],
+  display: [
+    "background",
+    "wireframe",
+    "grid",
+    "axes",
+    "autoRotate",
+    "rotationSpeed",
+    "resolution",
+  ],
+} as const satisfies Record<string, readonly (keyof ViewerSettings)[]>;
+export type SettingsGroupId = keyof typeof settingsGroupKeys;
+
+export function resetGroup(
+  settings: ViewerSettings,
+  group: SettingsGroupId,
+): ViewerSettings {
+  const next: Record<string, unknown> = { ...settings };
+  for (const key of settingsGroupKeys[group]) next[key] = defaultSettings[key];
+  // Choosing a lighting preset leaves the unlit original texture, so does its reset.
+  if (group === "lighting" && settings.material === "unlit")
+    next.material = "photographic";
+  return next as ViewerSettings;
 }
 
-export function resetDisplay(settings: ViewerSettings): ViewerSettings {
-  return {
-    ...settings,
-    background: defaultSettings.background,
-    wireframe: false,
-    grid: false,
-    axes: false,
-    autoRotate: false,
-    rotationSpeed: defaultSettings.rotationSpeed,
-    resolution: defaultSettings.resolution,
-  };
-}
-
-export function resetAnatomy(settings: ViewerSettings): ViewerSettings {
-  return {
-    ...settings,
-    showSkull: defaultSettings.showSkull,
-    showMandible: defaultSettings.showMandible,
-    jawOpen: defaultSettings.jawOpen,
-  };
+export function isGroupModified(
+  settings: ViewerSettings,
+  group: SettingsGroupId,
+) {
+  return (
+    settingsGroupKeys[group].some(
+      (key) => settings[key] !== defaultSettings[key],
+    ) ||
+    (group === "lighting" && settings.material === "unlit")
+  );
 }
 
 export function isDirectDisplay(material: ViewerSettings["material"]) {

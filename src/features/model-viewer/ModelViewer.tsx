@@ -26,6 +26,14 @@ import type { ModelRuntimeProps } from "./ModelRuntime";
 
 type RuntimeComponent = React.ComponentType<ModelRuntimeProps>;
 const subscribeToHydration = () => () => {};
+/** An open settings explanation consumes Escape before the panel or expanded view. */
+function hintOpen(root: HTMLElement | null) {
+  try {
+    return !!root?.querySelector(".model-hint:popover-open");
+  } catch {
+    return false;
+  }
+}
 const clientReady = () => true;
 const serverReady = () => false;
 
@@ -90,9 +98,7 @@ export function ModelViewer({
   const expandButton = useRef<HTMLButtonElement>(null);
   const originScroll = useRef(0);
   const ready = phase === "ready";
-  const textureOn =
-    settings.material === "photographic" || settings.material === "unlit";
-  const textureLabel = textureOn ? "Texture on" : "Texture off";
+  const originalTexture = settings.material === "unlit";
 
   useEffect(() => {
     if (!settingsVisible || !focusSettingsOnOpen.current) return;
@@ -190,7 +196,11 @@ export function ModelViewer({
     }
     root.current?.querySelector<HTMLElement>(".model-stage")?.focus();
     const close = (e: globalThis.KeyboardEvent) => {
-      if (e.defaultPrevented || root.current?.querySelector("dialog[open]"))
+      if (
+        e.defaultPrevented ||
+        root.current?.querySelector("dialog[open]") ||
+        hintOpen(root.current)
+      )
         return;
       if (e.key === "Escape") {
         if (document.fullscreenElement) void document.exitFullscreen();
@@ -357,7 +367,8 @@ export function ModelViewer({
           event.key !== "Escape" ||
           event.defaultPrevented ||
           !settingsVisible ||
-          root.current?.querySelector("dialog[open]")
+          root.current?.querySelector("dialog[open]") ||
+          hintOpen(root.current)
         )
           return;
         event.preventDefault();
@@ -473,20 +484,20 @@ export function ModelViewer({
         <button
           type="button"
           disabled={!ready}
-          aria-pressed={textureOn}
-          aria-label={textureLabel}
-          title={textureLabel}
+          aria-pressed={originalTexture}
+          aria-label="Original texture"
+          title="Show the scan’s texture as captured, without the viewer’s lighting"
           onClick={() =>
             setSettings({
               ...settings,
-              material: textureOn ? "surface" : "photographic",
+              material: originalTexture ? "photographic" : "unlit",
             })
           }
         >
           <span className="model-toolbar-compact-icon">
             <ModelIcon name="texture" />
           </span>
-          <span className="model-toolbar-label">{textureLabel}</span>
+          <span className="model-toolbar-label">Original texture</span>
         </button>
         <button
           type="button"
@@ -581,10 +592,25 @@ export function ModelViewer({
               </dd>
             </div>
             <div>
+              <dt>Texture</dt>
+              <dd>
+                Photographic shades the scan’s texture with the viewer’s lights.
+                Original texture shows it exactly as captured.
+              </dd>
+            </div>
+            <div>
+              <dt>Settings</dt>
+              <dd>
+                Settings change only the view, never the scan. The ⓘ buttons
+                explain individual settings. A highlighted reset icon marks a
+                group with changes.
+              </dd>
+            </div>
+            <div>
               <dt>Reset a slider</dt>
               <dd>
                 Double-click it, or press Delete while it is focused. Each
-                settings heading also has a group reset.
+                settings group also has its own reset.
               </dd>
             </div>
           </dl>

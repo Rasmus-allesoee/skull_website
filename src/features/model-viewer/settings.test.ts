@@ -4,9 +4,10 @@ import {
   defaultSettings,
   effectDefaults,
   lightPresets,
-  resetAppearance,
-  resetDisplay,
   isDirectDisplay,
+  isGroupModified,
+  resetGroup,
+  settingsGroupKeys,
 } from "./settings";
 
 describe("specimen presentation defaults", () => {
@@ -25,12 +26,52 @@ describe("specimen presentation defaults", () => {
       ao: 1,
       resolution: 1.25,
     };
-    expect(resetAppearance(changed)).toEqual({
+    expect(resetGroup(changed, "appearance")).toEqual({
       ...changed,
       material: "photographic",
     });
-    expect(resetDisplay(changed)).toEqual({ ...changed, resolution: 1.5 });
+    expect(resetGroup(changed, "display")).toEqual({
+      ...changed,
+      resolution: 1.5,
+    });
+    expect(resetGroup(changed, "effects")).toEqual({ ...changed, ao: 0 });
+    expect(resetGroup(changed, "lighting")).toEqual({
+      ...changed,
+      ...lightPresets.Neutral,
+    });
     expect(changed.ao).toBe(1);
+  });
+  it("reports which groups differ from their defaults", () => {
+    const groups = Object.keys(settingsGroupKeys) as Array<
+      keyof typeof settingsGroupKeys
+    >;
+    expect(groups.filter((g) => isGroupModified(defaultSettings, g))).toEqual(
+      [],
+    );
+    const changed = { ...defaultSettings, jawOpen: 20, exposure: 1.2 };
+    expect(groups.filter((g) => isGroupModified(changed, g))).toEqual([
+      "anatomy",
+      "lighting",
+    ]);
+    // The unlit original texture is undone by both the appearance and the lighting reset.
+    const unlit = { ...defaultSettings, material: "unlit" as const };
+    expect(groups.filter((g) => isGroupModified(unlit, g))).toEqual([
+      "appearance",
+      "lighting",
+    ]);
+    expect(resetGroup(unlit, "lighting").material).toBe("photographic");
+  });
+  it("assigns every adjustable setting to exactly one group", () => {
+    const grouped = Object.values(settingsGroupKeys).flat();
+    expect(new Set(grouped).size).toBe(grouped.length);
+    expect(
+      Object.keys(lightPresets.Neutral).every((k) =>
+        grouped.includes(k as never),
+      ),
+    ).toBe(true);
+    expect(
+      Object.keys(effectDefaults).every((k) => grouped.includes(k as never)),
+    ).toBe(true);
   });
   it("bypasses effects only for direct texture inspection", () => {
     expect(isDirectDisplay("unlit")).toBe(true);

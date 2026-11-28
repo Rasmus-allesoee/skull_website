@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import sharp from "sharp";
 
@@ -15,6 +15,15 @@ const models = JSON.parse(
 const model = models.find((m) => m.specimenId === "SPEC-0007");
 const marten = models.find((m) => m.specimenId === "SPEC-0008");
 const href = "/species/european-hare/specimens/SPEC-0007/3d";
+
+/** Wide panels expand accordion groups; narrow panels select a group tab. */
+async function openSettingsGroup(scope: Pick<Page, "getByRole">, name: string) {
+  const tab = scope.getByRole("tab", { name, exact: true });
+  if (await tab.count()) return tab.click();
+  const toggle = scope.getByRole("button", { name, exact: true });
+  if ((await toggle.getAttribute("aria-expanded")) !== "true")
+    await toggle.click();
+}
 
 test("photographic browsing does not start a 3D download and honors draft eligibility", async ({
   page,
@@ -164,7 +173,7 @@ test("the marten's lit photographic surface responds to roughness", async ({
       .toBuffer();
   const matte = await readPixels();
   await page.getByRole("button", { name: "Settings", exact: true }).click();
-  const roughness = page.getByRole("slider", { name: "Surface roughness" });
+  const roughness = page.getByRole("slider", { name: "Roughness" });
   await roughness.press("Home");
   await expect(roughness).toHaveValue("0.1");
   await page.getByRole("button", { name: "Close settings" }).click();
@@ -272,10 +281,56 @@ test("an articulated skull hides parts and opens the jaw about its hinge", async
   await expect(canvas).toHaveAttribute("data-visible-parts", "skull mandible");
   await expect(canvas).toHaveAttribute("data-jaw-open", "0");
   const closed = await canvas.screenshot();
+  // Scrolled to, the stage and toolbar fill the screen below the subtitle line.
+  const stage = (await page.locator(".model-stage").boundingBox())!;
+  const toolbar = (await page.locator(".model-toolbar").boundingBox())!;
+  expect(stage.height).toBeCloseTo(900 - 8.5 * 16, 0);
+  expect(stage.height + toolbar.height).toBeLessThan(900 - 40);
 
+  // The toolbar toggles between the lit photographic texture and the original texture.
+  const original = page.getByRole("button", {
+    name: "Original texture",
+    exact: true,
+  });
+  await expect(original).toHaveAttribute("aria-pressed", "false");
+  await original.click();
+  await expect(original).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Settings", exact: true }).click();
-  await page.locator("summary", { hasText: "Skull parts" }).click();
-  const jaw = page.getByRole("slider", { name: "Jaw opening (°)" });
+  const settings = page.getByRole("complementary", { name: "Model settings" });
+  await expect(
+    settings.getByLabel("Surface display", { exact: true }),
+  ).toHaveValue("unlit");
+  await expect(
+    settings.getByRole("button", { name: "Reset appearance" }),
+  ).toHaveAttribute("data-modified", "true");
+  await original.click();
+  await expect(
+    settings.getByLabel("Surface display", { exact: true }),
+  ).toHaveValue("photographic");
+  await expect(
+    settings.getByRole("button", { name: "Reset appearance" }),
+  ).not.toHaveAttribute("data-modified");
+
+  // Explanations open on hover, stay pinned on click, and Escape closes only them.
+  const hintButton = settings.getByRole("button", {
+    name: "About jaw opening",
+  });
+  const hint = page.getByText(/turns about the axis through both/);
+  await expect(hint).toBeHidden();
+  await hintButton.hover();
+  await expect(hint).toBeVisible();
+  await page.mouse.move(5, 5);
+  await expect(hint).toBeHidden();
+  await hintButton.hover();
+  await hintButton.click();
+  await page.mouse.move(5, 5);
+  await expect(hint).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(hint).toBeHidden();
+  await expect(settings).toBeVisible();
+
+  // Skull parts opens by default for an articulated model.
+  const jaw = page.getByRole("slider", { name: "Jaw opening" });
   await jaw.press("End");
   await expect(jaw).toHaveValue(
     String(articulated!.articulation!.maxOpenDegrees),
@@ -293,7 +348,10 @@ test("an articulated skull hides parts and opens the jaw about its hinge", async
   await expect(jaw).toBeDisabled();
   await expect(canvas).toHaveAttribute("data-visible-parts", "");
 
-  await page.getByRole("button", { name: "Reset skull parts" }).click();
+  const resetParts = page.getByRole("button", { name: "Reset skull parts" });
+  await expect(resetParts).toHaveAttribute("data-modified", "true");
+  await resetParts.click();
+  await expect(resetParts).not.toHaveAttribute("data-modified");
   await expect(canvas).toHaveAttribute("data-visible-parts", "skull mandible");
   await expect(canvas).toHaveAttribute("data-jaw-open", "0");
   const accessibility = await new AxeBuilder({ page })
@@ -433,10 +491,15 @@ test.describe("full-quality local/published 3D pilot", () => {
       page.getByRole("complementary", { name: "Model settings", exact: true }),
     ).toHaveCount(0);
     await page.getByRole("button", { name: "Settings", exact: true }).click();
-    await page.getByRole("button", { name: "Texture on", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Original texture", exact: true })
+      .click();
     await expect(
       page.getByLabel("Surface display", { exact: true }),
-    ).toHaveValue("surface");
+    ).toHaveValue("unlit");
+    await page
+      .getByLabel("Surface display", { exact: true })
+      .selectOption("surface");
     await page
       .getByLabel("Surface display", { exact: true })
       .selectOption("matcap");
@@ -452,9 +515,9 @@ test.describe("full-quality local/published 3D pilot", () => {
     await page
       .getByLabel("Surface display", { exact: true })
       .selectOption("photographic");
-    await page.getByText("Camera", { exact: true }).click();
+    await openSettingsGroup(page, "Camera");
     const fov = page.getByRole("slider", {
-      name: "Field of view (degrees)",
+      name: "Field of view",
       exact: true,
     });
     await fov.focus();
@@ -484,7 +547,7 @@ test.describe("full-quality local/published 3D pilot", () => {
         .poll(async () => Number(await canvas.getAttribute("data-bounds-max")))
         .toBeLessThan(1);
     }
-    await page.getByText("Lighting", { exact: true }).click();
+    await openSettingsGroup(page, "Lighting");
     await page
       .getByLabel("Lighting preset", { exact: true })
       .selectOption("Raking");
@@ -505,7 +568,7 @@ test.describe("full-quality local/published 3D pilot", () => {
     await expect(
       page.getByLabel("Lighting preset", { exact: true }),
     ).toHaveValue("Neutral");
-    await page.getByText("Effects", { exact: true }).click();
+    await openSettingsGroup(page, "Effects");
     for (const name of [
       "Ambient occlusion",
       "Contrast",
@@ -521,7 +584,7 @@ test.describe("full-quality local/published 3D pilot", () => {
     await page
       .getByRole("button", { name: "Reset effects", exact: true })
       .click();
-    await page.getByText("Display", { exact: true }).click();
+    await openSettingsGroup(page, "Display");
     await page
       .getByLabel("Background preset", { exact: true })
       .selectOption("Light");
@@ -559,11 +622,10 @@ test.describe("full-quality local/published 3D pilot", () => {
       page.getByRole("complementary", { name: "Model settings", exact: true }),
     ).toHaveCount(0);
     await page.getByRole("button", { name: "Settings", exact: true }).click();
-    await page.getByText("Lighting", { exact: true }).click();
-    await page.getByText("Effects", { exact: true }).click();
-    await page.getByText("Display", { exact: true }).click();
+    for (const group of ["Camera", "Lighting", "Effects", "Display"])
+      await openSettingsGroup(page, group);
     await page
-      .getByLabel("Anatomical view", { exact: true })
+      .getByRole("slider", { name: "Resolution", exact: true })
       .scrollIntoViewIfNeeded();
     expect(
       await page.locator(".model-settings").evaluate((node) => node.scrollTop),
@@ -740,7 +802,7 @@ test.describe("full-quality local/published 3D pilot", () => {
     }
     await settingsButton.click();
     await expect(settings).toBeVisible();
-    await settings.getByText("Camera", { exact: true }).click();
+    await openSettingsGroup(settings, "Camera");
     await expect(
       settings.getByRole("button", { name: "Zoom in" }),
     ).toBeEnabled();
@@ -828,18 +890,19 @@ test.describe("full-quality local/published 3D pilot", () => {
     expect((await settings.boundingBox())!.y).toBeGreaterThan(
       (await toolbar.boundingBox())!.y,
     );
-    const appearance = (await settings
-      .getByText("Appearance", { exact: true })
-      .boundingBox())!;
-    const cameraGroup = (await settings
-      .getByText("Camera", { exact: true })
-      .boundingBox())!;
-    expect(appearance.y).toBe(cameraGroup.y);
-    expect(appearance.x).toBeLessThan(cameraGroup.x);
-    await settings.getByText("Display", { exact: true }).click();
-    const anatomicalView = settings.getByLabel("Anatomical view");
-    await anatomicalView.scrollIntoViewIfNeeded();
-    await expect(anatomicalView).toBeInViewport();
+    // Narrow settings select one group at a time from a single row of tabs.
+    const groupTabs = await settings.getByRole("tab").all();
+    expect(groupTabs.length).toBeGreaterThanOrEqual(5);
+    const tabRows = await Promise.all(
+      groupTabs.map(async (tab) => (await tab.boundingBox())!.y),
+    );
+    expect(new Set(tabRows).size).toBe(1);
+    const displayTab = settings.getByRole("tab", { name: "Display" });
+    await displayTab.click();
+    await expect(displayTab).toHaveAttribute("aria-selected", "true");
+    const resolution = settings.getByRole("slider", { name: "Resolution" });
+    await resolution.scrollIntoViewIfNeeded();
+    await expect(resolution).toBeInViewport();
     await settings.getByRole("button", { name: "Close settings" }).click();
     if (model!.preview)
       await expect
@@ -1062,10 +1125,15 @@ test.describe("full-quality local/published 3D pilot", () => {
       { timeout: 60_000 },
     );
     await page.getByRole("button", { name: "Settings", exact: true }).click();
-    await page.getByText("Display", { exact: true }).click();
+    await openSettingsGroup(page, "Display");
     await expect(
       page.getByLabel("Rotate automatically", { exact: true }),
     ).toBeDisabled();
+    await page
+      .getByRole("button", { name: "About automatic rotation" })
+      .click();
+    await expect(page.getByText(/respect your reduced-motion/)).toBeVisible();
+    await page.keyboard.press("Escape");
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,

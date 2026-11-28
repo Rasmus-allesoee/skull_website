@@ -147,11 +147,11 @@ European hare · SPEC-0007                    3D model
 Help and model facts open on demand; no permanent caption.
 ```
 
-The sketch describes hierarchy, not a fixed pixel layout. Feedback 1 enlarges the stage, using the vertical space previously lost to a conservative laptop height and permanent caption/help rows. The normal desktop stage targets the remaining viewport height with a practical minimum; the compact toolbar remains directly below it. Settings start closed on both viewer surfaces. Use one continuous viewing surface; controls must not obscure anatomy or require a long page scroll to reach Reset.
+The sketch describes hierarchy, not a fixed pixel layout. Feedback 1 enlarges the stage, using the vertical space previously lost to a conservative laptop height and permanent caption/help rows. Feedback 5 makes the desktop stage taller still: scrolled to, the stage and toolbar fill the screen below the subtitle line, so the stage is the viewport height minus 8.5rem, kept between 24rem and 65rem. The compact toolbar remains directly below it, and the local calibration inspector may fall below the fold. Settings start closed on both viewer surfaces. Use one continuous viewing surface; controls must not obscure anatomy or require a long page scroll to reach Reset.
 
 ### 4.2 Mobile composition
 
-Keep the normal gallery model canvas as tall as the photographic stage, with a separate row of seven labelled icons. On narrow viewers the closed-by-default settings open below the toolbar. Use two compact columns at phone widths and three when space permits. Bound the settings scroll area and keep its close control visible. During fullscreen use the same narrow layout with a viewport-relative panel cap. The desktop settings remain a right-side overlay. Respect safe-area insets and preserve a labelled exit control.
+Keep the normal gallery model canvas as tall as the photographic stage, with a separate row of seven labelled icons. On narrow viewers the closed-by-default settings open below the toolbar as a fixed-height tabbed panel: one row of group icon tabs with the close button, a caption naming the selected group beside its reset, and that group's controls in two compact columns (three when space permits). Only the controls scroll. During fullscreen use the same narrow layout with a viewport-relative panel cap. The desktop settings remain a right-side overlay. Respect safe-area insets and preserve a labelled exit control.
 
 Support the browser Fullscreen API where available and an in-page expanded stage where it is unavailable, including affected iOS browsers. Do not promise identical native fullscreen behavior everywhere. Restore prior focus and scroll position on exit.
 
@@ -169,19 +169,19 @@ Extra controls are part of the intended experience. Progressive disclosure organ
 
 | Surface | Initial capabilities | Defaults / semantics |
 | --- | --- | --- |
-| Primary bar | Photographic texture toggle, Reset view, Auto Depth, fullscreen and Settings icons, help icon, Model Info | Accessible names/tooltips remain; keyboard and touch usable |
+| Primary bar | Original texture toggle (pressed) against the default photographic texture, Reset view, Auto Depth, fullscreen and Settings icons, help icon, Model Info | Accessible names/tooltips remain; keyboard and touch usable |
 | Camera | True perspective/orthographic selection, 1–179° vertical FOV, single-tap zoom, Reset camera | Perspective 35° initially; 180° is excluded as a singular projection; changing projection retains apparent scale and target |
 | Appearance | Photographic, original texture (unlit), matte surface, matcap diagnostic, normal-direction diagnostic, UV checker; surface colour and roughness | Photographic initially; metalness zero for the skull |
 | Lighting | Neutral/studio/raking presets and None (original texture); light azimuth/elevation, key intensity, fill/environment intensity, exposure; Reset lighting | A restrained neutral/studio presentation; no animated lights |
 | Effects | Ambient occlusion, contrast, saturation, sharpening, bloom, vignette; individual enable/intensity and Reset effects | Neutral baseline; optional low AO candidate assessed against source; bloom/vignette/sharpening initially off |
-| Display | Background colour presets/custom colour, optional wireframe, grid/axes, auto-rotate and speed; optional Views menu | Grid/axes/wireframe/auto-rotate off |
-| Views menu | Lateral/opposite lateral, frontal, dorsal, ventral, reset | Compact and optional; implement only correctly calibrated directions; no permanent large view-button strip |
+| Display | Background colour presets/custom colour, optional wireframe, grid/axes, auto-rotate and speed, drawing resolution | Grid/axes/wireframe/auto-rotate off |
+| Views menu | Lateral/opposite lateral, frontal, dorsal, ventral, in the Camera group | Compact and optional; implement only correctly calibrated directions; no permanent large view-button strip |
 
 Diagnostics inspect the existing reconstructed mesh. A matcap is a lookup texture that shades a surface according to its direction, useful for seeing form with consistent shading. Normal-direction colouring maps surface directions to colours. Neither mode creates new geometry or scientific measurements.
 
 Wireframe should show triangle edges, preferably as a selectable material mode rather than a costly double-render overlay. Build any derived edge buffers only when requested, release them when no longer used, and report performance if the 3-million-triangle pilot makes the mode expensive. Grid/axes without calibrated scale remain unnumbered; do not suggest real units where none are verified.
 
-Each group has a reset icon beside its heading, with an explicit accessible name. Group resets affect only that group; Reset display includes drawing resolution and stops rotation. Double-clicking a range, or pressing Delete while it is focused, restores that range to its default. Appearance, Lighting, Effects, and Display keep their names and gain supporting icons. `Reset view` changes only camera position/target, so inspecting a surface does not accidentally erase carefully selected lighting. Preset selection updates its relevant controls together. A modified preset becomes Custom rather than retaining an inaccurate preset label.
+Each group has a reset icon beside its heading, visible whether the group is open or closed, with an explicit accessible name. The icon turns brass while the group differs from its defaults; on narrow panels the group's tab also carries a brass dot. Explanations are not permanent notes: an ⓘ button beside a control opens a popover on hover, click, tap or keyboard. A short line replaces them only where a group is bypassed, for example lighting and effects while Original texture is shown. Group resets affect only that group; Reset display includes drawing resolution and stops rotation. Double-clicking a range, or pressing Delete while it is focused, restores that range to its default. Appearance, Lighting, Effects, and Display keep their names and gain supporting icons. `Reset view` changes only camera position/target, so inspecting a surface does not accidentally erase carefully selected lighting. Preset selection updates its relevant controls together. A modified preset becomes Custom rather than retaining an inaccurate preset label.
 
 Session preferences are local component/session state initially; no account, tracking event, cookie, or server persistence is introduced. Do not serialize arbitrary asset URLs or shader code in shareable state.
 
@@ -617,6 +617,16 @@ The owner supplied `ræv_5_full_set_color_match_8K_draco.glb` for SPEC-0018, a p
   - **Check:** renders at 22° and 45° keep the condyles seated while the coronoid process swings under the zygomatic arch.
 - **Release.** The fox joins the local asset release, which now has five files, 74,140,356 bytes, and fingerprint `7fd1aabb37fea0c44eb75fbd85f9b2583fc18f84eed4466b5d00dbf90c084d71`. The same publication and live-verification gates apply.
 
+## 17.10 Owner feedback 5: compact settings and a taller stage (2026-11-28)
+
+The owner found the settings panel space-inefficient, especially on phones, and group titles hard to tell from settings. The desktop stage was too wide, and "Texture off" only showed an over-exposed matte surface. Evidence: ignored `agent_context/3d_model/3d_model_settings_panel_group_titles.png` and `3d_model_viewing_area_too_wide.png`.
+
+- **Wide panels.** An accordion of groups. Each heading is a band with a brass icon and small uppercase brass title, an always-visible reset and a chevron. Settings sit in single rows: a fixed 7.25rem label column, the slider and a fixed value column that shows units (`35°`, `1.50×`). Rows are about 30px instead of 76px, and every group's sliders align. Appearance and, for articulated models, Skull parts open by default; the order is Appearance, Skull parts, Camera, Lighting, Effects, Display. Anatomical views moved from Display to Camera.
+- **Narrow panels.** Tabs instead of an accordion: six groups and their resets never fit a phone-height panel. Text labels for six tabs do not fit a 375px phone beside the close button, so the tabs are icons and a caption row names the selected group. The panel is 12.5rem tall.
+- **Explanations.** The notes for surface display, projection, jaw opening, drawing resolution and reduced-motion rotation moved into ⓘ popovers (native Popover API). The effects note moved into the Viewer help dialog. Escape closes an open explanation before the settings panel or expanded view. A popover closes when its button scrolls, but not on scroll events queued before it opened.
+- **Original texture.** The toolbar's Texture on/off became an **Original texture** toggle with a constant name and `aria-pressed`. Off is the default lit Photographic display; on is the unlit original texture, the true capture. Matte surface stays available in Appearance. The owner preferred this over a matcap/photographic toggle.
+- **Stage.** Viewport height minus 8.5rem (24–65rem), so the stage and toolbar fill the screen below the subtitle line. At 1440 × 800 the stage grew from 528 to 664 px.
+
 ## 18. Living-plan update procedure and change log
 
 During implementation, update this file in the same coherent change as any deviation. Do not leave abandoned instructions in the active sections and rely on chat history to correct them.
@@ -629,6 +639,7 @@ During implementation, update this file in the same coherent change as any devia
 
 | Date | Change | Evidence / state |
 | --- | --- | --- |
+| 2026-11-28 | Compacted the settings into an accordion (wide) and tabs (narrow), moved explanations into ⓘ popovers, made the desktop stage taller and replaced the texture toggle with Original texture | Owner feedback 5, section 17.10 |
 | 2026-11-27 | Added the SPEC-0018 red fox with an articulated mandible, part toggles and a jaw hinge | ADR 0015, section 17.9; derived orientation, scale and hinge await owner review |
 | 2026-11-26 | Added turntable card previews and re-rendered all posters from one shared camera | ADR 0014, section 17.8; `models:turntable` replaces `models:poster` |
 | 2026-11-21 | Refined Home discovery and adopted centred orbit with opt-in Auto Depth | Section 17.7 records the gallery and material fixes. The checked GLB packages are unchanged. |

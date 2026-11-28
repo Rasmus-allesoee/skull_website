@@ -1,12 +1,29 @@
 # Project status
 
-**Snapshot date:** 2026-11-27 (red fox and articulated mandible)
+**Snapshot date:** 2026-11-28 (owner feedback 5: compact settings, taller stage, Original texture)
 
-**Current phase:** Review the five-model draft catalog, the turntable card previews and the red fox jaw controls on `agent/specimen-3d-viewer`. Production remains the released v1.1.0.
+**Current phase:** Review the compact settings panel, the taller stage and the Original texture toggle (feedback 5), along with the five-model draft catalog, turntables and red fox jaw controls, on `agent/specimen-3d-viewer`. Production remains the released v1.1.0.
 
 **Overall state:** The released baseline is [v1.1.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.1.0) at `33f907416658bcaccf2b9b1b543dcd3f95f3b9a7`. The 3D branch starts from integrated `main` `ddbdc65`. It implements the shared viewer, catalog, model compiler, turntable card previews, articulated mandibles, and free asset preparation. The hare, marten, badger, raccoon dog and red fox scans remain drafts. Local verification uses Node 24.18.0 and pnpm 11.21.0.
 
-**Next action:** In the local preview, review the red fox's derived orientation, 164 mm scale and jaw hinge, along with the shared-view posters and turntables. The prepared five-file asset release requires Cloudflare Workers Free account/publication authorization and live verification before promotion. Real-phone GPU and touch evidence and normal PR and production-release approvals remain separate gates.
+**Next action:** In the local preview, review the feedback 5 settings panel on desktop and a phone, and the red fox's derived orientation, 164 mm scale and jaw hinge, along with the shared-view posters and turntables. The prepared five-file asset release requires Cloudflare Workers Free account/publication authorization and live verification before promotion. Real-phone GPU and touch evidence and normal PR and production-release approvals remain separate gates.
+
+## 0.32 Owner feedback 5: compact settings, taller stage, Original texture (2026-11-28)
+
+- The owner found the settings panel space-inefficient, especially on phones, and its group titles hard to tell from settings. The desktop stage was too wide, and Texture off showed only an over-exposed matte surface. Plan section 17.10 records the evaluation; the evidence screenshots stay in ignored `agent_context/3d_model/`.
+- **Wide panels** use an accordion. Group headings are elevated bands with brass icons and small uppercase brass titles. Each reset stays visible while closed and turns brass when the group differs from its defaults. Settings sit in single rows with a fixed 7.25rem label column, the control and a fixed value column with units. Rows are about 30 px instead of 76 px. Skull parts opens by default for articulated models, and anatomical views moved into Camera.
+- **Narrow panels** (≤ 48rem, including the gallery frame below that width) use a fixed 12.5rem panel. It has one row of group icon tabs with arrow, Home and End keys, a caption naming the selected group beside its reset, and two or three columns of controls. Only the controls scroll. A brass dot marks changed groups.
+- **Explanations** moved into ⓘ popovers using the native Popover API. They open on mouse hover, pin on click, and also open by tap or keyboard. Escape closes one before the panel or expanded view. They close when their button scrolls away. The effects note moved to the Viewer help dialog. A short italic line remains only where lighting or effects are bypassed by Original texture or the UV checker.
+- **Original texture.** The toolbar button replaced Texture on/off. It is a constant-name `aria-pressed` toggle between the default lit Photographic display and the unlit original texture.
+- **Stage.** On desktop the stage is the viewport height minus 8.5rem, kept between 24rem and 65rem, so the stage and toolbar fill the screen below the subtitle line. At 1440 × 800 it grew from 528 to 664 px. Phone stage heights are unchanged.
+- `settings.ts` now names each group's keys once. `resetGroup` and `isGroupModified` drive the resets and changed markers.
+
+### Verification
+
+- Two new unit tests cover the group key map, resets and changed markers. `pnpm check` passed: formatting, lint, media and content validation, typecheck, 164 unit tests in 34 files, and six expected invalid-fixture failures. The ordinary production build prerendered 80 routes. The preview model list was then restored for the running local preview.
+- The full viewer Chromium suite ran against the draft preview: 12 of 13 journeys passed. The marten roughness journey timed out because the page reloaded to its idle state mid-test while documentation files were being edited. Rerun alone, it passed in 28 s. The fox journey now also checks the stage height (764 px at 1280 × 900, with the toolbar on screen), the Original texture toggle and its brass reset marker. It checks hover preview, click pinning and Escape order for explanations, and the changed marker on Skull parts. The gallery journey checks one row of phone tabs and a scrollable Display tab. The reduced-motion journey opens its explanation. Axe found no violations in the controls or the workspace.
+- A Playwright probe found that a scroll event queued before an explanation opened could close it at once. Explanations now close only when their button actually moves.
+- In the in-app browser at 1440 × 800, 1024 × 768 and 375 × 812, the accordion, tabs, caption row, popover placement above or below its button, and arrow and End keys on tabs worked. The gallery frame at 737 px wide used the three-column tabbed panel. There was no horizontal overflow. This is emulation, not real-device acceptance. This checkpoint is committed locally; nothing was pushed.
 
 ## 0.31 Red fox and articulated mandible (2026-11-27)
 
