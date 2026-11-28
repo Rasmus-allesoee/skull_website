@@ -64,7 +64,7 @@ describe("exhibit components", () => {
     );
   });
 
-  it("changes gallery view by buttons and arrow keys, then restores focus after zoom", async () => {
+  it("changes gallery view by buttons and arrow keys", async () => {
     const user = userEvent.setup();
     render(<Gallery assets={exhibit.media} commonName="Raccoon dog" />);
 
@@ -75,15 +75,50 @@ describe("exhibit components", () => {
     gallery.focus();
     await user.keyboard("{ArrowRight}");
     expect(screen.getByText(/3 \/ 6 · Frontal/)).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
 
-    const inspectButton = screen.getByRole("button", { name: "Inspect image" });
-    await user.click(inspectButton);
-    const dialog = screen.getByRole("dialog");
-    expect(dialog).toHaveAttribute("open");
-    await user.click(within(dialog).getByRole("button", { name: /zoom in/i }));
-    expect(within(dialog).getByText("150%")).toBeInTheDocument();
-    await user.click(within(dialog).getByRole("button", { name: /close/i }));
-    expect(inspectButton).toHaveFocus();
+  it("zooms the photograph in place and resets on a new view", async () => {
+    const user = userEvent.setup();
+    const layout = vi
+      .spyOn(Element.prototype, "getBoundingClientRect")
+      .mockReturnValue({
+        x: 0,
+        y: 0,
+        left: 0,
+        top: 0,
+        right: 800,
+        bottom: 400,
+        width: 800,
+        height: 400,
+        toJSON: () => ({}),
+      });
+    render(<Gallery assets={exhibit.media} commonName="Raccoon dog" />);
+    const level = screen.getByRole("status", { name: "Zoom level" });
+    const picture = screen.getByRole("img", { name: exhibit.media[0]!.alt });
+    const initialViewBox = picture.getAttribute("viewBox");
+    expect(level).toHaveTextContent("100%");
+
+    await user.click(screen.getByRole("button", { name: "Zoom in" }));
+    expect(level).toHaveTextContent("150%");
+    expect(picture.getAttribute("viewBox")).not.toBe(initialViewBox);
+    const gallery = screen.getByLabelText(/Use left and right arrow keys/i);
+    gallery.focus();
+    await user.keyboard("+");
+    expect(level).toHaveTextContent("225%");
+    // While enlarged, arrow keys move the picture instead of changing view.
+    await user.keyboard("{ArrowRight}");
+    expect(screen.getByText(/1 \/ 6 · Lateral/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Reset zoom" }));
+    expect(level).toHaveTextContent("100%");
+    expect(picture.getAttribute("viewBox")).toBe(initialViewBox);
+
+    await user.click(screen.getByRole("button", { name: "Zoom in" }));
+    await user.click(screen.getByRole("button", { name: /next/i }));
+    expect(screen.getByText(/2 \/ 6 · Oblique/)).toBeInTheDocument();
+    expect(level).toHaveTextContent("100%");
+    layout.mockRestore();
   });
 
   it("does not show an incomplete-media warning for a partial media set", () => {

@@ -8,6 +8,20 @@
 
 **Next action:** In the local preview, review the feedback 5 settings panel on desktop and a phone, and the red fox's derived orientation, 164 mm scale and jaw hinge, along with the shared-view posters and turntables. The prepared five-file asset release requires Cloudflare Workers Free account/publication authorization and live verification before promotion. Real-phone GPU and touch evidence and normal PR and production-release approvals remain separate gates.
 
+## 0.33 In-place photograph zoom (2026-11-28)
+
+- The owner found double-click-then-dialog inspection inefficient and asked to zoom and drag directly on the displayed photograph, with a reset and, if useful, a fallback control. The inspection dialog is removed.
+- `GalleryPhotoStage` zooms the SVG `viewBox` of the full-resolution 3200 px master that the stage already draws, up to 600%. The SVG draws beyond its frame, so an enlarged photograph fills the stage. Pure `stageZoom` geometry keeps the point under the cursor or pinch fixed and keeps pans within the subject. It has five unit tests.
+- **Accidental zoom while scrolling.** Plain wheel at 100% scrolls the page and briefly shows "Hold ⌘ and scroll to zoom" (Ctrl elsewhere). Pinch reaches the page as ctrl-wheel, so it needs no key. Safari trackpad `gesture*` events map to the same zoom. Once enlarged, plain scrolling pans until an edge, then returns to the page. The owner had offered the modifier as an option; it is applied to wheel zoom only, not to drag.
+- **Touch.** `touch-action: pan-y` at 100% keeps vertical page scrolling native while pinch and horizontal swipes reach the gallery. Enlarged, it is `none`, and one finger pans. Double-tap toggles 250%. A visitor who has already zoomed the page keeps native panning.
+- **Controls.** − / percentage / + / Reset replace Inspect image between Previous and Next. A slider was not added: buttons, keys and gestures cover every input. The `+`/`-`/`0`/Escape keys zoom and reset, and arrow keys pan while enlarged.
+
+### Verification
+
+- `pnpm format:check`, `pnpm lint`, typecheck and all 170 unit tests in 35 files passed, including the new geometry tests and a jsdom gallery zoom test.
+- All 13 exhibit Chromium journeys passed. The rewritten desktop journey checks that plain wheel scrolls the page with the hint shown, ctrl-wheel zooms without scrolling, synthetic pinch-wheel is cancelled, and drag and wheel pan. It also checks arrows pan while enlarged, `0`, Escape, double-click toggle, buttons, and zero axe violations. The phone journeys check double-tap toggle, a CDP two-finger pinch that leaves page scale at 1, one-finger pan while enlarged, and native vertical scrolling at 100%. The preparation-link journey first failed on a cold dev compile and passed unchanged on rerun.
+- In the in-app browser, ctrl-wheel enlarged the raccoon dog to 127% across the whole stage, mouse drag panned and stopped at the subject's edge, Reset restored the original `viewBox`, and plain scrolling moved the page and showed the hint. This checkpoint is committed locally; nothing was pushed.
+
 ## 0.32 Owner feedback 5: compact settings, taller stage, Original texture (2026-11-28)
 
 - The owner found the settings panel space-inefficient, especially on phones, and its group titles hard to tell from settings. The desktop stage was too wide, and Texture off showed only an over-exposed matte surface. Plan section 17.10 records the evaluation; the evidence screenshots stay in ignored `agent_context/3d_model/`.

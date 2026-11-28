@@ -38,20 +38,6 @@ html {
   scroll-behavior: smooth;
 }
 
-html.inspection-open,
-html.inspection-open body {
-  overflow: hidden;
-  overscroll-behavior: none;
-}
-
-html.inspection-open body {
-  position: fixed;
-  top: var(--inspection-scroll-offset, 0);
-  right: 0;
-  left: 0;
-  width: 100%;
-}
-
 body {
   min-width: 20rem;
   min-height: 100vh;
@@ -561,6 +547,24 @@ h3 {
   border-radius: 0.25rem;
   background: #080a09;
   cursor: zoom-in;
+  /* Vertical swipes scroll the page; pinches and horizontal swipes are the
+     gallery's. Once enlarged, every touch gesture moves the picture. */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.gallery-stage[data-zoomed] {
+  cursor: grab;
+  touch-action: none;
+}
+
+.gallery-stage[data-dragging] {
+  cursor: grabbing;
+}
+
+/* A visitor who already zoomed the page keeps the browser's own panning. */
+.gallery-stage[data-page-zoomed]:not([data-zoomed]) {
   touch-action: manipulation;
 }
 
@@ -586,6 +590,8 @@ h3 {
   width: calc(100% - 2rem);
   max-width: none;
   height: calc(100% - 3rem);
+  /* An enlarged photograph fills the whole stage, not only its frame. */
+  overflow: visible;
   animation: gallery-enter 240ms ease-out;
 }
 
@@ -606,7 +612,58 @@ h3 {
   color: var(--color-text-muted);
   font-size: 0.72rem;
   letter-spacing: 0.06em;
+  text-shadow: 0 0 0.5rem #080a09;
   text-transform: uppercase;
+  pointer-events: none;
+}
+
+.gallery-zoom-hint {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  padding: 0.55rem 0.9rem;
+  border-radius: 999px;
+  background: rgb(8 10 9 / 82%);
+  color: var(--color-text);
+  font-size: 0.85rem;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  transition: opacity 180ms ease-out;
+}
+
+.gallery-zoom-hint[data-visible] {
+  opacity: 1;
+}
+
+.gallery-zoom {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+}
+
+.gallery-controls .gallery-zoom button {
+  min-width: 2.75rem;
+  padding: 0.65rem 0.75rem;
+  line-height: 1;
+}
+
+.gallery-zoom button[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.gallery-zoom output {
+  min-width: 3.4rem;
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.gallery-controls .gallery-zoom .gallery-zoom-reset {
+  padding-inline: 0.9rem;
 }
 
 .gallery-controls {
@@ -736,152 +793,6 @@ h3 {
     opacity: 0.35;
     transform: translateY(0.35rem);
   }
-}
-
-/* Image inspection */
-
-.inspection-dialog {
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  max-width: none;
-  height: 100dvh;
-  max-height: none;
-  padding: 0;
-  margin: 0;
-  overflow: hidden;
-  border: 0;
-  background: var(--color-bg);
-  color: var(--color-text);
-}
-
-.inspection-dialog[open] {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-}
-
-.inspection-dialog::backdrop {
-  background: rgb(0 0 0 / 88%);
-  backdrop-filter: blur(0.3rem);
-}
-
-.inspection-toolbar,
-.inspection-footer {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  padding: 0.75rem 1rem;
-  background: var(--color-surface);
-}
-
-.inspection-toolbar {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  border-bottom: 1px solid var(--color-border);
-}
-
-.inspection-toolbar > button:last-child {
-  justify-self: end;
-}
-
-.inspection-title-block p {
-  margin-bottom: 0.1rem;
-  color: var(--color-accent);
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.inspection-title-block h2 {
-  margin-bottom: 0;
-  font-size: clamp(1.2rem, 2.5vw, 1.7rem);
-}
-
-.inspection-view-controls {
-  display: grid;
-  grid-template-columns: 2.75rem auto 2.75rem;
-  gap: 0.5rem;
-  align-items: center;
-}
-
-.inspection-view-controls span {
-  min-width: 3.5rem;
-  font-size: 0.75rem;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-}
-
-.inspection-viewport {
-  position: relative;
-  display: grid;
-  min-height: 0;
-  place-items: center;
-  overflow: hidden;
-  background: #060706;
-  cursor: zoom-in;
-  touch-action: none;
-  user-select: none;
-}
-
-.inspection-viewport.is-dragging {
-  cursor: grabbing;
-}
-
-.inspection-image {
-  position: absolute;
-  top: 1rem;
-  left: 1rem;
-  width: calc(100% - 2rem);
-  max-width: none;
-  height: calc(100% - 2rem);
-  max-height: none;
-  object-fit: contain;
-  transform-origin: center;
-  will-change: transform;
-}
-
-.inspection-footer {
-  min-width: 0;
-  justify-content: space-between;
-  border-top: 1px solid var(--color-border);
-}
-
-.inspection-zoom-controls {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.inspection-zoom-controls button {
-  min-width: 2.75rem;
-  padding-inline: 0.75rem;
-}
-
-.inspection-zoom-controls label {
-  display: flex;
-  width: min(28vw, 18rem);
-  align-items: center;
-}
-
-.inspection-zoom-controls input {
-  width: 100%;
-  accent-color: var(--color-accent);
-}
-
-.inspection-zoom-controls output {
-  min-width: 3.5rem;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-
-.inspection-footer p {
-  max-width: 48rem;
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: 0.72rem;
-  text-align: right;
 }
 
 /* Specimen selector */
@@ -1856,7 +1767,7 @@ h3 {
     grid-template-columns: repeat(2, 1fr);
   }
 
-  .gallery-controls button:nth-child(2) {
+  .gallery-controls > :nth-child(2) {
     grid-column: 1 / -1;
     grid-row: 2;
   }
@@ -1876,38 +1787,6 @@ h3 {
   .specimen-selector {
     grid-template-columns: 1fr;
     gap: 1rem;
-  }
-
-  .inspection-toolbar {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .inspection-view-controls {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    justify-self: center;
-  }
-
-  .inspection-toolbar > button:last-child {
-    grid-column: 2;
-    grid-row: 1;
-  }
-
-  .inspection-footer {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .inspection-zoom-controls {
-    justify-content: center;
-  }
-
-  .inspection-zoom-controls label {
-    width: min(38vw, 14rem);
-  }
-
-  .inspection-footer p {
-    text-align: center;
   }
 
   .guide-dialog {
@@ -1989,14 +1868,6 @@ h3 {
 
   .no-script-gallery ol {
     grid-template-columns: 1fr;
-  }
-
-  .inspection-zoom-controls {
-    flex-wrap: wrap;
-  }
-
-  .inspection-zoom-controls label {
-    width: min(44vw, 11rem);
   }
 
   .guide-table,
