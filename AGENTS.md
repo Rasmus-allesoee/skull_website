@@ -86,6 +86,7 @@ Local context paths:
 - `agent_context/3d_model/prompt_add_new_models.md` — owner input for the dedicated 3D catalog, specimen-linked 3D card previews and three new local scans. ADR 0013 owns independent model identity and the linkage path.
 - `agent_context/3d_model/feedback_3_3d_model.md` and its two mobile screenshots — owner input for Auto Depth navigation, compact bottom settings, photo-height stages, and native gallery 3D navigation.
 - `agent_context/3d_model/3d_model_settings_panel_group_titles.png` and `3d_model_viewing_area_too_wide.png` — owner evidence for feedback 5: the compact settings panel, distinct group headings and the taller desktop stage (plan section 17.10).
+- `agent_context/3d_model/specimen_page_3d_button_poor.png` — owner evidence for the awkward boxed `3D ↗` gallery heading button, replaced by the Explore in 3D link (plan section 17.11).
 - `agent_context/3d_model/3d_model_missing_v1.png` and `3d_model_missing_v2.png` — evidence of the ordinary development build excluding the draft hare model. Use the local preview command documented in README.
 
 - `agent_context/3d_model/feedback_2_3d_specimen_page.md` and its two screenshots — owner-approved follow-up: midline orientation calibration, camera projection/FOV, catalog 3D links and URL-backed model-only filtering, interactive final carousel entry, and compact exhibit heading. [ADR 0012](docs/decisions/0012-inline-specimen-3d-and-model-discovery.md) owns iframe/CSP/fullscreen boundaries; the maintained 3D plan owns current details.

@@ -1,12 +1,22 @@
 # Project status
 
-**Snapshot date:** 2026-11-28 (owner feedback 5: compact settings, taller stage, Original texture)
+**Snapshot date:** 2026-11-28 (in-place photograph zoom and the gallery 3D entry)
 
-**Current phase:** Review the compact settings panel, the taller stage and the Original texture toggle (feedback 5), along with the five-model draft catalog, turntables and red fox jaw controls, on `agent/specimen-3d-viewer`. Production remains the released v1.1.0.
+**Current phase:** Review in-place photograph zoom, the second-place turntable 3D entry with its Explore in 3D link, and the compact settings panel, taller stage and Original texture toggle (feedback 5), along with the five-model draft catalog, turntables and red fox jaw controls, on `agent/specimen-3d-viewer`. Production remains the released v1.1.0.
 
 **Overall state:** The released baseline is [v1.1.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.1.0) at `33f907416658bcaccf2b9b1b543dcd3f95f3b9a7`. The 3D branch starts from integrated `main` `ddbdc65`. It implements the shared viewer, catalog, model compiler, turntable card previews, articulated mandibles, and free asset preparation. The hare, marten, badger, raccoon dog and red fox scans remain drafts. Local verification uses Node 24.18.0 and pnpm 11.21.0.
 
-**Next action:** In the local preview, review the feedback 5 settings panel on desktop and a phone, and the red fox's derived orientation, 164 mm scale and jaw hinge, along with the shared-view posters and turntables. The prepared five-file asset release requires Cloudflare Workers Free account/publication authorization and live verification before promotion. Real-phone GPU and touch evidence and normal PR and production-release approvals remain separate gates.
+**Next action:** In the local preview, try photograph zoom and the gallery 3D entry on a specimen page, review the feedback 5 settings panel on desktop and a phone, and the red fox's derived orientation, 164 mm scale and jaw hinge, along with the shared-view posters and turntables. The prepared five-file asset release requires Cloudflare Workers Free account/publication authorization and live verification before promotion. Real-phone GPU and touch evidence and normal PR and production-release approvals remain separate gates.
+
+## 0.35 Gallery heading 3D link (2026-11-28)
+
+- The owner found the boxed `3D ↗` button above the rail awkwardly sized and placed. It is now a brass uppercase "Explore in 3D ↗" text link with a cube icon. It shares the heading's baseline and metadata line with the view count. On phones the link sits left of the count, below the title. Its accessible name is still "Explore in 3D", and the arrow and icon are hidden from assistive technology.
+- Verified in the in-app browser at 1440 × 900 and 375 × 812, with no overflow. This checkpoint is committed locally; nothing was pushed.
+
+### Verification for 0.33–0.35
+
+- `pnpm check` passed: formatting, lint, media and content validation, typecheck, 171 unit tests in 35 files, and six expected invalid-fixture failures. The ordinary production build prerendered 80 routes, and the preview model list was then restored.
+- The combined exhibit and 3D viewer Chromium suites ran on the draft preview: 23 of 26 journeys passed. The machine was about twice as slow as earlier runs; the marten journey took 44 s against 23 s. The preparation-guide link waited on a 5.8 s cold compile of `/guides/skull-preparation`. The full hare pilot ran into its six-minute budget at the expanded-view step. The carousel journey's post-settings camera-fit poll exceeded 5 s. All three passed unchanged on rerun, with the pilot at 5.4 min, close to its limit.
 
 ## 0.34 Gallery 3D entry: second place, turntable before loading (2026-11-28)
 

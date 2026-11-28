@@ -633,6 +633,7 @@ The owner found the gallery's 3D entry hidden as the last thumbnail. Selecting i
 
 - **Position.** The 3D entry directly follows the lateral photograph in the rail, the count and keyboard order.
 - **Preview.** The thumbnail and the stage reuse `ModelTurntablePreview`. Its root became a `span` so it is valid inside the stage's load button. Posters sit on the viewer's own background colour, so their baked background shows no box. Clicking the turntable or the "▶ Load 3D model · size" pill mounts the frame, and the viewer starts at once. A horizontal touch scrub turns the skull without loading. ADR 0012 records the amended entry.
+- **Heading link.** The boxed `3D ↗` button looked detached above the rail (`agent_context/3d_model/specimen_page_3d_button_poor.png`). It became a brass "Explore in 3D ↗" text link with a cube icon, on the heading's baseline beside the view count.
 - **Resolution.** On a wide stage the 600 px turntable frames are softer than frame 0, the 1000 px poster. That is acceptable for a preview the visitor turns before loading. A larger stage sheet would be a separate rendering change.
 
 ## 18. Living-plan update procedure and change log

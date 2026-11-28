@@ -176,20 +176,32 @@ export function Gallery({
     <section className="gallery" aria-labelledby="gallery-title">
       <div className="gallery-heading">
         <h2 id="gallery-title">Specimen photography</h2>
-        {model && (
-          <a
-            className="gallery-model-entry"
-            aria-label="Explore in 3D"
-            title="Explore in 3D"
-            href={model.href}
-          >
-            3D ↗
-          </a>
-        )}
-        <p className="gallery-count" aria-live="polite">
-          {activeIndex + 1} / {viewCount} ·{" "}
-          {modelActive ? "3D model" : canonicalViewLabels[activeAsset.view]}
-        </p>
+        <div className="gallery-heading-meta">
+          {model && (
+            <a
+              className="gallery-model-entry"
+              href={model.href}
+              title="Open the full-page 3D viewer"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d="M12 3 3 8v8l9 5 9-5V8l-9-5Zm0 10L3 8m9 5 9-5m-9 5v8" />
+              </svg>
+              Explore in 3D<span aria-hidden="true"> ↗</span>
+            </a>
+          )}
+          <p className="gallery-count" aria-live="polite">
+            {activeIndex + 1} / {viewCount} ·{" "}
+            {modelActive ? "3D model" : canonicalViewLabels[activeAsset.view]}
+          </p>
+        </div>
       </div>
 
       <div className="gallery-viewer">
