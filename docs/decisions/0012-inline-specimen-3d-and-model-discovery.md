@@ -25,6 +25,10 @@ The gallery and dedicated page share the full controls. The native gallery headi
 
 The final thumbnail links to the same specimen page’s `#specimen-3d` fragment. This records the visitor’s choice before the gallery hydrates and retains it across a reload. The gallery consumes the fragment after hydration, then mounts the same isolated `/3d/embed` document. The child starts loading when framed, so its activation survives document navigation without a second fragment. A direct visit to the detailed viewer keeps the load button. Selecting a photograph clears the fragment and removes the frame. The gallery heading keeps its native link to the dedicated viewer.
 
+## Turntable entry after the lateral view (2026-11-28)
+
+The owner found the final thumbnail too easy to miss, and selecting it showed a Load button that the frame then bypassed by loading at once. The 3D entry now directly follows the lateral photograph. Its thumbnail and the stage both show the ADR 0014 turntable, which turns on hover or a horizontal swipe. A brass "Load 3D model" pill sits clear of the skull. Selecting the entry, including through the preserved `#specimen-3d` fragment, no longer mounts the frame. Clicking the turntable or the pill does, and the child still starts loading when framed. A horizontal touch scrub never loads. Once loaded, returning to the 3D view in the same visit shows the frame directly. The sheet is the same-origin WebP the catalog already uses, so documents, permissions and the frame contract are unchanged. Selection without loading downloads nothing heavier than that sheet.
+
 ## Consequences and alternatives
 
 An isolated frame has another document/React tree, with a small startup cost and independent transient controls. Its assets share normal browser HTTP caching. That cost is modest beside this model's decode/texture workload and buys clear CSP, input, CSS, fullscreen, and lifecycle ownership. The embedded and dedicated view use one component implementation; future viewer improvements do not fork.

@@ -691,6 +691,12 @@ test.describe("full-quality local/published 3D pilot", () => {
     } finally {
       releaseScripts();
     }
+    // The preserved selection shows the turntable preview; loading stays explicit.
+    const load = page.getByRole("button", { name: /^Load 3D model/ });
+    await expect(load).toBeVisible();
+    await expect(page.locator(".gallery-model-stage iframe")).toHaveCount(0);
+    await expect(page.getByText(/^2 \/ \d+ · 3D model$/)).toBeVisible();
+    await load.click();
     await expect(frame.locator("[data-model-phase]")).toHaveAttribute(
       "data-model-phase",
       "ready",
@@ -765,7 +771,29 @@ test.describe("full-quality local/published 3D pilot", () => {
     await expect(page).toHaveURL(/\/specimens\/SPEC-0007$/);
     await expect(page.locator(".gallery-model-stage iframe")).toHaveCount(0);
     expect(downloads).toEqual([]);
+    // The 3D view directly follows the lateral photograph.
+    await expect(
+      page.locator(".gallery-thumbnails > *").nth(1),
+    ).toHaveAccessibleName(/Show 3D model/);
     await page.getByRole("link", { name: /Show 3D model/ }).click();
+    const preview = page.locator(".gallery-model-preview .model-turntable");
+    await expect(preview).toBeVisible();
+    // Hovering turns the scan from its sheet; still no model download.
+    const previewBox = (await preview.boundingBox())!;
+    await page.mouse.move(previewBox.x + 40, previewBox.y + 100);
+    await expect(preview).toHaveAttribute("data-turntable", "ready");
+    await page.mouse.move(
+      previewBox.x + previewBox.width * 0.6,
+      previewBox.y + 100,
+      { steps: 6 },
+    );
+    await expect(preview).toHaveAttribute("data-turntable-frame", "turned");
+    expect(downloads).toEqual([]);
+    await expect(page.locator(".gallery-model-stage iframe")).toHaveCount(0);
+    await page.mouse.click(
+      previewBox.x + previewBox.width * 0.6,
+      previewBox.y + 100,
+    );
     const frame = page.frameLocator(".gallery-model-stage iframe");
     await expect(frame.locator("[data-model-phase]")).toHaveAttribute(
       "data-model-phase",

@@ -79,7 +79,8 @@ function prefersSavingData() {
 }
 
 /**
- * Catalog card poster that turns the skull when scrubbed horizontally. Frame 0
+ * Model poster that turns the skull when scrubbed horizontally, on catalog
+ * cards and in the specimen gallery. Frame 0
  * of the sheet is the poster itself, so the poster stays visible until the
  * pointer moves at least half a frame and the switch is seamless.
  */
@@ -90,7 +91,7 @@ export function ModelTurntablePreview({
   poster: string;
   turntable: TurntableMedia | null;
 }) {
-  const root = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLSpanElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -98,7 +99,7 @@ export function ModelTurntablePreview({
     const view = canvas.current;
     if (!turntable || !host || !view) return;
     // Non-null bindings for the hoisted helpers below.
-    const element: HTMLDivElement = host;
+    const element: HTMLSpanElement = host;
     const surface: HTMLCanvasElement = view;
     const link = element.closest("a");
     const sheet = turntable;
@@ -333,8 +334,9 @@ export function ModelTurntablePreview({
     };
   }, [turntable]);
 
+  // A span, so the preview is valid inside a button as well as a link.
   return (
-    <div
+    <span
       ref={root}
       className="model-turntable"
       data-turntable={turntable ? "idle" : undefined}
@@ -353,6 +355,6 @@ export function ModelTurntablePreview({
           <span className="model-turntable-progress" aria-hidden="true" />
         </>
       )}
-    </div>
+    </span>
   );
 }

@@ -627,6 +627,14 @@ The owner found the settings panel space-inefficient, especially on phones, and 
 - **Original texture.** The toolbar's Texture on/off became an **Original texture** toggle with a constant name and `aria-pressed`. Off is the default lit Photographic display; on is the unlit original texture, the true capture. Matte surface stays available in Appearance. The owner preferred this over a matcap/photographic toggle.
 - **Stage.** Viewport height minus 8.5rem (24–65rem), so the stage and toolbar fill the screen below the subtitle line. At 1440 × 800 the stage grew from 528 to 664 px.
 
+## 17.11 Owner feedback 6: 3D found in the gallery, turntable before loading (2026-11-28)
+
+The owner found the gallery's 3D entry hidden as the last thumbnail. Selecting it showed a Load button that the embedded viewer immediately bypassed.
+
+- **Position.** The 3D entry directly follows the lateral photograph in the rail, the count and keyboard order.
+- **Preview.** The thumbnail and the stage reuse `ModelTurntablePreview`. Its root became a `span` so it is valid inside the stage's load button. Posters sit on the viewer's own background colour, so their baked background shows no box. Clicking the turntable or the "▶ Load 3D model · size" pill mounts the frame, and the viewer starts at once. A horizontal touch scrub turns the skull without loading. ADR 0012 records the amended entry.
+- **Resolution.** On a wide stage the 600 px turntable frames are softer than frame 0, the 1000 px poster. That is acceptable for a preview the visitor turns before loading. A larger stage sheet would be a separate rendering change.
+
 ## 18. Living-plan update procedure and change log
 
 During implementation, update this file in the same coherent change as any deviation. Do not leave abandoned instructions in the active sections and rely on chat history to correct them.
@@ -639,6 +647,7 @@ During implementation, update this file in the same coherent change as any devia
 
 | Date | Change | Evidence / state |
 | --- | --- | --- |
+| 2026-11-28 | Moved the gallery 3D entry after the lateral view, with a turntable thumbnail and stage that load the viewer only on click | Owner feedback 6, section 17.11, ADR 0012 amendment |
 | 2026-11-28 | Compacted the settings into an accordion (wide) and tabs (narrow), moved explanations into ⓘ popovers, made the desktop stage taller and replaced the texture toggle with Original texture | Owner feedback 5, section 17.10 |
 | 2026-11-27 | Added the SPEC-0018 red fox with an articulated mandible, part toggles and a jaw hinge | ADR 0015, section 17.9; derived orientation, scale and hinge await owner review |
 | 2026-11-26 | Added turntable card previews and re-rendered all posters from one shared camera | ADR 0014, section 17.8; `models:turntable` replaces `models:poster` |

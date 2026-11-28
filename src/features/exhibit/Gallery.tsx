@@ -1,11 +1,13 @@
 "use client";
 
 import Image from "next/image";
-import { useState, useSyncExternalStore } from "react";
+import { type KeyboardEvent, useState, useSyncExternalStore } from "react";
 
 import { EmbeddedModelFrame } from "./EmbeddedModelFrame";
 import { GalleryPhotoStage, type GalleryNavigation } from "./GalleryPhotoStage";
 import { canonicalViewLabels, type MediaAsset } from "@/domain/content/types";
+import type { TurntableMedia } from "@/domain/models/model";
+import { ModelTurntablePreview } from "@/features/catalog/ModelTurntablePreview";
 
 const modelFragment = "#specimen-3d";
 
@@ -26,6 +28,12 @@ function setModelFragment(active: boolean) {
   window.dispatchEvent(new HashChangeEvent("hashchange"));
 }
 
+/** The 3D view follows the lateral photograph so it is visible without scrolling the rail. */
+function modelSlotFor(assets: MediaAsset[]) {
+  const lateral = assets.findIndex((asset) => asset.view === "lateral");
+  return lateral >= 0 ? lateral + 1 : Math.min(1, assets.length);
+}
+
 export function Gallery({
   assets,
   commonName,
@@ -37,6 +45,7 @@ export function Gallery({
     href: string;
     title: string;
     poster: string;
+    turntable: TurntableMedia | null;
     downloadBytes: number;
   } | null;
 }) {
@@ -46,20 +55,27 @@ export function Gallery({
     hasModelFragment,
     () => false,
   );
-  const [requestedIndex, setActiveIndex] = useState(0);
+  const [requestedPhoto, setRequestedPhoto] = useState(0);
+  // The viewer downloads only after the visitor chooses to load it; once
+  // loaded, returning to the 3D view shows it again directly.
+  const [modelLoaded, setModelLoaded] = useState(false);
+  const modelSlot = model ? modelSlotFor(assets) : -1;
   const viewCount = assets.length + (model ? 1 : 0);
   const modelActive = !!model && modelRequested;
-  const activeIndex = modelActive
-    ? assets.length
-    : requestedIndex % Math.max(1, assets.length);
-  const activeAsset =
-    assets[modelActive ? Math.max(0, assets.length - 1) : activeIndex];
+  const photoIndex = requestedPhoto % Math.max(1, assets.length);
+  const photoAt = (view: number) =>
+    model && view > modelSlot ? view - 1 : view;
+  const viewOf = (photo: number) =>
+    model && photo >= modelSlot ? photo + 1 : photo;
+  const activeIndex = modelActive ? modelSlot : viewOf(photoIndex);
+  const activeAsset = assets[photoIndex];
+  const megabytes = model ? (model.downloadBytes / 1e6).toFixed(1) : "";
 
   function selectIndex(index: number) {
     const next = (index + viewCount) % viewCount;
-    const nextModel = !!model && next === assets.length;
+    const nextModel = next === modelSlot;
     if (model) setModelFragment(nextModel);
-    if (!nextModel) setActiveIndex(next);
+    if (!nextModel) setRequestedPhoto(photoAt(next));
   }
 
   function navigate(to: GalleryNavigation) {
@@ -70,6 +86,20 @@ export function Gallery({
           ? viewCount - 1
           : activeIndex + (to === "next" ? 1 : -1),
     );
+  }
+
+  function handleModelKeyDown(event: KeyboardEvent<HTMLElement>) {
+    const to = (
+      {
+        ArrowLeft: "previous",
+        ArrowRight: "next",
+        Home: "first",
+        End: "last",
+      } as const
+    )[event.key];
+    if (!to || event.altKey || event.ctrlKey || event.metaKey) return;
+    event.preventDefault();
+    navigate(to);
   }
 
   if (!activeAsset) {
@@ -83,6 +113,64 @@ export function Gallery({
       </section>
     );
   }
+
+  function photoThumbnail(asset: MediaAsset, index: number) {
+    const selected = !modelActive && index === photoIndex;
+    return (
+      <button
+        type="button"
+        key={asset.view}
+        className={selected ? "is-selected" : undefined}
+        aria-pressed={selected}
+        aria-label={`Show ${canonicalViewLabels[asset.view].toLowerCase()} view`}
+        onClick={() => selectIndex(viewOf(index))}
+      >
+        <Image
+          src={asset.publicPath}
+          alt=""
+          width={asset.width}
+          height={asset.height}
+          sizes="220px"
+          quality={70}
+        />
+        <span>{canonicalViewLabels[asset.view]}</span>
+      </button>
+    );
+  }
+
+  const thumbnails = assets.map(photoThumbnail);
+  if (model)
+    thumbnails.splice(
+      modelSlot,
+      0,
+      <a
+        key="model"
+        href={modelFragment}
+        className={
+          modelActive
+            ? "is-selected gallery-model-thumbnail"
+            : "gallery-model-thumbnail"
+        }
+        aria-current={modelActive || undefined}
+        aria-label={`Show 3D model (${megabytes} MB)`}
+        onClick={(event) => {
+          // Leave native navigation available before hydration and for
+          // modified clicks.
+          if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
+            return;
+          event.preventDefault();
+          selectIndex(modelSlot);
+        }}
+      >
+        <div className="gallery-model-thumbnail-media">
+          <ModelTurntablePreview
+            poster={model.poster}
+            turntable={model.turntable}
+          />
+        </div>
+        <span>3D model</span>
+      </a>,
+    );
 
   return (
     <section className="gallery" aria-labelledby="gallery-title">
@@ -111,11 +199,50 @@ export function Gallery({
         >
           {modelActive && model ? (
             <>
-              <EmbeddedModelFrame
-                key={model.href}
-                href={model.href}
-                title={model.title}
-              />
+              {modelLoaded ? (
+                <EmbeddedModelFrame
+                  key={model.href}
+                  href={model.href}
+                  title={model.title}
+                />
+              ) : (
+                <div
+                  className="gallery-stage gallery-model-preview"
+                  onKeyDown={handleModelKeyDown}
+                >
+                  <button
+                    type="button"
+                    className="gallery-model-load"
+                    aria-label={`Load 3D model (${megabytes} MB)`}
+                    onClick={() => setModelLoaded(true)}
+                  >
+                    <ModelTurntablePreview
+                      poster={model.poster}
+                      turntable={model.turntable}
+                    />
+                    <span className="gallery-model-caption" aria-hidden="true">
+                      3D model
+                      {model.turntable && (
+                        <>
+                          {" · "}
+                          <span className="desktop-gallery-hint">
+                            Move across to turn
+                          </span>
+                          <span className="touch-gallery-hint">
+                            Swipe to turn
+                          </span>
+                        </>
+                      )}
+                    </span>
+                    <span
+                      className="gallery-model-load-label"
+                      aria-hidden="true"
+                    >
+                      Load 3D model <small>{megabytes} MB</small>
+                    </span>
+                  </button>
+                </div>
+              )}
               <div
                 className="gallery-controls"
                 role="group"
@@ -142,60 +269,7 @@ export function Gallery({
         </div>
 
         <div className="gallery-thumbnails" aria-label="Choose specimen view">
-          {assets.map((asset, index) => (
-            <button
-              type="button"
-              key={asset.view}
-              className={index === activeIndex ? "is-selected" : undefined}
-              aria-pressed={index === activeIndex}
-              aria-label={`Show ${canonicalViewLabels[asset.view].toLowerCase()} view`}
-              onClick={() => selectIndex(index)}
-            >
-              <Image
-                src={asset.publicPath}
-                alt=""
-                width={asset.width}
-                height={asset.height}
-                sizes="220px"
-                quality={70}
-              />
-              <span>{canonicalViewLabels[asset.view]}</span>
-            </button>
-          ))}
-          {model && (
-            <a
-              href={modelFragment}
-              className={
-                modelActive
-                  ? "is-selected gallery-model-thumbnail"
-                  : "gallery-model-thumbnail"
-              }
-              aria-current={modelActive || undefined}
-              aria-label={`Show 3D model (${(model.downloadBytes / 1e6).toFixed(1)} MB)`}
-              onClick={(event) => {
-                // Leave native navigation available before hydration and for
-                // modified clicks. Once ready, the embedded stage owns scroll.
-                if (
-                  event.altKey ||
-                  event.ctrlKey ||
-                  event.metaKey ||
-                  event.shiftKey
-                )
-                  return;
-                event.preventDefault();
-                selectIndex(assets.length);
-              }}
-            >
-              <Image
-                src={model.poster}
-                alt=""
-                width={1000}
-                height={580}
-                unoptimized
-              />
-              <span>3D model</span>
-            </a>
-          )}
+          {thumbnails}
         </div>
       </div>
 

@@ -121,6 +121,50 @@ describe("exhibit components", () => {
     layout.mockRestore();
   });
 
+  it("puts the 3D view after the lateral photograph and loads it only on request", async () => {
+    const user = userEvent.setup();
+    const href = "/species/raccoon-dog/specimens/SPEC-0001/3d";
+    render(
+      <Gallery
+        assets={exhibit.media}
+        commonName="Raccoon dog"
+        model={{
+          href,
+          title: "Raccoon dog skull",
+          poster: "/media/models/SPEC-0001.webp",
+          turntable: null,
+          downloadBytes: 12_600_000,
+        }}
+      />,
+    );
+    const rail = screen.getByLabelText("Choose specimen view");
+    expect(rail.children[0]).toHaveAccessibleName("Show lateral view");
+    expect(rail.children[1]).toHaveAccessibleName("Show 3D model (12.6 MB)");
+    expect(rail.children[2]).toHaveAccessibleName("Show oblique view");
+
+    await user.click(screen.getByRole("button", { name: /next/i }));
+    expect(screen.getByText("2 / 7 · 3D model")).toBeInTheDocument();
+    expect(window.location.hash).toBe("#specimen-3d");
+    expect(document.querySelector("iframe")).toBeNull();
+
+    await user.click(
+      screen.getByRole("button", { name: "Load 3D model (12.6 MB)" }),
+    );
+    expect(document.querySelector("iframe")).toHaveAttribute(
+      "src",
+      `${href}/embed`,
+    );
+    await user.click(screen.getByRole("button", { name: /next/i }));
+    expect(screen.getByText("3 / 7 · Oblique")).toBeInTheDocument();
+    expect(document.querySelector("iframe")).toBeNull();
+    // Once loaded, the viewer returns without another load step.
+    await user.click(screen.getByRole("button", { name: /previous/i }));
+    expect(document.querySelector("iframe")).not.toBeNull();
+    await user.click(screen.getByRole("button", { name: "Photographs" }));
+    expect(screen.getByText("1 / 7 · Lateral")).toBeInTheDocument();
+    window.history.replaceState(null, "", "/");
+  });
+
   it("does not show an incomplete-media warning for a partial media set", () => {
     render(
       <Gallery assets={exhibit.media.slice(0, 2)} commonName="Raccoon dog" />,

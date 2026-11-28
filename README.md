@@ -126,7 +126,7 @@ The initial four scans are drafts. Ordinary builds show models only after verifi
 pnpm models:preview
 ```
 
-This verifies the prepared packages, compiles the drafts, and starts the website and assets on loopback ports 3000 and 4317. Ctrl+C stops both. Open the [3D catalog](http://127.0.0.1:3000/3d) for all four models or [Species in 3D mode](http://127.0.0.1:3000/species?models=1) for specimen-linked scans. The hare and beech marten galleries also provide inline inspection from the final thumbnail. To preview one draft, use `pnpm models:preview --model SPEC-0008`. Run one site server per checkout because builds share generated content.
+This verifies the prepared packages, compiles the drafts, and starts the website and assets on loopback ports 3000 and 4317. Ctrl+C stops both. Open the [3D catalog](http://127.0.0.1:3000/3d) for all four models or [Species in 3D mode](http://127.0.0.1:3000/species?models=1) for specimen-linked scans. Specimen galleries with a model show it as the second thumbnail: a turnable preview that loads the inline viewer on click. To preview one draft, use `pnpm models:preview --model SPEC-0008`. Run one site server per checkout because builds share generated content.
 
 ### Prepare and verify the asset
 

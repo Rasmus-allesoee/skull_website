@@ -3,6 +3,7 @@ import { ScientificIdentification } from "@/components/ScientificIdentification"
 import { getRelatedTaxa } from "@/data/catalog";
 import { getEligibleSkullComparisons } from "@/data/comparison";
 import { getSpecimenModel } from "@/data/models";
+import { turntableMedia } from "@/domain/models/model";
 import type { ExhibitRecord } from "@/data/collection";
 import { humanizeToken } from "@/domain/content/display";
 import { resolveMeasurementProfile } from "@/domain/content/types";
@@ -86,6 +87,7 @@ export function ExhibitPage({
                 href: model.href,
                 title: model.title,
                 poster: model.poster,
+                turntable: turntableMedia(model),
                 downloadBytes: model.resources.reduce(
                   (total, resource) => total + resource.bytes,
                   0,

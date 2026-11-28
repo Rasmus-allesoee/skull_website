@@ -8,6 +8,18 @@
 
 **Next action:** In the local preview, review the feedback 5 settings panel on desktop and a phone, and the red fox's derived orientation, 164 mm scale and jaw hinge, along with the shared-view posters and turntables. The prepared five-file asset release requires Cloudflare Workers Free account/publication authorization and live verification before promotion. Real-phone GPU and touch evidence and normal PR and production-release approvals remain separate gates.
 
+## 0.34 Gallery 3D entry: second place, turntable before loading (2026-11-28)
+
+- The owner found the 3D model too hidden as the last gallery thumbnail. Selecting it showed a Load button that the embedded viewer then bypassed by loading at once. The 3D entry now directly follows the lateral photograph in the rail, the `n / N` count and keyboard order.
+- The 3D thumbnail and the stage reuse the catalog's `ModelTurntablePreview`, so hovering or a horizontal swipe turns the scan. Its root is now a `span`, valid inside the stage's load button. A caption ("3D model · Move across to turn" or "Swipe to turn") and a brass "▶ Load 3D model · 16.8 MB" pill sit clear of the skull. Clicking the turntable or the pill mounts the frame, which starts loading at once. A touch scrub never loads. Once loaded, returning to the 3D view shows it directly.
+- Selecting the entry, including a preserved `#specimen-3d` fragment, downloads only the turntable sheet the catalog already uses. ADR 0012 records the amended entry, and plan section 17.11 notes that the 600 px sheet frames are softer than the poster on a large stage.
+
+### Verification
+
+- A new jsdom test checks the rail order (Lateral, 3D model, Oblique), that selection mounts no frame, that Load mounts `/3d/embed`, the return without another load, and Photographs. All 15 exhibit unit tests passed.
+- Chromium on the draft preview passed four 3D journeys. One delays page scripts and confirms the native fragment shows the preview with "2 / N · 3D model" and no frame until Load. Another confirms the 3D thumbnail is second, hover reaches a turned frame with no model or decoder request, a click loads the full hare, and the phone frame later mounts directly. The model-card turntable and photographic-browsing journeys also passed after the root-element change.
+- In the in-app browser at 1440 × 900 and 375 × 812, the fox's preview turned on hover from one shared sheet request and loaded on click. On the phone, the caption moved above the skull, clear of the pill. Matching the viewer background removed the poster's visible box in the stage and thumbnail. There was no horizontal overflow. This checkpoint is committed locally; nothing was pushed.
+
 ## 0.33 In-place photograph zoom (2026-11-28)
 
 - The owner found double-click-then-dialog inspection inefficient and asked to zoom and drag directly on the displayed photograph, with a reset and, if useful, a fallback control. The inspection dialog is removed.
