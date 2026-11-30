@@ -17,11 +17,14 @@ import {
 } from "@/domain/search/documents";
 
 import { CatalogSearchBox } from "./CatalogSearchBox";
+import { CatalogFilters } from "./CatalogFilters";
 import {
-  CatalogFilters,
-  type CatalogFilterOption,
-  type CatalogFilterOptions,
-} from "./CatalogFilters";
+  buildFacetOptions,
+  featureFilterChips,
+  measurementBounds,
+  type StateChip,
+} from "./catalogFacets";
+import { CatalogStateChips } from "./CatalogStateChips";
 import {
   ResetControlIcon,
   SortDirectionControlIcon,
@@ -39,6 +42,8 @@ import {
   normalizeCatalogState,
   parseCatalogState,
   serializeCatalogState,
+  sortDirectionText,
+  sortDisplayName,
   type CatalogScope,
   type CatalogState,
   type CatalogViewSort,
@@ -47,7 +52,15 @@ import { filterCatalog, hasSpecimenFeatureFilters } from "./catalogFiltering";
 import type { CatalogSearchEngine } from "./searchEngine";
 import type { CatalogSearchTaxonMeta } from "./searchSuggestions";
 
-export function CatalogExplorer({ catalog }: { catalog: CatalogModel }) {
+const CatalogDocumentLink = "a";
+
+export function CatalogExplorer({
+  catalog,
+  modelCatalogAvailable = false,
+}: {
+  catalog: CatalogModel;
+  modelCatalogAvailable?: boolean;
+}) {
   const [state, setState] = useState(defaultCatalogState);
   const [searchDocuments, setSearchDocuments] = useState<
     CatalogSearchDocument[] | null
@@ -170,8 +183,50 @@ export function CatalogExplorer({ catalog }: { catalog: CatalogModel }) {
   );
   const resultCount =
     state.mode === "species" ? filtered.taxa.length : filtered.specimens.length;
+  const suggestedDocuments = (documents: CatalogSearchDocument[]) =>
+    state.modelsOnly
+      ? documents.filter((document) =>
+          document.type === "specimen"
+            ? filtered.specimens.some(
+                (card) => card.specimen.specimenId === document.specimenId,
+              )
+            : document.type === "taxon"
+              ? Boolean(filtered.taxonModelSpecimens[document.taxonId])
+              : filtered.taxa.some(({ taxon }) =>
+                  document.taxonIds.includes(taxon.taxonId),
+                ),
+        )
+      : documents;
   const featureFiltersActive = hasSpecimenFeatureFilters(state);
-  const filterOptions = useMemo(() => buildFilterOptions(catalog), [catalog]);
+  const resultNoun =
+    state.mode === "species"
+      ? resultCount === 1
+        ? "taxon"
+        : "taxa"
+      : resultCount === 1
+        ? "specimen"
+        : "specimens";
+  const resultLabel = `${resultCount} ${resultNoun}`;
+  const allSpecimens = useMemo(
+    () => catalog.specimens.map((card) => card.specimen),
+    [catalog],
+  );
+  const filterBounds = useMemo(
+    () => measurementBounds(allSpecimens),
+    [allSpecimens],
+  );
+  // Each value counts the skulls that match every other current choice.
+  const filterOptions = useMemo(
+    () =>
+      buildFacetOptions(allSpecimens, (facet) =>
+        filterCatalog(
+          catalog,
+          { ...state, [facet]: [] },
+          searchDocuments,
+        ).specimens.map((card) => card.specimen),
+      ),
+    [allSpecimens, catalog, searchDocuments, state],
+  );
   const selectedScopeNode = state.scope
     ? (catalog.taxonomyNodes.find(
         (node) =>
@@ -207,8 +262,8 @@ export function CatalogExplorer({ catalog }: { catalog: CatalogModel }) {
           <CatalogSearchBox
             query={state.query}
             mode={state.mode}
-            results={searchDocuments ?? []}
-            availableDocuments={availableSearchDocuments}
+            results={suggestedDocuments(searchDocuments ?? [])}
+            availableDocuments={suggestedDocuments(availableSearchDocuments)}
             taxonMeta={searchTaxonMeta}
             loading={searchLoading}
             error={searchError}
@@ -228,7 +283,16 @@ export function CatalogExplorer({ catalog }: { catalog: CatalogModel }) {
                   scope: scope.rank === "class" ? null : scope,
                 });
               } else {
-                window.location.assign(document.url);
+                const model = state.modelsOnly
+                  ? document.type === "specimen"
+                    ? filtered.specimens.find(
+                        ({ specimen }) =>
+                          specimen.specimenId === document.specimenId,
+                      )?.model
+                    : filtered.taxonModelSpecimens[document.taxonId]?.model
+                  : null;
+                if (model || !state.modelsOnly)
+                  window.location.assign(model?.href ?? document.url);
               }
             }}
           />
@@ -336,11 +400,41 @@ export function CatalogExplorer({ catalog }: { catalog: CatalogModel }) {
           </div>
           <div className="catalog-action-controls">
             <CatalogFilters
-              state={state}
+              filters={state}
               options={filterOptions}
+              bounds={filterBounds}
+              resultLabel={resultLabel}
+              notes={
+                <>
+                  <p>
+                    {state.mode === "species"
+                      ? "Species view keeps a taxon when at least one of its skulls matches."
+                      : "Each result is one physical skull."}{" "}
+                    The numbers count skulls that also match your other choices.
+                  </p>
+                  <p>
+                    Length and mass ranges leave out skulls without a recorded
+                    value; a missing value never counts as zero.
+                  </p>
+                </>
+              }
               triggerRef={filterTriggerRef}
-              onApply={(next) => commitState(next)}
+              onChange={(filters, history) =>
+                commitState({ ...state, ...filters }, history)
+              }
             />
+            <button
+              type="button"
+              className="catalog-icon-button catalog-model-toggle"
+              aria-label="Only show 3D models"
+              title="Only show 3D models"
+              aria-pressed={state.modelsOnly}
+              onClick={() =>
+                commitState({ ...state, modelsOnly: !state.modelsOnly })
+              }
+            >
+              3D
+            </button>
             <div className="catalog-sort-controls">
               <label className="catalog-sort-control">
                 <span>Sort</span>
@@ -401,14 +495,7 @@ export function CatalogExplorer({ catalog }: { catalog: CatalogModel }) {
 
         <div className="catalog-active-state">
           <p role="status" aria-live="polite">
-            <strong>{resultCount}</strong>{" "}
-            {state.mode === "species"
-              ? resultCount === 1
-                ? "taxon"
-                : "taxa"
-              : resultCount === 1
-                ? "specimen"
-                : "specimens"}
+            <strong>{resultCount}</strong> {resultNoun}
             {searchLoading ? " · Searching…" : ""}
           </p>
           <ActiveStateChips
@@ -462,12 +549,26 @@ export function CatalogExplorer({ catalog }: { catalog: CatalogModel }) {
               <p className="section-kicker">Published displays</p>
               <h2 id="catalog-results-title">{resultHeading(state)}</h2>
             </div>
-            <p>{resultContext(state, selectedScopeNode)}</p>
+            <p>
+              {resultContext(state, selectedScopeNode)}
+              {state.modelsOnly && modelCatalogAvailable && (
+                <>
+                  {" "}
+                  <CatalogDocumentLink href="/3d">
+                    Browse all 3D models
+                  </CatalogDocumentLink>
+                </>
+              )}
+            </p>
           </header>
           {resultCount === 0 && !searchLoading ? (
             <div className="catalog-empty-state">
               <p className="card-overline">No matching records</p>
-              <h3>No published skulls match this catalog state.</h3>
+              <h3>
+                {state.modelsOnly
+                  ? "No specimen-linked 3D models match this search."
+                  : "No published skulls match this catalog state."}
+              </h3>
               <p>
                 Unrecorded measurements are excluded only while a numeric range
                 is active. Clear the current state or switch result mode to
@@ -500,6 +601,8 @@ export function CatalogExplorer({ catalog }: { catalog: CatalogModel }) {
                 matchSummaries={filtered.summaries}
                 showMatchSummary={featureFiltersActive}
                 representatives={filtered.taxonRepresentatives}
+                modelSpecimens={filtered.taxonModelSpecimens}
+                modelsOnly={state.modelsOnly}
                 metricSpecimens={filtered.taxonMetricSpecimens}
                 measurementSort={measurementSort}
                 direction={state.direction}
@@ -510,6 +613,8 @@ export function CatalogExplorer({ catalog }: { catalog: CatalogModel }) {
                 matchSummaries={filtered.summaries}
                 showMatchSummary={featureFiltersActive}
                 representatives={filtered.taxonRepresentatives}
+                modelSpecimens={filtered.taxonModelSpecimens}
+                modelsOnly={state.modelsOnly}
                 metricSpecimens={filtered.taxonMetricSpecimens}
                 measurementSort={measurementSort}
               />
@@ -518,11 +623,16 @@ export function CatalogExplorer({ catalog }: { catalog: CatalogModel }) {
             <FamilyGroupedSpecimenGallery
               cards={filtered.specimens}
               direction={state.direction}
+              modelsOnly={state.modelsOnly}
             />
           ) : (
             <div className="catalog-grid">
               {filtered.specimens.map((card) => (
-                <SpecimenCard key={card.specimen.specimenId} card={card} />
+                <SpecimenCard
+                  key={card.specimen.specimenId}
+                  card={card}
+                  modelsOnly={state.modelsOnly}
+                />
               ))}
             </div>
           )}
@@ -541,7 +651,13 @@ function ActiveStateChips({
   selectedScopeNode: TaxonomyNode | null;
   onChange: (state: CatalogState) => void;
 }) {
-  const chips: Array<{ key: string; label: string; clear: () => void }> = [];
+  const chips: StateChip[] = [];
+  if (state.modelsOnly)
+    chips.push({
+      key: "models",
+      label: "3D models",
+      clear: () => onChange({ ...state, modelsOnly: false }),
+    });
   if (state.query.trim()) {
     chips.push({
       key: "query",
@@ -563,38 +679,11 @@ function ActiveStateChips({
       clear: () => onChange({ ...state, scope: null }),
     });
   }
-  for (const [key, values, label] of [
-    ["sex", state.sex, "Sex"],
-    ["age", state.age, "Age"],
-    ["condition", state.condition, "Condition"],
-    ["preparation", state.preparation, "Preparation"],
-  ] as const) {
-    for (const value of values) {
-      chips.push({
-        key: `${key}:${value}`,
-        label: `${label}: ${humanizeToken(value)}`,
-        clear: () =>
-          onChange({
-            ...state,
-            [key]: values.filter((candidate) => candidate !== value),
-          }),
-      });
-    }
-  }
-  for (const [key, value, label, unit] of [
-    ["lengthMin", state.lengthMin, "Length at least", "mm"],
-    ["lengthMax", state.lengthMax, "Length at most", "mm"],
-    ["massMin", state.massMin, "Mass at least", "g"],
-    ["massMax", state.massMax, "Mass at most", "g"],
-  ] as const) {
-    if (value !== null) {
-      chips.push({
-        key,
-        label: `${label}: ${value} ${unit}`,
-        clear: () => onChange({ ...state, [key]: null }),
-      });
-    }
-  }
+  chips.push(
+    ...featureFilterChips(state, (filters) =>
+      onChange({ ...state, ...filters }),
+    ),
+  );
   if (state.sort !== "browse") {
     chips.push({
       key: "sort",
@@ -610,17 +699,8 @@ function ActiveStateChips({
     });
   }
 
-  if (chips.length === 0 && !selectedScopeNode) {
-    return <span className="catalog-default-state">All published records</span>;
-  }
   return (
-    <div className="catalog-filter-chips" aria-label="Active catalog state">
-      {chips.map((chip) => (
-        <button key={chip.key} type="button" onClick={chip.clear}>
-          {chip.label} <span aria-hidden="true">×</span>
-          <span className="visually-hidden">Remove {chip.label}</span>
-        </button>
-      ))}
+    <CatalogStateChips chips={chips}>
       {selectedScopeNode ? (
         <Link
           href={taxonomyHref(selectedScopeNode.rank, selectedScopeNode.slug)}
@@ -628,37 +708,16 @@ function ActiveStateChips({
           Open {selectedScopeNode.rank} page
         </Link>
       ) : null}
-    </div>
+    </CatalogStateChips>
   );
-}
-
-function buildFilterOptions(catalog: CatalogModel): CatalogFilterOptions {
-  const specimens = catalog.specimens.map((card) => card.specimen);
-  return {
-    sex: countOptions(specimens.map((specimen) => specimen.sex)),
-    age: countOptions(specimens.map((specimen) => specimen.ageClass)),
-    condition: countOptions(specimens.map((specimen) => specimen.condition)),
-    preparation: countOptions(
-      specimens.flatMap((specimen) => specimen.preparation.defleshing.method),
-    ),
-  };
-}
-
-function countOptions(values: string[]): CatalogFilterOption[] {
-  const counts = new Map<string, number>();
-  for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
-  return [...counts]
-    .map(([value, count]) => ({ value, count }))
-    .sort((first, second) =>
-      humanizeToken(first.value).localeCompare(
-        humanizeToken(second.value),
-        "en",
-      ),
-    );
 }
 
 function resultHeading(state: CatalogState): string {
   if (state.query.trim()) return `Results for “${state.query.trim()}”`;
+  if (state.modelsOnly)
+    return state.mode === "species"
+      ? "3D models by species"
+      : "Specimen 3D models";
   return state.mode === "species" ? "Collection taxa" : "Physical specimens";
 }
 
@@ -678,27 +737,4 @@ function resultContext(
     );
   }
   return parts.join(" · ");
-}
-
-function sortDisplayName(sort: CatalogViewSort): string {
-  return {
-    browse: "family groups",
-    "common-name": "common name",
-    "scientific-name": "scientific name",
-    "skull-length": "skull length",
-    "skull-mass": "skull mass",
-  }[sort];
-}
-
-function sortDirectionText(
-  sort: CatalogViewSort,
-  direction: CatalogState["direction"],
-): string {
-  if (sort === "skull-length" || sort === "skull-mass") {
-    return direction === "ascending" ? "Low–high" : "High–low";
-  }
-  if (sort === "browse") {
-    return direction === "ascending" ? "A–Z families" : "Z–A families";
-  }
-  return direction === "ascending" ? "A–Z" : "Z–A";
 }

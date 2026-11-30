@@ -4,6 +4,7 @@ import type {
   SpecimenRecord,
   TaxonRecord,
 } from "@/domain/content/types";
+import type { ModelCardMedia } from "@/domain/models/model";
 
 export const taxonomyRanks = ["class", "order", "family", "genus"] as const;
 
@@ -34,6 +35,8 @@ export interface TaxonCardRecord {
 }
 
 export interface SpecimenCardRecord {
+  /** Eligibility comes from the server's compiled model manifest. */
+  model?: ModelCardMedia;
   specimen: SpecimenRecord;
   taxon: TaxonRecord;
   image: MediaAsset | null;

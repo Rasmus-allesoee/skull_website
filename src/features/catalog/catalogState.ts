@@ -19,6 +19,7 @@ export interface CatalogScope {
 }
 
 export interface CatalogState {
+  modelsOnly: boolean;
   query: string;
   mode: CatalogMode;
   classSlug: string | null;
@@ -36,6 +37,7 @@ export interface CatalogState {
 }
 
 export const defaultCatalogState: CatalogState = {
+  modelsOnly: false,
   query: "",
   mode: "species",
   classSlug: null,
@@ -60,6 +62,7 @@ export function parseCatalogState(search: string): CatalogState {
   const scope = parseScope(parameters.get("scope"));
 
   return normalizeCatalogState({
+    modelsOnly: parameters.get("models") === "1",
     query: parameters.get("q")?.trim() ?? "",
     mode: catalogModes.includes(mode as CatalogMode)
       ? (mode as CatalogMode)
@@ -106,6 +109,7 @@ export function serializeCatalogState(state: CatalogState): string {
   const parameters = new URLSearchParams();
   if (normalized.query.trim()) parameters.set("q", normalized.query.trim());
   if (normalized.mode !== "species") parameters.set("mode", normalized.mode);
+  if (normalized.modelsOnly) parameters.set("models", "1");
   if (normalized.classSlug) parameters.set("class", normalized.classSlug);
   if (normalized.scope) {
     parameters.set(
@@ -126,6 +130,29 @@ export function serializeCatalogState(state: CatalogState): string {
     parameters.set("direction", normalized.direction);
   }
   return parameters.toString();
+}
+
+export function sortDisplayName(sort: CatalogViewSort): string {
+  return {
+    browse: "family groups",
+    "common-name": "common name",
+    "scientific-name": "scientific name",
+    "skull-length": "skull length",
+    "skull-mass": "skull mass",
+  }[sort];
+}
+
+export function sortDirectionText(
+  sort: CatalogViewSort,
+  direction: SortDirection,
+): string {
+  if (sort === "skull-length" || sort === "skull-mass") {
+    return direction === "ascending" ? "Low–high" : "High–low";
+  }
+  if (sort === "browse") {
+    return direction === "ascending" ? "A–Z families" : "Z–A families";
+  }
+  return direction === "ascending" ? "A–Z" : "Z–A";
 }
 
 export function catalogStateIsActive(state: CatalogState): boolean {

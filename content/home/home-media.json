@@ -35,6 +35,13 @@
       "alt": "Skull comparison preview showing two skulls on a shared scale with measurement differences.",
       "credit": "Rasmus",
       "rights": "all_rights_reserved"
+    },
+    {
+      "asset_id": "3d-models-thumbnail",
+      "public_path": "/media/home/3d-models-thumbnail.webp",
+      "alt": "Rendered European hare skull with an orbit arrow and a magnified view of the openings in the bone.",
+      "credit": "Rasmus",
+      "rights": "all_rights_reserved"
     }
   ]
 }

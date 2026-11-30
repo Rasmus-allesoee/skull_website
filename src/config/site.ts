@@ -22,6 +22,7 @@ export const siteConfig = {
   navigation: [
     { label: "Home", href: "/" },
     { label: "Species", href: "/species" },
+    { label: "3D models", href: "/3d" },
     { label: "Map", href: "/map" },
     { label: "Compare", href: "/compare" },
     { label: "Measurements", href: "/methodology" },

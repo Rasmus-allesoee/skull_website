@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 import { fileURLToPath } from "node:url";
 import { networkInterfaces } from "node:os";
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
 
 const projectRoot = fileURLToPath(new URL(".", import.meta.url));
 const developmentScriptSources =
@@ -25,7 +27,7 @@ const defaultContentSecurityPolicy = [
   "object-src 'none'",
   "frame-ancestors 'none'",
   "form-action 'self'",
-  "frame-src 'none'",
+  "frame-src 'self'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
   "style-src 'self' 'unsafe-inline'",
@@ -39,7 +41,7 @@ const mapContentSecurityPolicy = [
   "object-src 'none'",
   "frame-ancestors 'none'",
   "form-action 'self'",
-  "frame-src 'none'",
+  "frame-src 'self'",
   "img-src 'self' data: blob:",
   "font-src 'self' data: https://tiles.openfreemap.org",
   "style-src 'self' 'unsafe-inline'",
@@ -47,6 +49,49 @@ const mapContentSecurityPolicy = [
   "worker-src 'self' blob:",
   "connect-src 'self' https://tiles.openfreemap.org",
 ].join("; ");
+const configuredModelOrigin = process.env.MODEL_ASSET_ORIGIN;
+const verifiedModelOrigins = readdirSync(
+  path.join(projectRoot, "content/models"),
+)
+  .filter((file) => file.endsWith(".json"))
+  .flatMap((file) => {
+    const model = JSON.parse(
+      readFileSync(path.join(projectRoot, "content/models", file), "utf8"),
+    );
+    return model.publicationStatus === "published" && model.delivery
+      ? [new URL(model.delivery.verifiedOrigin).origin]
+      : [];
+  });
+if (configuredModelOrigin) {
+  const url = new URL(configuredModelOrigin);
+  const local =
+    process.env.MODEL_PREVIEW === "1" &&
+    !process.env.VERCEL &&
+    ["127.0.0.1", "localhost"].includes(url.hostname);
+  if (
+    url.username ||
+    url.password ||
+    url.search ||
+    url.hash ||
+    url.pathname !== "/" ||
+    (url.protocol !== "https:" && !(local && url.protocol === "http:"))
+  )
+    throw new Error("Invalid MODEL_ASSET_ORIGIN");
+}
+const modelOrigins = [
+  ...new Set(
+    configuredModelOrigin
+      ? [new URL(configuredModelOrigin).origin]
+      : verifiedModelOrigins,
+  ),
+];
+const modelContentSecurityPolicy = defaultContentSecurityPolicy
+  .replace("worker-src 'none'", "worker-src 'self' blob:")
+  .replace("script-src 'self'", "script-src 'self' 'wasm-unsafe-eval'")
+  .replace(
+    "connect-src 'self'",
+    ["connect-src 'self' blob:", ...modelOrigins].join(" "),
+  );
 const localDevelopmentOrigins = new Set(["127.0.0.1", "0.0.0.0"]);
 for (const addresses of Object.values(networkInterfaces())) {
   for (const address of addresses ?? []) {
@@ -58,6 +103,8 @@ for (const addresses of Object.values(networkInterfaces())) {
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: [...localDevelopmentOrigins],
+  // The dev indicator otherwise covers controls inside the preview iframe.
+  ...(process.env.MODEL_PREVIEW === "1" ? { devIndicators: false } : {}),
   images: {
     deviceSizes: [360, 640, 768, 1024, 1280, 1536, 1920],
     formats: ["image/avif", "image/webp"],
@@ -68,6 +115,43 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   async headers() {
     return [
+      {
+        source: "/species/:taxonSlug/specimens/:specimenId/3d/embed",
+        headers: [
+          ...commonSecurityHeaders.filter(
+            (header) => header.key !== "X-Frame-Options",
+          ),
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          {
+            key: "Content-Security-Policy",
+            value: modelContentSecurityPolicy.replace(
+              "frame-ancestors 'none'",
+              "frame-ancestors 'self'",
+            ),
+          },
+        ],
+      },
+      {
+        source: "/species/:taxonSlug/specimens/:specimenId/3d",
+        headers: [
+          ...commonSecurityHeaders,
+          { key: "Content-Security-Policy", value: modelContentSecurityPolicy },
+        ],
+      },
+      {
+        source: "/3d/:modelId(MODEL-\\d{4,})",
+        headers: [
+          ...commonSecurityHeaders,
+          { key: "Content-Security-Policy", value: modelContentSecurityPolicy },
+        ],
+      },
+      {
+        source: "/model-decoders/:path*",
+        headers: [
+          ...commonSecurityHeaders,
+          { key: "Content-Security-Policy", value: modelContentSecurityPolicy },
+        ],
+      },
       {
         source: "/map/:path*",
         headers: [
@@ -86,7 +170,8 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        source: "/((?!map(?:/|$)|maplibre(?:/|$)).*)",
+        source:
+          "/((?!map(?:/|$)|maplibre(?:/|$)|model-decoders(?:/|$)|3d/MODEL-[0-9]{4,}/?$|species/[^/]+/specimens/[^/]+/3d(?:/|$)).*)",
         headers: [
           ...commonSecurityHeaders,
           {

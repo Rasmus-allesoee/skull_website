@@ -138,10 +138,7 @@ test("mobile catalog controls preserve at least three quarters of the viewport f
   await expect(page.getByRole("radio", { name: "Species" })).not.toBeVisible();
 
   const filterButton = page.getByRole("button", { name: "Filters" });
-  await expect(filterButton).toHaveAttribute(
-    "data-tooltip",
-    "Filter physical skulls",
-  );
+  await expect(filterButton).toHaveAttribute("data-tooltip", "Filter skulls");
   await filterButton.focus();
   await expect
     .poll(() =>
@@ -457,20 +454,55 @@ test("feature and numeric facets filter physical records without treating unknow
   page,
 }) => {
   await page.goto("/species");
-  await page.getByRole("button", { name: "Filters" }).click();
-  const dialog = page.getByRole("dialog", { name: "Filter physical skulls" });
+  // Start-anchored: the open panel's "About these filters" and "Close
+  // filters" buttons also contain the word.
+  const filterButton = page.getByRole("button", { name: /^Filters\b/ });
+  await filterButton.click();
+  const dialog = page.getByRole("dialog", { name: "Filter skulls" });
   await expect(dialog).toBeVisible();
+  // A compact panel dropped from its button, not a centred page-wide modal.
   const dialogBox = await dialog.boundingBox();
+  const buttonBox = await filterButton.boundingBox();
   const viewportSize = page.viewportSize();
-  expect(dialogBox).not.toBeNull();
-  expect(viewportSize).not.toBeNull();
-  expect(
-    Math.abs(dialogBox!.x + dialogBox!.width / 2 - viewportSize!.width / 2),
-  ).toBeLessThan(2);
-  await dialog.getByLabel("Minimum length").fill("200");
-  await dialog.getByRole("button", { name: "Apply filters" }).click();
+  expect(dialogBox!.y).toBeGreaterThan(buttonBox!.y + buttonBox!.height);
+  expect(dialogBox!.y - (buttonBox!.y + buttonBox!.height)).toBeLessThan(12);
+  expect(dialogBox!.width).toBeLessThanOrEqual(34 * 16 + 1);
+  expect(dialogBox!.x + dialogBox!.width).toBeLessThanOrEqual(
+    viewportSize!.width,
+  );
+  expect(dialogBox!.y + dialogBox!.height).toBeLessThanOrEqual(
+    viewportSize!.height,
+  );
+  // Explanations wait behind the ⓘ button.
+  await expect(dialog.getByText(/never counts as zero/)).toBeHidden();
+  await dialog.getByRole("button", { name: "About these filters" }).click();
+  await expect(dialog.getByText(/never counts as zero/)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeVisible();
 
+  // Choices apply live; the panel counts results and the other choices.
+  const male = dialog.getByRole("checkbox", { name: /^Male, 3 skulls/ });
+  await male.check();
+  await expect(page).toHaveURL(/sex=male/);
+  await expect(dialog.locator("output")).toHaveText("3 taxa");
+  // Other groups count only male skulls; Sex itself keeps its totals.
+  await expect(
+    dialog.getByRole("checkbox", { name: /^Juvenile, 0 skulls/ }),
+  ).toBeVisible();
+  await expect(
+    dialog.getByRole("checkbox", { name: /^Female, 1 skull$/ }),
+  ).toBeVisible();
+  await expect(filterButton).toHaveAccessibleName("Filters, 1 active");
+  await dialog.getByRole("button", { name: "Clear sex" }).click();
+  await expect(male).not.toBeChecked();
+  await expect(page).not.toHaveURL(/sex=/);
+
+  await dialog.getByLabel("Minimum length").fill("200");
   await expect(page).toHaveURL(/lengthMin=200/);
+  await expect(dialog.locator("output")).toHaveText("1 taxon");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(filterButton).toBeFocused();
   await expectCatalogCount(page, "1 taxon");
   const sealCard = page.locator(".taxon-card", { hasText: "Harbour seal" });
   await expect(sealCard).toBeVisible();
@@ -684,10 +716,16 @@ test("mobile, effective 200 percent reflow, reduced motion, forced colors, and t
   await expect(opener).toBeFocused();
 
   await page.getByRole("button", { name: "Filters" }).click();
-  const dialog = page.getByRole("dialog", { name: "Filter physical skulls" });
+  const dialog = page.getByRole("dialog", { name: "Filter skulls" });
   await expect(dialog).toBeVisible();
+  // A bottom sheet on phones, closed by its "Show …" button.
+  const sheet = await dialog.boundingBox();
+  expect(sheet!.x).toBe(0);
+  expect(sheet!.width).toBe(390);
+  expect(Math.round(sheet!.y + sheet!.height)).toBe(844);
   expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
-  await page.keyboard.press("Escape");
+  await dialog.getByRole("button", { name: "Show 15 taxa" }).click();
+  await expect(dialog).toBeHidden();
 
   await page.emulateMedia({ reducedMotion: "reduce", forcedColors: "none" });
   const scan = await new AxeBuilder({ page }).analyze();

@@ -26,6 +26,11 @@
       "asset_id": "skull-comparison-thumbnail",
       "source_file": "home_page/home_skull_comparison_thumbnail.png",
       "public_file": "public/media/home/skull-comparison-thumbnail.webp"
+    },
+    {
+      "asset_id": "3d-models-thumbnail",
+      "source_file": "3d_model/home-3d-models-preview-master.png",
+      "public_file": "public/media/home/3d-models-thumbnail.webp"
     }
   ]
 }

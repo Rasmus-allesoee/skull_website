@@ -12,11 +12,12 @@ import {
   type CatalogSearchDocument,
 } from "@/domain/search/documents";
 import { CatalogSearchBox } from "@/features/catalog/CatalogSearchBox";
+import { CatalogFilters } from "@/features/catalog/CatalogFilters";
 import {
-  CatalogFilters,
-  type CatalogFilterOption,
-  type CatalogFilterOptions,
-} from "@/features/catalog/CatalogFilters";
+  buildFacetOptions,
+  measurementBounds,
+} from "@/features/catalog/catalogFacets";
+import { filterCatalog } from "@/features/catalog/catalogFiltering";
 import type { CatalogSearchEngine } from "@/features/catalog/searchEngine";
 import type { CatalogSearchTaxonMeta } from "@/features/catalog/searchSuggestions";
 
@@ -178,7 +179,26 @@ export function MapExplorer({
     () => filterMapRecords(catalog, projection, state, searchDocuments),
     [catalog, projection, searchDocuments, state],
   );
-  const filterOptions = useMemo(() => buildFilterOptions(catalog), [catalog]);
+  const allSpecimens = useMemo(
+    () => catalog.specimens.map((card) => card.specimen),
+    [catalog],
+  );
+  const filterBounds = useMemo(
+    () => measurementBounds(allSpecimens),
+    [allSpecimens],
+  );
+  // Each value counts the specimens that match every other current choice.
+  const filterOptions = useMemo(
+    () =>
+      buildFacetOptions(allSpecimens, (facet) =>
+        filterCatalog(
+          catalog,
+          { ...state, [facet]: [] },
+          searchDocuments,
+        ).specimens.map((card) => card.specimen),
+      ),
+    [allSpecimens, catalog, searchDocuments, state],
+  );
   const selectedRecord = state.selectedSpecimenId
     ? (projection.records.find(
         (record) => record.specimenId === state.selectedSpecimenId,
@@ -339,12 +359,30 @@ export function MapExplorer({
               </select>
             </label>
             <CatalogFilters
-              state={state}
+              filters={state}
               options={filterOptions}
+              bounds={filterBounds}
+              resultLabel={`${filtered.records.length} ${
+                filtered.records.length === 1 ? "specimen" : "specimens"
+              }`}
+              notes={
+                <>
+                  <p>
+                    Each map result is one physical skull. The numbers count
+                    skulls that also match your other choices.
+                  </p>
+                  <p>
+                    Length and mass ranges leave out skulls without a recorded
+                    value; a missing value never counts as zero.
+                  </p>
+                </>
+              }
               triggerRef={filterTriggerRef}
-              context="map"
-              onApply={(next) =>
-                commitState({ ...state, ...next, selectedSpecimenId: null })
+              onChange={(filters, history) =>
+                commitState(
+                  { ...state, ...filters, selectedSpecimenId: null },
+                  history,
+                )
               }
             />
             <label
@@ -524,24 +562,4 @@ export function MapExplorer({
 
 function MapKeyLocationMarker() {
   return <span className="map-key-location-marker" aria-hidden="true" />;
-}
-
-function buildFilterOptions(catalog: CatalogModel): CatalogFilterOptions {
-  const specimens = catalog.specimens.map((card) => card.specimen);
-  return {
-    sex: countOptions(specimens.map((specimen) => specimen.sex)),
-    age: countOptions(specimens.map((specimen) => specimen.ageClass)),
-    condition: countOptions(specimens.map((specimen) => specimen.condition)),
-    preparation: countOptions(
-      specimens.flatMap((specimen) => specimen.preparation.defleshing.method),
-    ),
-  };
-}
-
-function countOptions(values: string[]): CatalogFilterOption[] {
-  const counts = new Map<string, number>();
-  for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
-  return [...counts.entries()]
-    .map(([value, count]) => ({ value, count }))
-    .sort((first, second) => first.value.localeCompare(second.value, "en"));
 }

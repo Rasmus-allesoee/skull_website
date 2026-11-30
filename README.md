@@ -18,7 +18,7 @@ Start at `/`, browse the catalog at `/species`, compare calibrated skull views a
 - Missing, uncertain, and genus-level data is represented honestly.
 - Archival image masters and private working data never enter the public repository.
 
-The approved scope and experience are specified in [docs/project_overview.md](docs/project_overview.md). The implementation sequence lives in [docs/implementation_plan.md](docs/implementation_plan.md), and the current checkpoint is in [docs/project_status.md](docs/project_status.md).
+The approved scope and experience are specified in [docs/project_overview.md](docs/project_overview.md). The implementation sequence lives in [docs/implementation_plan.md](docs/implementation_plan.md), and the current checkpoint is in [docs/project_status.md](docs/project_status.md). Maintained feature plans are indexed in [docs/plans/README.md](docs/plans/README.md); material architectural decisions remain in [docs/decisions/](docs/decisions/README.md). The [specimen 3D viewer](docs/plans/3d-specimen-viewer.md) serves its model files from a free Cloudflare host; the website itself stays on Vercel.
 
 ## Technology baseline
 
@@ -26,6 +26,7 @@ The approved scope and experience are specified in [docs/project_overview.md](do
 - pnpm `11.21.0`
 - Next.js `16.3.4` with the App Router
 - React `19.2.8`
+- Three.js `0.187.0`, React Three Fiber `9.8.2`, and React Postprocessing `3.2.2`, loaded only after explicit activation on a specimen's 3D route
 - strict TypeScript
 - Orama `3.1.18` for the build-generated, browser-side catalog index
 - MapLibre GL JS `5.7.3` with OpenFreeMap vector styles, loaded only on `/map`
@@ -66,6 +67,8 @@ pnpm dev
 
 Open <http://localhost:3000>.
 
+Use `pnpm models:preview` in place of `pnpm dev` when reviewing 3D models that are not uploaded yet. See [local 3D review](#review-models-locally).
+
 ### Test on another device
 
 For a phone or tablet on the same network, expose the development server:
@@ -81,6 +84,8 @@ On macOS, find the computer's active LAN IPv4 address (commonly with `ipconfig g
 | Command | Purpose |
 |---|---|
 | `pnpm dev` | Start the local development server |
+| `pnpm models:preview` | Review models with the website and its local model files started together, including drafts not yet uploaded |
+| `pnpm models:publish --confirm-free-account` | Upload every model file to the free Cloudflare host, verify it and mark the drafts published |
 | `pnpm dev:network` | Start development on the local network for phone/tablet testing |
 | `pnpm preview:network` | Build and serve the production app on the local network |
 | `pnpm build` | Compile content and create the production Next.js build |
@@ -109,6 +114,49 @@ On macOS, find the computer's active LAN IPv4 address (commonly with `ipconfig g
 | `pnpm check` | Run the local non-browser CI checks |
 
 `pnpm build` currently requests Next.js's supported webpack compiler explicitly. The Phase 2 Turbopack production build did not terminate reliably in the pinned local environment; the deterministic webpack build passed locally and is the CI contract until a focused toolchain update proves that workaround unnecessary.
+
+## Specimen 3D maintenance and local review
+
+The [3D implementation plan](docs/plans/3d-specimen-viewer.md) owns model fidelity, calibration, experiments, and the publication process. Each model has one active declaration in `content/models/`. It references a published taxon and can link to a confirmed specimen later. Source GLBs, texture experiments, upload folders, and browser evidence stay ignored. Ordinary builds validate declarations and posters offline.
+
+Model files are 10–20 MB each, so they live on a free Cloudflare Workers static-asset host (`https://skull-collection-models.skull-collection.workers.dev`), not in Git or on Vercel. A declaration's `publicationStatus` says where its file is:
+
+- `draft`: the file is prepared locally but not uploaded yet. Only the local preview shows it; production builds leave it out, so the live site never links to a missing file.
+- `published`: the file is uploaded, its bytes were verified on the host, and the declaration records that host. Production shows it.
+
+### Add a model
+
+1. Copy the source GLB into ignored `agent_context/3d_model/`, add its path and SHA-256 to `scripts/models/sources.json`, and create a `draft` declaration in `content/models/` (copy an existing one).
+2. Prepare the web package: `pnpm models:prepare --model SPEC-0008`. This strips embedded metadata without recompressing texture pixels or changing geometry, and records hashes proving it. KTX2 textures stay unpublishable until a CSP-compatible Basis transcoder is integrated; do not add `unsafe-eval` for it.
+3. Orient and scale it (see below), then render its poster and turntable (see below).
+4. Upload and publish every draft in one step, then format and commit the declarations:
+
+```bash
+pnpm models:publish --confirm-free-account
+pnpm format
+```
+
+`models:publish` rebuilds `.staging/models/asset-host/` from the declarations, uploads it with `wrangler deploy` (static assets only: no Worker script and no billable bindings), verifies every file's bytes, MIME type, CORS, immutable caching and real 404s on the host, and marks each draft `published`. Uploads need a one-time `pnpm exec wrangler login` with the owner's free Cloudflare account. Published file paths are immutable and stay listed in `content/model-assets.json`, so older deployments and rollbacks keep working. The underlying steps remain available as `models:assets:prepare`, `models:assets:publish`, `models:assets:verify` and `models:assets:promote`.
+
+### Review models locally
+
+After the usual Node and dependency setup, stop the current development server with Ctrl+C and run this from the repository.
+
+```bash
+pnpm models:preview
+```
+
+This verifies the prepared packages and starts the website and model files on loopback ports 3000 and 4317, including drafts that are not uploaded yet. Ctrl+C stops both. Open the [3D catalog](http://127.0.0.1:3000/3d) or [Species in 3D mode](http://127.0.0.1:3000/species?models=1) for specimen-linked scans. Specimen galleries with a model show it as the second thumbnail: a turnable preview that loads the inline viewer on click. To preview one model, use `pnpm models:preview --model SPEC-0008`. Run one site server per checkout because builds share generated content.
+
+To check a production build with local model files, run `pnpm models:serve` in one terminal, then `MODEL_PREVIEW=1 MODEL_ASSET_ORIGIN=http://127.0.0.1:4317 pnpm build` and the same variables with `pnpm start --hostname 127.0.0.1 --port 3000` in another. Stop the server before rebuilding because preview and normal builds share ignored generated manifests. Draft preview is loopback-only.
+
+### Orientation, scale, posters and turntables
+
+For orientation and scale maintenance, stop the preview and run `pnpm models:calibrate --model SPEC-0008`. Use `--all` in place of `--model SPEC-0008` to prepare several models during one inspector session. Open the model viewer and orient dorsal +Y and anterior +X. When the specimen has a recorded length, pick and verify the two canonical skull-length endpoints and choose **Export calibration**. For a pending record, use **Export orientation**. Apply the source-linked file with `pnpm models:apply-calibration --model SPEC-0008 --file /absolute/path/SPEC-0008-calibration.json`. The compiler derives uniform scale from the current specimen measurement. Orientation, scale, posters and turntables live in the declaration and `public/`, so changing them for a published model needs no upload. A published model file never changes in place; new bytes need a new draft revision, which `models:publish` uploads beside the old one.
+
+To render a poster and its card turntable, keep `pnpm models:preview` running and run `pnpm models:turntable --model SPEC-0008` or `--all` in a second terminal. Avoid editing files during the capture, because a dev-server reload interrupts it. The command captures 36 frames from the viewer with the shared camera, writes the frame 0 poster and the 6 × 6 WebP sheet with metadata removed, and records the sheet's layout and hash in the declaration. Lossless frame 0 review copies go to ignored `.staging/models/turntables/`. Run `pnpm content:build` with the preview environment, or restart the preview, to see the new data. For an independent model, use its `MODEL-####` ID and `/3d/{modelId}` path. After the owner confirms a corresponding published specimen, fill in `specimenId` and use its exact length for calibration. The model ID, source recipe, and asset path carry forward.
+
+Orientation maintenance can include three reviewed non-collinear midline points as `orientationReference` in the source-linked calibration export. Align their plane to XY and retain the independent scale landmarks. The compiler validates that evidence; frontal viewing centres on it. An existing reference is retained unless explicitly replaced or cleared with `null`; a conflicting rotation fails validation. Reload the browser after renderer/calibration edits in development, since hot refresh can retain disposed native graphics objects. Production verification uses a clean production build.
 
 ## Repository map
 

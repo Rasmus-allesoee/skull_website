@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 2,
+  "modelId": "SPEC-0007",
+  "taxonId": "TAX-0007",
+  "specimenId": "SPEC-0007",
+  "publicationStatus": "published",
+  "revision": "87e91f734e73-web1",
+  "sourceHash": "87e91f734e73936ac506157fa235d941a112eda19b640b5ce55aa5414de9b5a4",
+  "title": "European hare skull",
+  "description": "Photogrammetric reconstruction of European hare skull specimen SPEC-0007. Explore its photographs and recorded measurements in the linked specimen record.",
+  "credit": "Rasmus",
+  "rights": "all_rights_reserved",
+  "statistics": {
+    "sourceFormat": "glb",
+    "triangles": 2999496,
+    "vertices": 2137192,
+    "meshes": 1,
+    "materials": 1,
+    "uvSets": 1,
+    "vertexColors": false,
+    "animations": 0,
+    "textures": [
+      {
+        "width": 8192,
+        "height": 8192,
+        "format": "jpeg"
+      }
+    ],
+    "captureImageCount": 214
+  },
+  "poster": "/media/models/SPEC-0007.webp",
+  "turntable": {
+    "path": "/media/models/SPEC-0007-turntable.webp",
+    "frames": 36,
+    "columns": 6,
+    "rows": 6,
+    "frameWidth": 600,
+    "frameHeight": 348,
+    "bytes": 316836,
+    "sha256": "55929c14d67f78dc60da22763b0656c01790c8fe03dd8894a0ba488423438b9d"
+  },
+  "entry": "model.glb",
+  "resources": [
+    {
+      "path": "model.glb",
+      "bytes": 19715188,
+      "sha256": "f8fb66982ec2377df4afc3c1bcb5ee4089b4f1b63bf4aa149fee3178c81fd904",
+      "mime": "model/gltf-binary"
+    }
+  ],
+  "requiredExtensions": ["KHR_draco_mesh_compression"],
+  "orientation": [
+    0.0018308527196444068, -0.9996842468749985, -0.02495475534586508,
+    -0.0023053663297700755
+  ],
+  "translation": [0, 0, 0],
+  "orientationReference": {
+    "landmarks": [
+      [-0.28181872165947003, 0.30671343975076293, 0.0036515527510701997],
+      [-0.747853040640823, 0.07726241940262413, -0.005615657184929762],
+      [-0.7124646809020254, -0.2679400537421117, -0.023024405295492767]
+    ],
+    "note": "Three visible median landmarks picked in orthographic frontal view: caudal nasal/frontal midline, rostral nasal midline tip, and premaxillary median suture above the incisors. Align their plane to XY; centre frontal/ventral/dorsal inspection on that plane. Source scene-root coordinates after original glTF transforms. Scale endpoints remain unchanged."
+  },
+  "calibration": {
+    "measurementKey": "skullLength",
+    "landmarks": [
+      [-0.6926622157069278, -0.2903781938590549, -0.03554993898412426],
+      [0.5874124199870641, 0.18407315675740477, 0.07275412321552309]
+    ],
+    "note": "Prosthion to Akrokranion, excluding projecting incisors; picked in source scene-root space in local calibration inspector."
+  },
+  "delivery": {
+    "verifiedOrigin": "https://skull-collection-models.skull-collection.workers.dev",
+    "inventoryHash": "7fd1aabb37fea0c44eb75fbd85f9b2583fc18f84eed4466b5d00dbf90c084d71"
+  }
+}

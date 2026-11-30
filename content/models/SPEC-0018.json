@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 2,
+  "modelId": "SPEC-0018",
+  "taxonId": "TAX-0015",
+  "specimenId": "SPEC-0018",
+  "publicationStatus": "published",
+  "revision": "f2c24908091f-web1",
+  "sourceHash": "f2c24908091f5db0ce990a46b62d2534b92103edde6594fd963236db7655a28f",
+  "title": "Red fox skull",
+  "description": "Photogrammetric reconstruction of a red fox skull and articulated mandible.",
+  "credit": "Rasmus",
+  "rights": "all_rights_reserved",
+  "statistics": {
+    "sourceFormat": "glb",
+    "triangles": 1506432,
+    "vertices": 784674,
+    "meshes": 2,
+    "materials": 2,
+    "uvSets": 1,
+    "vertexColors": false,
+    "animations": 0,
+    "textures": [
+      {
+        "width": 8192,
+        "height": 8192,
+        "format": "jpeg"
+      },
+      {
+        "width": 8192,
+        "height": 8192,
+        "format": "jpeg"
+      }
+    ],
+    "captureImageCount": null
+  },
+  "poster": "/media/models/SPEC-0018.webp",
+  "turntable": {
+    "path": "/media/models/SPEC-0018-turntable.webp",
+    "frames": 36,
+    "columns": 6,
+    "rows": 6,
+    "frameWidth": 600,
+    "frameHeight": 348,
+    "bytes": 266450,
+    "sha256": "c9af19b144b2487539b10d396fed22fb26e081b42f0cbad0b22b7b0840595b55"
+  },
+  "entry": "model.glb",
+  "resources": [
+    {
+      "path": "model.glb",
+      "bytes": 16802512,
+      "sha256": "8adcc57109ab2499f7a461b4dba6f33c166bce3082d98313433f148273802316",
+      "mime": "model/gltf-binary"
+    }
+  ],
+  "requiredExtensions": ["KHR_draco_mesh_compression"],
+  "orientation": [
+    -0.003784664681439003, -0.7227588055693268, 0.003784664681439004,
+    0.6910796347733726
+  ],
+  "translation": [0, 0, 0],
+  "orientationReference": null,
+  "calibration": {
+    "measurementKey": "skullLength",
+    "landmarks": [
+      [-0.026093892215628522, -0.21078380674551098, -1.3823335216739538],
+      [0.042732104219767045, 0.24306667727234366, 1.08718463814554]
+    ],
+    "note": "Anterior- and posterior-most cranium points along the oriented anteroposterior axis, derived from the skull mesh in source scene-root space; includes the incisor tips. The mandible's maximum extent gives 66.0 mm per unit against 66.4 from the skull (0.6% apart). Owner review pending."
+  },
+  "articulation": {
+    "skullNode": 0,
+    "mandibleNode": 1,
+    "hinge": [
+      [0.3813219251100528, -0.15979976021775202, 0.40740598383698495],
+      [-0.3530959878640017, -0.17152275727490163, 0.43283793355293537]
+    ],
+    "maxOpenDegrees": 45,
+    "note": "Mandibular condyle centres in source scene-root space: centroids of the condylar heads where the mandible contacts each glenoid fossa. Orientation combines a -90 degree turn about Y with a 2.6 degree principal-axis symmetry correction. Owner-selected 45 degree maximum gape. Owner review pending."
+  },
+  "delivery": {
+    "verifiedOrigin": "https://skull-collection-models.skull-collection.workers.dev",
+    "inventoryHash": "7fd1aabb37fea0c44eb75fbd85f9b2583fc18f84eed4466b5d00dbf90c084d71"
+  }
+}

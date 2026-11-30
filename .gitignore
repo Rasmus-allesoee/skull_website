@@ -10,6 +10,7 @@ dist/
 .staging/
 public/generated/
 public/maplibre/
+public/model-decoders/
 *.tsbuildinfo
 
 # Tests and reports
@@ -42,6 +43,7 @@ Thumbs.db
 !.vscode/settings.json
 
 # Private/raw collection sources and working exports
+agent_context/3d_model/
 agent_context/skulls_meta.csv
 agent_context/metadata_csv/
 agent_context/measurement_page/

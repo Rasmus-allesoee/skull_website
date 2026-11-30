@@ -6,6 +6,7 @@ import type {
 } from "@/domain/catalog/queries";
 import type { CatalogSearchDocument } from "@/domain/search/documents";
 
+import { hasFeatureFilters, specimenMatchesFilters } from "./catalogFacets";
 import type { CatalogState } from "./catalogState";
 
 export interface SpeciesMatchSummary {
@@ -25,6 +26,7 @@ export interface FilteredCatalog {
   specimens: SpecimenCardRecord[];
   summaries: Record<string, SpeciesMatchSummary>;
   taxonRepresentatives: Record<string, SpecimenCardRecord>;
+  taxonModelSpecimens: Record<string, SpecimenCardRecord | null>;
   taxonMetricSpecimens: Record<string, TaxonMetricSpecimens>;
 }
 
@@ -59,6 +61,7 @@ export function filterCatalog(
 
   const summaries: Record<string, SpeciesMatchSummary> = {};
   const taxonRepresentatives: Record<string, SpecimenCardRecord> = {};
+  const taxonModelSpecimens: Record<string, SpecimenCardRecord | null> = {};
   const taxonMetricSpecimens: Record<string, TaxonMetricSpecimens> = {};
   const filteredTaxa = catalog.taxa.flatMap((card) => {
     if (!taxonMatchesScope(card, state)) return [];
@@ -101,6 +104,15 @@ export function filterCatalog(
       matchingSpecimens,
       state,
     );
+    taxonModelSpecimens[card.taxon.taxonId] =
+      matchingSpecimens.find(
+        (item) =>
+          item.model &&
+          item.specimen.specimenId ===
+            taxonRepresentatives[card.taxon.taxonId]?.specimen.specimenId,
+      ) ??
+      matchingSpecimens.find((item) => item.model) ??
+      null;
     taxonMetricSpecimens[card.taxon.taxonId] = {
       skullLength: selectLargestTaxonSpecimenForMeasurement(
         matchingSpecimens,
@@ -136,21 +148,13 @@ export function filterCatalog(
     ),
     summaries,
     taxonRepresentatives,
+    taxonModelSpecimens,
     taxonMetricSpecimens,
   };
 }
 
 export function hasSpecimenFeatureFilters(state: CatalogState): boolean {
-  return (
-    state.sex.length > 0 ||
-    state.age.length > 0 ||
-    state.condition.length > 0 ||
-    state.preparation.length > 0 ||
-    state.lengthMin !== null ||
-    state.lengthMax !== null ||
-    state.massMin !== null ||
-    state.massMax !== null
-  );
+  return state.modelsOnly || hasFeatureFilters(state);
 }
 
 function taxonMatchesScope(
@@ -181,50 +185,8 @@ function specimenMatchesFeatures(
   card: SpecimenCardRecord,
   state: CatalogState,
 ): boolean {
-  const specimen = card.specimen;
-  if (state.sex.length > 0 && !state.sex.includes(specimen.sex)) return false;
-  if (state.age.length > 0 && !state.age.includes(specimen.ageClass)) {
-    return false;
-  }
-  if (
-    state.condition.length > 0 &&
-    !state.condition.includes(specimen.condition)
-  ) {
-    return false;
-  }
-  if (
-    state.preparation.length > 0 &&
-    !specimen.preparation.defleshing.method.some((method) =>
-      state.preparation.includes(method),
-    )
-  ) {
-    return false;
-  }
-  return (
-    measurementMatchesRange(
-      specimen.measurements.skullLength,
-      state.lengthMin,
-      state.lengthMax,
-    ) &&
-    measurementMatchesRange(
-      specimen.measurements.skullMass,
-      state.massMin,
-      state.massMax,
-    )
-  );
-}
-
-function measurementMatchesRange(
-  measurement: SpecimenCardRecord["specimen"]["measurements"]["skullLength"],
-  minimum: number | null,
-  maximum: number | null,
-): boolean {
-  if (minimum === null && maximum === null) return true;
-  if (measurement.value === null) return false;
-  return (
-    (minimum === null || measurement.value >= minimum) &&
-    (maximum === null || measurement.value <= maximum)
-  );
+  if (state.modelsOnly && !card.model) return false;
+  return specimenMatchesFilters(card.specimen, state);
 }
 
 function measurementRange(
@@ -397,7 +359,12 @@ function selectTaxonRepresentative(
       ({ specimen }) => specimen.specimenId === card.defaultSpecimen.specimenId,
     ) ?? card.specimens[0]!;
   if (state.sort !== "skull-length" && state.sort !== "skull-mass") {
-    return defaultCard;
+    return state.modelsOnly
+      ? (matchingSpecimens.find(
+          (candidate) =>
+            candidate.specimen.specimenId === defaultCard.specimen.specimenId,
+        ) ?? matchingSpecimens[0]!)
+      : defaultCard;
   }
 
   const key = state.sort === "skull-length" ? "skullLength" : "skullMass";

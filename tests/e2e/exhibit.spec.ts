@@ -77,12 +77,14 @@ test("switching physical specimens preserves the current scroll position", async
   await expect(page.getByText("Exact specimen record")).toBeVisible();
 });
 
-test("desktop gallery provides high-quality selection and smooth high-resolution inspection", async ({
+test("desktop gallery selects views and zooms the photograph in place", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(specimenPath);
   const gallery = page.getByLabel(/Raccoon dog gallery/);
+  const level = page.getByRole("status", { name: "Zoom level" });
+  const picture = page.locator(".gallery-image");
 
   await page.getByRole("button", { name: "Show dorsal view" }).click();
   await expect(page.getByText("4 / 6 · Dorsal")).toBeVisible();
@@ -104,98 +106,104 @@ test("desktop gallery provides high-quality selection and smooth high-resolution
     pointerType: "pen",
   });
   await expect(page.getByText("6 / 6 · Mandible — dorsal")).toBeVisible();
-
-  await gallery.dblclick();
-  const dialog = page.locator("dialog.inspection-dialog");
-  await expect(dialog).toBeVisible();
-  await expect(dialog).toHaveAccessibleName(/Mandible — dorsal view/);
-
-  const inspectionImage = dialog.locator(".inspection-image");
-  await expect(inspectionImage).toBeVisible();
-  const inspectionViewport = dialog.locator(".inspection-viewport");
-  const inspectionImageBox = await inspectionImage.boundingBox();
-  const inspectionViewportBox = await inspectionViewport.boundingBox();
-  expect(inspectionImageBox).not.toBeNull();
-  expect(inspectionViewportBox).not.toBeNull();
-  expect(inspectionImageBox!.x).toBeGreaterThanOrEqual(
-    inspectionViewportBox!.x,
-  );
-  expect(inspectionImageBox!.y).toBeGreaterThanOrEqual(
-    inspectionViewportBox!.y,
-  );
-  expect(inspectionImageBox!.x + inspectionImageBox!.width).toBeLessThanOrEqual(
-    inspectionViewportBox!.x + inspectionViewportBox!.width,
-  );
-  expect(
-    inspectionImageBox!.y + inspectionImageBox!.height,
-  ).toBeLessThanOrEqual(
-    inspectionViewportBox!.y + inspectionViewportBox!.height,
-  );
-  await expect
-    .poll(() =>
-      inspectionImage.evaluate((image: HTMLImageElement) => image.naturalWidth),
-    )
-    .toBe(3200);
-  const inspectionSource = await inspectionImage.evaluate(
-    (image: HTMLImageElement) => ({
-      currentSrc: image.currentSrc,
-      naturalWidth: image.naturalWidth,
-    }),
-  );
-  expect(inspectionSource.currentSrc).toContain(
+  // The stage draws the validated full-resolution master, so zoom needs no second image.
+  await expect(picture.locator("image")).toHaveAttribute(
+    "href",
     "/media/specimens/SPEC-0001/SPEC-0001__mandible-dorsal.webp",
   );
-  expect(inspectionSource.naturalWidth).toBe(3200);
+  await expect(page.locator("dialog.inspection-dialog")).toHaveCount(0);
 
-  const viewport = inspectionViewport;
-  await viewport.hover();
-  const pageScrollBeforeZoom = await page.evaluate(() => scrollY);
+  await gallery.evaluate((stage) =>
+    stage.scrollIntoView({ block: "center", behavior: "instant" }),
+  );
+  const box = (await gallery.boundingBox())!;
+  const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const unzoomed = await picture.getAttribute("viewBox");
+
+  // Plain scrolling over the photograph keeps scrolling the page and explains zoom.
+  await page.mouse.move(centre.x, centre.y);
+  const scrollBefore = await page.evaluate(() => scrollY);
+  await page.mouse.wheel(0, 240);
+  await expect
+    .poll(() => page.evaluate(() => scrollY))
+    .toBeGreaterThan(scrollBefore);
+  await expect(level).toHaveText("100%");
+  await expect(page.locator(".gallery-zoom-hint")).toHaveAttribute(
+    "data-visible",
+    "true",
+  );
+
+  // Ctrl/⌘-scroll and trackpad pinches (ctrl-wheel) zoom without moving the page.
+  await gallery.evaluate((stage) =>
+    stage.scrollIntoView({ block: "center", behavior: "instant" }),
+  );
+  const pageY = await page.evaluate(() => scrollY);
+  await page.mouse.move(centre.x, centre.y);
+  await page.keyboard.down("Control");
   await page.mouse.wheel(0, -360);
-  await expect(dialog.locator("output")).not.toHaveText("100%");
-  expect(await page.evaluate(() => scrollY)).toBe(pageScrollBeforeZoom);
-
-  const pinchCancellation = await viewport.evaluate((element) => {
+  await page.keyboard.up("Control");
+  await expect(level).not.toHaveText("100%");
+  expect(await page.evaluate(() => scrollY)).toBe(pageY);
+  const pinch = await gallery.evaluate((element) => {
     const event = new WheelEvent("wheel", {
       bubbles: true,
       cancelable: true,
       clientX: innerWidth / 2,
       clientY: innerHeight / 2,
       ctrlKey: true,
-      deltaY: -80,
+      deltaY: -40,
     });
-    const dispatchResult = element.dispatchEvent(event);
-    return { defaultPrevented: event.defaultPrevented, dispatchResult };
+    element.dispatchEvent(event);
+    return event.defaultPrevented;
   });
-  expect(pinchCancellation).toEqual({
-    defaultPrevented: true,
-    dispatchResult: false,
-  });
-  expect(await page.evaluate(() => scrollY)).toBe(pageScrollBeforeZoom);
+  expect(pinch).toBe(true);
+  await expect(gallery).toHaveAttribute("data-zoomed", "true");
 
-  const transformBeforeDrag = await inspectionImage.getAttribute("style");
-  const viewportBox = await viewport.boundingBox();
-  expect(viewportBox).not.toBeNull();
-  await page.mouse.move(
-    viewportBox!.x + viewportBox!.width / 2,
-    viewportBox!.y + 200,
-  );
+  // Dragging and plain scrolling move the enlarged picture.
+  const beforeDrag = await picture.getAttribute("viewBox");
+  await page.mouse.move(centre.x, centre.y);
   await page.mouse.down();
-  await page.mouse.move(
-    viewportBox!.x + viewportBox!.width / 2 + 90,
-    viewportBox!.y + 250,
-  );
+  await page.mouse.move(centre.x + 90, centre.y + 50, { steps: 4 });
   await page.mouse.up();
-  await expect(inspectionImage).not.toHaveAttribute(
-    "style",
-    transformBeforeDrag ?? "",
-  );
+  await expect(picture).not.toHaveAttribute("viewBox", beforeDrag ?? "");
+  const beforeWheelPan = await picture.getAttribute("viewBox");
+  await page.mouse.wheel(0, 120);
+  await expect(picture).not.toHaveAttribute("viewBox", beforeWheelPan ?? "");
+  expect(await page.evaluate(() => scrollY)).toBe(pageY);
 
+  // While enlarged, arrows pan; 0 resets; then arrows change view again.
+  await gallery.focus();
   await page.keyboard.press("ArrowRight");
-  await expect(dialog).toHaveAccessibleName(/Lateral view/);
-  await expect(dialog.locator("output")).toHaveText("100%");
+  await expect(page.getByText("6 / 6 · Mandible — dorsal")).toBeVisible();
+  await page.keyboard.press("0");
+  await expect(level).toHaveText("100%");
+  await expect(picture).toHaveAttribute("viewBox", unzoomed ?? "");
+
+  // Double-click zooms in at the pointer and out again.
+  await gallery.dblclick({
+    position: { x: box.width * 0.3, y: box.height / 2 },
+  });
+  await expect(level).toHaveText("250%");
+  await gallery.dblclick({
+    position: { x: box.width * 0.3, y: box.height / 2 },
+  });
+  await expect(level).toHaveText("100%");
+
+  await page.getByRole("button", { name: "Zoom in" }).click();
+  await expect(level).toHaveText("150%");
+  await page.getByRole("button", { name: "Reset zoom" }).click();
+  await expect(level).toHaveText("100%");
+  await page.getByRole("button", { name: "Zoom in" }).click();
+  await gallery.focus();
   await page.keyboard.press("Escape");
-  await expect(dialog).not.toBeVisible();
-  await expect(gallery).toBeFocused();
+  await expect(level).toHaveText("100%");
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByText("1 / 6 · Lateral")).toBeVisible();
+
+  const accessibility = await new AxeBuilder({ page })
+    .include(".gallery")
+    .analyze();
+  expect(accessibility.violations).toEqual([]);
 });
 
 test("corrected lateral and oblique derivatives face right without escaping their gallery frames", async ({
@@ -568,12 +576,15 @@ test.describe("mobile touch behavior", () => {
     });
     await expect(page.getByText("5 / 6 · Ventral")).toBeVisible();
 
+    const level = page.getByRole("status", { name: "Zoom level" });
     await gallery.tap({ position: { x: 180, y: 180 } });
     await gallery.tap({ position: { x: 180, y: 180 } });
-    const dialog = page.locator("dialog.inspection-dialog");
-    await expect(dialog).toBeVisible();
-    await expect(dialog).toHaveAccessibleName(/Ventral view/);
-    await dialog.getByRole("button", { name: /close/i }).tap();
+    await expect(level).toHaveText("250%");
+    await expect(page.getByText("5 / 6 · Ventral")).toBeVisible();
+    await gallery.tap({ position: { x: 180, y: 180 } });
+    await gallery.tap({ position: { x: 180, y: 180 } });
+    await expect(level).toHaveText("100%");
+    await expect(page.locator("dialog.inspection-dialog")).toHaveCount(0);
 
     await page.getByRole("button", { name: "Open measurement guide" }).tap();
     const measurementDialog = page.getByRole("dialog", {
@@ -615,29 +626,11 @@ test.describe("mobile touch behavior", () => {
     });
     expect(portraitScaleRatio).toBeCloseTo(119 / 182, 2);
 
-    await page.getByRole("button", { name: "Inspect image" }).tap();
-    await expect(dialog).toBeVisible();
-    const viewport = dialog.locator(".inspection-viewport");
-    const box = await viewport.boundingBox();
-    expect(box).not.toBeNull();
-
-    await viewport.dispatchEvent("pointerdown", {
-      clientX: box!.x + box!.width * 0.8,
-      clientY: box!.y + box!.height / 2,
-      pointerId: 21,
-      pointerType: "touch",
-    });
-    await viewport.dispatchEvent("pointerup", {
-      clientX: box!.x + box!.width * 0.2,
-      clientY: box!.y + box!.height / 2,
-      pointerId: 21,
-      pointerType: "touch",
-    });
-    await expect(dialog).toHaveAccessibleName(/Mandible — dorsal view/);
-    await expect(dialog.locator("output")).toHaveText("100%");
-
-    const centerX = box!.x + box!.width / 2;
-    const centerY = box!.y + box!.height / 2;
+    // Pinching the photograph zooms it, not the page.
+    await gallery.scrollIntoViewIfNeeded();
+    const box = (await gallery.boundingBox())!;
+    const centerX = box.x + box.width / 2;
+    const centerY = box.y + box.height / 2;
     await browserSession.send("Input.dispatchTouchEvent", {
       type: "touchStart",
       touchPoints: [
@@ -652,12 +645,16 @@ test.describe("mobile touch behavior", () => {
         { x: centerX + 90, y: centerY, id: 12 },
       ],
     });
-    await expect(dialog.locator("output")).not.toHaveText("100%");
+    await expect(level).not.toHaveText("100%");
     await browserSession.send("Input.dispatchTouchEvent", {
       type: "touchEnd",
       touchPoints: [],
     });
-    await dialog.getByRole("button", { name: /close/i }).tap();
+    expect(await page.evaluate(() => window.visualViewport?.scale ?? 1)).toBe(
+      1,
+    );
+    await page.getByRole("button", { name: "Reset zoom" }).tap();
+    await expect(level).toHaveText("100%");
 
     expect(
       await page.evaluate(
@@ -700,115 +697,77 @@ test.describe("mobile touch behavior", () => {
     expect(landscapeScaleRatio).toBeCloseTo(119 / 182, 2);
   });
 
-  test("the main gallery preserves native page pinch zoom and two-dimensional pan", async ({
+  test("pinch zooms the photograph, one finger pans it, and vertical swipes still scroll", async ({
     page,
     browserName,
   }) => {
     test.skip(browserName !== "chromium", "Pinch emulation requires CDP.");
     await page.goto(taxonPath);
     const gallery = page.getByLabel(/Raccoon dog gallery/);
+    const picture = page.locator(".gallery-image");
+    const level = page.getByRole("status", { name: "Zoom level" });
     await expect(page.getByText("1 / 6 · Lateral")).toBeVisible();
     await expect
       .poll(() =>
         gallery.evaluate((element) => getComputedStyle(element).touchAction),
       )
-      .toBe("manipulation");
+      .toBe("pan-y");
 
-    const box = await gallery.boundingBox();
-    expect(box).not.toBeNull();
     const browserSession = await page.context().newCDPSession(page);
-    const centerX = box!.x + box!.width / 2;
-    const centerY = box!.y + box!.height / 2;
-    await browserSession.send("Input.dispatchTouchEvent", {
-      type: "touchStart",
-      touchPoints: [
-        { x: centerX - 30, y: centerY, id: 31 },
-        { x: centerX + 30, y: centerY, id: 32 },
-      ],
-    });
-    await browserSession.send("Input.dispatchTouchEvent", {
-      type: "touchMove",
-      touchPoints: [
-        { x: centerX - 80, y: centerY, id: 31 },
-        { x: centerX + 80, y: centerY, id: 32 },
-      ],
-    });
+    const touch = (
+      type: "touchStart" | "touchMove" | "touchEnd",
+      points: [number, number][],
+    ) =>
+      browserSession.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints: points.map(([x, y], index) => ({ x, y, id: 31 + index })),
+      });
 
+    // A vertical swipe at 100% still scrolls the page.
+    await gallery.scrollIntoViewIfNeeded();
+    let box = (await gallery.boundingBox())!;
+    let x = box.x + box.width / 2;
+    let y = box.y + box.height / 2;
+    const scrollBefore = await page.evaluate(() => scrollY);
+    await touch("touchStart", [[x, y + 60]]);
+    for (let step = 1; step <= 6; step++)
+      await touch("touchMove", [[x, y + 60 - step * 25]]);
+    await touch("touchEnd", []);
     await expect
-      .poll(() => page.evaluate(() => window.visualViewport?.scale ?? 1))
-      .toBeGreaterThan(1.1);
+      .poll(() => page.evaluate(() => scrollY))
+      .toBeGreaterThan(scrollBefore + 20);
+    await expect(level).toHaveText("100%");
 
-    const viewportBeforePinchTranslation = await page.evaluate(() => ({
-      left: window.visualViewport?.pageLeft ?? 0,
-      top: window.visualViewport?.pageTop ?? 0,
-    }));
-    await browserSession.send("Input.dispatchTouchEvent", {
-      type: "touchMove",
-      touchPoints: [
-        { x: centerX - 130, y: centerY - 50, id: 31 },
-        { x: centerX + 30, y: centerY - 50, id: 32 },
-      ],
-    });
-    await expect
-      .poll(() =>
-        page.evaluate(
-          ({ minimumLeft, minimumTop }) =>
-            (window.visualViewport?.pageLeft ?? 0) > minimumLeft &&
-            (window.visualViewport?.pageTop ?? 0) > minimumTop,
-          {
-            minimumLeft: viewportBeforePinchTranslation.left + 5,
-            minimumTop: viewportBeforePinchTranslation.top + 5,
-          },
-        ),
-      )
-      .toBe(true);
-    await browserSession.send("Input.dispatchTouchEvent", {
-      type: "touchEnd",
-      touchPoints: [],
-    });
-
-    const viewportBeforeOneFingerPan = await page.evaluate(() => ({
-      left: window.visualViewport?.pageLeft ?? 0,
-      top: window.visualViewport?.pageTop ?? 0,
-    }));
-    await browserSession.send("Input.dispatchTouchEvent", {
-      type: "touchStart",
-      touchPoints: [
-        {
-          x: centerX,
-          y: centerY,
-          id: 41,
-        },
-      ],
-    });
-    await browserSession.send("Input.dispatchTouchEvent", {
-      type: "touchMove",
-      touchPoints: [
-        {
-          x: centerX - 40,
-          y: centerY - 40,
-          id: 41,
-        },
-      ],
-    });
-    await browserSession.send("Input.dispatchTouchEvent", {
-      type: "touchEnd",
-      touchPoints: [],
-    });
-
+    box = (await gallery.boundingBox())!;
+    x = box.x + box.width / 2;
+    y = box.y + box.height / 2;
+    await touch("touchStart", [
+      [x - 30, y],
+      [x + 30, y],
+    ]);
+    await touch("touchMove", [
+      [x - 80, y],
+      [x + 80, y],
+    ]);
+    await touch("touchEnd", []);
+    await expect(level).not.toHaveText("100%");
+    await expect(gallery).toHaveAttribute("data-zoomed", "true");
+    expect(await page.evaluate(() => window.visualViewport?.scale ?? 1)).toBe(
+      1,
+    );
     await expect
       .poll(() =>
-        page.evaluate(
-          ({ minimumLeft, minimumTop }) =>
-            (window.visualViewport?.pageLeft ?? 0) > minimumLeft &&
-            (window.visualViewport?.pageTop ?? 0) > minimumTop,
-          {
-            minimumLeft: viewportBeforeOneFingerPan.left + 5,
-            minimumTop: viewportBeforeOneFingerPan.top + 5,
-          },
-        ),
+        gallery.evaluate((element) => getComputedStyle(element).touchAction),
       )
-      .toBe(true);
+      .toBe("none");
+
+    // Once enlarged, one finger pans the picture instead of changing view.
+    const beforePan = await picture.getAttribute("viewBox");
+    await touch("touchStart", [[x + 60, y]]);
+    for (let step = 1; step <= 4; step++)
+      await touch("touchMove", [[x + 60 - step * 30, y - step * 10]]);
+    await touch("touchEnd", []);
+    await expect(picture).not.toHaveAttribute("viewBox", beforePan ?? "");
     await expect(page.getByText("1 / 6 · Lateral")).toBeVisible();
   });
 });

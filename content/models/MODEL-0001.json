@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 2,
+  "modelId": "MODEL-0001",
+  "taxonId": "TAX-0009",
+  "specimenId": null,
+  "publicationStatus": "published",
+  "revision": "fdf0e7440abc-web1",
+  "sourceHash": "fdf0e7440abc45edca9d08226f8ed164168405a8980c4b28e954dd6ae329a370",
+  "title": "European badger skull",
+  "description": "Photogrammetric reconstruction of a European badger skull.",
+  "credit": "Rasmus",
+  "rights": "all_rights_reserved",
+  "statistics": {
+    "sourceFormat": "glb",
+    "triangles": 1505126,
+    "vertices": 1377701,
+    "meshes": 1,
+    "materials": 1,
+    "uvSets": 1,
+    "vertexColors": false,
+    "animations": 0,
+    "textures": [
+      {
+        "width": 8192,
+        "height": 8192,
+        "format": "jpeg"
+      }
+    ],
+    "captureImageCount": null
+  },
+  "poster": "/media/models/MODEL-0001.webp",
+  "turntable": {
+    "path": "/media/models/MODEL-0001-turntable.webp",
+    "frames": 36,
+    "columns": 6,
+    "rows": 6,
+    "frameWidth": 600,
+    "frameHeight": 348,
+    "bytes": 281120,
+    "sha256": "62d05651c755c1fc879aaf183f347c8b9e554e46547e423e78cd4ee7cfabaf59"
+  },
+  "entry": "model.glb",
+  "resources": [
+    {
+      "path": "model.glb",
+      "bytes": 14622952,
+      "sha256": "bf0ca356ee1d022240ccb4129e1a9cae5a64e14858ccd43981490565a64561ae",
+      "mime": "model/gltf-binary"
+    }
+  ],
+  "requiredExtensions": ["KHR_draco_mesh_compression"],
+  "orientation": [0, 0, 0, 1],
+  "translation": [0, 0, 0],
+  "orientationReference": null,
+  "calibration": null,
+  "delivery": {
+    "verifiedOrigin": "https://skull-collection-models.skull-collection.workers.dev",
+    "inventoryHash": "7fd1aabb37fea0c44eb75fbd85f9b2583fc18f84eed4466b5d00dbf90c084d71"
+  }
+}

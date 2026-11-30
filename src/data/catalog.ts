@@ -1,4 +1,11 @@
 import { getCollection } from "@/data/collection";
+import { getModels } from "@/data/models";
+import { turntableMedia, type ModelCardMedia } from "@/domain/models/model";
+import type {
+  SpecimenCardRecord,
+  TaxonCardRecord,
+} from "@/domain/catalog/queries";
+
 import {
   getCatalogModel,
   getSpecimenCardRecords,
@@ -9,8 +16,51 @@ import {
   type TaxonomyRank,
 } from "@/domain/catalog/queries";
 
+function specimenModels() {
+  return new Map<string, ModelCardMedia>(
+    getModels().flatMap(({ specimenId, modelId, href, poster, turntable }) =>
+      specimenId && poster
+        ? [
+            [
+              specimenId,
+              {
+                modelId,
+                href,
+                poster,
+                turntable: turntableMedia({ turntable }),
+              },
+            ],
+          ]
+        : [],
+    ),
+  );
+}
+function modelSpecimens(
+  cards: SpecimenCardRecord[],
+  models: Map<string, ModelCardMedia>,
+) {
+  return cards.map((card) => ({
+    ...card,
+    model: models.get(card.specimen.specimenId),
+  }));
+}
+function modelTaxa(
+  cards: TaxonCardRecord[],
+  models: Map<string, ModelCardMedia>,
+) {
+  return cards.map((card) => ({
+    ...card,
+    specimens: modelSpecimens(card.specimens, models),
+  }));
+}
 export function getCatalog() {
-  return getCatalogModel(getCollection());
+  const catalog = getCatalogModel(getCollection());
+  const models = specimenModels();
+  return {
+    ...catalog,
+    taxa: modelTaxa(catalog.taxa, models),
+    specimens: modelSpecimens(catalog.specimens, models),
+  };
 }
 
 export function getTaxonomyStaticParams() {
@@ -21,11 +71,19 @@ export function getTaxonomyStaticParams() {
 }
 
 export function getRankLanding(rank: TaxonomyRank, slug: string) {
-  return getTaxonomyLanding(getCollection(), rank, slug);
+  const landing = getTaxonomyLanding(getCollection(), rank, slug);
+  return landing
+    ? { ...landing, taxa: modelTaxa(landing.taxa, specimenModels()) }
+    : null;
 }
 
 export function getRelatedTaxa(taxonId: string) {
-  return getTaxonSuggestions(getCollection(), taxonId);
+  const related = getTaxonSuggestions(getCollection(), taxonId);
+  const models = specimenModels();
+  return {
+    sameFamily: modelTaxa(related.sameFamily, models),
+    collectionWide: modelTaxa(related.collectionWide, models),
+  };
 }
 
 export function getGeographicSpecimens() {

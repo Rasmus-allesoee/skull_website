@@ -23,6 +23,8 @@ export function FamilyGroupedTaxonGallery({
   representatives,
   metricSpecimens,
   measurementSort,
+  modelSpecimens,
+  modelsOnly = false,
   direction = "ascending",
 }: {
   cards: TaxonCardRecord[];
@@ -31,6 +33,8 @@ export function FamilyGroupedTaxonGallery({
   representatives?: Record<string, SpecimenCardRecord>;
   metricSpecimens?: Record<string, TaxonMetricSpecimens>;
   measurementSort?: Extract<CatalogViewSort, "skull-length" | "skull-mass">;
+  modelSpecimens?: Record<string, SpecimenCardRecord | null>;
+  modelsOnly?: boolean;
   direction?: SortDirection;
 }) {
   return (
@@ -61,6 +65,8 @@ export function FamilyGroupedTaxonGallery({
               representatives={representatives}
               metricSpecimens={metricSpecimens}
               measurementSort={measurementSort}
+              modelSpecimens={modelSpecimens}
+              modelsOnly={modelsOnly}
             />
           </section>
         );
@@ -72,9 +78,11 @@ export function FamilyGroupedTaxonGallery({
 export function FamilyGroupedSpecimenGallery({
   cards,
   direction = "ascending",
+  modelsOnly = false,
 }: {
   cards: SpecimenCardRecord[];
   direction?: SortDirection;
+  modelsOnly?: boolean;
 }) {
   return (
     <div className="family-gallery-groups">
@@ -99,7 +107,11 @@ export function FamilyGroupedSpecimenGallery({
             </header>
             <div className="catalog-grid">
               {group.cards.map((card) => (
-                <SpecimenCard key={card.specimen.specimenId} card={card} />
+                <SpecimenCard
+                  key={card.specimen.specimenId}
+                  card={card}
+                  modelsOnly={modelsOnly}
+                />
               ))}
             </div>
           </section>

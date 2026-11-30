@@ -14,8 +14,8 @@
     "dev": "pnpm content:build && next dev --webpack",
     "dev:network": "pnpm content:build && next dev --webpack --hostname 0.0.0.0",
     "preview:network": "pnpm build && next start --hostname 0.0.0.0",
-    "prebuild": "node ./scripts/copy-maplibre-worker.mjs",
-    "predev": "node ./scripts/copy-maplibre-worker.mjs",
+    "prebuild": "node ./scripts/copy-maplibre-worker.mjs && node ./scripts/copy-model-decoders.mjs",
+    "predev": "node ./scripts/copy-maplibre-worker.mjs && node ./scripts/copy-model-decoders.mjs",
     "build": "pnpm content:build && next build --webpack",
     "start": "next start",
     "content:build": "node --import tsx scripts/build-content.ts",
@@ -43,20 +43,39 @@
     "test:e2e:matrix": "PLAYWRIGHT_BROWSER_MATRIX=true playwright test",
     "test:e2e:release": "playwright test tests/e2e/release.spec.ts",
     "check": "pnpm format:check && pnpm lint && pnpm validate:media && pnpm validate:content && pnpm typecheck && pnpm test && pnpm test:fixtures",
-    "media:process:preparation": "node --import tsx scripts/process-preparation-media.ts"
+    "media:process:preparation": "node --import tsx scripts/process-preparation-media.ts",
+    "models:inspect": "node --import tsx scripts/models/cli.ts inspect",
+    "models:prepare": "node --import tsx scripts/models/cli.ts prepare",
+    "models:turntable": "node --import tsx scripts/models/cli.ts turntable",
+    "models:preview": "node --import tsx scripts/models/cli.ts preview",
+    "models:calibrate": "node --import tsx scripts/models/cli.ts calibrate",
+    "validate:models": "node --import tsx scripts/models/cli.ts validate",
+    "models:assets:prepare": "node --import tsx scripts/models/cli.ts assets:prepare",
+    "models:assets:verify": "node --import tsx scripts/models/cli.ts assets:verify",
+    "models:serve": "node --import tsx scripts/models/cli.ts serve",
+    "models:apply-calibration": "node --import tsx scripts/models/cli.ts apply-calibration",
+    "models:texture-candidate": "node --import tsx scripts/models/cli.ts texture-candidate",
+    "models:assets:publish": "node --import tsx scripts/models/cli.ts assets:publish",
+    "models:assets:promote": "node --import tsx scripts/models/cli.ts assets:promote",
+    "models:publish": "node --import tsx scripts/models/cli.ts publish"
   },
   "dependencies": {
     "@fontsource-variable/newsreader": "5.3.0",
     "@fontsource/ibm-plex-sans": "5.3.0",
     "@orama/orama": "3.1.18",
+    "@react-three/fiber": "9.8.2",
+    "@react-three/postprocessing": "3.2.2",
     "@vercel/analytics": "2.0.1",
     "csv-parse": "7.0.2",
     "gray-matter": "4.0.3",
     "maplibre-gl": "6.11.2",
     "next": "16.3.6",
+    "postprocessing": "6.39.6",
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "sharp": "0.35.4",
+    "three": "0.187.0",
+    "three-mesh-bvh": "0.9.18",
     "zod": "4.6.5"
   },
   "devDependencies": {
@@ -70,6 +89,7 @@
     "@types/node": "24.13.3",
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.4",
+    "@types/three": "0.187.0",
     "@vitejs/plugin-react": "6.2.1",
     "axe-core": "4.14.0",
     "eslint": "9.39.5",
@@ -80,6 +100,7 @@
     "tailwindcss": "4.3.4",
     "tsx": "4.23.15",
     "typescript": "6.0.3",
-    "vitest": "5.1.0"
+    "vitest": "5.1.0",
+    "wrangler": "4.155.0"
   }
 }

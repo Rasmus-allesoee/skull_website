@@ -1,0 +1,41 @@
+# ADR 0014: Turntable model card previews
+
+- **Status:** Accepted in the 3D feature branch.
+- **Date:** 2026-11-26.
+- **Plan:** [Specimen 3D viewer](../plans/3d-specimen-viewer.md).
+- **Amends:** [ADR 0013](0013-model-catalog-and-independent-scans.md).
+
+## Context
+
+The owner asked for Sketchfab's hover preview on 3D cards. Moving the cursor across a thumbnail turns the skull without opening the viewer. We inspected Sketchfab's production bundle and API on 2026-11-26.
+
+Sketchfab shows a staged progress bar at 10%, 50%, and 100% rather than real progress. It debounces the first pointer movement for 500 ms. It then calls an API to choose a horizontal JPEG strip, accepted only within ±25% of a 400 px target height. Each strip has 15 frames at 24° steps, for example 9600 × 360 and 249 KB. The frame is the pose at entry plus `floor(15 × Δx / width)`, and CSS `background-position` wraps it.
+
+The weaknesses we found:
+
+- 24° steps feel coarse.
+- The strip framing differs from the thumbnail, so the preview fades in over a different image.
+- The skull fills only a small part of the frame.
+- Each hover needs an extra API call.
+- Strips can be up to 19,200 px wide.
+- Touch, keyboard, and data-saving preferences are not handled.
+
+We also considered a live WebGL mini-viewer for each card. We rejected it because it would ship the renderer and a model download to catalog pages. That breaks ADR 0011's geometry fidelity and ADR 0012's viewer-only decoder CSP. Video scrubbing was also rejected, because seeking compressed video is unreliable and every frame would need to be a keyframe.
+
+## Decision
+
+- Each model may declare one `turntable` sheet beside its poster. The sheet is a 6 × 6 WebP grid of 36 frames at 10°, each 600 × 348. Its path is `/media/models/{modelId}-turntable.webp`. The declaration records the layout, byte count, and SHA-256. Content builds verify those values and check that metadata has been stripped.
+- `pnpm models:turntable` renders every frame from the real viewer scene with its default appearance. It uses one shared camera for every model: 20° anterior-oblique of lateral, 12° elevation, and the viewer's 35° lens. The skull turns about the vertical axis through its centre. Lights stay fixed, as on a physical turntable. The camera distance comes from surface samples across all 36 angles, so the skull never changes size and the combined silhouettes stay centred. Frame 0 also becomes the poster, so every model poster uses the same view. Captures fail if any frame loses its lit surface.
+- The capture hook exists only for local draft-preview records. The build rejects draft preview on Vercel.
+- Cards use one small client island to scrub the sheet. The server-rendered poster stays visible until the pointer has moved half a frame, so the swap is seamless. Frames are drawn on a canvas from the exact sheet region, which avoids bleed from neighbouring frames. The URL is same-origin and versioned by hash, so no API call or CSP change is needed.
+- Interaction:
+  - Mouse and pen hovers wait 140 ms before downloading.
+  - The progress bar shows real byte progress, or an indeterminate state when the size is unknown.
+  - A horizontal touch swipe turns the skull, suppresses navigation, and leaves vertical scrolling intact through `touch-action: pan-y`.
+  - Arrow keys turn a focused card, and Escape or blur restores the poster.
+  - Hover loading is skipped when Save-Data is requested.
+- The compressed sheet is cached for the page. The decoded bitmap is released 10 seconds after its last use.
+
+## Consequences
+
+Catalog browsing still downloads no model bytes, renderer, or decoder. A hover costs about 200–320 KB once per page. A new or re-oriented model needs another `models:turntable` run against the local preview, and nothing may edit files during the capture, because a reload would dispose the textures. The command replaces the manual `models:poster` step, which could no longer keep the poster identical to frame 0.

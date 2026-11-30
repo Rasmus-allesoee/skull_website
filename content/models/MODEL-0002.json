@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 2,
+  "modelId": "MODEL-0002",
+  "taxonId": "TAX-0001",
+  "specimenId": null,
+  "publicationStatus": "published",
+  "revision": "2fd826506f4a-web1",
+  "sourceHash": "2fd826506f4a78ef0e8eaf47b967dbe954e7100511056cd6a86de78bb6b4850e",
+  "title": "Raccoon dog skull",
+  "description": "Photogrammetric reconstruction of a raccoon dog skull.",
+  "credit": "Rasmus",
+  "rights": "all_rights_reserved",
+  "statistics": {
+    "sourceFormat": "glb",
+    "triangles": 1500308,
+    "vertices": 836835,
+    "meshes": 1,
+    "materials": 1,
+    "uvSets": 1,
+    "vertexColors": false,
+    "animations": 0,
+    "textures": [
+      {
+        "width": 8192,
+        "height": 8192,
+        "format": "jpeg"
+      }
+    ],
+    "captureImageCount": null
+  },
+  "poster": "/media/models/MODEL-0002.webp",
+  "turntable": {
+    "path": "/media/models/MODEL-0002-turntable.webp",
+    "frames": 36,
+    "columns": 6,
+    "rows": 6,
+    "frameWidth": 600,
+    "frameHeight": 348,
+    "bytes": 203712,
+    "sha256": "6f8f27606d54f6d909f6cb511e3314650d742433d3535c32e96b464af8e29868"
+  },
+  "entry": "model.glb",
+  "resources": [
+    {
+      "path": "model.glb",
+      "bytes": 10383852,
+      "sha256": "85602cb415fedb51fe4fcc73232713755fc09396e0d7ef2568fa3371594884aa",
+      "mime": "model/gltf-binary"
+    }
+  ],
+  "requiredExtensions": ["KHR_draco_mesh_compression"],
+  "orientation": [0, 0, 0, 1],
+  "translation": [0, 0, 0],
+  "orientationReference": null,
+  "calibration": null,
+  "delivery": {
+    "verifiedOrigin": "https://skull-collection-models.skull-collection.workers.dev",
+    "inventoryHash": "7fd1aabb37fea0c44eb75fbd85f9b2583fc18f84eed4466b5d00dbf90c084d71"
+  }
+}

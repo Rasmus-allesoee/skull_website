@@ -2,6 +2,8 @@ import { MuseumShell } from "@/components/MuseumShell";
 import { ScientificIdentification } from "@/components/ScientificIdentification";
 import { getRelatedTaxa } from "@/data/catalog";
 import { getEligibleSkullComparisons } from "@/data/comparison";
+import { getSpecimenModel } from "@/data/models";
+import { turntableMedia } from "@/domain/models/model";
 import type { ExhibitRecord } from "@/data/collection";
 import { humanizeToken } from "@/domain/content/display";
 import { resolveMeasurementProfile } from "@/domain/content/types";
@@ -23,6 +25,7 @@ export function ExhibitPage({
 }) {
   const { taxon, specimen, specimens, media } = exhibit;
   const commonName = taxon.names.english ?? taxon.scientificName;
+  const model = getSpecimenModel(specimen.specimenId);
   const comparisonRecords = getEligibleSkullComparisons();
   const comparisonPrimary =
     comparisonRecords.find(
@@ -74,7 +77,25 @@ export function ExhibitPage({
         </div>
       </section>
 
-      <Gallery assets={media} commonName={commonName} />
+      <Gallery
+        key={specimen.specimenId}
+        assets={media}
+        commonName={commonName}
+        model={
+          model?.poster
+            ? {
+                href: model.href,
+                title: model.title,
+                poster: model.poster,
+                turntable: turntableMedia(model),
+                downloadBytes: model.resources.reduce(
+                  (total, resource) => total + resource.bytes,
+                  0,
+                ),
+              }
+            : null
+        }
+      />
       <SpecimenSelector
         taxon={taxon}
         specimens={specimens}

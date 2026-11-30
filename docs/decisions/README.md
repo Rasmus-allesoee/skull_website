@@ -26,6 +26,12 @@ Each ADR contains context, decision, consequences, considered alternatives, and 
 - [0009 — MapLibre first-navigation and worker CSP boundary](0009-maplibre-first-navigation-and-worker-csp.md)
 - [0010 — Calibrated multi-view comparison workbench](0010-calibrated-multi-view-comparison-workbench.md)
 
+- [0011 — Specimen 3D viewer and free static asset delivery](0011-specimen-3d-viewer-and-free-delivery.md) — approved 2026-11-13; implementation follows [the maintained plan](../plans/3d-specimen-viewer.md).
+- [0012 — Inline specimen 3D and model discovery](0012-inline-specimen-3d-and-model-discovery.md) — owner feedback 2 adds the isolated gallery renderer and catalog discovery; external publication and production gates remain unchanged.
+- [0013 — Model catalog and independent scans](0013-model-catalog-and-independent-scans.md) — separates model identity from an optional specimen link and adds the 3D catalog.
+- [0015 — Articulated mandible](0015-articulated-mandible.md) — declares separate skull/mandible nodes and a condylar hinge so the viewer can hide parts and open the jaw.
+- [0014 — Turntable model card previews](0014-turntable-model-card-previews.md) — renders a 36-frame turntable sheet per model from the viewer, makes frame 0 the shared-view poster, and scrubs it on catalog cards.
+
 ## Most recent decision audit
 
-ADR 0010 accepts the bounded multi-view comparison workbench and explicit per-image calibration boundary. Phase 6 accepted ADR 0006 so the canonical specimen sheet can retain the owner's per-taxon labels without weakening collection-wide `SPEC-####` identity or URL stability. v1.0.1 accepted ADR 0007 for the production-only Web Analytics boundary and ADR 0008 for the patched production dependency baseline. Earlier Phase 3.1 implementation choices remain extensions of ADRs 0001–0005.
+ADRs 0011–0012 govern the approved specimen 3D feature and its local implementation: full-quality source preservation, free asset-only delivery, and explicit gallery activation within an isolated same-origin document. ADR 0010 accepts the bounded multi-view comparison workbench and explicit per-image calibration boundary. Phase 6 accepted ADR 0006 so the canonical specimen sheet can retain the owner's per-taxon labels without weakening collection-wide `SPEC-####` identity or URL stability. v1.0.1 accepted ADR 0007 for the production-only Web Analytics boundary and ADR 0008 for the patched production dependency baseline. Earlier Phase 3.1 implementation choices remain extensions of ADRs 0001–0005.

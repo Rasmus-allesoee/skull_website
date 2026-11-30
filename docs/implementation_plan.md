@@ -530,7 +530,7 @@ After Phase 0/1:
 - Prefer focused draft pull requests that close one coherent issue or vertical sub-slice.
 - Keep future ideas in this document's deferred backlog until promoted through planning.
 
-## 15. Deferred backlog and prerequisites
+## 15. Approved additions and deferred backlog
 
 ### Skull comparison
 
@@ -548,9 +548,11 @@ Phase 5 completed the concise `View on map` action beside Collection record loca
 
 Requires dedicated turntable capture, angle naming/order, consistent center/scale/lighting, efficient sequence delivery, touch/keyboard controls, and static fallback. Six standard views cannot be interpolated and presented as documentary 360° evidence.
 
-### 3D models
+### 3D models — approved implementation
 
-Requires accurate source models, rights, file-size/LOD strategy, accessible fallback, viewer performance, and `MediaAsset` extension.
+The November 21 follow-up adds `/3d`, catalog and Home discovery, and three draft scans. [ADR 0013](decisions/0013-model-catalog-and-independent-scans.md) covers model-only records and later linkage to exact specimens. All five models were published to the free Cloudflare host on 2026-11-30 (plan section 17.13).
+
+The owner approved the maintained [specimen 3D viewer plan](plans/3d-specimen-viewer.md) and [Accepted ADR 0011](decisions/0011-specimen-3d-viewer-and-free-delivery.md) on 2026-11-13. The feature branch implements the static child route, isolated Three.js/R3F runtime, rich inspection controls, model declaration/compiler, measurement-linked calibration, metadata-safe full-quality package, and free asset-only publication tooling. The models were published after authorized external publication and live delivery verification on 2026-11-30; real-device GPU acceptance remains open. The original Draco/JPEG package is selected after texture experiments; source geometry is preserved. KTX2 publication is gated on a tested CSP-compatible transcoder rather than relaxing the site's policy. Owner feedback 2 adds same-origin inline carousel interaction, catalog discovery/model-only URL filtering, camera projection/FOV, reviewed midline orientation, and compact exhibit titles under ADR 0012. Owner feedback 1 adds the larger stage, icon/help/info controls, hidden fullscreen right-side drawer, individual/group resets, unlit texture, UV checker, and small orientation correction. See the feature plan and project status for exact local evidence and remaining actions.
 
 ### Animal-around-skull illustration
 

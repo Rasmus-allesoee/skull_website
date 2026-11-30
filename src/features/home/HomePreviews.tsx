@@ -26,6 +26,10 @@ export function ComparisonCardPreview({ asset }: { asset: HomeMediaAsset }) {
   return <HomeMediaPreview asset={asset} className="home-comparison-preview" />;
 }
 
+export function ModelCardPreview({ asset }: { asset: HomeMediaAsset }) {
+  return <HomeMediaPreview asset={asset} className="home-model-preview" />;
+}
+
 function HomeMediaPreview({
   asset,
   className,

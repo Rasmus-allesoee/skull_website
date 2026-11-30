@@ -24,11 +24,13 @@ Current phase: **v1.1.0 is released from `main`**, adding the standalone skull-c
 
 Use the owner-selected public v1 name **Skull Collection** from central site configuration.
 
+**3D implementation boundary (2026-11-21):** The owner approved [the maintained specimen 3D plan](docs/plans/3d-specimen-viewer.md). Local implementation and asset preparation are on `agent/specimen-3d-viewer`. [ADR 0011](docs/decisions/0011-specimen-3d-viewer-and-free-delivery.md) owns fidelity and free delivery. [ADR 0013](docs/decisions/0013-model-catalog-and-independent-scans.md) adds the 3D catalog, independent model IDs, and later specimen linkage. Preserve uploaded geometry and one active model per linked specimen. Handle orientation and reference scale through local maintenance. [ADR 0015](docs/decisions/0015-articulated-mandible.md) adds declared skull/mandible articulation with part toggles and a condylar jaw hinge. Model files are served from the owner's free Cloudflare static-asset host (`skull-collection-models.skull-collection.workers.dev`). `draft` only means a model's file is not uploaded yet; `pnpm models:publish --confirm-free-account` uploads, verifies and promotes every draft in one step. All five current models are published. KTX2 publication is blocked until a CSP-compatible Basis build is integrated. See project status for current verification and next actions.
+
 ## 2. Mandatory reading order
 
 1. `AGENTS.md` — repository rules and source hierarchy.
 2. `docs/project_status.md` — current phase, completed work, blockers, evidence, exact next action.
-3. The active task/issue and relevant section of `docs/implementation_plan.md`.
+3. The active task/issue, relevant section of `docs/implementation_plan.md`, and the applicable maintained plan indexed in `docs/plans/README.md`.
 4. `docs/project_overview.md` — product scope, routes, journeys, and feature requirements.
 5. `docs/architecture.md` — technical boundaries, rendering, data flow, and integration rules.
 6. `docs/content_data_model.md` for any content, taxonomy, ID, CSV, citation, measurement, location, or media change.
@@ -38,6 +40,8 @@ Use the owner-selected public v1 name **Skull Collection** from central site con
 
 The historical approved master plan is `agent_context/website_plan_from_planmode.md`. Canonical working guidance now lives in `docs/`; do not create a competing plan. If documents conflict, stop, identify the conflict, update the canonical sources deliberately, and record material decisions as an ADR.
 
+Substantial new feature plans belong in `docs/plans/`; material decision records remain in `docs/decisions/`. Maintain a plan as implementation discoveries change its recommendations, alternatives, evidence, and remaining gates. Proposed plans do not silently supersede implemented canonical contracts. Do not relocate historical owner prompts merely to populate the new directory.
+
 ## 3. Non-negotiable product rules
 
 - English interface; scientific, English, and Danish names/aliases searchable.
@@ -46,7 +50,7 @@ The historical approved master plan is `agent_context/website_plan_from_planmode
 - Uncertain and genus-level identifications are permitted only with explicit rank/qualifier/confidence labels.
 - Missing data never becomes zero or a fabricated date. Use “Not recorded” and “Not applicable” semantics.
 - Exact public coordinates are used when explicitly known; approximate and unknown precision remain explicit. Never infer points from locality text or image EXIF.
-- The current release has no accounts, direct uploads, runtime database/CMS, advertising, custom events, 360°, 3D, or AI animal overlays. Vercel Web Analytics is limited to automatic page views from the public production deployment; the application does not use tracking-cookie state.
+- The current release has no accounts, direct uploads, runtime database/CMS, advertising, custom events, 360° sequences, or AI animal overlays. Specimen 3D models (from v1.2.0) load from the free Cloudflare static-asset host only after a visitor opens a viewer. Vercel Web Analytics is limited to automatic page views from the public production deployment; the application does not use tracking-cookie state.
 - Contribution v1 is requirements guidance plus contact only.
 - The public repository contains curated public assets only.
 - Code is MIT; photographs, written content, and collection data remain separately reserved under `RIGHTS.md`.
@@ -55,7 +59,8 @@ The historical approved master plan is `agent_context/website_plan_from_planmode
 ## 4. Architecture invariants
 
 - Node.js 24.x is required (local validation baseline: 24.18.0), with pnpm 11.21.0, Next.js 16.3.4, React 19.2.8, and strict TypeScript.
-- Next.js App Router and React Server Components by default; client islands only for search/filters, gallery, calibrated comparison, guidance/specimen-chooser dialogs, the preparation contents drawer, a future interactive tree, and MapLibre.
+- Next.js App Router and React Server Components by default; client islands only for search/filters, gallery, calibrated comparison, guidance/specimen-chooser dialogs, the preparation contents drawer, a future interactive tree, the approved route-local specimen 3D viewer, the model-card turntable preview, and MapLibre.
+- Specimen 3D follows `docs/plans/3d-specimen-viewer.md` and ADRs 0011–0015. Keep `content/models/` distinct from photo and specimen data. Large source and delivery assets stay ignored. `pnpm models:preview` validates the prepared packages and serves every model, drafts included, on loopback by default. `/3d` lists eligible scans using renders of the meshes, with the Species catalog's search field, shared filter panel and sort controls and URL parameters; a scan whose specimen record is pending matches only while no filter is active. The Species 3D mode intersects specimen filters and opens the precise linked model. An independent scan uses its stable model ID and published taxon while the specimen record is pending. All viewer surfaces share centred orbit by default, an Auto Depth toggle, and the full settings. Settings start closed, with a right accordion drawer on wide stages and a tabbed bottom panel on narrow stages; explanations open from ⓘ popovers, and the toolbar's Original texture toggle switches from the default Photographic display. The gallery's 3D entry follows the lateral photograph and records its selection with the `#specimen-3d` fragment. It shows a turntable preview, and only clicking that preview mounts the isolated same-origin viewer (ADR 0012). The parent validates child layout/fullscreen messages by origin and Window. The narrow decoder/asset CSP is limited to viewer documents. Model cards scrub a 36-frame turntable WebP sheet whose frame 0 is the poster. All posters share one lateral-oblique camera and are rendered only by `pnpm models:turntable` against the running local preview (ADR 0014). Cards never load models, decoders, or Three.js.
 - Known public routes are statically generated and useful before interactive JavaScript finishes.
 - Canonical structured sources are two UTF-8 linked CSVs (`taxa.csv`, `specimens.csv`), cited MDX, and reviewed media/reference declarations.
 - Normal builds never call a live spreadsheet, GBIF, map API, or runtime database.
@@ -69,13 +74,24 @@ The historical approved master plan is `agent_context/website_plan_from_planmode
 - The static `/compare` route composes one client workbench island over the shared comparison domain: one to five subjects, at most ten calibrated view layers, one shared physical-scale world/camera, transient free placement/stacking/opacity, one directed class-aware difference pair, URL-backed analytical state, and a semantic responsive table. Client-side CSV downloads expose only selected subjects' original recorded measurement values and statuses; a high-resolution PNG captures the current visible field with either pure black or the UI backdrop. It does not load MapLibre, Orama, a runtime database, or external data.
 - The schema-version-7 model stays unified in `specimens.csv`: mammal, bird, and fallback profiles control applicability and presentation without parallel specimen tables. The validated `species_name + specimen_id_raw` pair is a curator crosswalk only; immutable `SPEC-####` remains the public identity. Public condition evidence belongs only in `condition_description`; private `distinguishing_features` notes never enter canonical or generated public data. Class-specific fields require explicit `not_applicable` status outside their profile.
 - The catalog taxonomy drawer, no-JavaScript nested list, rank pages, search rank documents, and cards are projections of the same published class → order → family → genus → taxon hierarchy. Any comprehensive Phase 3.3 tree must preserve tree/list route parity and cannot invent group characteristics or divergence claims.
-- Catalog query state is URL-backed on `/species`: `q`, `mode`, `class`, `scope`, controlled-value filters, length/mass bounds, and `sort` restore on direct load, reload, and browser history. The generated Orama artifact is replaceable ignored output and loads only after a query is entered.
+- Catalog query state is URL-backed on `/species`: `q`, `mode`, `models=1`, `class`, `scope`, controlled-value filters, length/mass bounds, and `sort` restore on direct load, reload, and browser history. The physical-skull filters are one shared live panel (`CatalogFilters`) whose value counts respect every other active choice. The generated Orama artifact is replaceable ignored output and loads only after a query is entered.
 - Preparation media links use the typed editorial-media contract, a native portal lightbox as progressive enhancement, and a direct WebP link as the no-JavaScript fallback. Troubleshooting cases remain native disclosures with their details collapsed by default.
 - Accessibility targets WCAG 2.2 AA and is part of component/API design, not a later overlay.
 
 ## 5. Content and media safety
 
 Local context paths:
+
+- `agent_context/3d_model/feedback_4_3d_model.md` and its screenshots — owner input for the Home 3D preview, hare render, marten roughness, first-click gallery activation, and the centred orbit default with opt-in Auto Depth. The Home preview master stays in ignored `agent_context/3d_model/home-3d-models-preview-master.png`.
+- `agent_context/3d_model/prompt_add_new_models.md` — owner input for the dedicated 3D catalog, specimen-linked 3D card previews and three new local scans. ADR 0013 owns independent model identity and the linkage path.
+- `agent_context/3d_model/feedback_3_3d_model.md` and its two mobile screenshots — owner input for Auto Depth navigation, compact bottom settings, photo-height stages, and native gallery 3D navigation.
+- `agent_context/3d_model/3d_model_settings_panel_group_titles.png` and `3d_model_viewing_area_too_wide.png` — owner evidence for feedback 5: the compact settings panel, distinct group headings and the taller desktop stage (plan section 17.10).
+- `agent_context/3d_model/specimen_page_3d_button_poor.png` — owner evidence for the awkward boxed `3D ↗` gallery heading button, replaced by the Explore in 3D link (plan section 17.11).
+- `agent_context/3d_model/3d_model_missing_v1.png` and `3d_model_missing_v2.png` — evidence of the ordinary development build excluding the draft hare model. Use the local preview command documented in README.
+
+- `agent_context/3d_model/feedback_2_3d_specimen_page.md` and its two screenshots — owner-approved follow-up: midline orientation calibration, camera projection/FOV, catalog 3D links and URL-backed model-only filtering, interactive final carousel entry, and compact exhibit heading. [ADR 0012](docs/decisions/0012-inline-specimen-3d-and-model-discovery.md) owns iframe/CSP/fullscreen boundaries; the maintained 3D plan owns current details.
+- `agent_context/3d_model/feedback_1_3d_specimen_page.md` and its four screenshots — owner-approved local viewer refinement: larger stage, icon controls, right-side fullscreen drawer (explicitly selected), individual/group resets, unlit texture, UV checker, orientation adjustment, and on-demand Model Info. Canonical behavior lives in the maintained 3D plan/design/data documentation; screenshots remain ignored evidence.
+- `agent_context/3d_model/` — ignored photogrammetry discussions, the owner's `prompt_3d_planning.md`, and source GLBs for the approved specimen 3D viewer. Never publish these files directly. The maintained implementation plan is `docs/plans/3d-specimen-viewer.md`; approval and asset-publication gates are explicit there. Actual commands and local-review instructions live in `README.md`; `scripts/models/sources.json` is the explicit source allowlist, and `.staging/models/` is ignored package/experiment/release evidence.
 
 - `agent_context/skulls_meta.csv` — incomplete illustrative draft; ignored by Git; never production input.
 - `agent_context/skull_images_clean/` — local high-resolution staging images; ignored by Git; never publish directly.
@@ -109,6 +125,7 @@ Local context paths:
 - `agent_context/prompt_prep_guide_page_feedback_v1.md`, `troubleshooting_adipocere_feedback.md`, `reddit_processing_carcass_101.md`, `animal_bone_preparation_guide.pdf`, and `JoNSC-Vol7-Munoz-Saba_et_al_2020_Dermestidae_cleaning.pdf` — owner feedback and ignored research inputs for the bounded preparation-guide v1 overhaul and its local refinement; canonical decisions and reviewed citations live in `docs/` and `content/guides/`. The refinement also records the reviewed OddArticulations maceration and adipocere pages as external sources.
 - `agent_context/measurement_page/` — local measurement-page staging context: annotated positional references, the supplied measurement-description CSV, and the source prompt; these inputs are not runtime assets until explicitly promoted through the canonical content/media pipeline.
 - `agent_context/website_screenshots/localhost_3000_species.png` — ignored before-state visual evidence only, never a runtime asset.
+- `agent_context/species_catalog_page/filter_pop_up_poor_design.png` — owner evidence for the oversized “Filter physical skulls” dialog, replaced by the compact live filter panel shared by the Species catalog, map and `/3d`; context only, never a runtime asset.
 
 Phase 2 uses only staging metadata row `ID = 1` and the six `mårhund_*_1.png` files as migration evidence for `TAX-0001` / `SPEC-0001`. The reviewed canonical values live in `content/`; never make a normal build depend on the ignored staging sources. Owner feedback supersedes the initial slice's display wording and condition classification, but it does not authorize inventing unrecorded pathology, trauma, teeth-set, skeleton, age-evidence, or reuse facts. The Phase 2.2 adult-human comparison source is also ignored staging input; only its reviewed declaration and processed public WebP derivative belong in Git.
 
@@ -127,6 +144,8 @@ public/media/        curated validated WebP derivatives only
 scripts/             content, taxonomy, fixture and media tooling
 tests/e2e/           Playwright journeys and accessibility smoke tests
 docs/                canonical specifications, status, and ADRs
+licenses/            third-party licence notices; shipped with deployments (docs/ is not)
+docs/plans/          maintained feature/migration plans, indexed by approval state
 .github/              CI, issue forms, PR template, dependency updates
 agent_context/        planning context plus ignored local source/staging data
 ```
@@ -168,6 +187,7 @@ Before a checkpoint:
 - Never stage unrelated user files silently. Audit the complete scope before commit/push.
 - One coherent verified checkpoint closes each phase; do not mark status complete on code presence alone.
 - Stage and commit each coherent implementation or fix as its own checkpoint; do not accumulate unrelated changes into one giant commit.
+- **Commit automatically (owner standing instruction, 2026-11-28).** Committing needs no approval. As soon as a coherent, logical piece of work is complete and its proportionate checks pass, commit it on the current task branch without asking. Commit along the way during long tasks instead of leaving everything for the end. Before each commit, audit the staged scope. Leave out unrelated, private, generated or owner files that the task did not create. Mark that checkpoint in `docs/project_status.md` as committed. Never commit failing or half-finished work only to save progress. This covers local commits only. Pushing, opening or merging pull requests, tags, releases, and deployments still need the owner's explicit request.
 - Preserve meaningful commit history. Merge completed pull requests with GitHub's `Create a merge commit` / a normal non-squash merge so individual coherent commits remain visible; do not squash or rewrite them unless the owner explicitly requests it.
 - After a merge, update local `main` and create the next task branch from the updated `main` rather than from a stale feature branch. Preserve merged feature branches locally and remotely by default; delete one only when the owner explicitly requests deletion. Avoid rebasing or force-pushing branches that have been published for review.
 - GitHub issues/milestones are the active implementation tracker. Do not add a second competing tracker.
@@ -177,6 +197,7 @@ Before a checkpoint:
 
 | Document | Owns |
 |---|---|
+| `CLAUDE.md` | Claude Code entrypoint only: it imports this file with `@AGENTS.md`. Keep all rules here so both agents read the same source |
 | `README.md` | Setup, commands, high-level repository orientation |
 | `docs/project_overview.md` | Product vision, scope, routes, page/feature behavior |
 | `docs/competitive_audit.md` | Dated reference-site evidence and adopted/rejected patterns |
@@ -184,6 +205,7 @@ Before a checkpoint:
 | `docs/content_data_model.md` | IDs, fields, controlled values, taxonomy, citations, media, validation |
 | `docs/design_system.md` | Visual tokens, components, interaction, content voice, accessibility |
 | `docs/implementation_plan.md` | Phase order, deliverables, dependencies, gates, deferred backlog |
+| `docs/plans/README.md` and `docs/plans/*.md` | Maintained feature/migration plans, approval state, reasoning, implementation gates, evidence, and changes in approach; not a competing issue tracker |
 | `docs/project_status.md` | Current truth, verification, blockers, next actions, checkpoint log |
 | `docs/phase_3_1_migration_audit.md` | Accepted/blocked review-slice records, normalization decisions, Phase 6 obligations |
 | `docs/skull_preparation_guide.md` | Preparation page structure, components, source/media contracts, content decisions and verification intent |

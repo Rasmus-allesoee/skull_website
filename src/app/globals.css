@@ -1,4 +1,5 @@
 @import "tailwindcss";
+
 @import "@fontsource-variable/newsreader/wght-italic.css";
 @import "@fontsource-variable/newsreader/wght.css";
 @import "@fontsource/ibm-plex-sans/latin-400-italic.css";
@@ -35,20 +36,6 @@ html {
   background: var(--color-bg);
   color-scheme: dark;
   scroll-behavior: smooth;
-}
-
-html.inspection-open,
-html.inspection-open body {
-  overflow: hidden;
-  overscroll-behavior: none;
-}
-
-html.inspection-open body {
-  position: fixed;
-  top: var(--inspection-scroll-offset, 0);
-  right: 0;
-  left: 0;
-  width: 100%;
 }
 
 body {
@@ -442,13 +429,13 @@ h3 {
   grid-template-columns: minmax(0, 1.3fr) minmax(16rem, 0.7fr);
   gap: 3rem;
   align-items: end;
-  padding-block: clamp(3.75rem, 8vw, 8rem) clamp(2.5rem, 5vw, 4.5rem);
+  padding-block: clamp(1.25rem, 2vw, 2rem) clamp(1.5rem, 3vw, 2.5rem);
 }
 
 .identity-block h1 {
   max-width: 14ch;
   margin-bottom: 0.7rem;
-  font-size: clamp(3.5rem, 9vw, 8.5rem);
+  font-size: clamp(2.45rem, 6.3vw, 5.95rem);
   line-height: 0.88;
 }
 
@@ -513,7 +500,7 @@ h3 {
 
 .gallery-heading {
   display: flex;
-  align-items: end;
+  align-items: baseline;
   justify-content: space-between;
   gap: 2rem;
   margin-bottom: 1rem;
@@ -560,6 +547,24 @@ h3 {
   border-radius: 0.25rem;
   background: #080a09;
   cursor: zoom-in;
+  /* Vertical swipes scroll the page; pinches and horizontal swipes are the
+     gallery's. Once enlarged, every touch gesture moves the picture. */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.gallery-stage[data-zoomed] {
+  cursor: grab;
+  touch-action: none;
+}
+
+.gallery-stage[data-dragging] {
+  cursor: grabbing;
+}
+
+/* A visitor who already zoomed the page keeps the browser's own panning. */
+.gallery-stage[data-page-zoomed]:not([data-zoomed]) {
   touch-action: manipulation;
 }
 
@@ -585,6 +590,8 @@ h3 {
   width: calc(100% - 2rem);
   max-width: none;
   height: calc(100% - 3rem);
+  /* An enlarged photograph fills the whole stage, not only its frame. */
+  overflow: visible;
   animation: gallery-enter 240ms ease-out;
 }
 
@@ -605,7 +612,58 @@ h3 {
   color: var(--color-text-muted);
   font-size: 0.72rem;
   letter-spacing: 0.06em;
+  text-shadow: 0 0 0.5rem #080a09;
   text-transform: uppercase;
+  pointer-events: none;
+}
+
+.gallery-zoom-hint {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  padding: 0.55rem 0.9rem;
+  border-radius: 999px;
+  background: rgb(8 10 9 / 82%);
+  color: var(--color-text);
+  font-size: 0.85rem;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  transition: opacity 180ms ease-out;
+}
+
+.gallery-zoom-hint[data-visible] {
+  opacity: 1;
+}
+
+.gallery-zoom {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+}
+
+.gallery-controls .gallery-zoom button {
+  min-width: 2.75rem;
+  padding: 0.65rem 0.75rem;
+  line-height: 1;
+}
+
+.gallery-zoom button[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.gallery-zoom output {
+  min-width: 3.4rem;
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.gallery-controls .gallery-zoom .gallery-zoom-reset {
+  padding-inline: 0.9rem;
 }
 
 .gallery-controls {
@@ -645,7 +703,7 @@ h3 {
   scrollbar-color: var(--color-border) transparent;
 }
 
-.gallery-thumbnails button {
+.gallery-thumbnails :is(button, .gallery-model-thumbnail) {
   display: grid;
   min-width: 0;
   padding: 0;
@@ -653,12 +711,31 @@ h3 {
   text-align: left;
 }
 
-.gallery-thumbnails button.is-selected {
+.gallery-model-thumbnail {
+  border: 1px solid var(--color-border);
+  border-radius: 0.25rem;
+  background: var(--color-surface);
+  text-decoration: none;
+}
+
+.gallery-model-thumbnail:hover {
+  border-color: var(--color-accent);
+  background: var(--color-surface-elevated);
+}
+
+@media (scripting: none) {
+  .gallery-thumbnails .gallery-model-thumbnail {
+    display: none;
+  }
+}
+
+.gallery-thumbnails .is-selected {
   border-color: var(--color-accent);
   box-shadow: inset 0 0 0 1px var(--color-accent);
 }
 
-.gallery-thumbnails img {
+.gallery-thumbnails img,
+.gallery-model-thumbnail-media {
   width: 100%;
   height: auto;
   aspect-ratio: 2.05 / 1;
@@ -667,7 +744,26 @@ h3 {
   object-fit: contain;
 }
 
-.gallery-thumbnails span {
+/* The 3D thumbnail turns its poster like a catalog card. Posters are rendered
+   on the viewer's background, so the frame matches it. */
+.gallery-model-thumbnail-media {
+  position: relative;
+  display: block;
+  background: var(--color-bg);
+}
+
+.gallery-model-thumbnail-media .model-turntable {
+  inset: 0.35rem;
+}
+
+.gallery-thumbnails .model-turntable img {
+  height: 100%;
+  aspect-ratio: auto;
+  padding: 0;
+  background: none;
+}
+
+.gallery-thumbnails > * > span {
   padding: 0.5rem 0.6rem;
   overflow: hidden;
   color: var(--color-text-muted);
@@ -676,7 +772,7 @@ h3 {
   white-space: nowrap;
 }
 
-.gallery-thumbnails .is-selected span {
+.gallery-thumbnails .is-selected > span {
   color: var(--color-text);
 }
 
@@ -717,152 +813,6 @@ h3 {
     opacity: 0.35;
     transform: translateY(0.35rem);
   }
-}
-
-/* Image inspection */
-
-.inspection-dialog {
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  max-width: none;
-  height: 100dvh;
-  max-height: none;
-  padding: 0;
-  margin: 0;
-  overflow: hidden;
-  border: 0;
-  background: var(--color-bg);
-  color: var(--color-text);
-}
-
-.inspection-dialog[open] {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-}
-
-.inspection-dialog::backdrop {
-  background: rgb(0 0 0 / 88%);
-  backdrop-filter: blur(0.3rem);
-}
-
-.inspection-toolbar,
-.inspection-footer {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  padding: 0.75rem 1rem;
-  background: var(--color-surface);
-}
-
-.inspection-toolbar {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  border-bottom: 1px solid var(--color-border);
-}
-
-.inspection-toolbar > button:last-child {
-  justify-self: end;
-}
-
-.inspection-title-block p {
-  margin-bottom: 0.1rem;
-  color: var(--color-accent);
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.inspection-title-block h2 {
-  margin-bottom: 0;
-  font-size: clamp(1.2rem, 2.5vw, 1.7rem);
-}
-
-.inspection-view-controls {
-  display: grid;
-  grid-template-columns: 2.75rem auto 2.75rem;
-  gap: 0.5rem;
-  align-items: center;
-}
-
-.inspection-view-controls span {
-  min-width: 3.5rem;
-  font-size: 0.75rem;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-}
-
-.inspection-viewport {
-  position: relative;
-  display: grid;
-  min-height: 0;
-  place-items: center;
-  overflow: hidden;
-  background: #060706;
-  cursor: zoom-in;
-  touch-action: none;
-  user-select: none;
-}
-
-.inspection-viewport.is-dragging {
-  cursor: grabbing;
-}
-
-.inspection-image {
-  position: absolute;
-  top: 1rem;
-  left: 1rem;
-  width: calc(100% - 2rem);
-  max-width: none;
-  height: calc(100% - 2rem);
-  max-height: none;
-  object-fit: contain;
-  transform-origin: center;
-  will-change: transform;
-}
-
-.inspection-footer {
-  min-width: 0;
-  justify-content: space-between;
-  border-top: 1px solid var(--color-border);
-}
-
-.inspection-zoom-controls {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.inspection-zoom-controls button {
-  min-width: 2.75rem;
-  padding-inline: 0.75rem;
-}
-
-.inspection-zoom-controls label {
-  display: flex;
-  width: min(28vw, 18rem);
-  align-items: center;
-}
-
-.inspection-zoom-controls input {
-  width: 100%;
-  accent-color: var(--color-accent);
-}
-
-.inspection-zoom-controls output {
-  min-width: 3.5rem;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-
-.inspection-footer p {
-  max-width: 48rem;
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: 0.72rem;
-  text-align: right;
 }
 
 /* Specimen selector */
@@ -1819,8 +1769,8 @@ h3 {
     grid-template-columns: 1fr;
   }
 
-  .gallery-stage {
-    height: clamp(23rem, 62svh, 32rem);
+  .gallery {
+    --gallery-stage-height: clamp(23rem, 62svh, 32rem);
   }
 
   .gallery-stage figcaption {
@@ -1837,7 +1787,7 @@ h3 {
     grid-template-columns: repeat(2, 1fr);
   }
 
-  .gallery-controls button:nth-child(2) {
+  .gallery-controls > :nth-child(2) {
     grid-column: 1 / -1;
     grid-row: 2;
   }
@@ -1850,45 +1800,14 @@ h3 {
     overflow: visible;
   }
 
-  .gallery-thumbnails img {
+  .gallery-thumbnails img,
+  .gallery-model-thumbnail-media {
     height: 6.5rem;
   }
 
   .specimen-selector {
     grid-template-columns: 1fr;
     gap: 1rem;
-  }
-
-  .inspection-toolbar {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .inspection-view-controls {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    justify-self: center;
-  }
-
-  .inspection-toolbar > button:last-child {
-    grid-column: 2;
-    grid-row: 1;
-  }
-
-  .inspection-footer {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .inspection-zoom-controls {
-    justify-content: center;
-  }
-
-  .inspection-zoom-controls label {
-    width: min(38vw, 14rem);
-  }
-
-  .inspection-footer p {
-    text-align: center;
   }
 
   .guide-dialog {
@@ -1938,11 +1857,11 @@ h3 {
   }
 
   .identity-block h1 {
-    font-size: clamp(3.2rem, 17vw, 5rem);
+    font-size: clamp(2.24rem, 11.9vw, 3.5rem);
   }
 
-  .gallery-stage {
-    height: 21rem;
+  .gallery {
+    --gallery-stage-height: 21rem;
   }
 
   .gallery-image {
@@ -1955,7 +1874,8 @@ h3 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .gallery-thumbnails img {
+  .gallery-thumbnails img,
+  .gallery-model-thumbnail-media {
     height: 5.5rem;
   }
 
@@ -1970,14 +1890,6 @@ h3 {
 
   .no-script-gallery ol {
     grid-template-columns: 1fr;
-  }
-
-  .inspection-zoom-controls {
-    flex-wrap: wrap;
-  }
-
-  .inspection-zoom-controls label {
-    width: min(44vw, 11rem);
   }
 
   .guide-table,
@@ -2018,7 +1930,8 @@ h3 {
     max-height: calc(var(--gallery-stage-height) + 4.25rem);
   }
 
-  .gallery-thumbnails img {
+  .gallery-thumbnails img,
+  .gallery-model-thumbnail-media {
     height: auto;
   }
 }
@@ -2052,6 +1965,7 @@ h3 {
   button,
   .gallery-stage,
   .gallery-thumbnails button,
+  .gallery-model-thumbnail,
   .specimen-selector a,
   .scale-comparison,
   .guide-dialog,
@@ -2558,7 +2472,8 @@ h3 {
 .home-location-preview,
 .home-measurement-preview,
 .home-preparation-preview,
-.home-comparison-preview {
+.home-comparison-preview,
+.home-model-preview {
   position: relative;
   height: clamp(16rem, 26vw, 24rem);
   min-height: 16rem;
@@ -2594,6 +2509,23 @@ h3 {
     var(--color-surface);
 }
 
+.home-hub-with-models .home-hub-card-comparison {
+  display: block;
+  grid-column: auto;
+  background: var(--color-surface);
+}
+
+.home-hub-with-models
+  :is(.home-hub-card-comparison, .home-hub-card-models)
+  > a {
+  height: 100%;
+  grid-template-rows: 1fr auto;
+}
+
+.home-model-preview img {
+  object-fit: contain;
+}
+
 .home-comparison-title-row {
   display: flex;
   flex-wrap: wrap;
@@ -2624,7 +2556,7 @@ h3 {
   color: var(--color-text-muted);
 }
 
-.home-comparison-preview {
+.home-hub-grid:not(.home-hub-with-models) .home-comparison-preview {
   min-height: 22rem;
 }
 
@@ -2811,7 +2743,9 @@ h3 {
   .home-species-preview,
   .home-location-preview,
   .home-measurement-preview,
-  .home-preparation-preview {
+  .home-preparation-preview,
+  .home-model-preview,
+  .home-comparison-preview {
     height: 15rem;
     min-height: 15rem;
   }
@@ -2820,7 +2754,7 @@ h3 {
     font-size: clamp(2.2rem, 10vw, 3rem);
   }
 
-  .home-comparison-preview {
+  .home-hub-grid:not(.home-hub-with-models) .home-comparison-preview {
     height: 20rem;
     min-height: 19rem;
     padding-top: 0;
@@ -5614,13 +5548,32 @@ h3 {
   background: var(--color-surface-elevated);
 }
 
+.collection-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  border-top: 1px solid var(--color-border);
+}
+.collection-card-model {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 2.75rem;
+  padding: 0.45rem 1rem;
+  border-left: 1px solid var(--color-border);
+  color: var(--color-accent);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.collection-card-model:hover {
+  background: var(--color-surface-elevated);
+}
 .collection-card-compare {
   display: flex;
   min-height: 2.75rem;
   align-items: center;
   justify-content: flex-end;
   padding: 0.45rem 1rem;
-  border-top: 1px solid var(--color-border);
   color: var(--color-accent);
   font-size: 0.68rem;
   font-weight: 600;
@@ -6414,6 +6367,138 @@ h3 {
   font-size: clamp(0.9rem, 1.3vw, 1.05rem);
 }
 
+.model-catalog-page .catalog-heading {
+  grid-template-columns: auto minmax(0, 1fr);
+  padding-block: clamp(1.35rem, 3vw, 2.5rem);
+}
+
+.model-catalog-page .catalog-heading h1 {
+  font-size: clamp(2.8rem, 5.4vw, 4.75rem);
+}
+
+/* /3d puts its search and actions on one row, like the Species catalog. */
+.model-catalog-primary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  align-items: end;
+}
+
+.model-catalog-results {
+  margin-block-start: 1rem;
+}
+
+.model-catalog-card .model-catalog-image {
+  position: relative;
+  background: #0b0d0c;
+}
+
+.model-catalog-image img {
+  object-fit: contain;
+}
+
+/* Turntable preview: the poster is frame 0; the canvas covers it only once
+   the pointer has turned the skull, so the swap is never visible at rest. */
+.model-turntable {
+  position: absolute;
+  inset: 0;
+  /* Vertical swipes keep scrolling the page; horizontal ones turn the skull. */
+  touch-action: pan-y;
+}
+
+.model-turntable-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease-out;
+}
+
+.model-turntable[data-turntable-frame="turned"] .model-turntable-canvas {
+  opacity: 1;
+}
+
+.model-turntable-progress {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  background: var(--color-accent);
+  opacity: 0;
+  pointer-events: none;
+  transform: scaleX(var(--turntable-progress, 0));
+  transform-origin: left center;
+  transition:
+    transform 200ms ease-out,
+    opacity 200ms ease-out 150ms;
+}
+
+.model-turntable[data-turntable="loading"] .model-turntable-progress {
+  opacity: 1;
+  transition: transform 200ms ease-out;
+}
+
+.model-turntable[data-turntable="loading"][data-turntable-indeterminate="true"]
+  .model-turntable-progress {
+  transform: scaleX(0.3);
+  animation: model-turntable-indeterminate 1.1s ease-in-out infinite;
+}
+
+@keyframes model-turntable-indeterminate {
+  from {
+    translate: -30% 0;
+  }
+  to {
+    translate: 100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .model-turntable-canvas,
+  .model-turntable-progress {
+    transition: none;
+  }
+
+  .model-turntable[data-turntable="loading"][data-turntable-indeterminate="true"]
+    .model-turntable-progress {
+    animation: none;
+    transform: scaleX(1);
+    opacity: 0.6;
+  }
+}
+
+.model-card-record-status {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  padding: 0.45rem 1rem;
+  color: var(--color-data);
+  font-size: 0.75rem;
+}
+
+@media (max-width: 48rem) {
+  .model-catalog-page .catalog-heading {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+
+  .model-catalog-controls {
+    position: static;
+  }
+
+  .model-catalog-primary {
+    grid-template-columns: 1fr;
+    gap: 0.35rem;
+  }
+
+  .catalog-action-controls.model-catalog-actions {
+    grid-template-columns: 2.75rem minmax(0, 1fr);
+  }
+}
+
 .catalog-control-region {
   position: sticky;
   z-index: 35;
@@ -6461,9 +6546,15 @@ h3 {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  border: 1px solid rgb(183 154 104 / 68%);
+  /* Neutral at rest: an accent edge would read as already focused. */
+  border: 1px solid var(--color-border);
   border-radius: 0.25rem;
   background: var(--color-surface);
+  transition: border-color 120ms ease;
+}
+
+.catalog-search-input-wrap:hover {
+  border-color: rgb(166 162 153 / 55%);
 }
 
 .catalog-search-input-wrap:focus-within {
@@ -6473,8 +6564,12 @@ h3 {
 
 .catalog-search-input-wrap > span {
   padding-left: 0.85rem;
-  color: var(--color-accent);
+  color: var(--color-text-muted);
   font-size: 1.25rem;
+}
+
+.catalog-search-input-wrap:focus-within > span {
+  color: var(--color-accent);
 }
 
 .catalog-search-input-wrap input {
@@ -6903,8 +6998,7 @@ h3 {
 }
 
 .catalog-sort-control select:focus-visible,
-.catalog-compact-select select:focus-visible,
-.catalog-filter-content input:focus-visible {
+.catalog-compact-select select:focus-visible {
   outline: 0.1875rem solid var(--color-accent);
   outline-offset: 0.125rem;
 }
@@ -7246,166 +7340,346 @@ h3 {
   padding-inline: 0.9rem;
 }
 
-.catalog-filter-dialog {
-  width: min(58rem, calc(100vw - 2rem));
+/* Filter panel: drops from the Filters button on wide screens (placed by
+   CatalogFilters through --filter-left/--filter-top) and becomes a bottom
+   sheet on narrow ones. Choices apply live, so the backdrop stays light. */
+.catalog-filter-panel {
+  position: fixed;
+  inset: var(--filter-top, 5rem) auto auto var(--filter-left, 0.5rem);
+  width: min(34rem, calc(100vw - 1rem));
   max-width: none;
-  max-height: min(90dvh, 52rem);
+  max-height: calc(100dvh - var(--filter-top, 5rem) - 0.75rem);
   padding: 0;
-  margin: auto;
+  margin: 0;
   overflow: hidden;
-  border: 1px solid var(--color-border);
-  border-radius: 0.3rem;
-  background: var(--color-bg);
+  border: 1px solid rgb(166 162 153 / 40%);
+  border-radius: 0.4rem;
+  background: var(--color-surface);
+  box-shadow: 0 1.25rem 3rem rgb(0 0 0 / 55%);
   color: var(--color-text);
+  font-size: 0.8rem;
 }
 
-.catalog-filter-dialog::backdrop {
-  background: rgb(3 5 4 / 82%);
-  backdrop-filter: blur(0.25rem);
+.catalog-filter-panel::backdrop {
+  background: rgb(3 5 4 / 28%);
+}
+
+.catalog-filter-panel[open] {
+  animation: catalog-filter-in 140ms ease-out;
+}
+
+@keyframes catalog-filter-in {
+  from {
+    opacity: 0;
+    translate: 0 -0.3rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .catalog-filter-panel[open] {
+    animation: none;
+  }
 }
 
 .catalog-filter-frame {
   display: grid;
-  max-height: min(90dvh, 52rem);
+  max-height: inherit;
   grid-template-rows: auto minmax(0, 1fr) auto;
 }
 
-.catalog-filter-frame > header {
+.catalog-filter-header {
   display: flex;
-  gap: 1rem;
-  align-items: start;
-  justify-content: space-between;
-  padding: 1rem 1.25rem;
+  min-width: 0;
+  gap: 0.2rem;
+  align-items: center;
+  padding: 0.35rem 0.35rem 0.35rem 0.85rem;
   border-bottom: 1px solid var(--color-border);
-  background: var(--color-surface);
+  background: var(--color-surface-elevated);
 }
 
-.catalog-filter-frame h2 {
-  margin-bottom: 0.35rem;
-  font-size: clamp(1.6rem, 3vw, 2.35rem);
+.catalog-filter-header h2 {
+  margin: 0 0.1rem 0 0;
+  font-size: 1.15rem;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
-.catalog-filter-frame header p:last-child {
-  max-width: 54rem;
-  margin: 0;
+.catalog-filter-result {
+  margin-left: auto;
+  padding-inline: 0.35rem;
   color: var(--color-text-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.catalog-filter-header button {
+  display: inline-flex;
+  min-height: 2rem;
+  flex: none;
+  gap: 0.3rem;
+  align-items: center;
+  justify-content: center;
+  border-color: transparent;
+  background: transparent;
+}
+
+.catalog-filter-reset {
+  padding: 0 0.5rem;
+  color: var(--color-accent);
   font-size: 0.75rem;
 }
 
-.catalog-filter-content {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
-  padding: 1.25rem;
+.catalog-filter-reset .catalog-control-icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.catalog-filter-close {
+  width: 2rem;
+  padding: 0;
+  font-size: 1.3rem;
+  line-height: 1;
+}
+
+.catalog-filter-groups {
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 
-.catalog-filter-content fieldset {
-  min-width: 0;
-  padding: 0;
-  margin: 0;
-  border: 0;
+/* One row per filter: name | choices | group reset, aligned like the 3D
+   settings panel. */
+.catalog-facet {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr) 1.75rem;
+  column-gap: 0.5rem;
+  align-items: start;
+  padding: 0.45rem 0.35rem 0.45rem 0.85rem;
 }
 
-.catalog-filter-content legend {
-  width: 100%;
-  margin-bottom: 0.45rem;
+.catalog-facet + .catalog-facet {
+  border-top: 1px solid var(--color-border);
+}
+
+.catalog-facet-label {
+  display: flex;
+  min-height: 1.85rem;
+  gap: 0.45rem;
+  align-items: center;
   color: var(--color-accent);
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   font-weight: 600;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
 }
 
-.catalog-checkbox-fieldset > div {
-  border: 1px solid var(--color-border);
+.catalog-facet-icon {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
 }
 
-.catalog-checkbox-fieldset label {
-  display: grid;
-  min-height: 2.75rem;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 0.65rem;
+.catalog-facet-chips {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+/* The checkbox covers its chip, so the whole pill is the target. */
+.catalog-facet-chip {
+  position: relative;
+  display: inline-flex;
+  min-height: 1.85rem;
+  gap: 0.35rem;
   align-items: center;
-  padding: 0.35rem 0.65rem;
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-bg);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  cursor: pointer;
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease;
+}
+
+.catalog-facet-chip input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
   cursor: pointer;
 }
 
-.catalog-checkbox-fieldset label + label {
-  border-top: 1px solid var(--color-border);
-}
-
-.catalog-checkbox-fieldset input {
-  width: 1.1rem;
-  height: 1.1rem;
-  accent-color: var(--color-accent);
-}
-
-.catalog-checkbox-fieldset span {
-  font-size: 0.76rem;
-}
-
-.catalog-checkbox-fieldset small {
+.catalog-facet-chip small {
   color: var(--color-text-muted);
+  font-size: 0.68rem;
   font-variant-numeric: tabular-nums;
 }
 
-.catalog-range-fieldset > div {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.65rem;
+.catalog-facet-chip:hover {
+  border-color: rgb(166 162 153 / 55%);
 }
 
-.catalog-range-fieldset label > span:first-child {
-  display: block;
-  margin-bottom: 0.25rem;
-  color: var(--color-text-muted);
-  font-size: 0.68rem;
-}
-
-.catalog-number-input {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-}
-
-.catalog-number-input input {
-  min-width: 0;
-  min-height: 2.75rem;
-  padding: 0.45rem 0.65rem;
-  border: 0;
-  background: transparent;
-  color: var(--color-text);
-}
-
-.catalog-number-input b {
-  padding-right: 0.65rem;
-  color: var(--color-text-muted);
-  font-size: 0.7rem;
-  font-weight: 400;
-}
-
-.catalog-filter-frame > footer {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.85rem 1.25rem;
-  border-top: 1px solid var(--color-border);
-  background: var(--color-surface);
-}
-
-.catalog-filter-frame > footer button {
-  padding-inline: 0.9rem;
-}
-
-.catalog-filter-apply {
+.catalog-facet-chip:has(input:checked) {
   border-color: var(--color-accent);
+  background: rgb(183 154 104 / 16%);
+}
+
+.catalog-facet-chip:has(input:checked)::before {
+  margin-left: -0.15rem;
+  color: var(--color-accent);
+  content: "✓" / "";
+  font-size: 0.7rem;
+}
+
+.catalog-facet-chip:has(input:focus-visible) {
+  outline: 0.1875rem solid var(--color-accent);
+  outline-offset: 0.125rem;
+}
+
+/* No skull would match: still selectable, but quieter. */
+.catalog-facet-chip[data-empty] {
+  border-style: dashed;
+  color: var(--color-text-muted);
+}
+
+.catalog-facet-reset {
+  display: inline-flex;
+  width: 1.75rem;
+  min-height: 1.75rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  margin-top: 0.05rem;
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-accent);
+}
+
+.catalog-facet-reset .catalog-control-icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.catalog-range-inputs {
+  display: flex;
+  min-width: 0;
+  gap: 0.35rem;
+  align-items: center;
+  color: var(--color-text-muted);
+}
+
+.catalog-range-inputs input {
+  width: 5.5rem;
+  min-width: 0;
+  min-height: 1.85rem;
+  padding: 0.2rem 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.25rem;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.catalog-range-inputs input::placeholder {
+  color: var(--color-text-muted);
+  opacity: 0.7;
+}
+
+.catalog-range-inputs input:focus-visible {
+  outline: 0.1875rem solid var(--color-accent);
+  outline-offset: 0.125rem;
+}
+
+.catalog-range-unit {
+  min-width: 1.5rem;
+  font-size: 0.72rem;
+}
+
+/* The sheet's way back to the results; the anchored panel closes by
+   Escape, ×, or a click outside. */
+.catalog-filter-footer {
+  display: none;
+}
+
+.catalog-filter-trigger[data-active] {
+  border-color: rgb(183 154 104 / 60%);
+  color: var(--color-accent);
+}
+
+.catalog-filter-badge {
+  position: absolute;
+  top: 0.2rem;
+  right: 0.2rem;
+  min-width: 1rem;
+  height: 1rem;
+  padding: 0 0.2rem;
+  border-radius: 999px;
   background: var(--color-accent);
   color: var(--color-bg);
+  font-size: 0.6rem;
   font-weight: 600;
+  line-height: 1rem;
+  text-align: center;
+}
+
+/* ⓘ explanations shared by catalog panels (InfoHint). */
+.info-hint-button {
+  display: inline-flex;
+  width: 1.75rem;
+  min-height: 1.75rem;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  padding: 0.3rem;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--color-text-muted);
+}
+
+.info-hint-button:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  color: var(--color-accent);
+}
+
+.info-hint-icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.info-hint {
+  position: fixed;
+  inset: auto;
+  width: min(16rem, calc(100vw - 1rem));
+  padding: 0.6rem 0.75rem;
+  margin: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 0.4rem;
+  background: var(--color-surface-elevated);
+  box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 45%);
+  color: var(--color-text);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.info-hint p {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.info-hint p + p {
+  margin-top: 0.4rem;
 }
 
 .catalog-no-script-note {
@@ -7575,7 +7849,7 @@ h3 {
 
   .catalog-action-controls {
     display: grid;
-    grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
+    grid-template-columns: 2.75rem 2.75rem minmax(0, 1fr) 2.75rem;
     gap: 0.35rem;
     align-items: stretch;
   }
@@ -7673,30 +7947,73 @@ h3 {
     text-align: left;
   }
 
-  .catalog-filter-dialog {
-    width: 100vw;
-    height: 100dvh;
-    max-height: none;
-    border: 0;
-    border-radius: 0;
-  }
-
-  .catalog-filter-frame {
-    height: 100dvh;
-    max-height: none;
-  }
-
-  .catalog-filter-content {
-    grid-template-columns: 1fr;
-  }
-
-  .catalog-filter-frame > footer {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .catalog-filter-frame > footer button {
+  .catalog-filter-panel {
+    inset: auto 0 0;
     width: 100%;
+    max-height: min(88dvh, 44rem);
+    border-width: 1px 0 0;
+    border-radius: 0.75rem 0.75rem 0 0;
+  }
+
+  .catalog-filter-panel::backdrop {
+    background: rgb(3 5 4 / 62%);
+  }
+
+  @keyframes catalog-filter-in {
+    from {
+      translate: 0 2rem;
+    }
+  }
+
+  .catalog-filter-header {
+    padding-left: 0.75rem;
+  }
+
+  .catalog-facet {
+    grid-template-columns: minmax(0, 1fr) 1.75rem;
+    row-gap: 0.25rem;
+    padding-inline: 0.75rem 0.35rem;
+  }
+
+  .catalog-facet-label {
+    min-height: 1.75rem;
+  }
+
+  .catalog-facet-chips,
+  .catalog-range-inputs {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .catalog-facet-reset {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .catalog-facet-chip,
+  .catalog-range-inputs input {
+    min-height: 2.25rem;
+  }
+
+  .catalog-range-inputs input {
+    flex: 1 1 0;
+    width: auto;
+    font-size: 1rem;
+  }
+
+  .catalog-filter-footer {
+    display: block;
+    padding: 0.5rem 0.75rem calc(0.5rem + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--color-border);
+    background: var(--color-surface-elevated);
+  }
+
+  .catalog-filter-footer button {
+    width: 100%;
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    color: var(--color-bg);
+    font-weight: 600;
   }
 }
 
@@ -7705,13 +8022,17 @@ h3 {
   .catalog-search-input-wrap,
   .catalog-suggestions-surface,
   .catalog-taxonomy-drawer,
-  .catalog-filter-dialog,
+  .catalog-filter-panel,
   .catalog-empty-state,
   .catalog-filter-chips button,
   .catalog-filter-chips a,
-  .catalog-checkbox-fieldset > div,
-  .catalog-number-input {
+  .catalog-facet-chip,
+  .catalog-range-inputs input {
     border-color: CanvasText;
+  }
+
+  .catalog-facet-chip:has(input:checked) {
+    outline: 2px solid Highlight;
   }
 
   .catalog-mode-control input:checked + span,
@@ -7720,5 +8041,191 @@ h3 {
     outline: 2px solid Highlight;
     background: Canvas;
     color: CanvasText;
+  }
+}
+
+/* The optional model is a distinct gallery view, never a photographic MediaAsset. */
+.gallery-heading {
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+}
+.gallery-heading h2 {
+  margin-right: auto;
+}
+/* The full-page viewer link reads as part of the heading's metadata line. */
+.gallery-heading-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 1.5rem;
+}
+.gallery-model-entry {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding-block: 0.3rem;
+  border-bottom: 1px solid transparent;
+  color: var(--color-accent);
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+.gallery-model-entry svg {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+}
+.gallery-model-entry:hover {
+  border-bottom-color: currentColor;
+}
+.gallery-model-stage {
+  height: calc(
+    var(--gallery-stage-height) + var(--gallery-model-controls-height, 0px)
+  );
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg);
+}
+.gallery-model-stage iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.gallery-model-thumbnail > span {
+  color: var(--color-accent);
+}
+
+/* Before loading, the 3D view is a turntable of the scan; clicking it loads. */
+.gallery-model-preview {
+  background: var(--color-bg);
+  cursor: pointer;
+}
+
+.gallery-model-preview .gallery-model-load {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.gallery-model-preview .model-turntable {
+  inset: 0.5rem 1rem 3.25rem;
+}
+
+.gallery-model-preview .model-turntable img {
+  object-fit: contain;
+}
+
+.gallery-model-caption {
+  position: absolute;
+  bottom: 1.15rem;
+  left: 1rem;
+  color: var(--color-text-muted);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.gallery-model-load-label {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.6rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.25rem;
+  padding: 0.35rem 0.9rem;
+  border: 1px solid var(--color-accent);
+  border-radius: 999px;
+  background: rgb(8 10 9 / 78%);
+  color: var(--color-accent);
+  font-size: 0.85rem;
+  font-weight: 500;
+  transition:
+    background-color 150ms ease-out,
+    color 150ms ease-out;
+}
+
+.gallery-model-load-label small {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.gallery-model-load-label::before {
+  content: "";
+  width: 0;
+  height: 0;
+  border-top: 0.32rem solid transparent;
+  border-bottom: 0.32rem solid transparent;
+  border-left: 0.5rem solid currentColor;
+}
+
+.gallery-model-load:is(:hover, :focus-visible) .gallery-model-load-label {
+  background: var(--color-accent);
+  color: #080a09;
+}
+
+.gallery-model-load:is(:hover, :focus-visible) .gallery-model-load-label small {
+  color: #080a09;
+}
+
+.gallery-model-load:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -4px;
+}
+
+@media (max-width: 48rem) {
+  /* Narrow stages are tall: the caption moves above the skull, clear of the pill. */
+  .gallery-model-caption {
+    top: 0.85rem;
+    bottom: auto;
+  }
+
+  .gallery-model-preview .model-turntable {
+    inset: 2.5rem 0.5rem 3.25rem;
+  }
+}
+
+@media (max-width: 48rem) {
+  .gallery-heading h2 {
+    font-size: 1.35rem;
+  }
+  .gallery-heading {
+    gap: 0.4rem;
+  }
+  .gallery-count {
+    font-size: 0.68rem;
+  }
+  .gallery-heading-meta {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
+.gallery-model-expanded {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  margin: 0;
+  border: 0;
+}
+@media (max-width: 48rem) {
+  .gallery-model-expanded {
+    height: 100dvh;
   }
 }
