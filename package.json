@@ -68,7 +68,7 @@
     "@vercel/analytics": "2.0.1",
     "csv-parse": "7.0.2",
     "gray-matter": "4.0.3",
-    "maplibre-gl": "6.11.2",
+    "maplibre-gl": "6.20.0",
     "next": "16.3.6",
     "postprocessing": "6.39.6",
     "react": "19.2.8",
