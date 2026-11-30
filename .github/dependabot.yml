@@ -9,6 +9,12 @@ updates:
       time: "06:00"
       timezone: Europe/Copenhagen
     open-pull-requests-limit: 5
+    ignore:
+      # Node type definitions follow the pinned runtime major (Node 24, see
+      # .nvmrc); move them together with the runtime, not on their own.
+      - dependency-name: "@types/node"
+        update-types:
+          - version-update:semver-major
     groups:
       development-tooling:
         dependency-type: development
