@@ -56,7 +56,8 @@
     "models:apply-calibration": "node --import tsx scripts/models/cli.ts apply-calibration",
     "models:texture-candidate": "node --import tsx scripts/models/cli.ts texture-candidate",
     "models:assets:publish": "node --import tsx scripts/models/cli.ts assets:publish",
-    "models:assets:promote": "node --import tsx scripts/models/cli.ts assets:promote"
+    "models:assets:promote": "node --import tsx scripts/models/cli.ts assets:promote",
+    "models:publish": "node --import tsx scripts/models/cli.ts publish"
   },
   "dependencies": {
     "@fontsource-variable/newsreader": "5.3.0",

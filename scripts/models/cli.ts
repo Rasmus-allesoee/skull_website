@@ -115,10 +115,10 @@ async function prepare() {
   );
 }
 
-async function prepareHost() {
+async function prepareHost(includeAllDrafts = all) {
   const declarations = await readModelDeclarations();
   if (
-    !all &&
+    !includeAllDrafts &&
     !declarations.some(
       (model) => model.modelId === id && model.publicationStatus !== "archived",
     )
@@ -133,7 +133,8 @@ async function prepareHost() {
   for (const model of declarations.filter(
     (m) =>
       m.publicationStatus === "published" ||
-      (m.publicationStatus === "draft" && (all || m.modelId === id)),
+      (m.publicationStatus === "draft" &&
+        (includeAllDrafts || m.modelId === id)),
   )) {
     for (const r of model.resources) {
       const relative = `${modelResourceBase(model)}/${r.path}`;
@@ -227,8 +228,9 @@ async function prepareHost() {
   );
 }
 
-async function verifyHost() {
-  const inputOrigin = option("--origin") ?? process.env.MODEL_ASSET_ORIGIN;
+async function verifyHost(
+  inputOrigin = option("--origin") ?? process.env.MODEL_ASSET_ORIGIN,
+) {
   if (!inputOrigin?.startsWith("https://"))
     throw new Error(
       "--origin or MODEL_ASSET_ORIGIN must name the actual HTTPS host to verify",
@@ -271,6 +273,71 @@ async function verifyHost() {
   );
   console.log(
     "Published asset hashes, sizes, MIME, CORS, cache, and missing-file response verified. Publication status must be promoted explicitly with this delivery evidence.",
+  );
+}
+
+/**
+ * One step from prepared drafts to published models: rebuild the upload
+ * folder with every active model, upload it to the free host, verify the
+ * hosted bytes, and promote each draft. "Draft" only means a model's files
+ * are not on the host yet. The host's address comes from the models already
+ * published, or from --origin for the very first release.
+ */
+async function publishAll() {
+  if (!args.includes("--confirm-free-account"))
+    throw new Error(
+      "Confirm the free Cloudflare account with --confirm-free-account. No upload performed.",
+    );
+  const declarations = await readModelDeclarations();
+  const drafts = declarations.filter((m) => m.publicationStatus === "draft");
+  if (drafts.length === 0) {
+    console.log("Every active model is already published.");
+    return;
+  }
+  for (const model of drafts) {
+    const media = [model.poster, model.turntable?.path].filter(Boolean);
+    for (const file of media)
+      await readFile(fromRepositoryRoot("public", file!.slice(1))).catch(() => {
+        throw new Error(
+          `${model.modelId} has no ${file}; render it first with pnpm models:turntable --model ${model.modelId}`,
+        );
+      });
+  }
+  const origins = new Set(
+    declarations.flatMap((m) =>
+      m.publicationStatus === "published" && m.delivery
+        ? [m.delivery.verifiedOrigin]
+        : [],
+    ),
+  );
+  const origin =
+    option("--origin") ?? (origins.size === 1 ? [...origins][0] : undefined);
+  if (!origin)
+    throw new Error(
+      "Name the asset host with --origin https://<name>.workers.dev for the first release",
+    );
+  await prepareHost(true);
+  const { inventoryHash } = JSON.parse(
+    await readFile(path.join(staging, "release.json"), "utf8"),
+  );
+  await publishHost(staging, [
+    "--release",
+    inventoryHash,
+    "--confirm-free-account",
+  ]);
+  // A new host address can take a minute to resolve after the first upload.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await verifyHost(origin);
+      break;
+    } catch (error) {
+      if (attempt === 6) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 15_000));
+    }
+  }
+  for (const model of drafts) await promote(staging, model);
+  console.log(
+    `Published ${drafts.map((m) => m.modelId).join(", ")}. Run pnpm format, review the declarations and commit them; the next site deployment shows the models.`,
   );
 }
 
@@ -429,6 +496,7 @@ try {
     console.log(JSON.stringify(report, null, 2));
   } else if (command === "assets:verify") await verifyHost();
   else if (command === "assets:publish") await publishHost(staging, args);
+  else if (command === "publish") await publishAll();
   else if (command === "assets:promote")
     await promote(staging, await declaration());
   else if (
