@@ -8,6 +8,8 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
+import { InfoHint } from "@/components/InfoHint";
+
 import { ModelIcon } from "./ModelIcon";
 import {
   backgroundPresets,
@@ -44,99 +46,17 @@ interface Group {
 const unitWords = { "°": "degrees", "×": "times" } as const;
 type Unit = keyof typeof unitWords;
 
-/**
- * An information button whose explanation opens as a popover: previewed on
- * mouse hover, pinned by click, tap, Enter or Space, and dismissed by Escape,
- * an outside click or scrolling its button away.
- */
+/** The settings panel's ⓘ button, styled by viewer.css. */
 function Hint({ topic, children }: { topic: string; children: ReactNode }) {
-  const id = useId();
-  const button = useRef<HTMLButtonElement>(null);
-  const note = useRef<HTMLDivElement>(null);
-  const hovering = useRef(false);
-  const anchorTop = useRef(0);
-  // Stable, so the scroll listener added on opening can be removed on closing.
-  // Scroll events queued before opening must not close it: only a moved button does.
-  const [followScroll] = useState(() => () => {
-    const popover = note.current;
-    const top = button.current?.getBoundingClientRect().top ?? 0;
-    if (
-      popover?.matches(":popover-open") &&
-      Math.abs(top - anchorTop.current) > 2
-    )
-      popover.hidePopover();
-  });
-  function hide() {
-    const popover = note.current;
-    if (popover?.matches(":popover-open")) popover.hidePopover();
-  }
-  function show() {
-    const popover = note.current;
-    if (popover && !popover.matches(":popover-open")) popover.showPopover();
-  }
   return (
-    <>
-      <button
-        ref={button}
-        type="button"
-        className="model-hint-button"
-        aria-label={`About ${topic}`}
-        popoverTarget={id}
-        onPointerEnter={(event) => {
-          if (event.pointerType !== "mouse") return;
-          hovering.current = !note.current?.matches(":popover-open");
-          show();
-        }}
-        onPointerLeave={(event) => {
-          if (event.pointerType !== "mouse" || !hovering.current) return;
-          hovering.current = false;
-          hide();
-        }}
-        onClick={(event) => {
-          // A click during the hover preview keeps the note open.
-          if (!hovering.current) return;
-          hovering.current = false;
-          event.preventDefault();
-        }}
-      >
-        <ModelIcon name="info" />
-      </button>
-      <div
-        ref={note}
-        id={id}
-        popover="auto"
-        className="model-hint"
-        onBeforeToggle={(event) => {
-          const anchor = button.current?.getBoundingClientRect();
-          const popover = note.current;
-          if (event.newState !== "open" || !anchor || !popover) return;
-          // Placed before display, so this uses the CSS width rather than a measurement.
-          const rem = parseFloat(
-            getComputedStyle(document.documentElement).fontSize,
-          );
-          const width = Math.min(16 * rem, innerWidth - rem);
-          const left = Math.min(
-            Math.max(rem / 2, anchor.left + anchor.width / 2 - width / 2),
-            innerWidth - width - rem / 2,
-          );
-          const above = anchor.bottom > innerHeight * 0.6;
-          anchorTop.current = anchor.top;
-          Object.assign(popover.style, {
-            left: `${left}px`,
-            top: above ? "auto" : `${anchor.bottom + 6}px`,
-            bottom: above ? `${innerHeight - anchor.top + 6}px` : "auto",
-          });
-          addEventListener("scroll", followScroll, { capture: true });
-        }}
-        onToggle={(event) => {
-          if (event.newState === "open") return;
-          hovering.current = false;
-          removeEventListener("scroll", followScroll, { capture: true });
-        }}
-      >
-        {children}
-      </div>
-    </>
+    <InfoHint
+      topic={topic}
+      buttonClassName="model-hint-button"
+      className="model-hint"
+      icon={<ModelIcon name="info" />}
+    >
+      {children}
+    </InfoHint>
   );
 }
 
