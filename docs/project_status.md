@@ -1,12 +1,22 @@
 # Project status
 
-**Snapshot date:** 2026-11-30 (3D models published; v1.2.0 release integration)
+**Snapshot date:** 2026-11-30 (v1.2.0 released with interactive 3D models)
 
-**Current phase:** v1.2.0 release integration. `agent/specimen-3d-viewer` carries the 3D viewer, the `/3d` catalog and five models published on the free Cloudflare host. It also carries the compact live filter panel, in-place photograph zoom and the catalog refinements, and it is merged with `main` after the Dependabot updates (#37). Production remains v1.1.0 until the branch's pull request merges.
+**Current phase:** v1.2.0 is released from `main`. It adds the specimen 3D viewer, the `/3d` catalog and five published scans, the compact live filter panel, in-place photograph zoom, the catalog refinements, the Dependabot updates and the WCAG 2.5.3 label-in-name fixes.
 
-**Overall state:** The released baseline is [v1.1.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.1.0) at `33f907416658bcaccf2b9b1b543dcd3f95f3b9a7`. `main` now also has #37 (`4457c4a`): Next.js 16.3.6, MapLibre 6.11.2, Zod 4.6.5, the development-tooling group, and WCAG 2.5.3 label-in-name fixes. The 3D branch implements the shared viewer, catalog, model compiler, turntable card previews and articulated mandibles. The hare, marten, red fox, badger and raccoon dog scans are published from `https://skull-collection-models.skull-collection.workers.dev`. Local verification uses Node 24.18.0 and pnpm 11.21.0.
+**Overall state:** The released baseline is [v1.2.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.2.0) at `6d986d5b1003c78fc112afb39c9bd6c5f7165eed` (merge of #43). #37 (`4457c4a`) brought in the dependency updates. Model files are served from `https://skull-collection-models.skull-collection.workers.dev`. Local verification uses Node 24.18.0 and pnpm 11.21.0.
 
-**Next action:** Merge the 3D pull request with a merge commit, tag and publish v1.2.0 at that commit, and verify the Vercel production deployment (`/3d`, a specimen gallery's 3D entry and a full model load). Then record the release here. Real-phone GPU acceptance remains open (plan section 17.13).
+**Next action:** Review Dependabot #38–#42, which opened after #37 (development-tooling group, sharp 0.35.5, jsdom 31, MapLibre 6.19.0 and jest-dom 8, the last two majors). Collect real-phone GPU evidence for the 3D viewer (plan section 17.13). Add future models with `pnpm models:publish`.
+
+## 0.40 v1.2.0 release (2026-11-30)
+
+- #43 merged `agent/specimen-3d-viewer` into `main` with a merge commit, `6d986d5b1003c78fc112afb39c9bd6c5f7165eed`, after its CI passed: quality, build and browser smoke in 13m13s, including full-model loads from the Cloudflare host, plus the Vercel preview. The first preview had failed on the `docs/licenses` path (section 0.39). The [v1.2.0 release](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.2.0) targets that commit.
+- Production verification on `https://skullwebsite-xi.vercel.app` after Vercel reported success:
+  - Home, `/3d`, `/3d/MODEL-0001`, the red fox specimen page, its viewer and embed, and `/species?models=1` returned 200. `/3d` lists five model cards, Home links to `/3d`, and the sitemap has six 3D URLs.
+  - The embed's CSP `connect-src` allows only `'self' blob: https://skull-collection-models.skull-collection.workers.dev`.
+  - The red fox GLB downloaded in full (16,802,512 bytes) with `Access-Control-Allow-Origin: *` for the production origin.
+  - In the in-app browser, **Load 3D model** on the live red fox viewer reached `ready` from the Cloudflare host in about 1.8 s, with no console errors, and rendered the skull.
+- Dependabot opened #38–#42 after #37 changed its configuration; they are left for separate review.
 
 ## 0.39 Dependency updates and label-in-name accessibility (2026-11-30)
 
