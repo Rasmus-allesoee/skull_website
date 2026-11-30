@@ -1,6 +1,6 @@
 # Specimen 3D viewer implementation plan
 
-**Status:** Approved by the owner on 2026-11-13; local implementation, asset preparation, and authorized local checks complete on `agent/specimen-3d-viewer` from integrated `main` (`ddbdc65`). External publication, live delivery, real-device acceptance, and production release remain gated.
+**Status:** Approved by the owner on 2026-11-13 and implemented on `agent/specimen-3d-viewer`. On 2026-11-30 the owner authorized the free Cloudflare host; all five models are uploaded, verified and published (section 17.13). Real-device GPU acceptance remains open.
 
 **Created:** 2026-11-12. **Last reviewed:** 2026-11-21.
 
@@ -646,6 +646,25 @@ The owner asked for the 3D catalog's search to match the Species catalog and for
 - **URL.** `/3d` reads and writes the Species parameters (`q`, the facet lists, `lengthMin`/`lengthMax`/`massMin`/`massMax`, `sort`, `direction`). The default name sort is not written. The draft-only `record` parameter and `sort=scientific` were dropped.
 - **Removed.** The "Specimen record" select (All, Linked, Pending) was a curator diagnostic. Cards still say "Specimen record pending".
 
+## 17.13 Publication and review of the foundation (2026-11-30)
+
+The owner asked what "draft" meant and asked for a review of the foundation Codex built (commits `c610a2a`–`44fd5f6`) before release.
+
+- **What draft means.** `publicationStatus: "draft"` only records that a model's file is not on the public host yet. Production builds compile drafts out, so the live site never links to a missing file. Nothing about the scans themselves was provisional.
+- **Publication.** The owner created a Workers Free account and authorized Wrangler. The prepared release `7fd1aabb37fea0c44eb75fbd85f9b2583fc18f84eed4466b5d00dbf90c084d71` (five GLBs, 74,140,356 bytes) was uploaded as static assets only to `https://skull-collection-models.skull-collection.workers.dev`. Every file's size, SHA-256, MIME type, CORS, immutable caching and the host's real 404 were verified, and all five declarations were promoted to `published`. `content/model-assets.json` now retains those paths.
+- **Simplified workflow.** Publishing took four commands per model. `pnpm models:publish --confirm-free-account` now rebuilds the upload folder, uploads, verifies (retrying while a new address resolves) and promotes every draft in one step. It takes the host from already-published models and refuses drafts without a poster and turntable. The four underlying commands remain.
+- **Review verdict.** The core decisions hold up and were kept:
+  - Model files stay out of Git on a free static host, under revision-named immutable paths that are byte-verified before promotion and retained for rollbacks.
+  - Unpublished models are compiled out, and the header, Home, `/3d` and sitemap hide 3D when nothing is published.
+  - The relaxed CSP (WebAssembly, workers, the model host) applies only to viewer documents. The viewer runs in a same-origin frame whose messages are checked by origin and window. The upload configuration refuses Worker scripts and billable bindings.
+  - Full geometry and 8K textures are preserved, and KTX2 was rejected on evidence (per-file limit and a transcoder that needs `unsafe-eval`).
+  - Three.js through React Three Fiber with direct scene access suits the inspection tools.
+- **Risks noted, not changed.**
+  - Each 8K RGBA texture with mipmaps needs roughly 341 MiB of GPU memory. The owner's phone checks work, but older phones may struggle. A CSP-safe KTX2 transcoder would cut this roughly four- to eightfold.
+  - The maintenance-only KTX2 experiment paths remain in the model tooling, gated away from production.
+  - Full-viewer browser tests now download models from the host in CI.
+  - Host verification probes CORS with the production origin, which must change if the domain does.
+
 ## 18. Living-plan update procedure and change log
 
 During implementation, update this file in the same coherent change as any deviation. Do not leave abandoned instructions in the active sections and rely on chat history to correct them.
@@ -658,6 +677,7 @@ During implementation, update this file in the same coherent change as any devia
 
 | Date | Change | Evidence / state |
 | --- | --- | --- |
+| 2026-11-30 | Published all five models to the free Cloudflare host, added the one-step `models:publish` command, and recorded the foundation review | Owner authorization, section 17.13, ADR 0011 amendment |
 | 2026-11-30 | Gave `/3d` the Species search field, shared filter panel and sort controls, and removed the Specimen record select | Owner feedback 7, section 17.12, ADR 0013 amendment |
 | 2026-11-28 | Moved the gallery 3D entry after the lateral view, with a turntable thumbnail and stage that load the viewer only on click | Owner feedback 6, section 17.11, ADR 0012 amendment |
 | 2026-11-28 | Compacted the settings into an accordion (wide) and tabs (narrow), moved explanations into ⓘ popovers, made the desktop stage taller and replaced the texture toggle with Original texture | Owner feedback 5, section 17.10 |

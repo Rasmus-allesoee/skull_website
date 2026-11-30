@@ -23,6 +23,10 @@ The current static-first application has a stable nested specimen URL model, pho
 
 This decision adds a 3D-specific storage path; it does not replace ADR 0003's existing photograph workflow. It explicitly amends the earlier exclusion of 3D and the closed list of client islands for this feature.
 
+## Amendment: first publication (2026-11-30)
+
+The owner created a Workers Free account and authorized publication. The five model files are served as static assets only from `https://skull-collection-models.skull-collection.workers.dev`. They were verified byte for byte before promotion. `pnpm models:publish` now chains the reviewed prepare, upload, verify and promote steps without changing their checks. The decision itself is unchanged.
+
 ## Consequences
 
 - Richer controls require ownership of scene lifecycle, input, colour management, effects, memory, and browser verification.

@@ -4,7 +4,7 @@ This directory holds maintained plans for substantial features and migrations. S
 
 | Plan | Status | Next action |
 | --- | --- | --- |
-| [Specimen 3D viewer](3d-specimen-viewer.md) | Approved 2026-11-13; local viewer and catalog with four drafts | Review the catalog and prepared free asset release, authorize publication, verify live delivery, and complete device/release gates |
+| [Specimen 3D viewer](3d-specimen-viewer.md) | Approved 2026-11-13; five models published on the free Cloudflare host (2026-11-30) | Real-device GPU acceptance; later models follow `pnpm models:publish` |
 
 ## Document boundaries
 

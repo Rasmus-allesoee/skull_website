@@ -3,7 +3,7 @@
   "modelId": "SPEC-0018",
   "taxonId": "TAX-0015",
   "specimenId": "SPEC-0018",
-  "publicationStatus": "draft",
+  "publicationStatus": "published",
   "revision": "f2c24908091f-web1",
   "sourceHash": "f2c24908091f5db0ce990a46b62d2534b92103edde6594fd963236db7655a28f",
   "title": "Red fox skull",
@@ -20,8 +20,16 @@
     "vertexColors": false,
     "animations": 0,
     "textures": [
-      { "width": 8192, "height": 8192, "format": "jpeg" },
-      { "width": 8192, "height": 8192, "format": "jpeg" }
+      {
+        "width": 8192,
+        "height": 8192,
+        "format": "jpeg"
+      },
+      {
+        "width": 8192,
+        "height": 8192,
+        "format": "jpeg"
+      }
     ],
     "captureImageCount": null
   },
@@ -70,5 +78,8 @@
     "maxOpenDegrees": 45,
     "note": "Mandibular condyle centres in source scene-root space: centroids of the condylar heads where the mandible contacts each glenoid fossa. Orientation combines a -90 degree turn about Y with a 2.6 degree principal-axis symmetry correction. Owner-selected 45 degree maximum gape. Owner review pending."
   },
-  "delivery": null
+  "delivery": {
+    "verifiedOrigin": "https://skull-collection-models.skull-collection.workers.dev",
+    "inventoryHash": "7fd1aabb37fea0c44eb75fbd85f9b2583fc18f84eed4466b5d00dbf90c084d71"
+  }
 }

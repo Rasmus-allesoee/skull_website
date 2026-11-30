@@ -38,9 +38,12 @@ describe("3D model contract", () => {
       }),
     ).toThrow(/non-collinear/);
   });
-  it("keeps the pilot full quality and draft until verified publication", () => {
+  it("keeps the pilot full quality and publishes only with verified delivery", () => {
     const model = modelSchema.parse(source);
-    expect(model.publicationStatus).toBe("draft");
+    expect(model.publicationStatus).toBe("published");
+    expect(model.delivery?.verifiedOrigin).toBe(
+      "https://skull-collection-models.skull-collection.workers.dev",
+    );
     expect(model.resources[0]?.bytes).toBe(19715188);
     expect(model.sourceHash).toBe(
       "87e91f734e73936ac506157fa235d941a112eda19b640b5ce55aa5414de9b5a4",
@@ -48,9 +51,9 @@ describe("3D model contract", () => {
     expect(model.resources[0]?.sha256).toBe(
       "f8fb66982ec2377df4afc3c1bcb5ee4089b4f1b63bf4aa149fee3178c81fd904",
     );
-    expect(() =>
-      modelSchema.parse({ ...source, publicationStatus: "published" }),
-    ).toThrow(/verified HTTPS/);
+    expect(() => modelSchema.parse({ ...source, delivery: null })).toThrow(
+      /verified HTTPS/,
+    );
   });
   it.each([
     "../model.glb",

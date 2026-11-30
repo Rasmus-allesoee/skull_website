@@ -3,7 +3,7 @@
   "modelId": "MODEL-0002",
   "taxonId": "TAX-0001",
   "specimenId": null,
-  "publicationStatus": "draft",
+  "publicationStatus": "published",
   "revision": "2fd826506f4a-web1",
   "sourceHash": "2fd826506f4a78ef0e8eaf47b967dbe954e7100511056cd6a86de78bb6b4850e",
   "title": "Raccoon dog skull",
@@ -53,5 +53,8 @@
   "translation": [0, 0, 0],
   "orientationReference": null,
   "calibration": null,
-  "delivery": null
+  "delivery": {
+    "verifiedOrigin": "https://skull-collection-models.skull-collection.workers.dev",
+    "inventoryHash": "7fd1aabb37fea0c44eb75fbd85f9b2583fc18f84eed4466b5d00dbf90c084d71"
+  }
 }

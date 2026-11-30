@@ -3,7 +3,7 @@
   "modelId": "SPEC-0008",
   "taxonId": "TAX-0008",
   "specimenId": "SPEC-0008",
-  "publicationStatus": "draft",
+  "publicationStatus": "published",
   "revision": "eae3b19accb2-web1",
   "sourceHash": "eae3b19accb2b31107f563df23b75813d7d3337a9865399806457432deb75f4c",
   "title": "Beech marten skull",
@@ -60,5 +60,8 @@
     ],
     "note": "Prosthion to Akrokranion, excluding projecting incisors; picked in source scene-root space in local calibration inspector."
   },
-  "delivery": null
+  "delivery": {
+    "verifiedOrigin": "https://skull-collection-models.skull-collection.workers.dev",
+    "inventoryHash": "7fd1aabb37fea0c44eb75fbd85f9b2583fc18f84eed4466b5d00dbf90c084d71"
+  }
 }

@@ -3,7 +3,7 @@
   "modelId": "MODEL-0001",
   "taxonId": "TAX-0009",
   "specimenId": null,
-  "publicationStatus": "draft",
+  "publicationStatus": "published",
   "revision": "fdf0e7440abc-web1",
   "sourceHash": "fdf0e7440abc45edca9d08226f8ed164168405a8980c4b28e954dd6ae329a370",
   "title": "European badger skull",
@@ -53,5 +53,8 @@
   "translation": [0, 0, 0],
   "orientationReference": null,
   "calibration": null,
-  "delivery": null
+  "delivery": {
+    "verifiedOrigin": "https://skull-collection-models.skull-collection.workers.dev",
+    "inventoryHash": "7fd1aabb37fea0c44eb75fbd85f9b2583fc18f84eed4466b5d00dbf90c084d71"
+  }
 }

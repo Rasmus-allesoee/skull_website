@@ -8,6 +8,14 @@
 
 **Next action:** In the local preview, try the filter panel on `/species` and `/3d` on desktop and a phone, then photograph zoom and the gallery 3D entry on a specimen page, review the feedback 5 settings panel on desktop and a phone, and the red fox's derived orientation, 164 mm scale and jaw hinge, along with the shared-view posters and turntables. The prepared five-file asset release requires Cloudflare Workers Free account/publication authorization and live verification before promotion. Real-phone GPU and touch evidence and normal PR and production-release approvals remain separate gates.
 
+## 0.38 Models published and the 3D foundation reviewed (2026-11-30)
+
+- The owner asked what "draft" meant. It only meant that a model's file was not on the public host yet, so production builds left it out; the scans themselves were final. The owner then created a free Cloudflare account and authorized Wrangler.
+- The prepared release `7fd1aabb37fea0c44eb75fbd85f9b2583fc18f84eed4466b5d00dbf90c084d71` (five GLBs, 74,140,356 bytes) was uploaded as static assets only to `https://skull-collection-models.skull-collection.workers.dev`. `models:assets:verify` confirmed every file's size, SHA-256, MIME type, CORS, immutable caching and the host's real 404. All five declarations were promoted to `published`, and `content/model-assets.json` retains their paths. Production builds now include the models, and the viewer CSP allows only that host.
+- `pnpm models:publish --confirm-free-account` replaces the four per-model publication commands with one step: rebuild the upload folder, upload, verify (retrying while a new address resolves), and promote every draft. It refuses drafts without a poster and turntable. The README's 3D section now explains `draft` and `published` and lists the steps for adding a model.
+- The review of Codex's foundation (`c610a2a`–`44fd5f6`) found the core decisions sound: off-Git immutable hosting with byte verification, drafts compiled out of production, a CSP relaxed only for viewer documents, a message-checked same-origin viewer frame, preserved geometry and textures, and the evidence-based KTX2 rejection. Plan section 17.13 records the noted risks, chiefly about 341 MiB of GPU memory per 8K texture on older phones. ADR 0011 has an amendment.
+- This checkpoint is committed locally.
+
 ## 0.37 3D catalog controls match the Species catalog (2026-11-30)
 
 - `/3d` now uses the Species control region on one row: the same search field with its ⌕ icon, the shared filter panel, and the Sort select with its direction toggle. The result count, removable chips and Clear all sit below. On phones, the search field is on its own row, with Filters, Sort and direction below it.

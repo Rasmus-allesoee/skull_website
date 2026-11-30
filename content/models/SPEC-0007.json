@@ -3,7 +3,7 @@
   "modelId": "SPEC-0007",
   "taxonId": "TAX-0007",
   "specimenId": "SPEC-0007",
-  "publicationStatus": "draft",
+  "publicationStatus": "published",
   "revision": "87e91f734e73-web1",
   "sourceHash": "87e91f734e73936ac506157fa235d941a112eda19b640b5ce55aa5414de9b5a4",
   "title": "European hare skull",
@@ -70,5 +70,8 @@
     ],
     "note": "Prosthion to Akrokranion, excluding projecting incisors; picked in source scene-root space in local calibration inspector."
   },
-  "delivery": null
+  "delivery": {
+    "verifiedOrigin": "https://skull-collection-models.skull-collection.workers.dev",
+    "inventoryHash": "7fd1aabb37fea0c44eb75fbd85f9b2583fc18f84eed4466b5d00dbf90c084d71"
+  }
 }
