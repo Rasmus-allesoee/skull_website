@@ -50,7 +50,7 @@ Substantial new feature plans belong in `docs/plans/`; material decision records
 - Uncertain and genus-level identifications are permitted only with explicit rank/qualifier/confidence labels.
 - Missing data never becomes zero or a fabricated date. Use “Not recorded” and “Not applicable” semantics.
 - Exact public coordinates are used when explicitly known; approximate and unknown precision remain explicit. Never infer points from locality text or image EXIF.
-- The current release has no accounts, direct uploads, runtime database/CMS, advertising, custom events, 360°, 3D, or AI animal overlays. Vercel Web Analytics is limited to automatic page views from the public production deployment; the application does not use tracking-cookie state.
+- The current release has no accounts, direct uploads, runtime database/CMS, advertising, custom events, 360° sequences, or AI animal overlays. Specimen 3D models (from v1.2.0) load from the free Cloudflare static-asset host only after a visitor opens a viewer. Vercel Web Analytics is limited to automatic page views from the public production deployment; the application does not use tracking-cookie state.
 - Contribution v1 is requirements guidance plus contact only.
 - The public repository contains curated public assets only.
 - Code is MIT; photographs, written content, and collection data remain separately reserved under `RIGHTS.md`.

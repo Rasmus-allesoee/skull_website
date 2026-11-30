@@ -79,7 +79,7 @@ The v1.1.0 release is live at the assigned production domain. It adds the standa
 - Direct uploads, moderation dashboards, or a public submission database.
 - Runtime database or headless CMS.
 - Custom event analytics, advertising, and behavioral tracking. Production-only automatic page-view analytics is included in v1.0.1 without third-party cookies.
-- 360° turntables and animal-around-skull illustrations. Specimen 3D viewing is an owner-approved addition in progress, gated by asset publication; see the maintained 3D plan.
+- 360° turntables and animal-around-skull illustrations. Specimen 3D viewing is an owner-approved addition, published with v1.2.0; see the maintained 3D plan.
 - Full Danish interface translation.
 - A public API or licensed dataset download.
 - E-commerce or monetization.

@@ -1,12 +1,26 @@
 # Project status
 
-**Snapshot date:** 2026-11-30 (compact catalog filters and matching 3D catalog controls)
+**Snapshot date:** 2026-11-30 (3D models published; v1.2.0 release integration)
 
-**Current phase:** Review the compact live filter panel shared by the Species catalog, map and 3D catalog, the 3D catalog's Species-style search, filter and sort, in-place photograph zoom, the second-place turntable 3D entry with its Explore in 3D link, and the compact settings panel, taller stage and Original texture toggle (feedback 5), along with the five-model draft catalog, turntables and red fox jaw controls, on `agent/specimen-3d-viewer`. Production remains the released v1.1.0.
+**Current phase:** v1.2.0 release integration. `agent/specimen-3d-viewer` carries the 3D viewer, the `/3d` catalog and five models published on the free Cloudflare host. It also carries the compact live filter panel, in-place photograph zoom and the catalog refinements, and it is merged with `main` after the Dependabot updates (#37). Production remains v1.1.0 until the branch's pull request merges.
 
-**Overall state:** The released baseline is [v1.1.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.1.0) at `33f907416658bcaccf2b9b1b543dcd3f95f3b9a7`. The 3D branch starts from integrated `main` `ddbdc65`. It implements the shared viewer, catalog, model compiler, turntable card previews, articulated mandibles, and free asset preparation. The hare, marten, badger, raccoon dog and red fox scans remain drafts. Local verification uses Node 24.18.0 and pnpm 11.21.0.
+**Overall state:** The released baseline is [v1.1.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.1.0) at `33f907416658bcaccf2b9b1b543dcd3f95f3b9a7`. `main` now also has #37 (`4457c4a`): Next.js 16.3.6, MapLibre 6.11.2, Zod 4.6.5, the development-tooling group, and WCAG 2.5.3 label-in-name fixes. The 3D branch implements the shared viewer, catalog, model compiler, turntable card previews and articulated mandibles. The hare, marten, red fox, badger and raccoon dog scans are published from `https://skull-collection-models.skull-collection.workers.dev`. Local verification uses Node 24.18.0 and pnpm 11.21.0.
 
-**Next action:** In the local preview, try the filter panel on `/species` and `/3d` on desktop and a phone, then photograph zoom and the gallery 3D entry on a specimen page, review the feedback 5 settings panel on desktop and a phone, and the red fox's derived orientation, 164 mm scale and jaw hinge, along with the shared-view posters and turntables. The prepared five-file asset release requires Cloudflare Workers Free account/publication authorization and live verification before promotion. Real-phone GPU and touch evidence and normal PR and production-release approvals remain separate gates.
+**Next action:** Merge the 3D pull request with a merge commit, tag and publish v1.2.0 at that commit, and verify the Vercel production deployment (`/3d`, a specimen gallery's 3D entry and a full model load). Then record the release here. Real-phone GPU acceptance remains open (plan section 17.13).
+
+## 0.39 Dependency updates and label-in-name accessibility (2026-11-30)
+
+- #37 combines Dependabot #30 (Zod 4.6.5), #31 (MapLibre 6.11.2), #32 (Next.js 16.3.6) and #36 (the development-tooling group: Playwright 1.65, axe-core 4.14, Vitest 5.1 and others). Dependabot's own commits are kept, so GitHub closed those pull requests as merged. #29 (`@types/node` 26) was closed without merging. The site runs on Node 24, and Dependabot now skips major `@types/node` updates.
+- #36 failed CI because axe-core 4.14 enforces WCAG 2.5.3 Label in Name. These controls now have names that contain their visible text:
+  - On `main`: catalog compare links, Home destination cards, the specimen-count button ("Choose from 3 skulls"), Home's arrangement button, measurement table buttons ("Show measurement 01: …"), and map result buttons. Map buttons are named from their content because narrow cards truncate it.
+  - On the 3D branch: `/3d` cards, the Home 3D card and the Filters button ("Filters, 1 active").
+- #37 CI passed (quality, build and browser smoke in 6m18s, plus the Vercel preview) and was merged with a merge commit as `4457c4a`. `main` was then merged into this branch. `package.json` keeps the 3D dependencies with main's bumps, and the lockfile is regenerated.
+
+### Verification for 0.38–0.39
+
+- `pnpm check` passed: formatting, lint, content and media validation, typecheck, 178 unit tests in 37 files and the six expected invalid-fixture failures. The production build prerendered 88 routes, including `/3d/MODEL-0001`, `/3d/MODEL-0002` and the three specimen viewers and embeds. `.generated/models-v2.json` lists all five models with Cloudflare asset URLs and `preview: false`.
+- Chromium against that production build, after warming its image cache (82 pages, 1,639 image variants): 114 of 115 journeys passed, including every full-model load from the Cloudflare host. One preview-only camera-diagnostics journey is skipped by design. Two journeys first failed on test assumptions and passed after the fixes: one looked up a `/3d` card by its old label, and one read canvas diagnostics that only the local preview emits; it now compares rendered pixels.
+- On the dependency branch, a first local run timed out on page loads while the cold server encoded AVIF thumbnails under heavy machine load. On a warm server all 125 journeys passed, and #37's CI passed as well.
 
 ## 0.38 Models published and the 3D foundation reviewed (2026-11-30)
 
