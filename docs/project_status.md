@@ -16,6 +16,8 @@
   - On the 3D branch: `/3d` cards, the Home 3D card and the Filters button ("Filters, 1 active").
 - #37 CI passed (quality, build and browser smoke in 6m18s, plus the Vercel preview) and was merged with a merge commit as `4457c4a`. `main` was then merged into this branch. `package.json` keeps the 3D dependencies with main's bumps, and the lockfile is regenerated.
 
+- The first Vercel preview of the 3D pull request (#43) failed while GitHub CI passed. `.vercelignore` leaves `docs/` out of deployments, but the build's decoder step copied the Draco, Meshoptimizer and three-mesh-bvh licence notices from `docs/licenses/`. The notices now live in a top-level `licenses/` folder. A copy of the repository with the `.vercelignore` exclusions applied builds with `VERCEL=1`, and the old script fails in it with `ENOENT`.
+
 ### Verification for 0.38–0.39
 
 - `pnpm check` passed: formatting, lint, content and media validation, typecheck, 178 unit tests in 37 files and the six expected invalid-fixture failures. The production build prerendered 88 routes, including `/3d/MODEL-0001`, `/3d/MODEL-0002` and the three specimen viewers and embeds. `.generated/models-v2.json` lists all five models with Cloudflare asset URLs and `preview: false`.

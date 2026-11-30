@@ -144,6 +144,7 @@ public/media/        curated validated WebP derivatives only
 scripts/             content, taxonomy, fixture and media tooling
 tests/e2e/           Playwright journeys and accessibility smoke tests
 docs/                canonical specifications, status, and ADRs
+licenses/            third-party licence notices; shipped with deployments (docs/ is not)
 docs/plans/          maintained feature/migration plans, indexed by approval state
 .github/              CI, issue forms, PR template, dependency updates
 agent_context/        planning context plus ignored local source/staging data

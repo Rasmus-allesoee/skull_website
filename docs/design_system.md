@@ -62,7 +62,7 @@ Text and controls must meet WCAG 2.2 AA contrast. Large skull imagery does not e
 - **Newsreader:** display headings, specimen titles, editorial introductions, scientific-name emphasis.
 - **IBM Plex Sans:** navigation, controls, labels, body copy, tables, measurements, code-like IDs.
 
-Both are self-hosted from pinned Fontsource packages as reviewed licensed WOFF2 assets; runtime font downloads are not allowed. Licence notices live in `docs/licenses/`. Use semantic fallback stacks after the named local face:
+Both are self-hosted from pinned Fontsource packages as reviewed licensed WOFF2 assets; runtime font downloads are not allowed. Licence notices live in `licenses/`. Use semantic fallback stacks after the named local face:
 
 ```css
 --font-display: Newsreader, Iowan Old Style, Palatino Linotype, Georgia, serif;

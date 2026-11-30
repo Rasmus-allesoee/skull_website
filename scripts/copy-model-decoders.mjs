@@ -18,14 +18,14 @@ await cp(
 );
 await cp(path.join(root, "LICENSE"), path.join(out, "LICENSE-three.txt"));
 await cp(
-  path.resolve("docs/licenses/Draco-APACHE-2.0.txt"),
+  path.resolve("licenses/Draco-APACHE-2.0.txt"),
   path.join(out, "draco/LICENSE.txt"),
 );
 await cp(
-  path.resolve("docs/licenses/Meshoptimizer-MIT.txt"),
+  path.resolve("licenses/Meshoptimizer-MIT.txt"),
   path.join(out, "LICENSE-meshoptimizer.txt"),
 );
 await cp(
-  path.resolve("docs/licenses/Three-Mesh-BVH-MIT.txt"),
+  path.resolve("licenses/Three-Mesh-BVH-MIT.txt"),
   path.join(out, "LICENSE-three-mesh-bvh.txt"),
 );
