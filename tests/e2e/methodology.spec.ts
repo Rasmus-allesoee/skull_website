@@ -108,7 +108,7 @@ test("measurement reference renders canonical content, geometry, and accessible 
 
   await page
     .getByRole("button", {
-      name: "Show measurement 1: Skull length on its reference diagram",
+      name: "Show measurement 01: Skull length on its reference diagram",
     })
     .click();
   await expect(firstOccurrence).toBeFocused();
