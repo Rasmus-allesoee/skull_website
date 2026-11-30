@@ -1,0 +1,859 @@
+# Specimen submission system implementation plan
+
+**Status:** Proposed — awaiting owner approval. Not an implementation contract. The four owner decisions in section 1.2 are settled; the proposals in section 16 need confirmation before their gates start.
+
+**Created:** 2026-11-30. **Last reviewed:** 2026-11-30.
+
+**Branch:** `agent/specimen-submission-system` (from `main` at `cc4f89d`).
+
+**Source input:** the owner's brief in ignored local context, `agent_context/specimen_upload_system/new_user_specimen_upload_page.md`, and the owner's answers on 2026-11-30 (section 1.2).
+
+**Proposed architecture record:** [ADR 0016](../decisions/0016-reviewed-community-specimen-submissions.md) (Proposed).
+
+## 1. Purpose, authority, and approval boundary
+
+Replace the owner's spreadsheet workflow with one guided submission system that the owner and external contributors use in exactly the same way. A submission is checked live in the browser, checked again on the server, reviewed by the owner with one click, and then turned automatically into canonical records, processed media and a website deployment.
+
+This is the largest change to the site's boundaries since v1. Today the site has no backend, no uploads, no accounts and no runtime writes ([architecture §4](../architecture.md), [ADR 0001](../decisions/0001-static-first-nextjs.md)). The [implementation plan's deferred backlog](../implementation_plan.md) already lists what direct contributions require: object storage, signed uploads, submission state, a structured consent and rights grant, file sanitising, moderation, notifications, abuse controls, data retention and deletion, a privacy notice, and secure administration. This plan answers each of those.
+
+Approval of this plan authorizes only the gates it lists, in order. It does not by itself authorize creating external accounts, connecting storage, adding secrets, opening the public form, pushing, merging, or deploying. Each of those remains an explicit owner action recorded in [project status](../project_status.md).
+
+### 1.1 Owner direction and how the design answers it
+
+| Owner direction | Plan commitment |
+| --- | --- |
+| The CSV workflow is confusing: 121 columns across two files, half of them filled by script or agent | Contributors and the owner answer only human questions. Every identifier, status, precision, date stamp, slug, hierarchy, credit default, rights value and media declaration is derived (section 4.5). Hand-editing canonical files stops being part of the normal workflow |
+| One system for the owner and for external users | One form, one validation rule set, one review step and one ingest path. The owner's specimens differ only in being marked as collection specimens (section 8.5) |
+| A new main page for external submissions | A `Contribute` area with a landing page, the submission form, a status page, a photo guide, a data guide and contributor terms (section 4.1) |
+| Clear mandatory, optional and highly recommended fields; not intimidating | Three visible tiers, a short required set (ten answers), defaults that mean "not recorded", and a record-completeness meter instead of more required fields (sections 4.2–4.4) |
+| Accepted submissions go straight to the repository and website | After the owner's approval, the system allocates IDs, writes canonical files and media, opens a pull request, and merges it automatically when checks pass (section 8.3) |
+| Automate as much as possible; little manual work | The owner's only routine action is approving a ready-made review with a preview. Everything before and after is automated (section 8) |
+| Live rules that reject bad data and unlock Submit only when everything required passes | A shared rule registry runs in the browser, on the server and in processing, with blocking errors, acknowledgeable warnings and tips (section 5) |
+| Measurement plausibility is hard without a large database | Impossible values block; plausibility is a warning that the contributor confirms. Reference ranges come from the collection itself and improve as it grows (section 5.3) |
+| Mark user-submitted specimens | A canonical record source, a public "Community specimen" label, a filter and a plain explanation of what was and was not verified (section 11) |
+| Photo and metadata guides, plus quick pop-ups with shared criteria | In-form ⓘ popovers that reuse the site's existing age, condition and measurement guidance from one source, plus two guide pages (section 4.6) |
+| Mammals and birds use different measurements; more classes may follow | The form is driven by the existing class profiles. A new class becomes a profile definition, not a new form (section 4.3, step 3) |
+| Be thorough; no inferior solutions that cause problems later | Decisions record alternatives and reasons. Evidence gates precede choices that depend on measurements (cut-outs, thresholds, capacity) |
+
+### 1.2 Owner decisions recorded on 2026-11-30
+
+| ID | Question | Decision |
+| --- | --- | --- |
+| OD1 | How does a submission that passes every automatic check reach the website? | **One-click review.** Everything is automated up to a ready-made change with a preview; the owner approves each submission before it is public |
+| OD2 | What happens when a photo fails an automatic rule? | **Hybrid.** Technical rules always block. Quality rules warn with guide tips; the contributor can retake or submit anyway. Flagged photos reach review, where the owner accepts, accepts with a public non-standard-photo note, or asks for a retake |
+| OD3 | Which fields are required? | **Balanced, with family as the minimum identification.** Identification to at least family plus certainty, lateral photo, skull length (measured or approximate), country found (or Unknown), condition, credit name, email and rights consent. The owner refines identifications when possible |
+| OD4 | Which specimens can be submitted? | **Any mammal or bird.** Species missing from the collection are highlighted, and further specimens of present species are welcome |
+
+### 1.3 Inherited constraints
+
+- **No paid infrastructure.** The 3D plan's owner constraint ("operation must be completely free") is assumed to apply here. Every service below is used inside a free tier that blocks rather than bills when exhausted. Confirm in section 16 (P2).
+- Static-first public pages, immutable `TAX-`/`SPEC-` identities, stable URLs, missing values never becoming zero, no EXIF-derived coordinates, curated public assets only in the public repository, WCAG 2.2 AA, and code/content rights separation all continue to apply ([AGENTS.md](../../AGENTS.md) §3–4).
+- Normal builds still never call GBIF, a map API, storage or a database. Only the submission route and the processing workflows talk to external services.
+
+### 1.4 Scope
+
+In scope: the shared submission schema and rules; the form; client image checks; the taxon and location pickers; draft saving; a local package mode; the ingest compiler; automatic background removal; the hosted intake; the private review workflow; notifications; the canonical data-model changes; public marking of community specimens; guides, terms and privacy updates; capacity controls; media delivery that scales past the Git media threshold; and post-publication corrections and re-identification.
+
+### 1.5 Non-goals for the first public release
+
+- Accounts, profiles, passwords or public contributor pages. Identity is an email confirmed by link, plus a private status link.
+- Community comments, voting, or community identification of other people's submissions.
+- Automatic publication without the owner's approval (OD1). A trusted-contributor fast path can be reconsidered later with evidence.
+- 3D model submissions. Models keep their own pipeline ([3D plan](3d-specimen-viewer.md)).
+- Classes other than mammals and birds (OD4). The profile registry makes them a later data definition.
+- A public dataset licence or API ([RIGHTS.md](../../RIGHTS.md) "Future data licence" remains unchanged).
+- Selling, trading or valuing specimens.
+
+## 2. Evidence: the current workflow and its constraints
+
+### 2.1 What the owner fills in today
+
+Read from `src/domain/content/schemas.ts` and the canonical CSVs on 2026-11-30:
+
+| Source | Columns | Rows | Notes |
+| --- | ---: | ---: | --- |
+| `content/taxa/taxa.csv` | 27 | 15 | Slugs, hierarchy names and slugs, GBIF key, snapshot ID, default specimen, publication dates: all derivable |
+| `content/specimens/specimens.csv` | 94 | 18 | 27 measurement `_status` columns, 2 date precisions, coordinate precision, publication state, crosswalk, rights enums: all derivable from simpler answers |
+| `content/media/SPEC-*.json` | — | 18 | Views, orientation, alt text and calibration: derivable from the upload slots and one orientation answer |
+| `public/media/specimens/` | — | 104 WebPs | 25 MB for 18 specimens, about 1.4 MB per specimen |
+
+The ignored raw exports in `agent_context/metadata_csv/` show the friction: raw labels, free-form dates (`01/01/2023`), Danish free text in the private column, and measurements split into a separate bird sheet.
+
+About 65 of the 121 columns need no human input: nearly all 27 taxon columns, the 27 measurement statuses, both date precisions, publication state, IDs, crosswalk mirror, rights enums and credit defaults. The remaining questions fit in eight short form steps, most of them optional.
+
+### 2.2 Platform facts that constrain the design
+
+Checked on 2026-11-30 against official documentation. Recheck before provisioning.
+
+| Service | Relevant free-tier facts | Consequence |
+| --- | --- | --- |
+| Vercel Hobby functions | 4.5 MB request body; 300 s maximum duration; 1,000,000 invocations and 4 active CPU-hours per month | Photos cannot be posted through a function; they upload directly to storage. Heavy processing does not run in functions |
+| Vercel Blob on Hobby | 1 GB-month storage, 10,000 simple and 2,000 advanced operations, 10 GB transfer per month. Not billed; over the limit, Blob is blocked for 30 days. Private stores and client uploads are supported and priced like public ones | Suitable as a short-lived private intake store if originals are deleted within minutes and an automatic circuit breaker closes intake well before any limit |
+| Vercel Hobby image optimization | 5,000 transformations, 300,000 cache reads and 100,000 cache writes per month; over the limit, a 30-day wait | **Pre-existing risk.** The site requests 12 widths × 2 formats × up to 5 qualities per photograph; the last production warm-up created 1,639 variants for 104 photographs. A few hundred more specimens would likely exceed the cap and stop thumbnails. Gate 6 removes this dependency |
+| GitHub Actions | Free on public repositories. GitHub Free includes $12 of private-repository compute per month (about 2,000 Linux minutes); without a payment method, usage is blocked, not billed. 500 MB artifact storage | Processing of unreviewed, private submissions runs in a private repository and must stay within the budget |
+| GitHub repositories | Files over 100 MiB are rejected; repositories ideally stay under 1 GB and strongly under 5 GB. Pull-request references keep commits reachable after branch deletion; full removal needs GitHub Support | Personal data never enters Git, private or public. Media committed to the public repository cannot be fully withdrawn later |
+| Cloudflare Turnstile | Free plan, up to 20 widgets | Bot protection without a paid plan |
+| Transactional email | Resend Free: 3,000 per month, 100 per day, but sending needs a verified domain the site does not have. Consumer Gmail sending limits were not confirmed | Email needs a decision: a dedicated free mailbox over SMTP, or a purchased domain (P3) |
+| GBIF API | Anonymous, CORS `*`. `/v1/species/suggest` and vernacular search work but rank common names poorly ("badger" returned a snail first). `/v2/species/match` returns the classification and an IUCN status. GBIF's documentation now labels the v1 Species API deprecated | GBIF remains the taxonomic authority; common-name discovery needs a better source; the existing `taxonomy:refresh` adapter should move to v2 |
+| iNaturalist API | Anonymous, CORS `*`. Autocomplete put European badger and red fox first for "badger" and "red fox", returned four gull species for "herring gull", and includes reference photos | Good discovery source for the taxon picker, re-verified against GBIF. Usage terms and rate limits must be confirmed (Gate 3) |
+
+**Unmeasured:** the site's current monthly image-transformation count. Read it from the Vercel usage dashboard in Gate 0.
+
+## 3. Architecture
+
+### 3.1 One pipeline, two entry points
+
+```text
+                 ┌──────────────── shared, versioned, framework-free ────────────────┐
+                 │ submission schema · field registry · rule registry · ingest      │
+                 └────────────────────────────────────────────────────────────────────┘
+                          ▲                    ▲                      ▲
+ Contributor or owner     │                    │                      │
+ /contribute/submit ──────┤  browser: live     │  server: same rules  │  processing: same rules
+   (client island)        │  rules + photo     │  + Turnstile + size  │  + server-only checks,
+                          │  checks in worker  │  + quota             │  cut-outs, previews
+                          │                    │                      │
+   Hosted mode ───────────┴─► Vercel route handlers ─► private Blob ─► private review repo (Actions)
+   Package mode (local) ──────► downloaded .zip ──────► pnpm submissions:ingest ─┐
+                                                                                 ▼
+                       owner approves ─► ingest workflow ─► public PR ─► CI ─► auto-merge ─► Vercel deploy
+```
+
+- **Hosted mode** is the normal path for everyone, including the owner.
+- **Package mode** saves a complete submission as a local `.zip` that `pnpm submissions:ingest` turns into canonical files. It ships first (Gate 3), so the owner stops editing CSV before any backend exists. It stays as the offline fallback when hosted intake is paused.
+- Both modes call the same pure ingest function. A hosted submission and a package produce byte-identical canonical output.
+
+### 3.2 Hosted flow
+
+```mermaid
+sequenceDiagram
+    participant C as Contributor's browser
+    participant V as Vercel route handlers
+    participant B as Private Blob store
+    participant R as Private review repository
+    participant O as Owner
+    participant P as Public repository
+    C->>V: Turnstile token + draft manifest (no images)
+    V-->>C: Submission ID + scoped upload tokens
+    C->>B: Normalized photos, uploaded directly
+    C->>V: Final manifest
+    V->>V: Re-validate with shared rules, verify uploads
+    V->>B: manifest.json (contains private contact data)
+    V-->>C: Status link; confirmation email sent
+    C->>V: Email confirmation link
+    V->>R: repository_dispatch (submission ID only)
+    R->>B: Fetch photos and manifest
+    R->>R: Server checks, cut-outs, previews, proposal
+    R->>B: Store final candidates, delete originals
+    R->>O: Review pull request (GitHub notification)
+    O->>R: Merge = approve (or request changes / close)
+    R->>P: Ingest branch: records, media, declarations
+    P->>P: CI passes, auto-merge, Vercel deploys main
+    R->>C: "Published" email with the specimen URL
+```
+
+### 3.3 Why this architecture
+
+| Option | Verdict | Reason |
+| --- | --- | --- |
+| **Chosen:** route handlers on the existing Vercel project, private Vercel Blob for transient files, a private GitHub repository for review and processing, pull requests into the public repository | Recommended | Keeps the static site, Git review and existing validators as the source of truth. No database, no account system, no admin authentication to build: GitHub provides the owner's authentication, two-factor protection, mobile app, notifications and audit trail. Free tiers block instead of billing |
+| Fully automatic publication | Rejected (OD1) | Spam, copied photos, protected species, human remains and personal data would reach the public site before anyone saw them |
+| Custom admin page with its own login | Deferred | Needs authentication, sessions, CSRF protection and an authorization model on a public site. GitHub review is safer for one curator. Revisit if several curators or high volume make GitHub review slow |
+| Review in public pull requests | Rejected | The public repository would expose unreviewed photos and data, and pull-request history cannot be fully deleted |
+| Database or hosted backend (Supabase, Firebase, a CMS) | Rejected now | A new operational system, vendor coupling and a second source of truth beside Git. Free projects on some providers pause when idle (not rechecked). Revisit under ADR 0002's review triggers |
+| Cloudflare Worker with R2 | Rejected as baseline | R2 is usage-billed beyond its free allowance and a third-party guide reports that bucket creation asks for a payment method (unconfirmed). Workers Free has a small per-request CPU budget unsuited to image work. The existing Cloudflare account remains the candidate media host (section 9.4) |
+| Contributions by email or GitHub issue forms | Rejected as the main path | No live validation, manual transcription, and GitHub accounts exclude most contributors. Email stays the documented fallback |
+| Uploads straight into the review repository | Rejected | Function bodies cap at 4.5 MB, and anything committed stays reachable through pull-request references |
+
+### 3.4 Data classes and where they may live
+
+| Class | Examples | Allowed locations | Never in |
+| --- | --- | --- | --- |
+| Public, reviewed | Canonical records, processed media, credit names, published coordinates | Public repository, website, media host | — |
+| Private, non-personal | Unreviewed photos and previews, proposals, check reports, curator notes | Private Blob store, private review repository | Public repository, logs of public workflows |
+| Personal | Email address, private notes to the curator, confirmation state, IP-derived rate-limit keys | Private Blob store only, with retention limits (section 10.2) | Any Git repository, review pull requests, Actions logs, analytics |
+| Secrets | GitHub App key, Blob token, Turnstile secret, status-link signing key, mail credentials | Vercel production environment, private repository secrets | Code, logs, preview deployments |
+
+## 4. Contributor experience
+
+### 4.1 Routes
+
+| Route | Purpose | Rendering |
+| --- | --- | --- |
+| `/contribute` | What is accepted and why, the four-step process, what is required, rights in plain words, highlighted missing families and species, "Start a submission" | Static |
+| `/contribute/submit` | The submission form | Static shell + client island; JavaScript required, with a no-JavaScript message and the contact fallback |
+| `/contribute/status` | Progress of one submission; revision when changes are requested | Static shell; the client reads the signed token from the URL fragment and calls the API |
+| `/contribute/photo-guide` | How to photograph each view (section 4.6) | Static |
+| `/contribute/data-guide` | How to identify, measure, assess age and condition, record location and preparation | Static |
+| `/contribute/terms` | Contributor terms, versioned | Static |
+| `/api/submissions/*` | Intake endpoints (section 8) | Dynamic, Node runtime |
+
+The header gains a `Contribute` item. This replaces the deferred `/contribute` contribution-protocol route in [project overview §5](../project_overview.md). Entering `/contribute/submit` uses native document navigation because it has its own CSP ([ADR 0009](../decisions/0009-maplibre-first-navigation-and-worker-csp.md) pattern).
+
+### 4.2 Form design principles
+
+1. **Ask only what a person can answer.** Never show a status, precision, ID or slug field. "Measured with calipers / approximate with a ruler" replaces `skull_length_mm_status`; choosing year only, or year and month, replaces `acquisition_date_precision`.
+2. **Three visible tiers.** Each field carries a text label, not a colour alone: `Required`, `Recommended` (brass) or no label for optional. Each step shows "2 of 3 required done" and its recommended count.
+3. **Untouched means not recorded.** Optional answers default to "Not recorded", matching the canonical missing-value semantics. Nothing silently becomes "No", zero or complete.
+4. **Controls match the data.** Up to six choices: radio cards or segmented buttons with short criteria. Long lists (species, country): searchable combobox. Several values (cleaning methods): chips. Numbers: decimal inputs with a fixed unit suffix that accept a comma decimal (`84,5` becomes `84.5`). Free text only for genuinely variable facts, with a length limit and a private-information check.
+5. **Conditional questions.** Descriptions appear only after "Yes"; peroxide strength only after peroxide whitening; missing teeth only for mammals; bird measurements only for birds.
+6. **Feedback timing.** Validate a field after the person leaves it or pauses, never before they have interacted. Blocking problems appear inline and in an error summary that links to each field, following the GOV.UK pattern.
+7. **Encourage without forcing.** A record-completeness meter (Basic, Good, Excellent) rewards recommended fields. It is a nudge, not a gate, and is not shown publicly.
+8. **Never lose work.** The draft saves locally after every change: fields in local storage, photos in IndexedDB. A banner offers to resume. Several drafts can coexist, and "Start the next specimen from this one" copies species, place, date, preparation and credit for batch entry.
+9. **Free navigation.** Steps are pages in one island with a progress rail (desktop) or a compact header (phones). Any step can be visited in any order; the Review step lists everything outstanding.
+10. **Plain language with exact meaning.** "How sure are you?" maps to identification confidence; "How did you get it?" maps to acquisition source. Every controlled answer has an ⓘ with the shared criteria (section 4.6).
+
+### 4.3 The steps
+
+**Step 1 — What animal is it?** (Required)
+
+- One search field for common names, scientific names and Danish names. Results come in three groups:
+  1. taxa already in the collection, from the local generated index, instantly and offline, marked "In the collection · 3 specimens · more are welcome";
+  2. iNaturalist autocomplete restricted to mammals and birds, with a reference photo, English (and Danish where available) name and rank, marked "New to the collection" where applicable;
+  3. a fallback "I can't find it": type a scientific name and choose its family, flagged for the owner.
+- Choosing a result resolves it through GBIF `/v2/species/match`. Synonyms resolve to the accepted name with a visible note ("*Canis vulpes* is a synonym of *Vulpes vulpes*").
+- "How specific can you be?" — Species (or subspecies), Genus only, Family only (OD3). Family is the minimum.
+- "How sure are you?" — Sure, Probably, Not sure, each with criteria in an ⓘ.
+- The class decides the rest of the form: mammal or bird profile. Other classes see "We currently accept mammal and bird skulls" and a contact link. `Homo` is refused with a short explanation (section 10.4).
+
+**Step 2 — Photos** (Lateral required; others recommended)
+
+- Six slots: lateral, oblique, frontal, dorsal, ventral, mandible-dorsal. Each shows a mammal or bird silhouette of the expected view and a one-line instruction. Phones open the camera or library from each slot. Several files can be dropped at once into a tray and then dragged or tapped into slots.
+- Each photo is checked in a Web Worker as soon as it is added (section 5.4). The slot shows ✓ Passed, ⚠ warnings, or ✕ Fix needed, with expandable reasons and the matching photo-guide section.
+- After the lateral photo: "Which way does the snout point?" with two mirrored silhouettes. This sets `orientation`.
+- A transparent cut-out is detected automatically and skips background checks. Otherwise the person sees "We will remove the background automatically" and, if the Gate 4 spike makes it feasible in the browser, a live preview of the cut-out.
+- Photos are normalized in the browser before upload: orientation applied, metadata stripped, longest edge capped (4,096 px for ordinary photos, 3,200 px for cut-outs). **Unmeasured:** the exact upload codec and per-photo size target (Gate 3 spike). The browser never reads or keeps EXIF GPS.
+
+**Step 3 — Measurements** (Skull length required; others optional)
+
+- Driven by the class profile in `measurementProfileLayouts`. "Key measurements" shows the profile's primary set; "More measurements" opens the additional set. A future class adds a profile, not a new form.
+- Skull length is required with "Measured with calipers" or "Approximate (ruler or tape)". The escape "Can't be measured (skull incomplete)" is allowed only when condition is Poor or Fragmentary.
+- Every measurement has an ⓘ with the definition and, for mammals, the highlighted `/methodology` diagram. Bird measurements have text definitions only until bird diagrams exist (a content dependency, section 18).
+- Plausibility warnings appear beside the value (section 5.3), with one-click fixes such as "Convert from centimetres".
+- Prepared skull mass sits here, recommended. Body mass is optional and clearly separated ("the animal's weight, if known").
+
+**Step 4 — Condition and biology** (Condition required)
+
+- Condition: five cards, 1 Excellent to 5 Fragmentary, with the existing criteria. Optional condition description.
+- Age class (recommended): the existing six classes with criteria; optional "How did you judge age?" text.
+- Sex (optional): Female, Male, Unknown; "Not recorded" by default.
+- Pathology and trauma (optional): Yes, No, Not assessed; a description is required after Yes.
+- Missing teeth (mammals, optional): a number stepper with "Not counted".
+- "Did you keep the rest of the skeleton?" (optional): Full, Partial, None.
+
+**Step 5 — Where, when and how** (Country required)
+
+- Country: searchable list plus "Unknown".
+- Place name (recommended): public text with a warning against home addresses.
+- Map point (recommended, loaded on request): MapLibre on OpenFreeMap tiles, as on `/map`. Pin, typed coordinates, or pasted `55.34, 8.45`. Precision chips: Exact, about 100 m, 1 km, 10 km, 25 km. A clear note that the point is public at the chosen precision.
+- Date found (recommended): year, optional month, optional day, or "Don't know".
+- How did you get it? (recommended): Roadkill, Washed up on a beach, Found in nature, Hunting, Captive animal (zoo, farm, pet), Gift or donation, Purchased (P8), Other, Unknown.
+- Found by someone else? (optional): their public credit.
+- Story (optional): curated provenance text, with the private-information check.
+
+**Step 6 — Cleaning and preparation** (Optional, skippable as a whole)
+
+- "Bought or received already cleaned" sets every preparation field to not recorded.
+- Defleshing chips, degreasing chips, whitening choice with conditional peroxide strength, durations with units, and notes. Each method's ⓘ links to the matching section of `/guides/skull-preparation`.
+
+**Step 7 — Credit and rights** (Required)
+
+- Public credit name (pseudonyms allowed). Photographer, if someone else, with a statement that they agreed.
+- Email (private), with "We use this only for this submission" and a link to the privacy notice.
+- Optional: your own label for the specimen (becomes `specimen_id_raw`), a private note to the curator.
+- Consents, each a separate checkbox: the photos are mine or I have permission; I grant the licence in Contributor Terms v1; I legally own or hold the specimen; it is not human; I have read the privacy notice.
+
+**Step 8 — Review and submit**
+
+- One summary card per step with Edit links, the completeness meter, and every open warning. Each warning needs an explicit "I've checked this" (optionally with a short note); acknowledgements travel with the submission.
+- Turnstile runs here. Submit unlocks only when no blocking issue remains and every required answer is present. Upload progress is shown per photo, with resumable retry.
+
+### 4.4 Field catalogue
+
+| Question | Tier | Canonical result |
+| --- | --- | --- |
+| What animal is it? | Required (≥ family) | Existing taxon, or a new taxon proposal from GBIF |
+| How specific / how sure | Required | Taxon rank and qualifier; specimen identification confidence (section 7.3) |
+| Lateral photo + snout direction | Required | Lateral media asset, `orientation` |
+| Oblique, frontal, dorsal, ventral, mandible-dorsal photos | Recommended | Media assets |
+| Skull length + method | Required (or "can't be measured" when Poor/Fragmentary) | `skull_length_mm` + status |
+| Prepared skull mass | Recommended | `skull_mass_g` + status |
+| Other profile measurements | Optional | Value + status; out-of-profile fields compiled as not applicable |
+| Condition | Required | `condition` |
+| Condition description | Optional | `condition_description` |
+| Age class + evidence | Recommended | `age_class`, `age_detail` |
+| Sex | Optional | `sex` |
+| Pathology, trauma | Optional | Status + description |
+| Missing teeth (mammals) | Optional | `missing_teeth_count` |
+| Rest of skeleton kept | Optional | `skeleton_completeness` |
+| Body mass | Optional | `body_mass_g` + status |
+| Country | Required (Unknown allowed) | `country_code` |
+| Place name | Recommended | `location_label` |
+| Map point + precision | Recommended | Latitude, longitude, `coordinate_precision`, `coordinate_uncertainty_m` |
+| Date found | Recommended | `acquisition_date` + derived precision |
+| How obtained | Recommended | `acquisition_source` |
+| Found by | Optional | `collector_credit` |
+| Story | Optional | `collection_history` |
+| Cleaning | Optional | Preparation fields + statuses |
+| Date photographed | Optional; offered from the photo's capture date for confirmation | `photographed_on` + precision |
+| Own label | Optional | `specimen_id_raw` (defaults to the new specimen ID) |
+| Credit name, photographer | Required / optional | `owner_credit`, `specimen_credit`, `media_credit` |
+| Email, curator note | Required / optional | Private manifest only |
+| Consents | Required | Rights fields, terms version |
+
+Required answers: identification, certainty, lateral photo, snout direction, skull length, condition, country, credit name, email, consents. That is ten, matching OD3.
+
+### 4.5 What the system fills in
+
+| Canonical value | Source |
+| --- | --- |
+| `specimen_id`, `taxon_id` | Next unused IDs, allocated at ingest under a serialized lock (section 8.3) |
+| `species_name` | Linked taxon display name |
+| `publication_status`, `published_on`, `updated_on`, `uploaded_on` | Ingest date |
+| `is_type_or_reference_specimen` | `false`; owner-only during review |
+| All 27 measurement statuses | Value present + method → `measured`/`approximate`; empty → `not_recorded`; outside the profile → `not_applicable` |
+| Date and coordinate precisions | From the partial date and the precision chips |
+| Observation statuses | From Yes / No / Not assessed |
+| `data_rights`, `media_rights` | From the consent and terms version (section 7.4) |
+| Record source | `community`, or `collection` for the owner (section 8.5) |
+| New taxon row | GBIF classification, keys and IUCN status; slug from the English name (`red-fox`), scientific name, `{genus}-sp` or `{family}-indet`; English and Danish names proposed from iNaturalist/GBIF for review; a taxonomy snapshot in the existing format |
+| Default specimen | First specimen of a new taxon; unchanged for existing taxa |
+| Media declaration | Views from slots; orientation; templated alt text ("Lateral view of red fox skull specimen SPEC-0042."); default calibrations (lateral: subject-bounds width ↔ skull length; dorsal/ventral: subject-bounds height ↔ skull length; frontal: width ↔ skull or cranium width). Mandible calibration needs landmarks and stays empty unless the owner adds it |
+| Media pixels | Cut-out, sRGB, stripped metadata, WebP master and responsive variants, bounds and hit paths |
+
+### 4.6 Guidance: popovers, data guide and photo guide
+
+- **One source of criteria.** The age, condition and measurement criteria currently live in `src/features/exhibit/RecordGuides.tsx` and `measurementDefinitions`. Gate 2 moves the criteria text into a domain vocabulary module. The specimen-page guides, the form popovers and the data guide all render from it, so visitors and contributors read identical definitions.
+- **Popovers** use the shared `InfoHint` component (native Popover API, hover, click, tap and keyboard), already used by the catalog filters and 3D settings.
+- **Photo guide** (owner-authored content, Gate 7): per view, the camera angle with a silhouette and a good and bad example; lighting (soft, even, no hard shadows); background (plain, matte, contrasting); distance and zoom (shoot from at least about 50 cm with moderate zoom to limit perspective distortion, which matters for scale comparison); filling the frame; keeping the camera level; handling the mandible; optional focus stacking; phone settings. Each automatic photo rule links to the matching section.
+- **Data guide** (Gate 7): identification tips and when to choose genus or family; calipers versus ruler and how to report approximate values; links to `/methodology`; age and condition criteria; pathology versus trauma; location precision and privacy; preparation methods linking to the preparation guide.
+
+### 4.7 After submission
+
+1. The success screen shows the submission ID and a status link (also emailed), and asks the person to confirm their email.
+2. Confirmation (P4) moves the submission into processing. Unconfirmed submissions expire after seven days.
+3. The status page shows Received, Checking, In review, Changes requested, Approved, Published (with the URL) or Not accepted (with the reason).
+4. **Changes requested.** The owner's message appears on the status page and in an email. "Revise" loads the submission into the form; the person replaces a photo or edits answers and resubmits, creating revision 2 of the same submission.
+5. The person can withdraw a submission at any stage before publication.
+
+The status link carries a signed token in the URL fragment, so it never reaches server logs or analytics. Without the token, a submission ID reveals nothing.
+
+### 4.8 Accessibility, devices and failure states
+
+- WCAG 2.2 AA: native inputs, `fieldset`/`legend` groups, errors bound with `aria-describedby`, an error summary, visible focus, 24 px targets, 200% zoom and 320 px reflow, reduced motion, and forced colours. Every photo check result is announced and available as text.
+- Keyboard alternatives for drag-and-drop slots and the map pin (typed coordinates).
+- iPhone HEIC: Safari converts to JPEG when the file input does not accept HEIC. A HEIC that arrives anyway gets a specific message.
+- Older browsers without `OffscreenCanvas` run the photo checks on the main thread with a progress indicator.
+- Network failure during upload: per-photo retry; the draft is never discarded until the server confirms receipt.
+- Intake paused (kill switch, circuit breaker or provider outage): the form explains it, keeps the draft, and offers a later retry.
+
+## 5. Validation and guard-rails
+
+### 5.1 Rule engine
+
+- **One registry** in `src/domain/submissions/rules/`. Each rule has a stable ID (`MEAS-UNIT-010`), scope (field, cross-field, photo, submission), applicability (profile, conditions), severity, a message, a guide link and table-driven tests.
+- **Severities.** `block`: Submit stays locked. `warn`: must be acknowledged; travels to review. `tip`: informational.
+- **Where rules run.** The browser runs every rule it can compute. The server re-runs every rule on the received data and ignores client-reported results. Processing adds rules that need server data (published photo hashes, GBIF re-match, the cut-out mask).
+- **Tunable thresholds** live in a reviewed configuration file, `content/submissions/rules-config.json`, so the owner can loosen or tighten a threshold without touching code. Changing it bumps the ruleset version.
+- **Versioning.** Each submission records the ruleset version it was checked with and the warnings it acknowledged. The review report shows both.
+- **No false blocks on real data.** Before a blocking rule is enabled, it must pass every published specimen and photo. A rule that wrongly blocks real data becomes a warning until fixed.
+
+### 5.2 Field and cross-field rules (initial set)
+
+| Area | Block | Warn |
+| --- | --- | --- |
+| Required answers | Any required answer missing | — |
+| Numbers | Non-numeric, negative, zero, non-finite, more than two decimals | — |
+| Observations | Pathology or trauma "Yes" without description | — |
+| Dates | Found date in the future; impossible calendar date | Before 1900 ("historical specimen?") |
+| Text | Over length limits; control characters | An email, phone number or URL in a public field; a street address pattern in the place name |
+| Skull length escape | "Can't be measured" with condition Excellent, Good or Fair | — |
+| Credit | Empty after trimming | Credit name looks like an email |
+
+### 5.3 Measurement plausibility
+
+The owner noted that checking against species averages seems to need a huge database. The plan avoids that dependency:
+
+1. **Impossible values block.** Absolute class bounds, deliberately wide (for example, a bird skull longer than 500 mm), plus part–whole relations that hold by definition. Example: a maxillary tooth row cannot exceed skull length. Every relation in the hard set is checked against the `/methodology` landmark definitions first; a relation that is not strictly definitional is only a warning. For example, cranium width can legitimately exceed zygomatic width in some mammals, so that pair is a warning, never a block.
+2. **Unit slips get a one-click fix.** A value that is about ten times too small or large against the reference range triggers "This looks like centimetres — convert to 84 mm?".
+3. **Reference ranges come from the collection.** The content build generates `submission-reference-ranges-v1.json`: for each measurement, the published values at taxon, genus, family, order and class level (count, minimum, maximum, median). A value outside the nearest level that has at least three specimens, widened by a configurable tolerance, triggers a warning. As the collection grows, the ranges get better automatically.
+4. **Consistency with the photo (later).** The lateral cut-out's aspect ratio roughly constrains height ÷ length. Gate 4 records whether this signal is reliable enough to warn on swapped or wrong values.
+5. **External reference data (later, optional).** Bird bill measurements in published trait datasets such as AVONET could widen coverage. Live-bird culmen includes the keratin sheath, so any comparison needs a wide tolerance. **Unverified:** the dataset's licence; check before use.
+
+Plausibility never blocks. It warns, asks for confirmation and flags the value for the owner. Natural variation, juveniles and rare species are exactly where a fixed rule would be wrong.
+
+### 5.4 Photo rules (OD2: hybrid)
+
+| ID | Rule | Severity | Runs in |
+| --- | --- | --- | --- |
+| IMG-TYPE | JPEG, PNG or WebP; decodable; single frame | Block | Browser, server |
+| IMG-SIZE | Longest edge at least 1,600 px; at most 60 MP decoded (decompression-bomb guard) | Block | Browser, server |
+| IMG-LATERAL | Lateral photo present | Block | Browser, server |
+| IMG-DUP-SELF | The same photo used for two views (perceptual hash) | Block | Browser, server |
+| IMG-DUP-PUBLISHED | Near-identical to a published collection photograph (hash list generated at build) | Block, with "contact us if this is wrong" | Browser, processing |
+| IMG-SHARP | Low sharpness inside the subject | Warn | Browser, processing |
+| IMG-EXPOSURE | Clipped highlights or crushed shadows inside the subject | Warn | Browser, processing |
+| IMG-BACKGROUND | Background not plain enough for automatic cut-out | Warn | Browser |
+| IMG-FRAMING | Subject small in the frame, or touching an edge (possibly cropped) | Warn | Browser, processing |
+| IMG-SUBJECT-RES | Subject's longest side under 1,200 px | Warn | Browser, processing |
+| IMG-CAST | Strong colour cast | Tip | Browser |
+| IMG-CUTOUT | Cut-out mask fragmented, low-confidence or with large holes | Warn (to the owner) | Processing |
+
+Every warning names the problem, shows where it was found (a heat-map overlay for blur and clipping), and links to the photo-guide section. "Submit anyway" is always available for warnings. At review the owner chooses: accept; accept with the public note "Photograph below the collection's photographic standard" (section 11); or request a retake.
+
+**Unmeasured:** every threshold. Gate 3 calibrates them on the owner's 104 published photographs (all must pass) and on deliberately degraded copies (most must warn), and records the false-warning rate.
+
+### 5.5 Identification rules
+
+- Block: no taxon chosen; rank above family; class not Mammalia or Aves; genus `Homo`.
+- Warn: the chosen name is a synonym (resolved automatically, shown); GBIF match is fuzzy; "Not sure" combined with species rank ("Consider choosing the genus").
+- Processing re-matches every taxon against GBIF and records the snapshot. A changed or failed match becomes a review flag, never a silent rewrite.
+- Tip: the species is new to the collection, or how many specimens it already has.
+
+### 5.6 Location, date, legal and ethical rules
+
+- Coordinates: block outside −90..90 / −180..180 and exactly 0,0. Warn when the point falls outside the chosen country (simplified public-domain Natural Earth borders with a 25 km coastal buffer). If swapping latitude and longitude would land in the country, offer the swap.
+- Threatened species (IUCN Vulnerable, Endangered or Critically Endangered from the GBIF match): tip to the contributor about public precision; the owner sees the status; the publication policy is P7.
+- Legal possession and "not human" are attested by consent; human remains are refused by the identification rule regardless.
+- The photo's capture date may prefill "date photographed" with visible confirmation. Location is never taken from photo metadata: photos of cleaned skulls are usually taken at home, so EXIF GPS would reveal the contributor's address.
+
+### 5.7 Server and processing checks
+
+- Turnstile verification, rate limits and quotas (section 10.1).
+- Upload verification: every declared photo exists, matches its declared size and hash, and decodes with Sharp under a pixel limit. Files are re-encoded, which neutralizes malformed or polyglot files.
+- GBIF re-match, published-photo hash comparison, cut-out generation and quality, preview generation, reference-range checks on final values.
+- Text fields are escaped before they appear in Markdown review reports, including `@` mentions, links, images and HTML, so a submission cannot notify GitHub users or inject content into the review.
+
+## 6. Photographs: processing, cut-outs and quality
+
+The site's look depends on transparent cut-outs on the charcoal stage. Most contributors cannot make cut-outs, so the system must.
+
+### 6.1 Cut-out pipeline
+
+- A contributor-supplied transparent PNG or WebP is validated (alpha present, corners transparent, one main subject) and used as is.
+- Otherwise processing removes the background automatically. The owner sees the cut-out next to the original in review.
+- The chosen model must have a permissive licence. Candidates: BiRefNet (MIT; ONNX weights published, including a high-resolution lite variant) and InSPyReNet via `transparent-background` (MIT code; weight licence to confirm). Excluded: BRIA RMBG 1.4 and 2.0 (non-commercial licences) and `@imgly/background-removal` (AGPL-3.0, incompatible with the MIT codebase).
+- A classical colour-key method for plain backgrounds is evaluated as a baseline and fallback.
+
+### 6.2 Gate 4 evidence spike
+
+- **Ground truth.** The owner's 104 published cut-outs. If the owner can supply the original background photos for some of them, those give a real benchmark. Otherwise, composites on typical backgrounds with shadows are used and labelled as weaker evidence.
+- **Measures.** Mask overlap (IoU), boundary accuracy at thin structures (zygomatic arches, nasal bones, bill tips, foramina and orbit openings), processing time on a GitHub Actions runner, and model download size.
+- **Browser preview.** A live in-browser cut-out is adopted only if a candidate is at most about 50 MB and finishes within about 15 seconds on a mid-range phone. Otherwise the cut-out appears on the status page after processing.
+- **Decision record.** Section 17 receives the results, the chosen method and its settings. The owner approves visual quality on a sample before the method is used for publication.
+
+### 6.3 Derivatives and provenance
+
+Ingest produces the existing transparent WebP master (≤ 3,200 px, quality 90, alpha 100, sRGB, metadata stripped), then fixed responsive variants (Gate 6). Each media asset records how its cut-out was made (`contributor`, `automatic:{method}@{version}`, `curator`) and its quality flag.
+
+## 7. Data-model changes (schema version 8)
+
+Gate 1 implements these, with a migration of all 15 taxa and 18 specimens whose compiled output must stay identical except for the new fields.
+
+### 7.1 One file per record (P1)
+
+**Proposal:** replace `content/taxa/taxa.csv` and `content/specimens/specimens.csv` with one JSON file per record: `content/taxa/TAX-0001.json`, `content/specimens/SPEC-0001.json`. A generated, read-only `pnpm content:table` export produces spreadsheet views.
+
+| Concern | Two CSVs | One JSON file per record |
+| --- | --- | --- |
+| Automated additions | Every ingest appends to the same two files; parallel ingests conflict | New files never conflict |
+| Review of a new specimen | One 94-column line in a diff | A readable nested file |
+| Class-specific measurements | Every row carries 27 status columns, padded with `not_applicable` | Only measurements that exist are written; the compiler derives the rest from the profile |
+| Long text from contributors | Quoted multi-line cells, which ADR 0002 itself discourages | Plain strings |
+| Takedown | Edit a shared row | Delete one file |
+| Spreadsheet browsing | Native | Generated export |
+| Migration cost | None | New loader and fixtures; the compiler's typed records are unchanged |
+
+The owner no longer edits these files by hand, which removes the main reason CSV was chosen. JSON rather than YAML keeps one strict format across all declarations and avoids YAML's implicit typing; with YAML 1.1 parsers, the country code `NO` can be read as `false`. This change supersedes the source-format part of [ADR 0002](../decisions/0002-csv-mdx-content-compilation.md) and needs a new ADR at Gate 1. If the owner prefers to keep the CSVs, only the loader and writer differ; everything else in this plan stands, and ingests must then be strictly serialized.
+
+### 7.2 Community provenance and credit
+
+- `record_source`: `collection` or `community`.
+- `submission_id`: the `SUB-…` identifier, linking the public record to its private review history.
+- `contributor_credit`: the public credit name. `owner_credit`, `specimen_credit` and `media_credit` default from it.
+- No email, IP or private note is ever written to a canonical file.
+
+### 7.3 Identification
+
+- **Specimen-level certainty.** Today `identification_qualifier` and `identification_confidence` live on the taxon, because every taxon came from the owner's own identification. With several contributors per species, certainty belongs to each specimen. Add specimen fields `identification_confidence` (`high`, `medium`, `low`) and `identified_by` (`contributor`, `curator`). The specimen page shows "Identification: probable (contributor)". The owner upgrades it after checking.
+- **Family-level exhibit taxa (OD3).** Extend publishable `taxon_rank` with `family` and the qualifier `indet`. Genus fields become conditional: required unless the rank is family. Display: "Laridae, genus undetermined", with the English family name where available. Slug: `{family}-indet`, for example `laridae-indet`. The catalog tree attaches such a taxon directly under its family node. The no-JavaScript list, rank pages, search documents and cards follow the same rule, preserving tree/list parity. Rank names above genus are not italicized.
+- Genus-level records keep the existing `sp` behaviour (`larus-sp`).
+
+### 7.4 Rights and contributor terms
+
+- New rights value `contributor_licence_v1`: the contributor keeps copyright and grants Skull Collection a non-exclusive, worldwide, royalty-free licence to host, process (cut-out, resizing, colour normalization), display and compare the photos and data on the site. Removal on request is honoured on the website (P5).
+- Collection specimens keep `all_rights_reserved`.
+- Each submission records the terms version accepted. `RIGHTS.md` gains a contributions section. **Legal review:** the terms text and privacy notice should be read by the owner, and ideally a qualified adviser, before public launch. This plan is not legal advice.
+
+### 7.5 Vocabulary additions
+
+- `acquisition_source`: add `purchase` (P8). Community specimens are often bought; today they would become `other`.
+- Media `quality`: `standard` or `non_standard` (OD2).
+- Media `cutout_source`: `contributor`, `automatic`, `curator`.
+- Existing values keep their meaning; additions need no data migration.
+
+### 7.6 Media declarations
+
+Today the build computes bounds and hit paths from files in `public/media`. When media moves off Git (section 9.4), the ingest tool computes dimensions, bytes, SHA-256, subject bounds and hit paths and writes them into the declaration. A verify step compares them with the hosted bytes, as the 3D pipeline already does for models.
+
+### 7.7 Re-identification and redirects
+
+Refining "Laridae, genus undetermined" to *Larus* moves a specimen to another taxon, which changes its nested URL. Gate 9 adds `previous_taxon_ids` on specimens. The build emits permanent redirects from every earlier nested URL to the current one, and an emptied taxon is archived with its slug reserved. [ADR 0005](../decisions/0005-species-and-specimen-url-model.md) needs an amendment for specimen-level redirects.
+
+## 8. Review and publication workflow
+
+### 8.1 Submission states
+
+```text
+draft (browser only)
+  └─► received ──(email confirmed)──► processing ──► in_review ──► approved ──► ingesting ──► published
+        │                               │  ▲             │   ▲                    │
+        └─► expired (7 days)            │  └─ revised ◄──┤   └── changes_requested │
+                                        └─► failed (retry)  ├─► rejected           └─► failed (retry)
+                                                            └─► withdrawn (any time before published)
+```
+
+One state-machine module defines the allowed transitions; route handlers and workflows call it. A disallowed transition is an error, not a silent overwrite. Every step is idempotent on the submission ID, so retries are safe.
+
+### 8.2 The review workspace
+
+A private repository, `skull-collection-intake`, holds one pull request per submission. It contains no personal data.
+
+- **Title:** `SUB-7K3Q9XM2A4 · Vulpes vulpes · Sweden · Jane D. (community)`.
+- **Labels:** class, `new-taxon`, `community` or `collection`, warning count, `threatened-species`.
+- **Files:** `submissions/SUB-…/proposal.json` (the canonical record proposal, editable), preview images (cut-out on charcoal, original thumbnail, at most 1,600 px), and `report.md`.
+- **Report:** blocking checks passed; each acknowledged warning with the contributor's note; GBIF match type, accepted name and IUCN status; for a new taxon, the proposed slug and names; duplicate-photo distances; each measurement against its reference range; the location as coordinates with an OpenStreetMap link and the precision; the calibration assumption drawn over the lateral preview; the completeness meter.
+
+**The owner's actions are native GitHub actions:**
+
+| Action | How | Result |
+| --- | --- | --- |
+| Approve | Merge the pull request | Ingest starts |
+| Approve with edits | Edit `proposal.json` in the browser (for example a refined genus or a corrected slug), then merge | Ingest uses the edited proposal; the edit is recorded |
+| Mark a photo non-standard | Add label `photo-nonstandard:{view}` | That media asset is published with the public note |
+| Request changes | Submit a "Request changes" review; text under a "To contributor" heading is relayed | Status page and email show the message; revision allowed |
+| Reject | Close with a comment; text under "To contributor" is relayed | Status "Not accepted" with the reason; files enter deletion |
+
+GitHub notifies the owner of each new pull request by email and in the GitHub mobile app. Review works from a phone.
+
+### 8.3 Ingestion into the public repository
+
+1. Merging in the review repository triggers the `ingest` workflow, in a concurrency group so only one ingest runs at a time.
+2. The workflow checks out the public repository's `main` and runs the pure ingest function from the public code base.
+3. **ID allocation** reads the highest `TAX-` and `SPEC-` IDs on `main` and on any open ingest branch, then takes the next ones. Within the concurrency group no two submissions can receive the same ID; IDs are never reused.
+4. It writes taxon and specimen files, the taxonomy snapshot, the media declaration and the media (to Git before Gate 6, to the media host after), runs `pnpm validate:content` and `pnpm validate:media`, and opens a pull request titled `content: add SPEC-0042 (Vulpes vulpes, community)`.
+5. Approvals that arrive within a short window are batched into one pull request, to limit CI runs and deployments.
+6. The public repository's CI runs. Auto-merge, gated on the required checks, merges a green pull request with a merge commit. Vercel deploys `main`.
+7. After the production deployment reports success, the workflow marks the submission published and notifies the contributor with the URL.
+8. A failure at any step labels the submission `ingest-failed`, notifies the owner through GitHub, and leaves the contributor's status at "Approved — publishing". Nothing is half-published, because the public pull request is the only write to `main`.
+
+Code that touches unreviewed data runs only in the private repository. The public repository's workflow logs are public, so they see approved content only.
+
+### 8.4 Notifications
+
+| Event | Contributor | Owner |
+| --- | --- | --- |
+| Received | Email with confirmation and status links | — |
+| In review | Status page | GitHub notification |
+| Changes requested | Email with the message | — |
+| Published | Email with the specimen URL | Deployment visible in GitHub |
+| Not accepted | Email with the reason | — |
+| Processing or ingest failure | Status page: delayed | GitHub notification |
+| Capacity warning or circuit breaker | — | Issue opened in the review repository |
+
+The email channel is P3.
+
+### 8.5 The owner's own specimens
+
+The owner uses the same form. The intake compares the confirmed email with the curator address in its production configuration; on a match, the review pull request starts with the `collection` label and record source `collection`. Email confirmation proves control of the inbox, and only the owner can merge, so this is a convenience default, not an authentication system. A browser that has confirmed an email can remember that confirmation, signed, so frequent contributors and the owner do not confirm every time.
+
+The 31 source specimens that Phase 6 deferred for lack of reviewed media are the natural first real batch for package mode (Gate 3) and the hosted beta (Gate 5).
+
+## 9. Hosting, storage and cost
+
+### 9.1 Services
+
+| Need | Service | Plan | Over the limit |
+| --- | --- | --- | --- |
+| Form, API, status | Existing Vercel project | Hobby | Functions blocked for up to 30 days; the static site is unaffected |
+| Transient uploads and private manifests | A dedicated private Vercel Blob store | Hobby | Blob blocked for 30 days; intake pauses, package mode still works |
+| Review, processing, audit | Private GitHub repository + Actions | Free | Actions blocked until the next month; submissions wait, nothing is lost |
+| Repository automation | A GitHub App with minimal permissions on both repositories | Free | — |
+| Bot protection | Cloudflare Turnstile | Free | — |
+| Email | P3 | Free | Sending pauses; status pages still work |
+| Media delivery (Gate 6) | The existing Cloudflare static-asset host | Workers Free | Within the published per-file and per-deployment limits |
+
+### 9.2 Capacity and the circuit breaker
+
+Estimated per submission (**unmeasured**, confirmed in Gate 5): ten to fifteen advanced Blob operations (photo uploads, manifest writes and one bundled archive of final candidates rather than one object per photo); under 60 MB of originals for minutes; about 10 MB of final candidates until publication; and about five minutes of private Actions time, dominated by cut-outs.
+
+That suggests room for roughly 130–200 submissions per month on the Blob operation budget and about 300 on the Actions budget. Storage stays far below 1 GB-month only if candidates are deleted at publication, as section 10.2 requires. The circuit breaker closes intake automatically at a configurable share of any monthly budget (initially 70%) and opens an issue for the owner. A manual kill switch (`SUBMISSIONS_OPEN=false`) pauses intake at once. Sustained demand beyond the free tiers is a cost decision for the owner, recorded as a review trigger in ADR 0016.
+
+### 9.3 Environments
+
+- **Local:** package mode; hosted mode against a local fake of storage and GitHub for tests.
+- **Preview deployments:** a separate test Blob store and a separate test review repository. Preview never writes to production intake. Secrets are scoped per environment.
+- **Production:** intake opens only from `main`, behind the kill switch, first for the owner alone (private beta), then invited contributors, then the public.
+
+### 9.4 Media delivery at scale (P6)
+
+Three problems arrive with community growth:
+
+1. Git media grows by about 1.4 MB per specimen. [ADR 0003](../decisions/0003-curated-web-media-in-git.md) sets a review trigger near 500 MB, about 350 specimens.
+2. Thumbnails depend on Vercel image optimization, capped at 5,000 transformations a month on Hobby (section 2.2).
+3. Photos committed to the public repository cannot be fully withdrawn on request.
+
+**Proposal:** before public launch, ingest generates fixed responsive WebP variants (for example 320, 640, 960, 1,600 and 3,200 px). A custom `next/image` loader maps requests to them, so runtime transformations drop to zero. New specimen media is served from the existing free Cloudflare static-asset host, with byte verification and declared rollback paths, as for 3D models. A private media archive repository is the durable source for each deployment, and takedown removes files from both. The 104 existing photos migrate in the same gate. CSP `img-src` gains the media origin; the host sends CORS headers so `/compare` PNG export can still draw images onto a canvas. This supersedes ADR 0003 for specimen photographs and needs a new ADR.
+
+## 10. Security, privacy and legal
+
+### 10.1 Threats and controls
+
+| Threat | Controls |
+| --- | --- |
+| Bots and spam | Turnstile on token issue and submit; email confirmation before review; per-IP and per-email rate limits (Vercel firewall rate limiting if available on Hobby, otherwise a keyed counter in the intake store; verify in Gate 5); at most five open submissions per email; the global circuit breaker |
+| Storage abuse | Upload tokens scoped to one submission path, allowed content types, maximum size and short validity; per-submission byte cap; unconfirmed submissions purged after seven days |
+| Malicious files | Re-decode and re-encode with Sharp under a pixel limit; reject anything that is not a single-frame image; never serve uploaded originals publicly |
+| Injection into review | Markdown/HTML escaping and mention neutralization in reports; proposals are JSON validated by schema |
+| Forged state changes | Only the state-machine module changes state; status tokens are HMAC-signed with a versioned key; GitHub webhooks and dispatches are verified |
+| Secret leakage | Secrets only in Vercel production and private repository settings; least-privilege GitHub App; a documented rotation procedure |
+| Copied photos | Hash comparison against published photos; consent attestation; human review; takedown process |
+| Illegal or unethical specimens | Human remains refused; legal-possession attestation; threatened-species flags; owner review |
+| Personal data exposure | Section 10.2 |
+
+### 10.2 Personal data and retention
+
+The owner is in Denmark, so the GDPR applies to contributor contact data.
+
+| Data | Purpose | Kept until |
+| --- | --- | --- |
+| Email | Confirmation, review messages, takedown contact | 12 months after publication or rejection, or earlier on request (P4) |
+| Private note to curator | Review | Decision + 30 days |
+| Rate-limit keys | Abuse prevention | Hours, hashed |
+| Full-resolution originals | Processing | Deleted as soon as final candidates exist |
+| Final candidate archive | Ingest and revision | Deleted at publication, or 7 days after rejection or withdrawal |
+| Manifest without contact data | Status page and audit | Same as the email row |
+| Review pull requests | Provenance and audit (no personal data) | Indefinitely |
+
+A scheduled retention workflow enforces these periods. `/privacy` is updated before launch to name the processors (Vercel, GitHub, Cloudflare Turnstile, the email provider), the browser's direct queries to GBIF, iNaturalist and the map tiles, the lawful basis, retention, and how to request access or erasure. Analytics remains page views only, with query strings and fragments removed.
+
+### 10.3 Route isolation and CSP
+
+`/contribute/submit` and `/contribute/status` get their own CSP, entered by native navigation. Additions are limited to these routes:
+
+- `connect-src`: the GBIF and iNaturalist APIs, the Blob upload endpoint (exact host verified in Gate 5), Turnstile, and OpenFreeMap tiles for the map picker;
+- `img-src`: iNaturalist photo hosts and `blob:` previews;
+- `script-src` and `frame-src`: Turnstile;
+- `worker-src`: `'self' blob:` for the photo-analysis worker and MapLibre.
+
+Every other page keeps its current policy. The intake API accepts only same-origin requests and JSON with a strict schema.
+
+### 10.4 Acceptance policy (public, on `/contribute`)
+
+Accepted: mammal and bird skulls that the contributor legally holds and photographed (or has permission to use). Not accepted: human remains; specimens the contributor cannot lawfully possess; photos taken from the internet; living or freshly killed animals; anything obtained by harming an animal for this purpose. Hunting and roadkill remain acceptable sources, as in the collection. The owner may decline any submission without giving more than a short reason.
+
+## 11. Public presentation of community specimens
+
+- **Specimen page:** a provenance line, "Community specimen · contributed by Jane D.", with an ⓘ: "Measurements and provenance are as reported by the contributor and reviewed for plausibility. The curator has not examined the physical specimen." Identification shows its certainty and who identified it.
+- **Cards:** a small "Community" label.
+- **Filters:** "Source: Curator's collection / Community" in the shared `CatalogFilters` panel, URL-backed like the other filters (`source=`), on `/species`, `/map` and `/3d`.
+- **Photos marked non-standard:** a short note under the gallery stage, with an ⓘ linking to the photo guide.
+- **Report a problem:** a link on community specimen pages to the contact address, with the specimen ID prefilled in the subject line.
+- **Home and statistics:** counts can say "18 collection and 12 community specimens". Home's field remains curated; community specimens appear there only if the owner selects them.
+- Comparison, map and search treat community specimens like any other, with their approximate values marked as today.
+
+Gate 7 adds the copy to `docs/design_system.md` and `docs/project_overview.md`.
+
+## 12. Module map
+
+```text
+src/domain/submissions/          pure, framework-free; used by browser, server and scripts
+  schema.ts                      versioned submission payload (Zod)
+  fields.ts                      field registry: tiers, profile applicability, guidance keys
+  rules/                         rule registry, severities, messages, tests
+  plausibility.ts                reference-range evaluation
+  state.ts                       state machine
+  ingest.ts                      proposal → canonical records, IDs, slugs, statuses
+  photo-metrics.ts               pure image statistics on pixel buffers
+src/domain/vocabulary/           shared criteria for age, condition, observations, preparation
+src/features/submission/         form island: steps, taxon picker, photo slots, worker, map picker
+src/app/contribute/              landing, submit, status, guides, terms
+src/app/api/submissions/         route handlers (Gate 5)
+src/server/submissions/          server-only adapters: Blob, Turnstile, GitHub, email, tokens
+scripts/submissions/             ingest CLI, prepare (checks, cut-outs, previews), retention, capacity
+content/submissions/             rules-config.json (reviewed thresholds)
+content/legal/                   contributor terms (versioned)
+skull-collection-intake (private) .github/workflows/{prepare,ingest,retention,capacity}.yml
+                                 submissions/SUB-…/ (proposal, previews, report)
+```
+
+Processing code lives in the public repository under the MIT licence. Private workflows check it out at a pinned commit, so the code is open and the data stays private.
+
+## 13. Implementation gates
+
+Each gate ends with verified evidence and a local commit, following AGENTS.md §8. Gates are sequential unless noted.
+
+### Gate 0 — Approval and decisions
+
+- Owner approves this plan and answers P1–P12 (section 16).
+- Read the current monthly image-transformation count from the Vercel usage dashboard (section 2.2).
+- ADR 0016 becomes Accepted, or is revised.
+
+### Gate 1 — Data-contract foundation (schema version 8)
+
+- Per-record canonical files (if P1 is confirmed), loader, `content:table` export, fixtures.
+- `record_source`, `submission_id`, `contributor_credit`, specimen-level identification, family-level taxa with tree/list/search parity, rights value, vocabulary additions, media quality and cut-out provenance.
+- Migration of 15 taxa and 18 specimens. **Acceptance:** the compiled collection, search documents and map records are identical to v1.2.0 except for the new fields; every existing route, redirect and test passes.
+- Taxonomy adapter moved to GBIF `/v2/species/match`, keeping the snapshot format versioned.
+- Documentation: content data model, architecture, an ADR superseding ADR 0002's source format.
+
+### Gate 2 — Submission domain
+
+- Schema, field registry, rule registry with tests, thresholds file, state machine, ID and token helpers.
+- Vocabulary module; `RecordGuides` renders from it, unchanged for visitors.
+- Generated reference ranges and published-photo hash list.
+- Pure ingest function with golden tests: proposal → canonical files, including new-taxon, genus, family, mammal and bird cases.
+- `pnpm submissions:ingest <package.zip>`.
+
+### Gate 3 — The form, in package mode
+
+- `/contribute/submit` with all eight steps, drafts, batch "start from this one", the taxon picker (local + iNaturalist + GBIF), the map picker, photo checks in a worker, and the Review step. Package download instead of Submit.
+- Spikes recorded in section 17: upload codec and size targets; iNaturalist usage terms and rate limits; threshold calibration on the 104 photographs.
+- **Acceptance:** the owner enters at least three real specimens (one mammal, one bird, one genus- or family-level) and ingests them locally into valid canonical files. Playwright journeys cover keyboard-only completion, a 375 px phone, draft restore, every blocking rule, warning acknowledgement and axe checks.
+
+### Gate 4 — Cut-outs and photo processing
+
+- Section 6.2 spike, choice and owner sign-off on sample quality.
+- Processing in ingest and in the future private workflow; optional browser preview if the spike allows.
+- Photo-consistency signal (section 5.3, item 4) evaluated.
+
+### Gate 5 — Hosted intake, private beta
+
+- Owner actions: create the private Blob store, the private review repository, the GitHub App, the Turnstile widget and the email channel (P3); add secrets. The agent prepares exact instructions and never handles credentials itself.
+- Route handlers, upload tokens, server re-validation, confirmation, status page, revisions, withdrawal.
+- Private `prepare`, `ingest`, `retention` and `capacity` workflows; public auto-merge and required checks.
+- Circuit breaker and kill switch; separate preview environment.
+- Security review of the whole intake against section 10.
+- **Acceptance:** the owner submits at least three specimens end to end on production with intake restricted to the owner; one is revised after "changes requested" and one rejected; the capacity measurements replace the estimates in section 9.2.
+
+### Gate 6 — Media delivery at scale (P6)
+
+- Responsive variants, custom loader, media host, private archive, migration of the 104 existing photos, verification, rollback paths. New ADR.
+- **Acceptance:** zero runtime image transformations in production; visual parity of cards, galleries, Home, comparison and its PNG export; Lighthouse budgets unchanged.
+
+### Gate 7 — Public presentation, guides and terms
+
+- Community labels, filter, provenance ⓘ, non-standard photo note, report link.
+- `/contribute` landing, photo guide and data guide (owner-supplied examples), contributor terms, privacy notice, `RIGHTS.md`, header navigation.
+- Design-system and project-overview updates.
+
+### Gate 8 — Launch
+
+- Invited contributors, then public. Runbooks: pause intake, takedown, erasure request, secret rotation, failed ingest, capacity breach.
+- Release checks as for earlier versions; a minor version release when the owner asks.
+
+### Gate 9 — Corrections and re-identification
+
+- "Suggest a correction" on specimen pages (same form, prefilled, producing a change proposal); owner corrections through the same path.
+- Re-identification with previous-taxon redirects (section 7.7); ADR 0005 amendment.
+
+Gate 9 may start after Gate 5 if family-level identifications accumulate.
+
+## 14. Verification
+
+- **Unit:** every rule (pass, block, warn and edge cases), plausibility, state transitions, ingest golden files, slug and ID allocation, token signing, Markdown escaping, schema round-trips.
+- **Component:** each form step, error summary, acknowledgement, photo slot states, taxon picker groups, draft restore.
+- **Browser (Playwright):** full submissions in package mode and against a local fake intake; mobile and keyboard paths; axe on every step; no-JavaScript message; CSP isolation (no new origins on other routes); upload retry.
+- **Fixtures:** invalid canonical records for every new field and the family-rank rules, in the existing `test:fixtures` pattern.
+- **Data regression:** compiled-output equivalence for the migration (Gate 1).
+- **Workflow tests:** prepare and ingest run against a test review repository and test Blob store with synthetic submissions, including concurrent approvals (ID allocation) and failure injection.
+- **Security:** dependency audit, header and CSP checks, token tampering, oversized and malformed uploads, rate-limit behaviour.
+- **Manual:** the owner's real batches in Gates 3 and 5; phones on cellular networks; screen-reader spot checks.
+
+## 15. Risks and mitigations
+
+| Risk | Likelihood | Mitigation |
+| --- | --- | --- |
+| Free-tier block (Blob or Actions) for up to 30 days | Medium as volume grows | Circuit breaker below limits; originals deleted in minutes; package-mode fallback; cost decision documented |
+| Image transformation cap stops thumbnails | Medium, pre-existing | Gate 6 before public launch; measure now (Gate 0) |
+| Cut-out quality too low for some photos | Medium | Spike with ground truth; contributor cut-outs accepted; owner review; retake requests |
+| Review backlog | Depends on popularity | One-click review; batching; clear "what we accept"; intake pause; trusted-contributor option later |
+| Thresholds wrong or too strict | Medium | Calibrated on real photos; warnings not blocks; thresholds in a reviewed config |
+| Email deliverability without a domain | Medium | Status links work without email; P3 alternatives |
+| External API change (GBIF v1 deprecation, iNaturalist terms) | Medium | Adapter boundary; local taxa still searchable; "I can't find it" path; processing re-verifies |
+| Legal issues (protected species, copied photos, GDPR) | Low–medium | Attestations, review, takedown runbook, retention, privacy notice; legal reading of the terms |
+| Migration regressions (per-record files, family rank) | Medium | Output-equivalence gate; fixtures; full route tests |
+| Concurrent ingests allocate the same ID | Low | Concurrency group plus a check against open branches; CI fails on duplicates |
+| Leaking unreviewed data through public CI logs | Low | Unreviewed data handled only in private workflows |
+| Scope size for a solo maintainer | High | Gates deliver value independently: Gate 3 already removes CSV editing |
+
+## 16. Decisions awaiting owner confirmation
+
+| ID | Proposal | Recommendation | Needed by |
+| --- | --- | --- | --- |
+| P1 | One JSON file per taxon and specimen, with a generated spreadsheet export | Yes (section 7.1) | Gate 1 |
+| P2 | Zero-cost constraint applies to this feature | Yes; sustained growth beyond free tiers comes back as a cost decision | Gate 0 |
+| P3 | Email channel | A dedicated free mailbox for the project, sending over SMTP, plus status links. Alternative: buy a domain (about €10–15 a year) for better deliverability and a professional sender. Alternative: status links only, no email | Gate 5 |
+| P4 | Email confirmation before review; contact data kept 12 months after the decision | Yes | Gate 5 |
+| P5 | Contributor terms: contributor keeps copyright and grants a non-exclusive display licence; website removal on request; pseudonyms allowed | Yes. An optional Creative Commons choice can come with a future dataset licence | Gate 7 |
+| P6 | New specimen media off Git on the Cloudflare host, plus pre-generated variants, before public launch | Yes (section 9.4) | Gate 6 |
+| P7 | Threatened species: community coordinates published at 10 km precision, labelled "generalized to protect the species" | Yes. This amends the location policy, which today forbids silent downgrades; here the generalization is explicit and visible | Gate 5 |
+| P8 | Add `purchase` to acquisition sources | Yes | Gate 1 |
+| P9 | Public wording "Community specimen" and the non-standard photo note | Yes (section 11) | Gate 7 |
+| P10 | Specimen-level identification certainty and identifier | Yes (section 7.3) | Gate 1 |
+| P11 | Family-level display "Laridae, genus undetermined" and slug `laridae-indet` | Yes | Gate 1 |
+| P12 | Plausibility only warns; blocks only impossible values | Yes (section 5.3) | Gate 2 |
+
+## 17. Unmeasured assumptions and evidence log
+
+Assumptions to replace with measurements:
+
+- Monthly image transformations in production today (Gate 0).
+- Upload size per photo after browser normalization; codec choice (Gate 3).
+- Photo-rule thresholds and false-warning rates (Gate 3).
+- Cut-out quality, time and model size (Gate 4).
+- Blob operations, storage and Actions minutes per submission (Gate 5).
+- Availability of Vercel firewall rate limiting on Hobby (Gate 5).
+- iNaturalist API terms for a public form; AVONET licence (Gate 3 / later).
+- The Blob client-upload host name for CSP (Gate 5).
+
+Evidence log: none yet.
+
+## 18. Documentation and ADR obligations
+
+| When | Update |
+| --- | --- |
+| Now | This plan; [plans index](README.md); `AGENTS.md`; `project_status.md`; [ADR 0016](../decisions/0016-reviewed-community-specimen-submissions.md) (Proposed); the "Direct contributions" backlog entry in `implementation_plan.md` |
+| Gate 1 | `content_data_model.md` (schema 8), `architecture.md`, new ADR for per-record sources, README commands |
+| Gate 2–3 | `design_system.md` (form patterns), `project_overview.md` (routes), README |
+| Gate 5 | `architecture.md` (backend boundary, CSP), ADR 0016 accepted with evidence, runbooks |
+| Gate 6 | New ADR superseding ADR 0003 for specimen photographs |
+| Gate 7 | `RIGHTS.md`, privacy notice, contributor terms, design system, overview |
+| Gate 9 | ADR 0005 amendment for specimen redirects |
+
+Content dependencies from the owner: photo-guide examples (good and bad photos per view), bird measurement diagrams for `/methodology`, original background photos for the cut-out benchmark if available, and a reading of the terms and privacy text.
+
+## 19. Living-plan update procedure
+
+Keep this plan current during implementation:
+
+1. When a measurement replaces an assumption, record it in section 17 with date, method and numbers, and adjust the affected decision.
+2. When the approach changes, edit the decision in place, keep the reason, and add a change-log line below. Do not leave contradictory instructions.
+3. Promote agreed behaviour into the canonical documents in the same change (section 18). This plan explains intent and sequence; it does not replace those contracts.
+4. Record each gate's verification in `docs/project_status.md` and keep the plans index status current.
+
+### Change log
+
+- 2026-11-30 — Plan created from the owner's brief and four answered decisions (OD1–OD4). Owner amended OD3: minimum identification is family, not genus.
+
+## 20. Research references
+
+Checked on 2026-11-30.
+
+- Vercel: [Blob usage and pricing](https://vercel.com/docs/vercel-blob/usage-and-pricing), [Hobby plan](https://vercel.com/docs/plans/hobby), [function limitations](https://vercel.com/docs/functions/limitations), [client uploads](https://vercel.com/docs/vercel-blob/client-upload), [private storage](https://vercel.com/docs/vercel-blob/private-storage), [WAF rate limiting SDK](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting-sdk).
+- GitHub: [Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions), [large files](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github), [removing sensitive data](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository).
+- Cloudflare: [Turnstile plans](https://developers.cloudflare.com/turnstile/plans), [R2 pricing](https://developers.cloudflare.com/r2/pricing/).
+- Email: [Resend pricing](https://resend.com/pricing), [Resend domains](https://resend.com/docs/dashboard/domains/introduction).
+- Taxonomy: GBIF API probes of `/v1/species/suggest`, `/v1/species/search`, `/v2/species/match` and `/v1/species/{key}/vernacularNames`; [GBIF technical documentation](https://techdocs.gbif.org/en/openapi/); iNaturalist API probe of `/v1/taxa/autocomplete`.
+- Background removal: [BiRefNet](https://github.com/ZhengPeng7/BiRefNet) (MIT), [transparent-background](https://github.com/plemeri/transparent-background) (MIT code), [RMBG-1.4](https://huggingface.co/briaai/RMBG-1.4) and [RMBG-2.0](https://huggingface.co/briaai/RMBG-2.0) (non-commercial), [background-removal-js](https://github.com/imgly/background-removal-js) (AGPL-3.0).
+- Form pattern: GOV.UK Design System [error summary](https://design-system.service.gov.uk/components/error-summary/) and [question pages](https://design-system.service.gov.uk/patterns/question-pages/).

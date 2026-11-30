@@ -43,6 +43,9 @@ Thumbs.db
 !.vscode/settings.json
 
 # Private/raw collection sources and working exports
+# Keep new local context and staging files out of Git by default. Existing
+# tracked context files remain tracked and visible to Git.
+agent_context/
 agent_context/3d_model/
 agent_context/skulls_meta.csv
 agent_context/metadata_csv/

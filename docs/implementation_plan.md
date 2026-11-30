@@ -562,6 +562,8 @@ Requires separate labelled illustration assets, species-consistent art direction
 
 Requires object storage, signed uploads, submission state, structured consent/right grant, malware scanning, moderation, notifications, rate/abuse controls, data retention/deletion, privacy policy, and secure administration.
 
+**Proposed 2026-11-30:** the [specimen submission plan](plans/specimen-submission-system.md) and Proposed [ADR 0016](decisions/0016-reviewed-community-specimen-submissions.md) answer each prerequisite and replace the owner's CSV workflow with the same system. It stays deferred until the owner approves the plan (Gate 0).
+
 ### Database/admin interface
 
 Consider only when CSV/Git review measurably fails for collection scale or curator workflow. Requires migration/rollback, authentication, authorization, audit log, backups, preview/publication states, and new operational ownership.

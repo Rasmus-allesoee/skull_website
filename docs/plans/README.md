@@ -5,6 +5,7 @@ This directory holds maintained plans for substantial features and migrations. S
 | Plan | Status | Next action |
 | --- | --- | --- |
 | [Specimen 3D viewer](3d-specimen-viewer.md) | Approved 2026-11-13; released in v1.2.0 with five models on the free Cloudflare host (2026-11-30) | Real-device GPU acceptance; later models follow `pnpm models:publish` |
+| [Specimen submission system](specimen-submission-system.md) | Proposed 2026-11-30 on `agent/specimen-submission-system`; owner decisions OD1–OD4 recorded; [ADR 0016](../decisions/0016-reviewed-community-specimen-submissions.md) Proposed | Owner approval and answers to proposals P1–P12 (Gate 0) |
 
 ## Document boundaries
 

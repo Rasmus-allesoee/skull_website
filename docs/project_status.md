@@ -6,7 +6,16 @@
 
 **Overall state:** The released baseline is [v1.2.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.2.0) at `6d986d5b1003c78fc112afb39c9bd6c5f7165eed` (merge of #43). #37 (`4457c4a`) brought in the dependency updates. Model files are served from `https://skull-collection-models.skull-collection.workers.dev`. Local verification uses Node 24.18.0 and pnpm 11.21.0.
 
-**Next action:** Review and merge the second Dependabot batch on `agent/dependabot-batch-2` (section 0.41). Collect real-phone GPU evidence for the 3D viewer (plan section 17.13). Add future models with `pnpm models:publish`.
+**Next action:** The owner reviews the proposed [specimen submission plan](plans/specimen-submission-system.md) and answers its proposals P1–P12 (Gate 0); implementation waits for that approval (section 0.42). Collect real-phone GPU evidence for the 3D viewer (plan section 17.13). Add future models with `pnpm models:publish`.
+
+## 0.42 Specimen submission system planned (2026-11-30)
+
+- The owner asked for one submission system, used identically by the owner and external contributors, to replace the hand-edited taxa and specimen CSVs (121 columns, about 65 of them derivable) and to add a public contribution page. The brief is in ignored `agent_context/specimen_upload_system/new_user_specimen_upload_page.md`.
+- The owner decided four questions: one-click review of every submission (OD1); hybrid photo rules, where technical rules block and quality rules warn and go to review (OD2); a balanced required set with family as the minimum identification (OD3); and any mammal or bird (OD4).
+- `docs/plans/specimen-submission-system.md` (Proposed) covers the form, the shared rule registry, measurement plausibility from the collection's own ranges, automatic background removal, a hosted intake on the existing Vercel project with a private Blob store and a private GitHub review repository, automatic public pull requests after approval, schema version 8 (per-record files, community provenance, specimen-level identification, family-level taxa), privacy and retention, and gates 0–9. A local package mode (Gate 3) removes CSV editing before any backend exists. Proposed [ADR 0016](decisions/0016-reviewed-community-specimen-submissions.md) records the backend boundary change.
+- Found while planning, independent of this feature: Vercel Hobby allows 5,000 image transformations a month and blocks image optimization for 30 days beyond that. The last production warm-up created 1,639 variants for 104 photographs, so collection growth could stop thumbnails. Gate 0 reads the current usage; Gate 6 removes the dependency. GBIF's documentation also labels the v1 Species API, used by `taxonomy:refresh`, as deprecated; Gate 1 moves the adapter to `/v2/species/match`.
+- The root `.gitignore` now ignores the whole `agent_context/` folder, so new local context stays untracked; already-tracked context files are unaffected.
+- Documentation only; no code changed. Committed locally on `agent/specimen-submission-system`; nothing was pushed.
 
 ## 0.41 Second Dependabot batch (2026-11-30)
 
