@@ -313,6 +313,7 @@ type CardSpecimen = Pick<
     SpecimenRecord["measurements"],
     "skullLength" | "skullMass"
   >;
+  preparation: { defleshing: { method: string[] } };
 };
 
 export interface ModelCatalogCardRecord {

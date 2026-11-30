@@ -575,7 +575,7 @@ Both viewer surfaces keep the full control set. On narrow screens the settings g
 
 ## 17.6 Model catalog and three more scans (2026-11-21)
 
-The owner's `prompt_add_new_models.md` asks for short discovery paths for all scans and support for scanned skulls with records still pending. [ADR 0013](../decisions/0013-model-catalog-and-independent-scans.md) records the model identity, linking, and route decisions. The **3D models** navigation and Home preview open `/3d`. It reuses the specimen card design, adds URL-backed name, family and ID search, record availability, and name sorting, and lists one card per eligible model. The Species 3D switch keeps the full specimen filter context and opens the precise model from its card. A link to the full model catalog lets visitors find independent scans.
+The owner's `prompt_add_new_models.md` asks for short discovery paths for all scans and support for scanned skulls with records still pending. [ADR 0013](../decisions/0013-model-catalog-and-independent-scans.md) records the model identity, linking, and route decisions. The **3D models** navigation and Home preview open `/3d`. It reuses the specimen card design, adds URL-backed search, filters and sorting matching the Species catalog (section 17.12), and lists one card per eligible model. The Species 3D switch keeps the full specimen filter context and opens the precise model from its card. A link to the full model catalog lets visitors find independent scans.
 
 | Scan | Model ID | Taxon and specimen link | Preparation |
 | --- | --- | --- | --- |
@@ -636,6 +636,16 @@ The owner found the gallery's 3D entry hidden as the last thumbnail. Selecting i
 - **Heading link.** The boxed `3D ↗` button looked detached above the rail (`agent_context/3d_model/specimen_page_3d_button_poor.png`). It became a brass "Explore in 3D ↗" text link with a cube icon, on the heading's baseline beside the view count.
 - **Resolution.** On a wide stage the 600 px turntable frames are softer than frame 0, the 1000 px poster. That is acceptable for a preview the visitor turns before loading. A larger stage sheet would be a separate rendering change.
 
+## 17.12 Owner feedback 7: catalog controls match the Species page (2026-11-30)
+
+The owner asked for the 3D catalog's search to match the Species catalog and for the diagnostic "Specimen record" select to go.
+
+- **Controls.** The search field reuses the Species markup and styles, including the ⌕ icon. Filters is the shared live panel; Sort offers common name, scientific name, skull length and skull mass, with the shared direction toggle. Chips, the count and Clear all follow the Species layout.
+- **Filtering.** Model cards now carry each linked specimen's defleshing methods as well as its other card facts. A scan whose specimen record is pending has no recorded facts, so it matches only while no filter is active; the panel's ⓘ says so. Facet counts are models that also match the query and other choices.
+- **Sorting.** Measurement sorts keep scans without a recorded value last in either direction. Name sorts reverse fully.
+- **URL.** `/3d` reads and writes the Species parameters (`q`, the facet lists, `lengthMin`/`lengthMax`/`massMin`/`massMax`, `sort`, `direction`). The default name sort is not written. The draft-only `record` parameter and `sort=scientific` were dropped.
+- **Removed.** The "Specimen record" select (All, Linked, Pending) was a curator diagnostic. Cards still say "Specimen record pending".
+
 ## 18. Living-plan update procedure and change log
 
 During implementation, update this file in the same coherent change as any deviation. Do not leave abandoned instructions in the active sections and rely on chat history to correct them.
@@ -648,6 +658,7 @@ During implementation, update this file in the same coherent change as any devia
 
 | Date | Change | Evidence / state |
 | --- | --- | --- |
+| 2026-11-30 | Gave `/3d` the Species search field, shared filter panel and sort controls, and removed the Specimen record select | Owner feedback 7, section 17.12, ADR 0013 amendment |
 | 2026-11-28 | Moved the gallery 3D entry after the lateral view, with a turntable thumbnail and stage that load the viewer only on click | Owner feedback 6, section 17.11, ADR 0012 amendment |
 | 2026-11-28 | Compacted the settings into an accordion (wide) and tabs (narrow), moved explanations into ⓘ popovers, made the desktop stage taller and replaced the texture toggle with Original texture | Owner feedback 5, section 17.10 |
 | 2026-11-27 | Added the SPEC-0018 red fox with an articulated mandible, part toggles and a jaw hinge | ADR 0015, section 17.9; derived orientation, scale and hinge await owner review |

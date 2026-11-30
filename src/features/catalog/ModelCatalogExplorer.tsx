@@ -1,86 +1,144 @@
 "use client";
 
-import { useMemo, useSyncExternalStore } from "react";
-
-import { normalizeSearchText } from "@/domain/search/documents";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import { ModelCatalogCard, type ModelCatalogCardRecord } from "./CatalogCards";
+import {
+  ResetControlIcon,
+  SortDirectionControlIcon,
+} from "./CatalogControlIcons";
+import { CatalogFilters } from "./CatalogFilters";
+import { CatalogStateChips } from "./CatalogStateChips";
+import {
+  buildFacetOptions,
+  featureFilterChips,
+  measurementBounds,
+  type FilterableSpecimen,
+  type StateChip,
+} from "./catalogFacets";
+import { sortDirectionText, sortDisplayName } from "./catalogState";
+import {
+  defaultModelCatalogState,
+  matchesModelQuery,
+  modelCatalogStateIsActive,
+  modelMatchesFilters,
+  modelSearchText,
+  parseModelCatalogState,
+  serializeModelCatalogState,
+  sortModelCards,
+  type ModelCatalogSort,
+  type ModelCatalogState,
+} from "./modelCatalogState";
 
-const stateEvent = "modelcatalogchange";
-function subscribe(onChange: () => void) {
-  window.addEventListener("popstate", onChange);
-  window.addEventListener(stateEvent, onChange);
-  return () => {
-    window.removeEventListener("popstate", onChange);
-    window.removeEventListener(stateEvent, onChange);
-  };
-}
-
-const readSearch = () => window.location.search;
-const initialSearch = () => null;
-const names = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
-
+/**
+ * Search, filter and sort for `/3d`, laid out like the Species catalog
+ * controls. Matching is a simple word search over the few model cards, so no
+ * search index is loaded.
+ */
 export function ModelCatalogExplorer({
   cards,
 }: {
   cards: ModelCatalogCardRecord[];
 }) {
-  const search = useSyncExternalStore(subscribe, readSearch, initialSearch);
-  const parameters = new URLSearchParams(search ?? "");
-  const query = parameters.get("q") ?? "";
-  const record = parameters.get("record") ?? "";
-  const order =
-    parameters.get("sort") === "scientific" ? "scientific" : "common";
-  const indexedCards = useMemo(
-    () =>
-      cards.map((card) => {
-        const { model, taxon, specimen } = card;
-        return {
-          card,
-          text: normalizeSearchText(
-            [
-              taxon.names.english,
-              taxon.names.danish,
-              taxon.scientificName,
-              taxon.hierarchy.familyName,
-              ...taxon.names.aliases,
-              model.modelId,
-              specimen?.specimenId,
-            ].join(" "),
-          ),
-        };
-      }),
+  const [state, setState] = useState(defaultModelCatalogState);
+  const filterTriggerRef = useRef<HTMLButtonElement>(null);
+  const searchId = useId();
+
+  useEffect(() => {
+    const restore = () =>
+      setState(parseModelCatalogState(window.location.search));
+    const initialize = window.setTimeout(restore, 0);
+    window.addEventListener("popstate", restore);
+    return () => {
+      window.clearTimeout(initialize);
+      window.removeEventListener("popstate", restore);
+    };
+  }, []);
+
+  const commitState = useCallback(
+    (next: ModelCatalogState, history: "push" | "replace" = "push") => {
+      setState(next);
+      const url = new URL(window.location.href);
+      url.search = serializeModelCatalogState(next);
+      window.history[history === "push" ? "pushState" : "replaceState"](
+        null,
+        "",
+        url,
+      );
+    },
+    [],
+  );
+
+  const indexed = useMemo(
+    () => cards.map((card) => ({ card, text: modelSearchText(card) })),
     [cards],
   );
-  const sortedCards = useMemo(() => {
-    const name = ({ taxon }: ModelCatalogCardRecord) =>
-      order === "scientific"
-        ? taxon.scientificName
-        : (taxon.names.english ?? taxon.scientificName);
-    return indexedCards.toSorted(
-      ({ card: a }, { card: b }) =>
-        names.compare(name(a), name(b)) ||
-        names.compare(a.model.modelId, b.model.modelId),
-    );
-  }, [indexedCards, order]);
-  const tokens = normalizeSearchText(query).split(" ").filter(Boolean);
-  const result = sortedCards.filter(({ card, text }) => {
-    if (record === "linked" && !card.specimen) return false;
-    if (record === "pending" && card.specimen) return false;
-    return tokens.every((token) => text.includes(token));
-  });
+  const queried = useMemo(
+    () =>
+      indexed
+        .filter(({ text }) => matchesModelQuery(text, state.query))
+        .map(({ card }) => card),
+    [indexed, state.query],
+  );
+  const result = sortModelCards(
+    queried.filter((card) => modelMatchesFilters(card, state)),
+    state.sort,
+    state.direction,
+  );
+  const linkedSpecimens = useMemo(() => linkedSpecimensOf(cards), [cards]);
+  const filterBounds = useMemo(
+    () => measurementBounds(linkedSpecimens),
+    [linkedSpecimens],
+  );
+  const filterOptions = useMemo(
+    () =>
+      buildFacetOptions(linkedSpecimens, (facet) =>
+        linkedSpecimensOf(
+          queried.filter((card) =>
+            modelMatchesFilters(card, { ...state, [facet]: [] }),
+          ),
+        ),
+      ),
+    [linkedSpecimens, queried, state],
+  );
+  const resultLabel = `${result.length} ${result.length === 1 ? "model" : "models"}`;
 
-  const change = (key: string, value: string) => {
-    const url = new URL(window.location.href);
-    if (value) url.searchParams.set(key, value);
-    else url.searchParams.delete(key);
-    window.history[key === "q" ? "replaceState" : "pushState"](null, "", url);
-    window.dispatchEvent(new Event(stateEvent));
-  };
-  const clear = () => {
-    window.history.pushState(null, "", window.location.pathname);
-    window.dispatchEvent(new Event(stateEvent));
-  };
+  const chips: StateChip[] = [];
+  if (state.query.trim()) {
+    chips.push({
+      key: "query",
+      label: `Search: ${state.query.trim()}`,
+      clear: () => commitState({ ...state, query: "" }),
+    });
+  }
+  chips.push(
+    ...featureFilterChips(state, (filters) =>
+      commitState({ ...state, ...filters }),
+    ),
+  );
+  if (state.sort !== "common-name") {
+    chips.push({
+      key: "sort",
+      label: `Sorted: ${sortDisplayName(state.sort)}`,
+      clear: () => commitState({ ...state, sort: "common-name" }),
+    });
+  }
+  if (state.direction !== "ascending") {
+    chips.push({
+      key: "direction",
+      label: "Direction: descending",
+      clear: () => commitState({ ...state, direction: "ascending" }),
+    });
+  }
+  const clearAll = () => commitState(defaultModelCatalogState);
+  const direction = sortDirectionText(state.sort, state.direction);
 
   return (
     <>
@@ -88,61 +146,125 @@ export function ModelCatalogExplorer({
         className="catalog-control-region model-catalog-controls"
         aria-label="3D catalog controls"
       >
-        <fieldset className="model-catalog-fields" disabled={search === null}>
-          <legend className="sr-only">Find a 3D model</legend>
-          <label className="model-catalog-search">
-            <span>Search 3D models</span>
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => change("q", event.target.value)}
-              placeholder="Name, family or ID"
-            />
-          </label>
-          <label>
-            <span>Specimen record</span>
-            <select
-              value={record === "linked" || record === "pending" ? record : ""}
-              onChange={(event) => change("record", event.target.value)}
-            >
-              <option value="">All models</option>
-              <option value="linked">Linked record</option>
-              <option value="pending">Record pending</option>
-            </select>
-          </label>
-          <label>
-            <span>Sort</span>
-            <select
-              value={order}
-              onChange={(event) =>
-                change(
-                  "sort",
-                  event.target.value === "common" ? "" : event.target.value,
-                )
+        <div className="model-catalog-primary">
+          <div className="catalog-search-box">
+            <label htmlFor={searchId}>Search names, taxonomy, or ID</label>
+            <div className="catalog-search-input-wrap">
+              <span aria-hidden="true">⌕</span>
+              <input
+                id={searchId}
+                type="search"
+                value={state.query}
+                autoComplete="off"
+                spellCheck="false"
+                placeholder="Badger, Vulpes, Mårhund, MODEL-0002…"
+                onChange={(event) =>
+                  commitState(
+                    { ...state, query: event.target.value.slice(0, 120) },
+                    "replace",
+                  )
+                }
+              />
+              {state.query ? (
+                <button
+                  type="button"
+                  className="catalog-search-clear"
+                  onClick={() =>
+                    commitState({ ...state, query: "" }, "replace")
+                  }
+                >
+                  Clear
+                </button>
+              ) : null}
+            </div>
+          </div>
+          <div className="catalog-action-controls model-catalog-actions">
+            <CatalogFilters
+              filters={state}
+              options={filterOptions}
+              bounds={filterBounds}
+              resultLabel={resultLabel}
+              title="Filter 3D models"
+              notes={
+                <>
+                  <p>
+                    Filters read the physical skull record linked to each scan.
+                    The numbers count models that also match your other choices.
+                  </p>
+                  <p>
+                    A scan whose record is still pending has no recorded facts,
+                    so it is hidden while any filter is active.
+                  </p>
+                </>
               }
-            >
-              <option value="common">Common name</option>
-              <option value="scientific">Scientific name</option>
-            </select>
-          </label>
-        </fieldset>
+              triggerRef={filterTriggerRef}
+              onChange={(filters, history) =>
+                commitState({ ...state, ...filters }, history)
+              }
+            />
+            <div className="catalog-sort-controls">
+              <label className="catalog-sort-control">
+                <span>Sort</span>
+                <select
+                  title="Sort results"
+                  value={state.sort}
+                  onChange={(event) =>
+                    commitState({
+                      ...state,
+                      sort: event.target.value as ModelCatalogSort,
+                    })
+                  }
+                >
+                  <option value="common-name">Common name</option>
+                  <option value="scientific-name">Scientific name</option>
+                  <option value="skull-length">Skull length</option>
+                  <option value="skull-mass">Skull mass</option>
+                </select>
+              </label>
+              <button
+                type="button"
+                className="catalog-sort-direction catalog-icon-button"
+                aria-label={`Reverse result order. Current direction: ${direction}.`}
+                data-tooltip={`Sort ${direction.toLowerCase()}`}
+                title={`Current direction: ${direction}`}
+                onClick={() =>
+                  commitState({
+                    ...state,
+                    direction:
+                      state.direction === "ascending"
+                        ? "descending"
+                        : "ascending",
+                  })
+                }
+              >
+                <SortDirectionControlIcon direction={state.direction} />
+                <span className="catalog-control-label">{direction}</span>
+              </button>
+            </div>
+          </div>
+        </div>
         <noscript>
-          <p>Enable JavaScript to search and filter the models.</p>
+          <p>Enable JavaScript to search, filter and sort the models.</p>
         </noscript>
         <div className="catalog-active-state">
-          <p role="status">
+          <p role="status" aria-live="polite">
             <strong>{result.length}</strong>{" "}
             {result.length === 1 ? "model" : "models"}
           </p>
-          {search && (
+          <CatalogStateChips chips={chips} empty="All 3D models" />
+          {modelCatalogStateIsActive(state) ? (
             <button
               type="button"
               className="catalog-clear-all catalog-icon-button"
-              onClick={clear}
+              aria-label="Clear all"
+              data-tooltip="Clear search, filters and sort"
+              title="Clear search, filters and sort"
+              onClick={clearAll}
             >
-              Clear all
+              <ResetControlIcon />
+              <span className="catalog-control-label">Clear all</span>
             </button>
-          )}
+          ) : null}
         </div>
       </section>
       <section
@@ -154,14 +276,14 @@ export function ModelCatalogExplorer({
         </h2>
         {result.length > 0 ? (
           <div className="catalog-grid">
-            {result.map(({ card }) => (
+            {result.map((card) => (
               <ModelCatalogCard key={card.model.modelId} {...card} />
             ))}
           </div>
         ) : (
           <div className="catalog-empty-state">
             <h3>No 3D models match these controls.</h3>
-            <button type="button" onClick={clear}>
+            <button type="button" onClick={clearAll}>
               Clear search and filters
             </button>
           </div>
@@ -169,4 +291,10 @@ export function ModelCatalogExplorer({
       </section>
     </>
   );
+}
+
+function linkedSpecimensOf(
+  cards: readonly ModelCatalogCardRecord[],
+): FilterableSpecimen[] {
+  return cards.flatMap(({ specimen }) => (specimen ? [specimen] : []));
 }

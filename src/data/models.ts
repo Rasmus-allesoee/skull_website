@@ -58,6 +58,12 @@ export function getModelCards() {
                 sex: specimen.sex,
                 condition: specimen.condition,
                 acquisitionDate: specimen.acquisitionDate,
+                // Only what the 3D catalog's defleshing filter reads.
+                preparation: {
+                  defleshing: {
+                    method: specimen.preparation.defleshing.method,
+                  },
+                },
               }
             : null,
         },

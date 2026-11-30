@@ -18,6 +18,10 @@ The owner supplied three scans. The beech marten is the same skull as SPEC-0008.
 - Both types of dedicated viewer use the same workspace, explicit load action, and native document navigation. Only viewer documents receive the existing decoder and asset CSP. Home, catalog cards, and no-JavaScript viewers can show the poster without fetching a GLB.
 - Eligibility stays tied to the existing approval process. Local review includes prepared drafts. Public discovery and sitemap entries require published, live-verified assets. Cloudflare Workers Free, geometry preservation, and release approval remain the active delivery constraints.
 
+## Amendment: catalog controls (2026-11-30)
+
+The owner removed the specimen-record availability filter from `/3d` as a curator diagnostic. `/3d` instead shares the Species catalog's search field, physical-skull filter panel and sort controls and their URL parameters. The filters read the linked specimen record, so a scan whose record is pending is shown only while no filter is active. Cards keep the “Specimen record pending” note.
+
 ## Consequences
 
 The model record can be created before its eventual specimen record, with no dependency on another individual's photos or measurements. Adding the confirmed specimen link later changes the current discovery URL and preserves the original inbound link and asset bytes. The lightweight catalog gives model-first visitors a short path from Home while keeping the specimen filters precise.

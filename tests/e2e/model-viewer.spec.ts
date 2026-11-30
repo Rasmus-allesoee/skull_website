@@ -111,7 +111,9 @@ test("lists eligible scans with their own records and defers graphics on catalog
     ({ modelId, specimenId }) => modelId === "MODEL-0002" && !specimenId,
   );
   if (standalone) {
-    const search = page.getByRole("searchbox", { name: "Search 3D models" });
+    const search = page.getByRole("searchbox", {
+      name: "Search names, taxonomy, or ID",
+    });
     await search.fill("Mårhund");
     await expect(page).toHaveURL(/q=/);
     await expect(cards).toHaveCount(1);
@@ -122,10 +124,12 @@ test("lists eligible scans with their own records and defers graphics on catalog
       6,
     );
     await expect(cards.getByRole("link", { name: /compare/i })).toHaveCount(0);
-    await page
-      .getByRole("combobox", { name: "Specimen record", exact: true })
-      .selectOption("linked");
+    // A scan without its specimen record has no recorded facts to match.
+    await page.getByRole("button", { name: "Filters" }).click();
+    const filters = page.getByRole("dialog", { name: "Filter 3D models" });
+    await filters.getByRole("checkbox", { name: /^Adult/ }).check();
     await expect(cards).toHaveCount(0);
+    await page.keyboard.press("Escape");
     await page.goBack();
     await expect(cards).toHaveCount(1);
     await page.reload();

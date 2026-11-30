@@ -1,12 +1,27 @@
 # Project status
 
-**Snapshot date:** 2026-11-28 (in-place photograph zoom and the gallery 3D entry)
+**Snapshot date:** 2026-11-30 (compact catalog filters and matching 3D catalog controls)
 
-**Current phase:** Review in-place photograph zoom, the second-place turntable 3D entry with its Explore in 3D link, and the compact settings panel, taller stage and Original texture toggle (feedback 5), along with the five-model draft catalog, turntables and red fox jaw controls, on `agent/specimen-3d-viewer`. Production remains the released v1.1.0.
+**Current phase:** Review the compact live filter panel shared by the Species catalog, map and 3D catalog, the 3D catalog's Species-style search, filter and sort, in-place photograph zoom, the second-place turntable 3D entry with its Explore in 3D link, and the compact settings panel, taller stage and Original texture toggle (feedback 5), along with the five-model draft catalog, turntables and red fox jaw controls, on `agent/specimen-3d-viewer`. Production remains the released v1.1.0.
 
 **Overall state:** The released baseline is [v1.1.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.1.0) at `33f907416658bcaccf2b9b1b543dcd3f95f3b9a7`. The 3D branch starts from integrated `main` `ddbdc65`. It implements the shared viewer, catalog, model compiler, turntable card previews, articulated mandibles, and free asset preparation. The hare, marten, badger, raccoon dog and red fox scans remain drafts. Local verification uses Node 24.18.0 and pnpm 11.21.0.
 
 **Next action:** In the local preview, try the filter panel on `/species` and `/3d` on desktop and a phone, then photograph zoom and the gallery 3D entry on a specimen page, review the feedback 5 settings panel on desktop and a phone, and the red fox's derived orientation, 164 mm scale and jaw hinge, along with the shared-view posters and turntables. The prepared five-file asset release requires Cloudflare Workers Free account/publication authorization and live verification before promotion. Real-phone GPU and touch evidence and normal PR and production-release approvals remain separate gates.
+
+## 0.37 3D catalog controls match the Species catalog (2026-11-30)
+
+- `/3d` now uses the Species control region on one row: the same search field with its ⌕ icon, the shared filter panel, and the Sort select with its direction toggle. The result count, removable chips and Clear all sit below. On phones, the search field is on its own row, with Filters, Sort and direction below it.
+- Search matches every word against common, scientific and Danish names, aliases, class, order, family, and model and specimen IDs. Sort offers common name, scientific name, skull length and skull mass. Measurement sorts keep scans without a value last.
+- Model cards now carry the linked specimen's defleshing methods. A scan whose specimen record is pending has no recorded facts, so it is hidden while any filter is active, and the panel's ⓘ says so.
+- `/3d` reads and writes the Species URL parameters. The diagnostic "Specimen record" select and its `record` parameter were removed; cards keep the "Specimen record pending" note. ADR 0013 has an amendment, and plan section 17.12 has the details.
+- This checkpoint is committed locally; nothing was pushed.
+
+### Verification for 0.36–0.37
+
+- `pnpm check` passed: formatting, lint, media and content validation, typecheck, 178 unit tests in 37 files, and six expected invalid-fixture failures. New tests cover filter matching, live counts, value order, range placeholders and chips (4), and the 3D catalog URL, search, pending-scan filtering and sorting (3). The production build prerendered 80 routes, and the preview model list was then restored.
+- Chromium on the draft preview passed 18 of 18 selected journeys: the catalog suite, the 3D catalog journey and the two 3D-viewer journeys that open ⓘ hints. They cover the panel's position under its button, the ⓘ note, live counts and URL, the row reset, the length range, Escape with focus return, the phone bottom sheet with axe, and a pending scan hidden by a filter.
+- All 24 map journeys ran on the dev preview; 23 passed. The bundle-isolation test compares requests against production chunk names, so it cannot pass on a dev server; it passed against a production server on port 3100.
+- Checked by hand in the in-app browser at 1440 × 900 and 375 × 812 on `/species`, `/3d` and `/map`, including one Back undoing a whole filter session.
 
 ## 0.36 Compact live filter panel (2026-11-30)
 
@@ -119,7 +134,7 @@
 
 ## 0.28 Model catalog and expanded draft inventory (2026-11-21)
 
-- [ADR 0013](decisions/0013-model-catalog-and-independent-scans.md) adds `/3d`, navigation and Home discovery, and reusable model cards with URL-backed search, record filtering, and sort. The Species 3D mode uses rendered cards with native links for matching specimen-linked models. Standalone cards and viewers display their own taxon and model ID with the specimen record pending. A future confirmed specimen link preserves the asset path and redirects the original model URL to the nested viewer.
+- [ADR 0013](decisions/0013-model-catalog-and-independent-scans.md) adds `/3d`, navigation and Home discovery, and reusable model cards with URL-backed search, filters and sort shared with the Species catalog (the record-availability filter was removed on 2026-11-30). The Species 3D mode uses rendered cards with native links for matching specimen-linked models. Standalone cards and viewers display their own taxon and model ID with the specimen record pending. A future confirmed specimen link preserves the asset path and redirects the original model URL to the nested viewer.
 - Added the beech marten to SPEC-0008, rotated its inspection frame 180° around Y, and calibrated from its recorded 82 mm length. Added the European badger and raccoon dog as MODEL-0001 and MODEL-0002 with orientation checked in lateral, dorsal and frontal views. Both remain unscaled pending their own measurements. Headed Chrome rendered all four scans and supplied their metadata-stripped 1000 × 580 WebP previews (20–36 KB). All four Draco packages preserve geometry and 8192 × 8192 JPEG pixels.
 - Prepared the 57,337,844-byte four-file static release. The review inventory is `.staging/models/release.json`, SHA-256 fingerprint `6cb94334b44f47bfc6cead700c6bd6f66481a966971dca133db3de46fedd701e`. Wrangler 4.155.0 dry-run passed with no bindings. Local workerd verified each file's hash, size, MIME, wildcard CORS, immutable caching, and a missing asset's 404. The release awaits publication approval and live delivery verification.
 
