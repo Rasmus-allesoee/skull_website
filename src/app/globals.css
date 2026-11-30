@@ -6579,9 +6579,15 @@ h3 {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  border: 1px solid rgb(183 154 104 / 68%);
+  /* Neutral at rest: an accent edge would read as already focused. */
+  border: 1px solid var(--color-border);
   border-radius: 0.25rem;
   background: var(--color-surface);
+  transition: border-color 120ms ease;
+}
+
+.catalog-search-input-wrap:hover {
+  border-color: rgb(166 162 153 / 55%);
 }
 
 .catalog-search-input-wrap:focus-within {
@@ -6591,8 +6597,12 @@ h3 {
 
 .catalog-search-input-wrap > span {
   padding-left: 0.85rem;
-  color: var(--color-accent);
+  color: var(--color-text-muted);
   font-size: 1.25rem;
+}
+
+.catalog-search-input-wrap:focus-within > span {
+  color: var(--color-accent);
 }
 
 .catalog-search-input-wrap input {
