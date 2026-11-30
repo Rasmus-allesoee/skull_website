@@ -6,10 +6,13 @@ export function MapThumbnail({
   record,
   sizes = "96px",
   cropToSubject = false,
+  decorative = false,
 }: {
   record: MapRecord;
   sizes?: string;
   cropToSubject?: boolean;
+  /** Inside a control whose name already identifies the specimen. */
+  decorative?: boolean;
 }) {
   if (!record.image) {
     return <span className="map-thumbnail-placeholder" aria-hidden="true" />;
@@ -21,8 +24,9 @@ export function MapThumbnail({
         <svg
           className="map-thumbnail-subject-svg"
           viewBox={`${subjectBounds.x} ${subjectBounds.y} ${subjectBounds.width} ${subjectBounds.height}`}
-          role="img"
-          aria-label={record.image.alt}
+          role={decorative ? undefined : "img"}
+          aria-label={decorative ? undefined : record.image.alt}
+          aria-hidden={decorative || undefined}
         >
           <image
             href={record.image.publicPath}
@@ -36,7 +40,7 @@ export function MapThumbnail({
       ) : (
         <Image
           src={record.image.publicPath}
-          alt={record.image.alt}
+          alt={decorative ? "" : record.image.alt}
           width={record.image.width}
           height={record.image.height}
           sizes={sizes}

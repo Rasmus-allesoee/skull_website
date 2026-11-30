@@ -72,7 +72,7 @@ describe("catalog cards", () => {
     expect(screen.getByText("Date")).toBeInTheDocument();
     expect(screen.queryByText("Location · date")).not.toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Compare skull SPEC-0001" }),
+      screen.getByRole("link", { name: "Compare SPEC-0001" }),
     ).toHaveAttribute(
       "href",
       expect.stringMatching(/^\/compare\?.*specimen%3ASPEC-0001/),
@@ -86,7 +86,7 @@ describe("catalog cards", () => {
     render(<TaxonCard card={taxonCard} />);
 
     expect(
-      screen.getByRole("button", { name: "Choose from 3 specimens" }),
+      screen.getByRole("button", { name: "Choose from 3 skulls" }),
     ).toBeInTheDocument();
     expect(screen.getByText("3 skulls")).toHaveClass("specimen-quick-count");
     expect(screen.queryByText(/Largest recorded/)).not.toBeInTheDocument();
@@ -96,7 +96,7 @@ describe("catalog cards", () => {
       .map((tooltip) => tooltip.textContent);
     expect(tooltipIds).toEqual(expect.arrayContaining(["SPEC-0014"]));
     expect(
-      screen.getByRole("link", { name: /Compare skull SPEC-0014/ }),
+      screen.getByRole("link", { name: /Compare SPEC-0014/ }),
     ).toHaveAttribute("href", expect.stringContaining("SPEC-0014"));
   });
 });

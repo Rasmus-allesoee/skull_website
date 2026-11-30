@@ -18,17 +18,17 @@ test("home and catalog expose published records with metadata and no detectable 
   ).toHaveAttribute("href", "/species");
   await expect(page.locator(".specimen-field-link")).toHaveCount(10);
   await expect(
-    page.getByRole("link", { name: "Explore the Species catalog" }),
+    page.getByRole("link", { name: /^Primary collection Species catalog\b/ }),
   ).toHaveAttribute("href", "/species");
   await expect(
-    page.getByRole("link", { name: "Open the collection map" }),
+    page.getByRole("link", { name: /^Geographic records Collection map\b/ }),
   ).toHaveAttribute("href", "/map");
   await expect(
-    page.getByRole("link", { name: "Open the measurement reference" }),
+    page.getByRole("link", { name: /^Illustrated reference Measurements\b/ }),
   ).toHaveAttribute("href", "/methodology");
   await expect(
     page.getByRole("link", {
-      name: "Open the skull preparation guide",
+      name: /^From recovery to record Preparation guide\b/,
     }),
   ).toHaveAttribute("href", "/guides/skull-preparation");
   await expect(page.locator(".home-hub-card-species img")).toHaveAttribute(
@@ -52,7 +52,9 @@ test("home and catalog expose published records with metadata and no detectable 
     /skull-comparison-thumbnail/,
   );
   await expect(
-    page.getByRole("link", { name: "Open Skull Comparison" }),
+    page.getByRole("link", {
+      name: /^Calibrated comparison Skull Comparison\b/,
+    }),
   ).toHaveAttribute("href", "/compare");
   await expect(page.getByText("Coming soon")).toHaveCount(0);
   await expect(page.locator(".maplibregl-map")).toHaveCount(0);
@@ -93,9 +95,7 @@ test("the specimen field preserves exact keyboard navigation and cycles bounded 
   const firstIds = await field
     .locator(".specimen-field-link")
     .evaluateAll((links) => links.map((link) => link.getAttribute("href")));
-  await page
-    .getByRole("button", { name: /Show another specimen arrangement/i })
-    .click();
+  await page.getByRole("button", { name: /^Another arrangement/i }).click();
   await expect(field).not.toHaveAttribute(
     "data-arrangement",
     firstArrangement!,
@@ -106,9 +106,7 @@ test("the specimen field preserves exact keyboard navigation and cycles bounded 
   expect(secondIds).not.toEqual(firstIds);
   expect(secondIds).toHaveLength(10);
 
-  await page
-    .getByRole("button", { name: /Show another specimen arrangement/i })
-    .click();
+  await page.getByRole("button", { name: /^Another arrangement/i }).click();
   const thirdIds = await field
     .locator(".specimen-field-link")
     .evaluateAll((links) => links.map((link) => link.getAttribute("href")));
@@ -653,7 +651,7 @@ test("a failed Home image does not remove the surrounding navigation", async ({
   ).toBeVisible();
   await expect(
     page.getByRole("link", {
-      name: "Open the skull preparation guide",
+      name: /^From recovery to record Preparation guide\b/,
     }),
   ).toHaveAttribute("href", "/guides/skull-preparation");
   await expect(page.locator(".specimen-field-link")).toHaveCount(10);
@@ -680,9 +678,7 @@ test("family galleries form a three-column desktop grid and the compact specimen
 
   await page.goto("/species");
   const sealCard = page.locator(".taxon-card", { hasText: "Harbour seal" });
-  await sealCard
-    .getByRole("button", { name: "Choose from 3 specimens" })
-    .click();
+  await sealCard.getByRole("button", { name: "Choose from 3 skulls" }).click();
   const dialog = page.getByRole("dialog", { name: "Choose a specimen" });
   await expect(dialog).toBeVisible();
   await expect(dialog.locator(".specimen-quick-record-link")).toHaveCount(3);
@@ -736,9 +732,7 @@ test("mobile catalog remains single-column and the specimen chooser stays within
 
   const sealCard = page.locator(".taxon-card", { hasText: "Harbour seal" });
   await sealCard.scrollIntoViewIfNeeded();
-  await sealCard
-    .getByRole("button", { name: "Choose from 3 specimens" })
-    .click();
+  await sealCard.getByRole("button", { name: "Choose from 3 skulls" }).click();
   const dialog = page.getByRole("dialog", { name: "Choose a specimen" });
   const geometry = await dialog.evaluate((element) => {
     const box = element.getBoundingClientRect();
@@ -774,13 +768,15 @@ test("Home, taxonomy, and exact specimen routes remain useful without JavaScript
   ).toBeVisible();
   await expect(page.locator(".specimen-field-link")).toHaveCount(10);
   await expect(
-    page.getByRole("button", { name: /another specimen arrangement/i }),
+    page.getByRole("button", { name: /^Another arrangement/i }),
   ).toHaveCount(0);
   await expect(
-    page.getByRole("link", { name: "Open the collection map" }),
+    page.getByRole("link", { name: /^Geographic records Collection map\b/ }),
   ).toHaveAttribute("href", "/map");
   await expect(
-    page.getByRole("link", { name: "Open Skull Comparison" }),
+    page.getByRole("link", {
+      name: /^Calibrated comparison Skull Comparison\b/,
+    }),
   ).toHaveAttribute("href", "/compare");
 
   await page.goto("/taxonomy/family/canidae");

@@ -24,7 +24,7 @@ export function SpecimenQuickView({
         className="specimen-quick-trigger"
         type="button"
         aria-haspopup="dialog"
-        aria-label={`Choose from ${specimens.length} specimens`}
+        aria-label={`Choose from ${specimens.length} skulls`}
         title="Choose a specimen"
         onClick={() => dialogRef.current?.showModal()}
       >

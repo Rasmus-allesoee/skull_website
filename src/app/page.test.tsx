@@ -26,17 +26,23 @@ describe("museum home", () => {
     expect(within(summary).getByText("Represented genera")).toBeInTheDocument();
 
     expect(
-      screen.getByRole("link", { name: "Explore the Species catalog" }),
+      screen.getByRole("link", {
+        name: /^Primary collection Species catalog\b/,
+      }),
     ).toHaveAttribute("href", "/species");
     expect(
-      screen.getByRole("link", { name: "Open the collection map" }),
+      screen.getByRole("link", {
+        name: /^Geographic records Collection map\b/,
+      }),
     ).toHaveAttribute("href", "/map");
     expect(
-      screen.getByRole("link", { name: "Open the measurement reference" }),
+      screen.getByRole("link", {
+        name: /^Illustrated reference Measurements\b/,
+      }),
     ).toHaveAttribute("href", "/methodology");
     expect(
       screen.getByRole("link", {
-        name: "Open the skull preparation guide",
+        name: /^From recovery to record Preparation guide\b/,
       }),
     ).toHaveAttribute("href", "/guides/skull-preparation");
 
@@ -44,7 +50,9 @@ describe("museum home", () => {
       screen.getByRole("heading", { name: "Skull Comparison" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Open Skull Comparison" }),
+      screen.getByRole("link", {
+        name: /^Calibrated comparison Skull Comparison\b/,
+      }),
     ).toHaveAttribute("href", "/compare");
     expect(screen.queryByText("Coming soon")).toBeNull();
   });

@@ -111,12 +111,12 @@ function ResultGroup({
                   className="map-result-select"
                   onClick={() => onSelect(record.specimenId)}
                   disabled={!mapped}
-                  aria-label={
-                    mapped
-                      ? `Show ${record.commonName}, ${record.specimenId}, on map`
-                      : undefined
-                  }
                 >
+                  {/* The visible text is the name (WCAG 2.5.3); narrow cards
+                      truncate it, so no fixed label could match it. */}
+                  {mapped ? (
+                    <span className="visually-hidden">Show </span>
+                  ) : null}
                   <span className="map-result-identity">
                     <strong>{record.commonName}</strong>
                     <span className="map-result-scientific">
@@ -130,7 +130,10 @@ function ResultGroup({
                     </span>
                     <span>{record.specimenId}</span>
                   </span>
-                  <MapThumbnail record={record} />
+                  <MapThumbnail record={record} decorative />
+                  {mapped ? (
+                    <span className="visually-hidden"> on map</span>
+                  ) : null}
                 </button>
                 <div className="map-result-footer">
                   <div className="map-result-meta">

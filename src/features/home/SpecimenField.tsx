@@ -593,11 +593,13 @@ export function SpecimenField({ states }: { states: HomeSpecimenState[] }) {
           className="specimen-field-next"
           type="button"
           onClick={selectNextState}
-          aria-label={`Show another specimen arrangement. Arrangement ${stateIndex + 1} of ${states.length}.`}
         >
           Another arrangement
           <span aria-hidden="true">
             {stateIndex + 1}/{states.length}
+          </span>
+          <span className="visually-hidden">
+            , showing {stateIndex + 1} of {states.length}
           </span>
         </button>
       ) : null}

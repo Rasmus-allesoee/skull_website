@@ -159,9 +159,9 @@ export function TaxonCard({
         href={buildComparisonHref([
           { id: `specimen:${comparisonSpecimen.specimenId}` },
         ])}
-        aria-label={`Compare skull ${comparisonSpecimen.specimenId}`}
       >
-        Compare {comparisonSpecimen.specimenId} →
+        Compare {comparisonSpecimen.specimenId}{" "}
+        <span aria-hidden="true">→</span>
       </Link>
       {card.specimenCount > 1 ? (
         <SpecimenQuickView
@@ -259,9 +259,8 @@ export function SpecimenCard({ card }: { card: SpecimenCardRecord }) {
         href={buildComparisonHref([
           { id: `specimen:${card.specimen.specimenId}` },
         ])}
-        aria-label={`Compare skull ${card.specimen.specimenId}`}
       >
-        Compare {card.specimen.specimenId} →
+        Compare {card.specimen.specimenId} <span aria-hidden="true">→</span>
       </Link>
     </article>
   );
