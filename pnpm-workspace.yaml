@@ -8,4 +8,4 @@ overrides:
 allowBuilds:
   "esbuild@0.28.2": true
   "unrs-resolver@1.12.2": true
-  "workerd@1.20261123.1": true
+  "workerd@1.20261127.1": true
