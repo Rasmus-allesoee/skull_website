@@ -6,7 +6,19 @@
 
 **Overall state:** The released baseline is [v1.2.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.2.0) at `6d986d5b1003c78fc112afb39c9bd6c5f7165eed` (merge of #43). #37 (`4457c4a`) brought in the dependency updates. Model files are served from `https://skull-collection-models.skull-collection.workers.dev`. Local verification uses Node 24.18.0 and pnpm 11.21.0.
 
-**Next action:** Review Dependabot #38–#42, which opened after #37 (development-tooling group, sharp 0.35.5, jsdom 31, MapLibre 6.19.0 and jest-dom 8, the last two majors). Collect real-phone GPU evidence for the 3D viewer (plan section 17.13). Add future models with `pnpm models:publish`.
+**Next action:** Review and merge the second Dependabot batch on `agent/dependabot-batch-2` (section 0.41). Collect real-phone GPU evidence for the 3D viewer (plan section 17.13). Add future models with `pnpm models:publish`.
+
+## 0.41 Second Dependabot batch (2026-11-30)
+
+- `agent/dependabot-batch-2` combines Dependabot #39 (sharp 0.35.5), #40 (jsdom 31.0.1, major), #41 (MapLibre 6.20.0), #42 (`@testing-library/jest-dom` 8.0.0, major) and #45 (the development-tooling group: Playwright 1.65.1, axe-core 4.14.1, Prettier 3.10.1, Tailwind 4.3.5, Vitest 5.1.2, Wrangler 4.168.0, `@types/node` 24.19.4 and others). Each branch is merged with `--no-ff`, so GitHub closes the pull requests that are still open as merged. The lockfile is regenerated once. #38 was superseded by #45 before this review. Dependabot then closed #45 unmerged when #46 replaced its group with the monthly "minor-and-patch" group; its commit is still included. If Dependabot opens a grouped pull request in place of #39 and #41, this branch covers it.
+- jest-dom 8 only drops Vitest below 5. jsdom 31 changes the optional canvas backend to `@napi-rs/canvas`, the CSS engine and blocking-script parsing. The unit tests use neither a canvas backend nor the `JSDOM` constructor, and pass unchanged. MapLibre 6.19 removed its internal `Transform` classes, which the map code never touched.
+- `allowBuilds` now lists only the three packages that run install scripts: esbuild 0.28.2, unrs-resolver 1.12.2 and workerd 1.20261123.1. Wrangler 4.168 brings that workerd, and a frozen install otherwise fails with `ERR_PNPM_IGNORED_BUILDS`. sharp 0.35.5 and Tailwind oxide 4.3.5 ship no install script and need no entry. The entries for versions no longer in the lockfile were removed.
+
+### Verification for 0.41
+
+- `pnpm install --frozen-lockfile` passes and runs only the workerd postinstall.
+- `pnpm check` passed: formatting, lint, media and content validation, typecheck, 178 unit tests in 37 files and the six expected invalid-fixture failures. The production build prerendered 88 routes.
+- Chromium against that production build, after warming it (80 sitemap pages, 1,639 image variants, no failures), with `--retries=0`: 114 of 115 journeys passed in 14.4 minutes, including all 24 map journeys on MapLibre 6.20 and every axe check on axe-core 4.14.1. The preview-only selected-point journey is skipped by design. Playwright 1.65.1 needs Chromium build 1255, so run `pnpm exec playwright install chromium` locally first.
 
 ## 0.40 v1.2.0 release (2026-11-30)
 
