@@ -196,7 +196,7 @@ export default function Home() {
           </article>
           {hasModels && (
             <article className="home-hub-card home-hub-card-models">
-              <CatalogDocumentLink href="/3d" aria-label="Browse 3D models">
+              <CatalogDocumentLink href="/3d">
                 <div className="home-hub-copy">
                   <p className="card-overline">Interactive inspection</p>
                   <h3>3D models</h3>
@@ -204,7 +204,9 @@ export default function Home() {
                     Rotate scanned skulls, zoom in on fine details, and adjust
                     the lighting to examine the bone surface.
                   </p>
-                  <span className="home-card-action">Browse 3D models →</span>
+                  <span className="home-card-action">
+                    Browse 3D models <span aria-hidden="true">→</span>
+                  </span>
                 </div>
                 <ModelCardPreview asset={getHomeAsset("3d-models-thumbnail")} />
               </CatalogDocumentLink>

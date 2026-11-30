@@ -492,7 +492,7 @@ test("feature and numeric facets filter physical records without treating unknow
   await expect(
     dialog.getByRole("checkbox", { name: /^Female, 1 skull$/ }),
   ).toBeVisible();
-  await expect(filterButton).toHaveAccessibleName("Filters (1 active)");
+  await expect(filterButton).toHaveAccessibleName("Filters, 1 active");
   await dialog.getByRole("button", { name: "Clear sex" }).click();
   await expect(male).not.toBeChecked();
   await expect(page).not.toHaveURL(/sex=/);

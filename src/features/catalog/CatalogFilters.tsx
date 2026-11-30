@@ -107,7 +107,7 @@ export function CatalogFilters({
         ref={triggerRef}
         type="button"
         className="catalog-action-button catalog-icon-button catalog-filter-trigger"
-        aria-label={active > 0 ? `Filters (${active} active)` : "Filters"}
+        aria-label={active > 0 ? `Filters, ${active} active` : "Filters"}
         aria-haspopup="dialog"
         aria-expanded={open}
         data-active={active > 0 || undefined}

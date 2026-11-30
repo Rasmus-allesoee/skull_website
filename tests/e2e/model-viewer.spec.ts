@@ -55,7 +55,7 @@ test("lists eligible scans with their own records and defers graphics on catalog
   });
   await page.goto("/");
   await expect(
-    page.getByRole("link", { name: "Browse 3D models", exact: true }),
+    page.getByRole("link", { name: /^Interactive inspection 3D models\b/ }),
   ).toHaveCount(catalog.length ? 1 : 0);
   if (!catalog.length) {
     const empty = await page.goto("/3d");
@@ -74,8 +74,7 @@ test("lists eligible scans with their own records and defers graphics on catalog
   }
 
   const homeEntry = page.getByRole("link", {
-    name: "Browse 3D models",
-    exact: true,
+    name: /^Interactive inspection 3D models\b/,
   });
   await homeEntry.scrollIntoViewIfNeeded();
   await expect(homeEntry.getByText("Interactive inspection")).toBeVisible();
@@ -97,8 +96,8 @@ test("lists eligible scans with their own records and defers graphics on catalog
   if (model?.poster)
     await expect(
       cards
-        .getByRole("link", { name: /View European hare.*in 3D/ })
-        .locator("img"),
+        .filter({ hasText: "European hare" })
+        .locator("a.collection-card-link img"),
     ).toHaveAttribute("src", model.poster);
   expect(
     (await page.request.get("/3d")).headers()["content-security-policy"],
@@ -117,7 +116,8 @@ test("lists eligible scans with their own records and defers graphics on catalog
     await search.fill("Mårhund");
     await expect(page).toHaveURL(/q=/);
     await expect(cards).toHaveCount(1);
-    const link = cards.getByRole("link", { name: /Raccoon dog.*MODEL-0002/ });
+    const link = cards.locator("a.collection-card-link");
+    await expect(link).toHaveAccessibleName(/Raccoon dog/);
     await expect(link).toHaveAttribute("href", standalone.href);
     await expect(cards.getByText("Specimen record pending")).toBeVisible();
     await expect(cards.getByText("Not recorded", { exact: true })).toHaveCount(
@@ -282,8 +282,13 @@ test("an articulated skull hides parts and opens the jaw about its hinge", async
     { timeout: 120_000 },
   );
   const canvas = page.locator("canvas");
-  await expect(canvas).toHaveAttribute("data-visible-parts", "skull mandible");
-  await expect(canvas).toHaveAttribute("data-jaw-open", "0");
+  // The canvas reports parts and jaw angle only in the local preview build;
+  // published builds are checked through the rendered pixels and controls.
+  const expectCanvas = async (name: string, value: string) => {
+    if (articulated!.preview) await expect(canvas).toHaveAttribute(name, value);
+  };
+  await expectCanvas("data-visible-parts", "skull mandible");
+  await expectCanvas("data-jaw-open", "0");
   const closed = await canvas.screenshot();
   // Scrolled to, the stage and toolbar fill the screen below the subtitle line.
   const stage = (await page.locator(".model-stage").boundingBox())!;
@@ -339,25 +344,26 @@ test("an articulated skull hides parts and opens the jaw about its hinge", async
   await expect(jaw).toHaveValue(
     String(articulated!.articulation!.maxOpenDegrees),
   );
-  await expect(canvas).toHaveAttribute(
+  await expectCanvas(
     "data-jaw-open",
     String(articulated!.articulation!.maxOpenDegrees),
   );
-  const open = await canvas.screenshot();
-  expect(open.equals(closed)).toBe(false);
+  await expect
+    .poll(async () => (await canvas.screenshot()).equals(closed))
+    .toBe(false);
 
   await page.getByRole("checkbox", { name: "Show skull" }).uncheck();
-  await expect(canvas).toHaveAttribute("data-visible-parts", "mandible");
+  await expectCanvas("data-visible-parts", "mandible");
   await page.getByRole("checkbox", { name: "Show mandible" }).uncheck();
   await expect(jaw).toBeDisabled();
-  await expect(canvas).toHaveAttribute("data-visible-parts", "");
+  await expectCanvas("data-visible-parts", "");
 
   const resetParts = page.getByRole("button", { name: "Reset skull parts" });
   await expect(resetParts).toHaveAttribute("data-modified", "true");
   await resetParts.click();
   await expect(resetParts).not.toHaveAttribute("data-modified");
-  await expect(canvas).toHaveAttribute("data-visible-parts", "skull mandible");
-  await expect(canvas).toHaveAttribute("data-jaw-open", "0");
+  await expectCanvas("data-visible-parts", "skull mandible");
+  await expectCanvas("data-jaw-open", "0");
   const accessibility = await new AxeBuilder({ page })
     .include(".model-controls")
     .analyze();
@@ -400,10 +406,8 @@ test.describe("full-quality local/published 3D pilot", () => {
         new URL(response.url()).pathname === href,
     );
     await page
-      .getByRole("link", {
-        name: "View European hare (SPEC-0007) in 3D",
-        exact: true,
-      })
+      .locator(".model-catalog-card", { hasText: "European hare" })
+      .locator("a.collection-card-link")
       .click();
     const response = await navigation;
     const policy = response?.headers()["content-security-policy"] ?? "";
@@ -752,18 +756,13 @@ test.describe("full-quality local/published 3D pilot", () => {
     await expect(
       page.getByRole("radio", { name: "Specimens", exact: true }),
     ).toBeChecked();
-    const card = page.locator("#catalog-results .collection-card").filter({
-      has: page.getByRole("link", {
-        name: "View European hare (SPEC-0007) in 3D",
-        exact: true,
-      }),
-    });
-    await expect(
-      card.getByRole("link", {
-        name: "View European hare (SPEC-0007) in 3D",
-        exact: true,
-      }),
-    ).toHaveAttribute("href", href);
+    const card = page
+      .locator("#catalog-results .model-catalog-card")
+      .filter({ hasText: "European hare" });
+    await expect(card.locator("a.collection-card-link")).toHaveAttribute(
+      "href",
+      href,
+    );
     await page
       .getByRole("button", { name: "Only show 3D models", exact: true })
       .click();

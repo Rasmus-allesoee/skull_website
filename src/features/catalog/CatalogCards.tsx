@@ -331,11 +331,7 @@ export function ModelCatalogCard({
   const commonName = taxon.names.english ?? taxon.scientificName;
   return (
     <article className="collection-card specimen-card model-catalog-card">
-      <a
-        href={model.href}
-        className="collection-card-link"
-        aria-label={`View ${commonName} (${specimen?.specimenId ?? model.modelId}) in 3D`}
-      >
+      <a href={model.href} className="collection-card-link">
         <div className="collection-card-image model-catalog-image">
           <ModelTurntablePreview
             poster={model.poster}
