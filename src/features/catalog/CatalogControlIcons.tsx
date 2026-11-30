@@ -67,3 +67,47 @@ export function ResetControlIcon() {
     </svg>
   );
 }
+
+const facetIconPaths = {
+  sex: (
+    <>
+      <circle cx="11" cy="10" r="4.5" />
+      <path d="M14.2 6.8 18.5 2.5M15 2.5h3.5V6M11 14.5V21M8 18h6" />
+    </>
+  ),
+  age: (
+    <path d="M7 3h10M7 21h10M8 3c0 4.5 4 5.5 4 9s-4 4.5-4 9M16 3c0 4.5-4 5.5-4 9s4 4.5 4 9" />
+  ),
+  condition: <path d="M4 17a8 8 0 1 1 16 0M12 17l3.5-4.5M4 20h16" />,
+  preparation: (
+    <path d="M9 3h6M10 3v6l-5.2 8.9A2 2 0 0 0 6.5 21h11a2 2 0 0 0 1.7-3.1L14 9V3M7.2 15h9.6" />
+  ),
+  length: (
+    <>
+      <rect x="2.5" y="8" width="19" height="8" rx="1" />
+      <path d="M6.5 8v3M10.5 8v4M14.5 8v3M18.5 8v4" />
+    </>
+  ),
+  mass: (
+    <>
+      <path d="M9.5 7.5a2.5 2.5 0 1 1 5 0" />
+      <path d="M6.3 8h11.4l2.3 12H4L6.3 8Z" />
+    </>
+  ),
+} as const;
+
+export type FacetIconName = keyof typeof facetIconPaths;
+
+/** Small line icon beside a filter group's name. */
+export function FacetIcon({ name }: { name: FacetIconName }) {
+  return (
+    <svg
+      className="catalog-facet-icon"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {facetIconPaths[name]}
+    </svg>
+  );
+}

@@ -132,6 +132,29 @@ export function serializeCatalogState(state: CatalogState): string {
   return parameters.toString();
 }
 
+export function sortDisplayName(sort: CatalogViewSort): string {
+  return {
+    browse: "family groups",
+    "common-name": "common name",
+    "scientific-name": "scientific name",
+    "skull-length": "skull length",
+    "skull-mass": "skull mass",
+  }[sort];
+}
+
+export function sortDirectionText(
+  sort: CatalogViewSort,
+  direction: SortDirection,
+): string {
+  if (sort === "skull-length" || sort === "skull-mass") {
+    return direction === "ascending" ? "Low–high" : "High–low";
+  }
+  if (sort === "browse") {
+    return direction === "ascending" ? "A–Z families" : "Z–A families";
+  }
+  return direction === "ascending" ? "A–Z" : "Z–A";
+}
+
 export function catalogStateIsActive(state: CatalogState): boolean {
   return serializeCatalogState(state).length > 0;
 }

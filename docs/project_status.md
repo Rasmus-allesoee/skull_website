@@ -6,7 +6,16 @@
 
 **Overall state:** The released baseline is [v1.1.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.1.0) at `33f907416658bcaccf2b9b1b543dcd3f95f3b9a7`. The 3D branch starts from integrated `main` `ddbdc65`. It implements the shared viewer, catalog, model compiler, turntable card previews, articulated mandibles, and free asset preparation. The hare, marten, badger, raccoon dog and red fox scans remain drafts. Local verification uses Node 24.18.0 and pnpm 11.21.0.
 
-**Next action:** In the local preview, try photograph zoom and the gallery 3D entry on a specimen page, review the feedback 5 settings panel on desktop and a phone, and the red fox's derived orientation, 164 mm scale and jaw hinge, along with the shared-view posters and turntables. The prepared five-file asset release requires Cloudflare Workers Free account/publication authorization and live verification before promotion. Real-phone GPU and touch evidence and normal PR and production-release approvals remain separate gates.
+**Next action:** In the local preview, try the filter panel on `/species` and `/3d` on desktop and a phone, then photograph zoom and the gallery 3D entry on a specimen page, review the feedback 5 settings panel on desktop and a phone, and the red fox's derived orientation, 164 mm scale and jaw hinge, along with the shared-view posters and turntables. The prepared five-file asset release requires Cloudflare Workers Free account/publication authorization and live verification before promotion. Real-phone GPU and touch evidence and normal PR and production-release approvals remain separate gates.
+
+## 0.36 Compact live filter panel (2026-11-30)
+
+- The owner found the "Filter physical skulls" dialog wasteful: a 58rem centred modal with an explanatory paragraph, full-row checkbox lists and an Apply footer (`agent_context/species_catalog_page/filter_pop_up_poor_design.png`). The shared `CatalogFilters` panel now drops from the Filters button, 34rem wide, over a light backdrop. At 48rem and below it is a bottom sheet with a "Show 12 taxa" button.
+- Each filter is one row, aligned like the 3D settings panel: a brass line icon and name, pill checkboxes, and a reset that appears while the row is active. Values follow life stage and preservation order, with Unknown and Not recorded last. Length and mass are paired number inputs whose placeholders show the recorded range.
+- The matching rules and the missing-value note moved into one ⓘ popover. The popover logic moved from the 3D settings panel into the shared `InfoHint` component, so both use the same code.
+- Choices apply immediately. The header shows the live result count, and each value counts the skulls that also match every other choice. A value that would empty the results is dashed but still selectable. The first change in a session adds one history entry and later changes replace it, so one Back undoes the session. The Filters button shows a count badge and the name "Filters (n active)". The map uses the same panel.
+- The catalog search field no longer has a brass border at rest, which made it look focused. It has a neutral border, a lighter one on hover, and the brass outline only while focused. The ⌕ icon turns brass on focus.
+- This checkpoint is committed locally; nothing was pushed.
 
 ## 0.35 Gallery heading 3D link (2026-11-28)
 

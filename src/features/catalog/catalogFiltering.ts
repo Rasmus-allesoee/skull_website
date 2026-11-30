@@ -6,6 +6,7 @@ import type {
 } from "@/domain/catalog/queries";
 import type { CatalogSearchDocument } from "@/domain/search/documents";
 
+import { hasFeatureFilters, specimenMatchesFilters } from "./catalogFacets";
 import type { CatalogState } from "./catalogState";
 
 export interface SpeciesMatchSummary {
@@ -153,17 +154,7 @@ export function filterCatalog(
 }
 
 export function hasSpecimenFeatureFilters(state: CatalogState): boolean {
-  return (
-    state.modelsOnly ||
-    state.sex.length > 0 ||
-    state.age.length > 0 ||
-    state.condition.length > 0 ||
-    state.preparation.length > 0 ||
-    state.lengthMin !== null ||
-    state.lengthMax !== null ||
-    state.massMin !== null ||
-    state.massMax !== null
-  );
+  return state.modelsOnly || hasFeatureFilters(state);
 }
 
 function taxonMatchesScope(
@@ -194,51 +185,8 @@ function specimenMatchesFeatures(
   card: SpecimenCardRecord,
   state: CatalogState,
 ): boolean {
-  const specimen = card.specimen;
   if (state.modelsOnly && !card.model) return false;
-  if (state.sex.length > 0 && !state.sex.includes(specimen.sex)) return false;
-  if (state.age.length > 0 && !state.age.includes(specimen.ageClass)) {
-    return false;
-  }
-  if (
-    state.condition.length > 0 &&
-    !state.condition.includes(specimen.condition)
-  ) {
-    return false;
-  }
-  if (
-    state.preparation.length > 0 &&
-    !specimen.preparation.defleshing.method.some((method) =>
-      state.preparation.includes(method),
-    )
-  ) {
-    return false;
-  }
-  return (
-    measurementMatchesRange(
-      specimen.measurements.skullLength,
-      state.lengthMin,
-      state.lengthMax,
-    ) &&
-    measurementMatchesRange(
-      specimen.measurements.skullMass,
-      state.massMin,
-      state.massMax,
-    )
-  );
-}
-
-function measurementMatchesRange(
-  measurement: SpecimenCardRecord["specimen"]["measurements"]["skullLength"],
-  minimum: number | null,
-  maximum: number | null,
-): boolean {
-  if (minimum === null && maximum === null) return true;
-  if (measurement.value === null) return false;
-  return (
-    (minimum === null || measurement.value >= minimum) &&
-    (maximum === null || measurement.value <= maximum)
-  );
+  return specimenMatchesFilters(card.specimen, state);
 }
 
 function measurementRange(

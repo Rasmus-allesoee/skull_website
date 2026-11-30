@@ -7031,8 +7031,7 @@ h3 {
 }
 
 .catalog-sort-control select:focus-visible,
-.catalog-compact-select select:focus-visible,
-.catalog-filter-content input:focus-visible {
+.catalog-compact-select select:focus-visible {
   outline: 0.1875rem solid var(--color-accent);
   outline-offset: 0.125rem;
 }
@@ -7374,166 +7373,346 @@ h3 {
   padding-inline: 0.9rem;
 }
 
-.catalog-filter-dialog {
-  width: min(58rem, calc(100vw - 2rem));
+/* Filter panel: drops from the Filters button on wide screens (placed by
+   CatalogFilters through --filter-left/--filter-top) and becomes a bottom
+   sheet on narrow ones. Choices apply live, so the backdrop stays light. */
+.catalog-filter-panel {
+  position: fixed;
+  inset: var(--filter-top, 5rem) auto auto var(--filter-left, 0.5rem);
+  width: min(34rem, calc(100vw - 1rem));
   max-width: none;
-  max-height: min(90dvh, 52rem);
+  max-height: calc(100dvh - var(--filter-top, 5rem) - 0.75rem);
   padding: 0;
-  margin: auto;
+  margin: 0;
   overflow: hidden;
-  border: 1px solid var(--color-border);
-  border-radius: 0.3rem;
-  background: var(--color-bg);
+  border: 1px solid rgb(166 162 153 / 40%);
+  border-radius: 0.4rem;
+  background: var(--color-surface);
+  box-shadow: 0 1.25rem 3rem rgb(0 0 0 / 55%);
   color: var(--color-text);
+  font-size: 0.8rem;
 }
 
-.catalog-filter-dialog::backdrop {
-  background: rgb(3 5 4 / 82%);
-  backdrop-filter: blur(0.25rem);
+.catalog-filter-panel::backdrop {
+  background: rgb(3 5 4 / 28%);
+}
+
+.catalog-filter-panel[open] {
+  animation: catalog-filter-in 140ms ease-out;
+}
+
+@keyframes catalog-filter-in {
+  from {
+    opacity: 0;
+    translate: 0 -0.3rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .catalog-filter-panel[open] {
+    animation: none;
+  }
 }
 
 .catalog-filter-frame {
   display: grid;
-  max-height: min(90dvh, 52rem);
+  max-height: inherit;
   grid-template-rows: auto minmax(0, 1fr) auto;
 }
 
-.catalog-filter-frame > header {
+.catalog-filter-header {
   display: flex;
-  gap: 1rem;
-  align-items: start;
-  justify-content: space-between;
-  padding: 1rem 1.25rem;
+  min-width: 0;
+  gap: 0.2rem;
+  align-items: center;
+  padding: 0.35rem 0.35rem 0.35rem 0.85rem;
   border-bottom: 1px solid var(--color-border);
-  background: var(--color-surface);
+  background: var(--color-surface-elevated);
 }
 
-.catalog-filter-frame h2 {
-  margin-bottom: 0.35rem;
-  font-size: clamp(1.6rem, 3vw, 2.35rem);
+.catalog-filter-header h2 {
+  margin: 0 0.1rem 0 0;
+  font-size: 1.15rem;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
-.catalog-filter-frame header p:last-child {
-  max-width: 54rem;
-  margin: 0;
+.catalog-filter-result {
+  margin-left: auto;
+  padding-inline: 0.35rem;
   color: var(--color-text-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.catalog-filter-header button {
+  display: inline-flex;
+  min-height: 2rem;
+  flex: none;
+  gap: 0.3rem;
+  align-items: center;
+  justify-content: center;
+  border-color: transparent;
+  background: transparent;
+}
+
+.catalog-filter-reset {
+  padding: 0 0.5rem;
+  color: var(--color-accent);
   font-size: 0.75rem;
 }
 
-.catalog-filter-content {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
-  padding: 1.25rem;
+.catalog-filter-reset .catalog-control-icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.catalog-filter-close {
+  width: 2rem;
+  padding: 0;
+  font-size: 1.3rem;
+  line-height: 1;
+}
+
+.catalog-filter-groups {
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 
-.catalog-filter-content fieldset {
-  min-width: 0;
-  padding: 0;
-  margin: 0;
-  border: 0;
+/* One row per filter: name | choices | group reset, aligned like the 3D
+   settings panel. */
+.catalog-facet {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr) 1.75rem;
+  column-gap: 0.5rem;
+  align-items: start;
+  padding: 0.45rem 0.35rem 0.45rem 0.85rem;
 }
 
-.catalog-filter-content legend {
-  width: 100%;
-  margin-bottom: 0.45rem;
+.catalog-facet + .catalog-facet {
+  border-top: 1px solid var(--color-border);
+}
+
+.catalog-facet-label {
+  display: flex;
+  min-height: 1.85rem;
+  gap: 0.45rem;
+  align-items: center;
   color: var(--color-accent);
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   font-weight: 600;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
 }
 
-.catalog-checkbox-fieldset > div {
-  border: 1px solid var(--color-border);
+.catalog-facet-icon {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
 }
 
-.catalog-checkbox-fieldset label {
-  display: grid;
-  min-height: 2.75rem;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 0.65rem;
+.catalog-facet-chips {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+/* The checkbox covers its chip, so the whole pill is the target. */
+.catalog-facet-chip {
+  position: relative;
+  display: inline-flex;
+  min-height: 1.85rem;
+  gap: 0.35rem;
   align-items: center;
-  padding: 0.35rem 0.65rem;
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-bg);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  cursor: pointer;
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease;
+}
+
+.catalog-facet-chip input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
   cursor: pointer;
 }
 
-.catalog-checkbox-fieldset label + label {
-  border-top: 1px solid var(--color-border);
-}
-
-.catalog-checkbox-fieldset input {
-  width: 1.1rem;
-  height: 1.1rem;
-  accent-color: var(--color-accent);
-}
-
-.catalog-checkbox-fieldset span {
-  font-size: 0.76rem;
-}
-
-.catalog-checkbox-fieldset small {
+.catalog-facet-chip small {
   color: var(--color-text-muted);
+  font-size: 0.68rem;
   font-variant-numeric: tabular-nums;
 }
 
-.catalog-range-fieldset > div {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.65rem;
+.catalog-facet-chip:hover {
+  border-color: rgb(166 162 153 / 55%);
 }
 
-.catalog-range-fieldset label > span:first-child {
-  display: block;
-  margin-bottom: 0.25rem;
-  color: var(--color-text-muted);
-  font-size: 0.68rem;
-}
-
-.catalog-number-input {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-}
-
-.catalog-number-input input {
-  min-width: 0;
-  min-height: 2.75rem;
-  padding: 0.45rem 0.65rem;
-  border: 0;
-  background: transparent;
-  color: var(--color-text);
-}
-
-.catalog-number-input b {
-  padding-right: 0.65rem;
-  color: var(--color-text-muted);
-  font-size: 0.7rem;
-  font-weight: 400;
-}
-
-.catalog-filter-frame > footer {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.85rem 1.25rem;
-  border-top: 1px solid var(--color-border);
-  background: var(--color-surface);
-}
-
-.catalog-filter-frame > footer button {
-  padding-inline: 0.9rem;
-}
-
-.catalog-filter-apply {
+.catalog-facet-chip:has(input:checked) {
   border-color: var(--color-accent);
+  background: rgb(183 154 104 / 16%);
+}
+
+.catalog-facet-chip:has(input:checked)::before {
+  margin-left: -0.15rem;
+  color: var(--color-accent);
+  content: "✓" / "";
+  font-size: 0.7rem;
+}
+
+.catalog-facet-chip:has(input:focus-visible) {
+  outline: 0.1875rem solid var(--color-accent);
+  outline-offset: 0.125rem;
+}
+
+/* No skull would match: still selectable, but quieter. */
+.catalog-facet-chip[data-empty] {
+  border-style: dashed;
+  color: var(--color-text-muted);
+}
+
+.catalog-facet-reset {
+  display: inline-flex;
+  width: 1.75rem;
+  min-height: 1.75rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  margin-top: 0.05rem;
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-accent);
+}
+
+.catalog-facet-reset .catalog-control-icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.catalog-range-inputs {
+  display: flex;
+  min-width: 0;
+  gap: 0.35rem;
+  align-items: center;
+  color: var(--color-text-muted);
+}
+
+.catalog-range-inputs input {
+  width: 5.5rem;
+  min-width: 0;
+  min-height: 1.85rem;
+  padding: 0.2rem 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.25rem;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.catalog-range-inputs input::placeholder {
+  color: var(--color-text-muted);
+  opacity: 0.7;
+}
+
+.catalog-range-inputs input:focus-visible {
+  outline: 0.1875rem solid var(--color-accent);
+  outline-offset: 0.125rem;
+}
+
+.catalog-range-unit {
+  min-width: 1.5rem;
+  font-size: 0.72rem;
+}
+
+/* The sheet's way back to the results; the anchored panel closes by
+   Escape, ×, or a click outside. */
+.catalog-filter-footer {
+  display: none;
+}
+
+.catalog-filter-trigger[data-active] {
+  border-color: rgb(183 154 104 / 60%);
+  color: var(--color-accent);
+}
+
+.catalog-filter-badge {
+  position: absolute;
+  top: 0.2rem;
+  right: 0.2rem;
+  min-width: 1rem;
+  height: 1rem;
+  padding: 0 0.2rem;
+  border-radius: 999px;
   background: var(--color-accent);
   color: var(--color-bg);
+  font-size: 0.6rem;
   font-weight: 600;
+  line-height: 1rem;
+  text-align: center;
+}
+
+/* ⓘ explanations shared by catalog panels (InfoHint). */
+.info-hint-button {
+  display: inline-flex;
+  width: 1.75rem;
+  min-height: 1.75rem;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  padding: 0.3rem;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--color-text-muted);
+}
+
+.info-hint-button:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  color: var(--color-accent);
+}
+
+.info-hint-icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.info-hint {
+  position: fixed;
+  inset: auto;
+  width: min(16rem, calc(100vw - 1rem));
+  padding: 0.6rem 0.75rem;
+  margin: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 0.4rem;
+  background: var(--color-surface-elevated);
+  box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 45%);
+  color: var(--color-text);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.info-hint p {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.info-hint p + p {
+  margin-top: 0.4rem;
 }
 
 .catalog-no-script-note {
@@ -7801,30 +7980,73 @@ h3 {
     text-align: left;
   }
 
-  .catalog-filter-dialog {
-    width: 100vw;
-    height: 100dvh;
-    max-height: none;
-    border: 0;
-    border-radius: 0;
-  }
-
-  .catalog-filter-frame {
-    height: 100dvh;
-    max-height: none;
-  }
-
-  .catalog-filter-content {
-    grid-template-columns: 1fr;
-  }
-
-  .catalog-filter-frame > footer {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .catalog-filter-frame > footer button {
+  .catalog-filter-panel {
+    inset: auto 0 0;
     width: 100%;
+    max-height: min(88dvh, 44rem);
+    border-width: 1px 0 0;
+    border-radius: 0.75rem 0.75rem 0 0;
+  }
+
+  .catalog-filter-panel::backdrop {
+    background: rgb(3 5 4 / 62%);
+  }
+
+  @keyframes catalog-filter-in {
+    from {
+      translate: 0 2rem;
+    }
+  }
+
+  .catalog-filter-header {
+    padding-left: 0.75rem;
+  }
+
+  .catalog-facet {
+    grid-template-columns: minmax(0, 1fr) 1.75rem;
+    row-gap: 0.25rem;
+    padding-inline: 0.75rem 0.35rem;
+  }
+
+  .catalog-facet-label {
+    min-height: 1.75rem;
+  }
+
+  .catalog-facet-chips,
+  .catalog-range-inputs {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .catalog-facet-reset {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .catalog-facet-chip,
+  .catalog-range-inputs input {
+    min-height: 2.25rem;
+  }
+
+  .catalog-range-inputs input {
+    flex: 1 1 0;
+    width: auto;
+    font-size: 1rem;
+  }
+
+  .catalog-filter-footer {
+    display: block;
+    padding: 0.5rem 0.75rem calc(0.5rem + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--color-border);
+    background: var(--color-surface-elevated);
+  }
+
+  .catalog-filter-footer button {
+    width: 100%;
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    color: var(--color-bg);
+    font-weight: 600;
   }
 }
 
@@ -7833,13 +8055,17 @@ h3 {
   .catalog-search-input-wrap,
   .catalog-suggestions-surface,
   .catalog-taxonomy-drawer,
-  .catalog-filter-dialog,
+  .catalog-filter-panel,
   .catalog-empty-state,
   .catalog-filter-chips button,
   .catalog-filter-chips a,
-  .catalog-checkbox-fieldset > div,
-  .catalog-number-input {
+  .catalog-facet-chip,
+  .catalog-range-inputs input {
     border-color: CanvasText;
+  }
+
+  .catalog-facet-chip:has(input:checked) {
+    outline: 2px solid Highlight;
   }
 
   .catalog-mode-control input:checked + span,
