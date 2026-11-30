@@ -494,7 +494,7 @@ export function MeasurementReferenceBoard({
                     <button
                       type="button"
                       className="measurement-table-target"
-                      aria-label={`Show measurement ${definition.number}: ${definition.name} on its reference diagram`}
+                      aria-label={`Show measurement ${String(definition.number).padStart(2, "0")}: ${definition.name} on its reference diagram`}
                       aria-controls={`measurement-figure-${resolvePreferredDiagram(reference.diagrams, definition.number)?.id}`}
                       aria-pressed={selectedNumber === definition.number}
                       onClick={(event) =>

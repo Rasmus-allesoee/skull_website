@@ -191,9 +191,9 @@ export function TaxonCard({
           href={buildComparisonHref([
             { id: `specimen:${comparisonSpecimen.specimenId}` },
           ])}
-          aria-label={`Compare skull ${comparisonSpecimen.specimenId}`}
         >
-          Compare {comparisonSpecimen.specimenId} →
+          Compare {comparisonSpecimen.specimenId}{" "}
+          <span aria-hidden="true">→</span>
         </Link>
         {modelSpecimen?.model && (
           <a
@@ -423,9 +423,8 @@ function SpecimenCompareLink({ specimenId }: { specimenId: string }) {
     <Link
       className="collection-card-compare"
       href={buildComparisonHref([{ id: `specimen:${specimenId}` }])}
-      aria-label={`Compare skull ${specimenId}`}
     >
-      Compare {specimenId} →
+      Compare {specimenId} <span aria-hidden="true">→</span>
     </Link>
   );
 }

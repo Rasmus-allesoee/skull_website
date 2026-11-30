@@ -1019,7 +1019,9 @@ test("site entry points create explicit shareable comparison destinations", asyn
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Open Skull Comparison" }).click();
+  await page
+    .getByRole("link", { name: /^Calibrated comparison Skull Comparison\b/ })
+    .click();
   await expect(page).toHaveURL("/compare");
 
   await page.goto("/species/raccoon-dog/specimens/SPEC-0001");
@@ -1033,7 +1035,7 @@ test("site entry points create explicit shareable comparison destinations", asyn
 
   await page.goto("/species?mode=specimens");
   const catalogAction = page
-    .getByRole("link", { name: "Compare skull SPEC-0001" })
+    .getByRole("link", { name: "Compare SPEC-0001" })
     .first();
   await expect(catalogAction).toHaveAttribute(
     "href",

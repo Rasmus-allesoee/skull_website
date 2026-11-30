@@ -147,7 +147,7 @@ test("higher-rank search scopes physical specimens without duplicates", async ({
   expect(
     new Set(
       await specimenButtons.evaluateAll((buttons) =>
-        buttons.map((button) => button.getAttribute("aria-label")),
+        buttons.map((button) => button.textContent),
       ),
     ).size,
   ).toBe(10);
@@ -189,7 +189,9 @@ test("exact specimen deep links synchronize popup, list, URL, and uncertainty se
     popup.getByRole("link", { name: "View specimen" }),
   ).toHaveAttribute("href", "/species/harbour-seal/specimens/SPEC-0013");
   await expect(
-    page.getByRole("button", { name: "Show Harbour seal, SPEC-0013, on map" }),
+    page.getByRole("button", {
+      name: /^Show Harbour seal .*SPEC-0013 on map$/,
+    }),
   ).toBeVisible();
   await expect(page.locator(".map-canvas-frame")).toHaveAttribute(
     "data-uncertainty-count",
