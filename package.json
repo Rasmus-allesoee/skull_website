@@ -73,7 +73,7 @@
     "postprocessing": "6.39.6",
     "react": "19.2.8",
     "react-dom": "19.2.8",
-    "sharp": "0.35.4",
+    "sharp": "0.35.5",
     "three": "0.187.0",
     "three-mesh-bvh": "0.9.18",
     "zod": "4.6.5"
