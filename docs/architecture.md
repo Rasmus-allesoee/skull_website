@@ -37,7 +37,7 @@ The architecture must make a photographically rich catalog feel fast while prote
 | Hosting | Vercel, configured in Phase 7 | Preview deployments and Next.js production integration |
 | Observability | `@vercel/analytics` 2.0.1 | Production-only aggregated page views; no custom events |
 
-Patch dependencies are pinned in `package.json`/`pnpm-lock.yaml` and updated through reviewed Dependabot pull requests. Major or architecture-changing upgrades require an ADR.
+Patch dependencies are pinned in `package.json`/`pnpm-lock.yaml` and updated through reviewed Dependabot pull requests. Dependabot runs monthly: one grouped pull request carries every minor and patch update, each major version gets its own pull request, and `@types/node` majors wait for the Node runtime. Major or architecture-changing upgrades require an ADR.
 
 ## 3. System context
 
