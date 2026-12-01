@@ -569,7 +569,31 @@ export const profileFrontmatterSchema = z
     }
   });
 
-export const taxonomySnapshotSchema = z.strictObject({
+const taxonomySnapshotMatchShape = {
+  usage_key: z.number().int().positive(),
+  scientific_name: z.string(),
+  canonical_name: z.string(),
+  rank: z.string(),
+  status: z.string(),
+  confidence: z.number().min(0).max(100),
+  match_type: z.string(),
+  kingdom: z.string(),
+  phylum: z.string(),
+  class: z.string(),
+  order: z.string(),
+  family: z.string(),
+  genus: z.string(),
+  species: z.string(),
+};
+
+const taxonomySnapshotReviewSchema = z.strictObject({
+  state: z.enum(["pending", "accepted", "rejected"]),
+  reviewed_on: z.union([z.iso.date(), z.literal("")]),
+  notes: z.string(),
+});
+
+/** Version 1: GBIF's v1 Species Match API, which GBIF now documents as deprecated. */
+const taxonomySnapshotV1Schema = z.strictObject({
   schema_version: z.literal(1),
   snapshot_id: z.string(),
   provider: z.literal("GBIF Species Match API"),
@@ -579,28 +603,41 @@ export const taxonomySnapshotSchema = z.strictObject({
     taxon_id: z.string(),
     scientific_name: z.string(),
   }),
-  match: z.strictObject({
-    usage_key: z.number().int().positive(),
-    scientific_name: z.string(),
-    canonical_name: z.string(),
-    rank: z.string(),
-    status: z.string(),
-    confidence: z.number().min(0).max(100),
-    match_type: z.string(),
-    kingdom: z.string(),
-    phylum: z.string(),
-    class: z.string(),
-    order: z.string(),
-    family: z.string(),
-    genus: z.string(),
-    species: z.string(),
-  }),
-  review: z.strictObject({
-    state: z.enum(["pending", "accepted", "rejected"]),
-    reviewed_on: z.union([z.iso.date(), z.literal("")]),
-    notes: z.string(),
-  }),
+  match: z.strictObject(taxonomySnapshotMatchShape),
+  review: taxonomySnapshotReviewSchema,
 });
+
+/**
+ * Version 2: GBIF's `/v2/species/match`, queried with rank, kingdom and class
+ * hints. It also records the accepted usage of a synonym and the IUCN Red List
+ * category, which the submission review uses to flag threatened species.
+ */
+const taxonomySnapshotV2Schema = z.strictObject({
+  schema_version: z.literal(2),
+  snapshot_id: z.string(),
+  provider: z.literal("GBIF Species Match API v2"),
+  endpoint: z.literal("https://api.gbif.org/v2/species/match"),
+  queried_on: z.iso.date(),
+  query: z.strictObject({
+    taxon_id: z.string(),
+    scientific_name: z.string(),
+    taxon_rank: z.string(),
+    kingdom: z.literal("Animalia"),
+    class: z.string().optional(),
+  }),
+  match: z.strictObject({
+    ...taxonomySnapshotMatchShape,
+    accepted_usage_key: z.number().int().positive().nullable(),
+    accepted_canonical_name: z.string().nullable(),
+    iucn_category: z.string().nullable(),
+  }),
+  review: taxonomySnapshotReviewSchema,
+});
+
+export const taxonomySnapshotSchema = z.discriminatedUnion("schema_version", [
+  taxonomySnapshotV1Schema,
+  taxonomySnapshotV2Schema,
+]);
 
 function measurementStatusSchema() {
   return z.enum(["measured", "approximate", "not_recorded", "not_applicable"]);

@@ -702,10 +702,12 @@ Each gate ends with verified evidence and a local commit, following AGENTS.md §
 
 ### Gate 1 — Data-contract foundation (schema version 8)
 
+**Complete 2026-12-01** (project status sections 0.44–0.46).
+
 - **Done 2026-12-01:** per-record canonical files, loader, `content:table` export, fixtures.
 - **Done 2026-12-01:** `record_source`, `submission_id`, `contributor_credit`, specimen-level identification, family-level taxa with tree/list/search parity, rights value, vocabulary additions, media quality and cut-out provenance.
 - **Done 2026-12-01:** migration of 15 taxa and 18 specimens. **Acceptance:** the compiled collection, search documents and map records are identical to v1.2.0 except for the new fields; every existing route, redirect and test passes.
-- Taxonomy adapter moved to GBIF `/v2/species/match`, keeping the snapshot format versioned.
+- **Done 2026-12-01:** taxonomy adapter moved to GBIF `/v2/species/match`, keeping the snapshot format versioned (snapshot schema version 2, with IUCN category and synonym accepted usage).
 - Documentation: content data model, architecture, an ADR superseding ADR 0002's source format. **Done 2026-12-01** for the parts above ([ADR 0017](../decisions/0017-per-record-canonical-sources.md)).
 
 ### Gate 2 — Submission domain
@@ -824,6 +826,7 @@ Assumptions to replace with measurements:
 
 Evidence log:
 
+- **2026-12-01, GBIF v2 with hints.** A live dry run of `pnpm taxonomy:refresh -- --taxon-id TAX-0006 --dry-run` matched *Larus* as `EXACT` at confidence 100 with the rank, kingdom and class hints. Without hints, v2 returned `HIGHERRANK` at 92 for the same name. Probes on 2026-12-01 covered a species (*Alca torda*, IUCN `LC`), a synonym (*Felis lynx* → *Lynx lynx*), a family (*Laridae*) and an unknown name (`NONE`); trimmed copies are the adapter's test fixtures.
 - **2026-12-01, schema 8 migration equivalence.** `scripts/migrations/schema-8-records.ts --from cd05c9f` wrote 15 taxon and 18 specimen files from the v7 CSVs. Every value round-trips: converting each file back gives the original flat fields. A comparison script then checked the artifacts of a content build from the new files against the v1.2.0 build. The collection, media manifest, search documents, public search index and map records were identical, apart from the schema version, the new provenance and identification fields and the three media provenance fields. The comparison also confirmed that each specimen's new confidence equals its old taxon's. The models, Home media, measurement reference, comparison reference and preparation guide artifacts were byte-for-byte identical.
 
 ## 18. Documentation and ADR obligations
@@ -855,7 +858,8 @@ Keep this plan current during implementation:
 - 2026-11-30 — Plan created from the owner's brief and four answered decisions (OD1–OD4). Owner amended OD3: minimum identification is family, not genus.
 - 2026-12-01 — Owner approved the plan as written with every recommendation in section 16 (P1–P12). ADR 0016 Accepted. Gate 0 complete except the image-transformation reading.
 - 2026-12-01 — Gate 1, first part: per-record sources and the schema-8 fields (ADR 0017). Choices made while implementing: omission as the only missing-value form, derived date precision, method-aware preparation durations, optional `specimen_id_raw`, and removal of the taxon-level confidence in favour of the specimen's. The one-off `migration:prepare` tool was retired, because it produced a proposed CSV that no longer has a target.
-- 2026-12-01 — Gate 1, second part: family-level taxa. One shared formatter now writes identifications for exhibits, cards, breadcrumbs, the tree drawer, search and the map. Compact italic surfaces moved to Gate 7. The GBIF v2 adapter remains.
+- 2026-12-01 — Gate 1, second part: family-level taxa. One shared formatter now writes identifications for exhibits, cards, breadcrumbs, the tree drawer, search and the map. Compact italic surfaces moved to Gate 7.
+- 2026-12-01 — Gate 1, third part: the GBIF v2 adapter, a pure module that Gate 3's taxon picker can reuse. Gate 1 is complete; Gate 2 (submission domain) is next.
 
 ## 20. Research references
 

@@ -6,7 +6,20 @@
 
 **Overall state:** The released baseline is [v1.2.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.2.0) at `6d986d5b1003c78fc112afb39c9bd6c5f7165eed` (merge of #43). #37 (`4457c4a`) brought in the dependency updates. Model files are served from `https://skull-collection-models.skull-collection.workers.dev`. Local verification uses Node 24.18.0 and pnpm 11.21.0.
 
-**Next action:** Finish Gate 1 of the approved [specimen submission plan](plans/specimen-submission-system.md) on `agent/specimen-submission-system` with the GBIF `/v2/species/match` taxonomy adapter (section 0.45). The owner can complete Gate 0 by reading this month's image transformations in the Vercel Usage dashboard, or by approving the Vercel connector's access to the `rasmus-allesoee` scope. Collect real-phone GPU evidence for the 3D viewer (plan section 17.13). Add future models with `pnpm models:publish`.
+**Next action:** Gate 2 of the approved [specimen submission plan](plans/specimen-submission-system.md) on `agent/specimen-submission-system`: submission schema, field and rule registries, the thresholds file, the state machine, the shared vocabulary module, reference ranges and the pure ingest function with golden tests (section 0.46). Gate 0 still needs this month's image-transformation count from the Vercel Usage dashboard. The owner can complete Gate 0 by reading this month's image transformations in the Vercel Usage dashboard, or by approving the Vercel connector's access to the `rasmus-allesoee` scope. Collect real-phone GPU evidence for the 3D viewer (plan section 17.13). Add future models with `pnpm models:publish`.
+
+## 0.46 GBIF v2 taxonomy adapter; Gate 1 complete (2026-12-01)
+
+- `pnpm taxonomy:refresh` now uses GBIF's `/v2/species/match`, because GBIF documents the v1 endpoint as deprecated. It goes through a pure adapter, `src/domain/taxonomy/gbif.ts`, which Gate 3's taxon picker can reuse. The query sends the local rank, `kingdom=Animalia` and the class as hints.
+- **Snapshot version 2.** New snapshots are `schema_version` 2. They keep the v1 `match` fields the compiler compares and add a synonym's accepted usage and the IUCN Red List category, which the submission review needs for threatened-species flags. The 15 existing version-1 snapshots stay valid evidence and were not re-queried.
+- **Live check.** A dry run for TAX-0006 matched *Larus* `EXACT` at confidence 100 with the hints. Without them, v2 returns `HIGHERRANK` at 92. Nothing was written.
+- With this, Gate 1 of the submission plan is complete: schema 8, family-level taxa and the v2 adapter.
+
+### Verification for 0.46
+
+- Six adapter tests use trimmed responses recorded from the live API on 2026-12-01: an exact species, a synonym, a family, no match, the query URL and snapshot validation.
+- Formatting, ESLint (excluding `.claude/**`), `pnpm validate:content`, `pnpm typecheck`, `pnpm test` (197 tests in 41 files) and `pnpm test:fixtures` passed. No route or rendering changed, so no browser journeys were run.
+- Committed locally; nothing was pushed.
 
 ## 0.45 Family-level taxa (2026-12-01)
 

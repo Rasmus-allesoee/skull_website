@@ -192,10 +192,10 @@ The statically prerendered `/species` HTML contains the default published cards 
 
 ## 9. Taxonomy maintenance
 
-Scientific names are checked through an explicit maintenance command using the current Catalogue of Life Extended Release via GBIF's species matching service.
+Scientific names are checked through an explicit maintenance command using the current Catalogue of Life Extended Release via GBIF's species matching service. Since 2026-12-01 `pnpm taxonomy:refresh` uses GBIF's `/v2/species/match` through the pure adapter in `src/domain/taxonomy/gbif.ts`, because GBIF documents the v1 endpoint as deprecated. The query carries the local rank, `kingdom=Animalia` and the class as hints, which keeps homonyms in other groups out of the match.
 
 - The command is never part of `pnpm build`.
-- Results are stored as a dated local snapshot with query, match, rank, status, identifiers, confidence, and review state.
+- Results are stored as a dated local snapshot with query, match, rank, status, identifiers, confidence, and review state. Version-2 snapshots also record a synonym's accepted usage and the IUCN Red List category. Version-1 snapshots remain valid evidence and are not re-queried automatically.
 - Exact accepted matches may update verification metadata.
 - Fuzzy, synonym, conflicting, or higher-rank results require human review and never rewrite supplied identification automatically.
 - Curated Danish names are not machine-translated.

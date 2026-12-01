@@ -395,7 +395,7 @@ Rules:
 - A record identified only to family (schema 8, owner decision OD3) has rank `family`, qualifier `indet`, a `scientific_name` equal to its family name, no genus fields, and the reserved slug `{family_slug}-indet`, so each family has at most one. It is written "Laridae, genus undetermined" in roman type, because names above genus are not italicized. Its lineage ends at the family: the drawer, the no-JavaScript list and the family rank page list it directly under the family, and no genus node includes it. The curator later moves its specimens to a genus or species taxon (plan Gate 9).
 - Common names are curated display terms. Search aliases can include historic names, alternate spellings, and language variants but are not all displayed as accepted names.
 - Danish diacritics are preserved. A normalized search field may additionally match ASCII input.
-- Taxonomy refresh records evidence; a human accepts any scientific-name or hierarchy change.
+- Taxonomy refresh records evidence; a human accepts any scientific-name or hierarchy change. A snapshot is `schema_version` 1 (GBIF's deprecated v1 match) or 2 (`/v2/species/match`). Version 2 also stores the query's rank, kingdom and class hints, a synonym's `accepted_usage_key` and `accepted_canonical_name`, and `iucn_category`. Both share the `match` fields the compiler compares; a family match has an empty genus and species.
 
 ### Generated catalog-search projection
 

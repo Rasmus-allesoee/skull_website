@@ -5,7 +5,7 @@ This directory holds maintained plans for substantial features and migrations. S
 | Plan | Status | Next action |
 | --- | --- | --- |
 | [Specimen 3D viewer](3d-specimen-viewer.md) | Approved 2026-11-13; released in v1.2.0 with five models on the free Cloudflare host (2026-11-30) | Real-device GPU acceptance; later models follow `pnpm models:publish` |
-| [Specimen submission system](specimen-submission-system.md) | Approved 2026-12-01 with every recommendation (P1–P12); [ADR 0016](../decisions/0016-reviewed-community-specimen-submissions.md) Accepted; in implementation on `agent/specimen-submission-system` | Gate 0 image-transformation reading; Gate 1 data-contract foundation (schema version 8) |
+| [Specimen submission system](specimen-submission-system.md) | Approved 2026-12-01 with every recommendation (P1–P12); [ADR 0016](../decisions/0016-reviewed-community-specimen-submissions.md) Accepted; in implementation on `agent/specimen-submission-system` | Gate 1 complete; Gate 2 submission domain. Gate 0's image-transformation reading is still open |
 
 ## Document boundaries
 

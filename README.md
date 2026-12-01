@@ -104,7 +104,7 @@ On macOS, find the computer's active LAN IPv4 address (commonly with `ipconfig g
 | `pnpm content:table` | Write read-only spreadsheet views of every taxon and specimen record to ignored `.generated/tables/` |
 | `pnpm migration:audit` | Verify the reviewed Phase 6 raw-export fingerprints, complete row dispositions, and media coverage |
 | `pnpm comparison:audit` | Report calibrated comparison eligibility and explicit missing-view reasons |
-| `pnpm taxonomy:refresh -- --taxon-id TAX-0001 --dry-run` | Query GBIF explicitly without changing curated taxonomy or writing a snapshot |
+| `pnpm taxonomy:refresh -- --taxon-id TAX-0001 --dry-run` | Query GBIF's `/v2/species/match` explicitly without changing curated taxonomy or writing a snapshot; without `--dry-run` it writes a pending version-2 snapshot |
 | `pnpm lint` | Run ESLint with the Next.js and repository rules |
 | `pnpm typecheck` | Run TypeScript without emitting files |
 | `pnpm format:check` | Verify formatting without modifying files |
