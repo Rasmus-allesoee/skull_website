@@ -6,7 +6,14 @@
 
 **Overall state:** The released baseline is [v1.2.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.2.0) at `6d986d5b1003c78fc112afb39c9bd6c5f7165eed` (merge of #43). #37 (`4457c4a`) brought in the dependency updates. Model files are served from `https://skull-collection-models.skull-collection.workers.dev`. Local verification uses Node 24.18.0 and pnpm 11.21.0.
 
-**Next action:** Gate 2 of the approved [specimen submission plan](plans/specimen-submission-system.md) on `agent/specimen-submission-system`: submission schema, field and rule registries, the thresholds file, the state machine, the shared vocabulary module, reference ranges and the pure ingest function with golden tests (section 0.46). Gate 0 still needs this month's image-transformation count from the Vercel Usage dashboard. The owner can complete Gate 0 by reading this month's image transformations in the Vercel Usage dashboard, or by approving the Vercel connector's access to the `rasmus-allesoee` scope. Collect real-phone GPU evidence for the 3D viewer (plan section 17.13). Add future models with `pnpm models:publish`.
+**Next action:** Gate 2 of the approved [specimen submission plan](plans/specimen-submission-system.md) on `agent/specimen-submission-system`: submission schema, field and rule registries, the thresholds file, the state machine, the shared vocabulary module, reference ranges and the pure ingest function with golden tests (sections 0.46 and 0.47). Collect real-phone GPU evidence for the 3D viewer (plan section 17.13). Add future models with `pnpm models:publish`.
+
+## 0.47 Gate 0 complete: image-transformation reading (2026-12-01)
+
+- The owner read the Vercel Usage dashboard: **396 of 5,000 image transformations** in the current period (the last 30 days), with a daily peak of about 100. That is about 8% of the Hobby cap.
+- There is headroom for now. The last production warm-up created about 16 variants per photograph (1,639 for 104), so the remaining ~4,600 transformations would cover roughly 290 new photographs, or about 48 six-view specimens, in one month. This is an estimate from that warm-up, not a measured limit. The plan's decision stands: Gate 6 removes runtime transformations before public launch.
+- This was the last open Gate 0 item, so Gate 0 is complete. The plan's sections 2.2, 13, 15 and 17 and the plans index record the reading.
+- Documentation only. Committed locally; nothing was pushed.
 
 ## 0.46 GBIF v2 taxonomy adapter; Gate 1 complete (2026-12-01)
 
@@ -73,7 +80,7 @@
   - "Laridae, genus undetermined" with `laridae-indet`;
   - warning-only plausibility.
 - [ADR 0016](decisions/0016-reviewed-community-specimen-submissions.md) is Accepted. The plan, plans index, ADR index, backlog entry and `AGENTS.md` now say the feature is approved and in implementation. The approval still does not authorize external accounts, storage, secrets, opening the form, pushing, merging or deploying.
-- **Gate 0 open item:** the monthly image-transformation count is not read yet. The Vercel connector returned 403 for the `rasmus-allesoee` scope and needs the owner to approve its access, or the owner can read the count in the Usage dashboard. The reading changes no Gate 1 work; Gate 6 removes the dependency before public launch either way.
+- **Gate 0 open item (resolved in section 0.47):** the monthly image-transformation count was not read yet, because the Vercel connector returned 403 for the `rasmus-allesoee` scope. The owner read it later the same day: 396 of 5,000.
 - Documentation only. Committed locally; nothing was pushed.
 
 ## 0.42 Specimen submission system planned (2026-11-30)

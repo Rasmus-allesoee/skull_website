@@ -97,7 +97,7 @@ Checked on 2026-11-30 against official documentation. Recheck before provisionin
 | GBIF API | Anonymous, CORS `*`. `/v1/species/suggest` and vernacular search work but rank common names poorly ("badger" returned a snail first). `/v2/species/match` returns the classification and an IUCN status. GBIF's documentation now labels the v1 Species API deprecated | GBIF remains the taxonomic authority; common-name discovery needs a better source; the existing `taxonomy:refresh` adapter should move to v2 |
 | iNaturalist API | Anonymous, CORS `*`. Autocomplete put European badger and red fox first for "badger" and "red fox", returned four gull species for "herring gull", and includes reference photos | Good discovery source for the taxon picker, re-verified against GBIF. Usage terms and rate limits must be confirmed (Gate 3) |
 
-**Unmeasured:** the site's current monthly image-transformation count. Read it from the Vercel usage dashboard in Gate 0.
+**Measured 2026-12-01 (Gate 0):** 396 of 5,000 image transformations in the last 30 days, with a daily peak of about 100, read by the owner from the Vercel Usage dashboard. At about 16 variants per photograph, the remaining headroom covers roughly 290 new photographs a month, so the risk is real for a growing collection but not imminent. Gate 6 stays before public launch.
 
 ## 3. Architecture
 
@@ -696,8 +696,10 @@ Each gate ends with verified evidence and a local commit, following AGENTS.md §
 
 ### Gate 0 — Approval and decisions
 
+**Complete 2026-12-01** (project status sections 0.43 and 0.47).
+
 - Owner approves this plan and answers P1–P12 (section 16). **Done 2026-12-01:** approved as written, with every recommendation.
-- Read the current monthly image-transformation count from the Vercel usage dashboard (section 2.2).
+- Read the current monthly image-transformation count from the Vercel usage dashboard (section 2.2). **Done 2026-12-01:** 396 of 5,000 in the last 30 days, peak about 100 a day.
 - ADR 0016 becomes Accepted, or is revised. **Done 2026-12-01:** Accepted unchanged.
 
 ### Gate 1 — Data-contract foundation (schema version 8)
@@ -780,7 +782,7 @@ Gate 9 may start after Gate 5 if family-level identifications accumulate.
 | Risk | Likelihood | Mitigation |
 | --- | --- | --- |
 | Free-tier block (Blob or Actions) for up to 30 days | Medium as volume grows | Circuit breaker below limits; originals deleted in minutes; package-mode fallback; cost decision documented |
-| Image transformation cap stops thumbnails | Medium, pre-existing | Gate 6 before public launch; measure now (Gate 0) |
+| Image transformation cap stops thumbnails | Medium, pre-existing | Gate 6 before public launch. Measured in Gate 0: 396 of 5,000 a month (about 8%) |
 | Cut-out quality too low for some photos | Medium | Spike with ground truth; contributor cut-outs accepted; owner review; retake requests |
 | Review backlog | Depends on popularity | One-click review; batching; clear "what we accept"; intake pause; trusted-contributor option later |
 | Thresholds wrong or too strict | Medium | Calibrated on real photos; warnings not blocks; thresholds in a reviewed config |
@@ -815,7 +817,6 @@ The owner approved the plan as written on 2026-12-01, which confirms the recomme
 
 Assumptions to replace with measurements:
 
-- Monthly image transformations in production today (Gate 0).
 - Upload size per photo after browser normalization; codec choice (Gate 3).
 - Photo-rule thresholds and false-warning rates (Gate 3).
 - Cut-out quality, time and model size (Gate 4).
@@ -826,6 +827,7 @@ Assumptions to replace with measurements:
 
 Evidence log:
 
+- **2026-12-01, image transformations.** The owner read the Vercel Usage dashboard: 396 of 5,000 transformations in the current period (the last 30 days), with a daily peak of about 100. The last production warm-up made 1,639 variants for 104 photographs, about 16 each, so the remaining ~4,600 would cover roughly 290 new photographs in a month. That figure is an estimate. Section 2.2 and the risk table use this reading.
 - **2026-12-01, GBIF v2 with hints.** A live dry run of `pnpm taxonomy:refresh -- --taxon-id TAX-0006 --dry-run` matched *Larus* as `EXACT` at confidence 100 with the rank, kingdom and class hints. Without hints, v2 returned `HIGHERRANK` at 92 for the same name. Probes on 2026-12-01 covered a species (*Alca torda*, IUCN `LC`), a synonym (*Felis lynx* → *Lynx lynx*), a family (*Laridae*) and an unknown name (`NONE`); trimmed copies are the adapter's test fixtures.
 - **2026-12-01, schema 8 migration equivalence.** `scripts/migrations/schema-8-records.ts --from cd05c9f` wrote 15 taxon and 18 specimen files from the v7 CSVs. Every value round-trips: converting each file back gives the original flat fields. A comparison script then checked the artifacts of a content build from the new files against the v1.2.0 build. The collection, media manifest, search documents, public search index and map records were identical, apart from the schema version, the new provenance and identification fields and the three media provenance fields. The comparison also confirmed that each specimen's new confidence equals its old taxon's. The models, Home media, measurement reference, comparison reference and preparation guide artifacts were byte-for-byte identical.
 
@@ -860,6 +862,7 @@ Keep this plan current during implementation:
 - 2026-12-01 — Gate 1, first part: per-record sources and the schema-8 fields (ADR 0017). Choices made while implementing: omission as the only missing-value form, derived date precision, method-aware preparation durations, optional `specimen_id_raw`, and removal of the taxon-level confidence in favour of the specimen's. The one-off `migration:prepare` tool was retired, because it produced a proposed CSV that no longer has a target.
 - 2026-12-01 — Gate 1, second part: family-level taxa. One shared formatter now writes identifications for exhibits, cards, breadcrumbs, the tree drawer, search and the map. Compact italic surfaces moved to Gate 7.
 - 2026-12-01 — Gate 1, third part: the GBIF v2 adapter, a pure module that Gate 3's taxon picker can reuse. Gate 1 is complete; Gate 2 (submission domain) is next.
+- 2026-12-01 — Gate 0 complete: the owner read 396 of 5,000 image transformations for the last 30 days. Gate 6's timing (before public launch) is unchanged.
 
 ## 20. Research references
 
