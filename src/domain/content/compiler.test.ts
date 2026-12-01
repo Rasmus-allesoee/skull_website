@@ -2,10 +2,16 @@ import { describe, expect, it } from "vitest";
 
 import { buildContent } from "../../../scripts/lib/content";
 import { calculateSubjectBounds } from "../../../scripts/lib/media";
-import { classifyTaxonomyMatch } from "./compiler";
+import { classifyTaxonomyMatch, compileCollection } from "./compiler";
 import { parseStrictCsv } from "./csv";
 import { parseProfile } from "./profile";
 import { mediaSourceSchema, rawTaxonSchema, taxonHeaders } from "./schemas";
+import type { SpecimenSource, TaxonSource } from "./sources";
+import {
+  specimenSourceToRaw,
+  taxonSourceSchema,
+  taxonSourceToRaw,
+} from "./sources";
 import { ValidationError } from "./types";
 
 describe("content compiler", () => {
@@ -265,6 +271,110 @@ describe("content compiler", () => {
       false,
     );
     expect(declaration({})).toBe(false);
+  });
+
+  it("compiles a family-level identification and rejects inconsistent ones", () => {
+    const familyTaxon = taxonSourceSchema.parse({
+      schema_version: 8,
+      taxon_id: "TAX-9100",
+      slug: "laridae-indet",
+      scientific_name: "Laridae",
+      taxon_rank: "family",
+      identification_qualifier: "indet",
+      english_name: "Gull or tern",
+      class_name: "Aves",
+      class_slug: "birds",
+      order_name: "Charadriiformes",
+      order_slug: "charadriiformes",
+      family_name: "Laridae",
+      family_slug: "laridae",
+      default_specimen_id: "SPEC-9100",
+      publication_status: "draft",
+    } satisfies TaxonSource);
+    const specimen: SpecimenSource = {
+      schema_version: 8,
+      specimen_id: "SPEC-9100",
+      taxon_id: "TAX-9100",
+      species_name: "Laridae indet.",
+      record_source: "collection",
+      publication_status: "draft",
+      identified_by: "curator",
+      owner_credit: "Owner",
+      specimen_credit: "Owner",
+      data_rights: "all_rights_reserved",
+      media_credit: "Owner",
+      media_rights: "all_rights_reserved",
+    };
+    const compile = (taxon: TaxonSource, record = specimen) =>
+      compileCollection({
+        taxa: [{ data: taxonSourceToRaw(taxon), source: "family.json" }],
+        specimens: [
+          {
+            data: specimenSourceToRaw(record, "bird"),
+            source: "specimen.json",
+          },
+        ],
+        profiles: [],
+        media: [],
+        mediaSources: [],
+        comparisonReferences: [],
+        taxonomySnapshots: [],
+      });
+
+    const { collection } = compile(familyTaxon);
+    expect(collection.taxa[0]).toEqual(
+      expect.objectContaining({
+        rank: "family",
+        identificationQualifier: "indet",
+        hierarchy: expect.objectContaining({
+          familyName: "Laridae",
+          genusName: null,
+          genusSlug: null,
+        }),
+      }),
+    );
+
+    const rules = (taxon: TaxonSource, record = specimen) => {
+      try {
+        compile(taxon, record);
+        return [];
+      } catch (error) {
+        return (error as ValidationError).diagnostics.map(({ rule }) => rule);
+      }
+    };
+    expect(
+      rules({
+        ...familyTaxon,
+        identification_qualifier: "sp",
+        genus_name: "Larus",
+        genus_slug: "larus",
+        scientific_name: "Larus",
+        slug: "gull",
+      }),
+    ).toEqual(
+      expect.arrayContaining([
+        "Family-level exhibit taxa must use the 'indet' qualifier",
+        "A family-level taxon has no genus",
+        "A family-level taxon's scientific name must equal its family name",
+        "A family-level taxon uses the slug {family_slug}-indet",
+      ]),
+    );
+    expect(
+      rules({ ...familyTaxon, family_name: undefined, family_slug: undefined }),
+    ).toContain("A family-level taxon requires its family name and slug");
+    expect(
+      rules({
+        ...familyTaxon,
+        taxon_rank: "species",
+        genus_name: "Larus",
+        genus_slug: "larus",
+      }),
+    ).toContain("Only family-level exhibit taxa use the 'indet' qualifier");
+    expect(
+      rules(familyTaxon, { ...specimen, species_name: "Laridae" }),
+    ).toContain(
+      "Review species name must match the linked canonical taxon identity",
+    );
   });
 
   it("rejects unresolved profile citations and raw JSX", async () => {

@@ -8,6 +8,7 @@ import {
   type CatalogTaxonomyBranch,
   type TaxonomyNode,
 } from "@/domain/catalog/queries";
+import { formatScientificIdentification } from "@/domain/content/display";
 
 import type { CatalogScope } from "./catalogState";
 
@@ -240,7 +241,7 @@ function TaxonomyBranch({
                 <span>
                   {card.taxon.names.english ?? card.taxon.scientificName}
                 </span>
-                <small>{card.taxon.scientificName}</small>
+                <small>{formatScientificIdentification(card.taxon)}</small>
               </Link>
             </li>
           ))}

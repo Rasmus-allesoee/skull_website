@@ -448,7 +448,7 @@ Ingest produces the existing transparent WebP master (≤ 3,200 px, quality 90, 
 
 ## 7. Data-model changes (schema version 8)
 
-Gate 1 implements these, with a migration of all 15 taxa and 18 specimens whose compiled output must stay identical except for the new fields. Sections 7.1–7.6 are implemented (2026-12-01, project status section 0.44), apart from the family-level taxa in 7.3. The canonical contract is now [content data model](../content_data_model.md) sections 3, 5, 6 and 13, and [ADR 0017](../decisions/0017-per-record-canonical-sources.md).
+Gate 1 implements these, with a migration of all 15 taxa and 18 specimens whose compiled output must stay identical except for the new fields. Sections 7.1–7.6 are implemented (2026-12-01, project status sections 0.44 and 0.45). The canonical contract is now [content data model](../content_data_model.md) sections 3, 5, 6 and 13, and [ADR 0017](../decisions/0017-per-record-canonical-sources.md).
 
 ### 7.1 One file per record (P1)
 
@@ -477,7 +477,7 @@ Implemented with these choices, recorded in ADR 0017: a file states only what is
 ### 7.3 Identification
 
 - **Specimen-level certainty.** Schema 7 kept `identification_qualifier` and `identification_confidence` on the taxon, because every taxon came from the owner's own identification. With several contributors per species, certainty belongs to each specimen. Schema 8 adds specimen fields `identification_confidence` (`high`, `medium`, `low`; omitted means `unassessed`, which the two genus-level legacy taxa used) and `identified_by` (`contributor`, `curator`), and removes the taxon-level confidence so there is one source of truth. The exhibit's confidence badge already reads the specimen. The provenance line "Identification: probable (contributor)" comes with the other community labels in Gate 7. The owner upgrades it after checking.
-- **Family-level exhibit taxa (OD3).** Extend publishable `taxon_rank` with `family` and the qualifier `indet`. Genus fields become conditional: required unless the rank is family. Display: "Laridae, genus undetermined", with the English family name where available. Slug: `{family}-indet`, for example `laridae-indet`. The catalog tree attaches such a taxon directly under its family node. The no-JavaScript list, rank pages, search documents and cards follow the same rule, preserving tree/list parity. Rank names above genus are not italicized.
+- **Family-level exhibit taxa (OD3).** Extend publishable `taxon_rank` with `family` and the qualifier `indet`. Genus fields become conditional: required unless the rank is family. Display: "Laridae, genus undetermined", with the English family name where available. Slug: `{family}-indet`, for example `laridae-indet`. The catalog tree attaches such a taxon directly under its family node. The no-JavaScript list, rank pages, search documents and cards follow the same rule, preserving tree/list parity. Rank names above genus are not italicized. Implemented 2026-12-01: the compiler enforces qualifier `indet`, no genus, a scientific name equal to the family and the `{family}-indet` slug; the specimen crosswalk reads `Laridae indet.`; catalog counts report family-level records apart from species. Compact surfaces that wrap the whole formatted name in italics (map popup and list, search suggestions, Home field, comparison) are a Gate 7 item.
 - Genus-level records keep the existing `sp` behaviour (`larus-sp`).
 
 ### 7.4 Rights and contributor terms
@@ -703,7 +703,7 @@ Each gate ends with verified evidence and a local commit, following AGENTS.md §
 ### Gate 1 — Data-contract foundation (schema version 8)
 
 - **Done 2026-12-01:** per-record canonical files, loader, `content:table` export, fixtures.
-- **Done 2026-12-01:** `record_source`, `submission_id`, `contributor_credit`, specimen-level identification, rights value, vocabulary additions, media quality and cut-out provenance. **Open:** family-level taxa with tree/list/search parity.
+- **Done 2026-12-01:** `record_source`, `submission_id`, `contributor_credit`, specimen-level identification, family-level taxa with tree/list/search parity, rights value, vocabulary additions, media quality and cut-out provenance.
 - **Done 2026-12-01:** migration of 15 taxa and 18 specimens. **Acceptance:** the compiled collection, search documents and map records are identical to v1.2.0 except for the new fields; every existing route, redirect and test passes.
 - Taxonomy adapter moved to GBIF `/v2/species/match`, keeping the snapshot format versioned.
 - Documentation: content data model, architecture, an ADR superseding ADR 0002's source format. **Done 2026-12-01** for the parts above ([ADR 0017](../decisions/0017-per-record-canonical-sources.md)).
@@ -745,6 +745,8 @@ Each gate ends with verified evidence and a local commit, following AGENTS.md §
 ### Gate 7 — Public presentation, guides and terms
 
 - Community labels, filter, provenance ⓘ, non-standard photo note, report link.
+- The specimen identification line ("Identification: probable (contributor)") from section 7.3.
+- Roman type for family-level names on the compact surfaces that italicize the whole formatted name today: map popup and result list, search suggestions, Home field and comparison. Use `ScientificNameText` with `scientificIdentificationParts`.
 - `/contribute` landing, photo guide and data guide (owner-supplied examples), contributor terms, privacy notice, `RIGHTS.md`, header navigation.
 - Design-system and project-overview updates.
 
@@ -852,7 +854,8 @@ Keep this plan current during implementation:
 
 - 2026-11-30 — Plan created from the owner's brief and four answered decisions (OD1–OD4). Owner amended OD3: minimum identification is family, not genus.
 - 2026-12-01 — Owner approved the plan as written with every recommendation in section 16 (P1–P12). ADR 0016 Accepted. Gate 0 complete except the image-transformation reading.
-- 2026-12-01 — Gate 1, first part: per-record sources and the schema-8 fields (ADR 0017). Choices made while implementing: omission as the only missing-value form, derived date precision, method-aware preparation durations, optional `specimen_id_raw`, and removal of the taxon-level confidence in favour of the specimen's. The one-off `migration:prepare` tool was retired, because it produced a proposed CSV that no longer has a target. Family-level taxa and the GBIF v2 adapter remain.
+- 2026-12-01 — Gate 1, first part: per-record sources and the schema-8 fields (ADR 0017). Choices made while implementing: omission as the only missing-value form, derived date precision, method-aware preparation durations, optional `specimen_id_raw`, and removal of the taxon-level confidence in favour of the specimen's. The one-off `migration:prepare` tool was retired, because it produced a proposed CSV that no longer has a target.
+- 2026-12-01 — Gate 1, second part: family-level taxa. One shared formatter now writes identifications for exhibits, cards, breadcrumbs, the tree drawer, search and the map. Compact italic surfaces moved to Gate 7. The GBIF v2 adapter remains.
 
 ## 20. Research references
 

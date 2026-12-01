@@ -190,7 +190,9 @@ export function compileCollection(input: CompilationInput): CompilationResult {
       const expectedSpeciesName =
         taxon.identificationQualifier === "sp"
           ? `${taxon.scientificName} sp.`
-          : taxon.scientificName;
+          : taxon.identificationQualifier === "indet"
+            ? `${taxon.scientificName} indet.`
+            : taxon.scientificName;
       if (sourceRow.data.species_name !== expectedSpeciesName) {
         diagnostics.push({
           source,
@@ -440,7 +442,16 @@ function transformTaxon(
   validatePattern(raw.taxon_id, taxonIdPattern, row, "taxon_id", diagnostics);
   validatePattern(raw.slug, slugPattern, row, "slug", diagnostics);
   validatePattern(raw.class_slug, slugPattern, row, "class_slug", diagnostics);
-  validatePattern(raw.genus_slug, slugPattern, row, "genus_slug", diagnostics);
+  const familyLevel = raw.taxon_rank === "family";
+  if (!familyLevel || raw.genus_slug) {
+    validatePattern(
+      raw.genus_slug,
+      slugPattern,
+      row,
+      "genus_slug",
+      diagnostics,
+    );
+  }
   validatePairedFields(
     raw.order_name,
     raw.order_slug,
@@ -480,11 +491,15 @@ function transformTaxon(
     "scientific_name",
     "class_name",
     "class_slug",
-    "genus_name",
-    "genus_slug",
     "default_specimen_id",
   ] as const) {
     requireValue(raw[field], row, field, diagnostics);
+  }
+  if (familyLevel) {
+    validateFamilyLevelTaxon(raw, row, diagnostics);
+  } else {
+    requireValue(raw.genus_name, row, "genus_name", diagnostics);
+    requireValue(raw.genus_slug, row, "genus_slug", diagnostics);
   }
   validatePattern(
     raw.default_specimen_id,
@@ -493,6 +508,19 @@ function transformTaxon(
     "default_specimen_id",
     diagnostics,
   );
+
+  if (raw.identification_qualifier === "indet" && !familyLevel) {
+    diagnostics.push({
+      source: row.source,
+      row: row.row,
+      key: raw.taxon_id,
+      field: "identification_qualifier",
+      value: raw.identification_qualifier,
+      rule: "Only family-level exhibit taxa use the 'indet' qualifier",
+      suggestion:
+        "Use taxon_rank family, or a genus- or species-level qualifier.",
+    });
+  }
 
   if (raw.taxon_rank === "genus" && raw.identification_qualifier !== "sp") {
     diagnostics.push({
@@ -562,8 +590,8 @@ function transformTaxon(
       orderSlug: nullable(raw.order_slug),
       familyName: nullable(raw.family_name),
       familySlug: nullable(raw.family_slug),
-      genusName: raw.genus_name,
-      genusSlug: raw.genus_slug,
+      genusName: nullable(raw.genus_name),
+      genusSlug: nullable(raw.genus_slug),
     },
     externalIds: {
       gbifTaxonKey,
@@ -1007,6 +1035,76 @@ function transformSpecimen(
 }
 
 /**
+ * A family-level exhibit taxon is an identification to family only, written
+ * "Laridae, genus undetermined" (plan section 7.3). It has no genus, names the
+ * family as its scientific name, and uses the reserved slug `{family}-indet`,
+ * so each family has at most one such taxon.
+ */
+function validateFamilyLevelTaxon(
+  raw: RawTaxon,
+  row: ParsedRow<RawTaxon>,
+  diagnostics: Diagnostic[],
+) {
+  const issue = (
+    field: string,
+    value: unknown,
+    rule: string,
+    suggestion: string,
+  ) =>
+    diagnostics.push({
+      source: row.source,
+      row: row.row,
+      key: raw.taxon_id,
+      field,
+      value,
+      rule,
+      suggestion,
+    });
+
+  if (raw.identification_qualifier !== "indet") {
+    issue(
+      "identification_qualifier",
+      raw.identification_qualifier,
+      "Family-level exhibit taxa must use the 'indet' qualifier",
+      "Use indet, or record the genus and a genus-level taxon.",
+    );
+  }
+  if (raw.genus_name || raw.genus_slug) {
+    issue(
+      "genus_name/genus_slug",
+      { name: raw.genus_name, slug: raw.genus_slug },
+      "A family-level taxon has no genus",
+      "Remove the genus fields, or use taxon_rank genus with qualifier sp.",
+    );
+  }
+  if (!raw.family_name || !raw.family_slug) {
+    issue(
+      "family_name/family_slug",
+      { name: raw.family_name, slug: raw.family_slug },
+      "A family-level taxon requires its family name and slug",
+      "Record the reviewed family.",
+    );
+    return;
+  }
+  if (raw.scientific_name !== raw.family_name) {
+    issue(
+      "scientific_name",
+      raw.scientific_name,
+      "A family-level taxon's scientific name must equal its family name",
+      `Use ${raw.family_name}.`,
+    );
+  }
+  if (raw.slug !== `${raw.family_slug}-indet`) {
+    issue(
+      "slug",
+      raw.slug,
+      "A family-level taxon uses the slug {family_slug}-indet",
+      `Use ${raw.family_slug}-indet.`,
+    );
+  }
+}
+
+/**
  * Schema 8 provenance rules. Community records carry their submission ID, a
  * public contributor credit and the contributor licence; collection records
  * keep all rights reserved (plan sections 7.2 and 7.4).
@@ -1228,7 +1326,7 @@ function validateTaxonomySnapshot(
     snapshot.match.class !== taxon.hierarchy.className ||
     snapshot.match.order !== taxon.hierarchy.orderName ||
     snapshot.match.family !== taxon.hierarchy.familyName ||
-    snapshot.match.genus !== taxon.hierarchy.genusName
+    snapshot.match.genus !== (taxon.hierarchy.genusName ?? "")
   ) {
     diagnostics.push({
       source,

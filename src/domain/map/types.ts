@@ -15,7 +15,8 @@ export interface MapRecord {
   classSlug: string;
   orderName: string | null;
   familyName: string | null;
-  genusName: string;
+  /** Null for a family-level identification. */
+  genusName: string | null;
   latitude: number | null;
   longitude: number | null;
   /**

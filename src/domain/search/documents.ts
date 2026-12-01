@@ -1,3 +1,4 @@
+import { formatScientificIdentification } from "@/domain/content/display";
 import {
   getPublishedSpecimens,
   getPublishedTaxa,
@@ -133,7 +134,7 @@ export function buildCatalogSearchArtifact(
       id: `taxon:${taxon.taxonId}`,
       type: "taxon" as const,
       label: commonName,
-      scientificName: formatSearchScientificName(taxon),
+      scientificName: formatScientificIdentification(taxon),
       danishName: taxon.names.danish ?? "",
       specimenId: "",
       taxonId: taxon.taxonId,
@@ -168,7 +169,7 @@ export function buildCatalogSearchArtifact(
         id: `specimen:${specimen.specimenId}`,
         type: "specimen" as const,
         label: commonName,
-        scientificName: formatSearchScientificName(taxon),
+        scientificName: formatScientificIdentification(taxon),
         danishName: taxon.names.danish ?? "",
         specimenId: specimen.specimenId,
         taxonId: taxon.taxonId,
@@ -359,12 +360,6 @@ function uniqueNormalized(values: Array<string | null>): string[] {
   return [
     ...new Set(values.map((value) => normalizeSearchText(value ?? ""))),
   ].filter(Boolean);
-}
-
-function formatSearchScientificName(taxon: TaxonRecord): string {
-  return taxon.identificationQualifier === "sp"
-    ? `${taxon.scientificName} sp.`
-    : taxon.scientificName;
 }
 
 function levenshteinDistance(first: string, second: string): number {

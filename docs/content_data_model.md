@@ -93,8 +93,8 @@ GBIF and Catalogue of Life identifiers are nullable verification references. The
 | `taxon_id` | ID | Yes | Immutable local taxon identity |
 | `slug` | slug | Yes | Stable public route segment |
 | `scientific_name` | string | Yes | Display identification, italicized where appropriate |
-| `taxon_rank` | enum | Yes | `subspecies`, `species`, or `genus` for publishable exhibit taxa |
-| `identification_qualifier` | enum | Yes | `confirmed`, `probable`, `uncertain`, or `sp`; describes the name's rank qualifier, not a specimen's certainty |
+| `taxon_rank` | enum | Yes | `subspecies`, `species`, `genus`, or `family` for publishable exhibit taxa |
+| `identification_qualifier` | enum | Yes | `confirmed`, `probable`, `uncertain`, `sp` (required for genus rank) or `indet` (required for family rank, and only there); describes the name's rank qualifier, not a specimen's certainty |
 | `taxonomic_status` | enum | Yes | `accepted`, `synonym`, or `unresolved`; omitted means `not_checked` |
 | `english_name` | string | Conditional | Required when an established English common name is used |
 | `danish_name` | string | No | Curated Danish common name |
@@ -105,8 +105,8 @@ GBIF and Catalogue of Life identifiers are nullable verification references. The
 | `order_slug` | slug | Conditional | Required with `order_name` |
 | `family_name` | string | Conditional | Accepted family when known/applicable |
 | `family_slug` | slug | Conditional | Required with `family_name` |
-| `genus_name` | string | Yes | Accepted/display genus |
-| `genus_slug` | slug | Yes | Stable genus route segment |
+| `genus_name` | string | Conditional | Accepted/display genus; required unless the rank is `family`, and absent for a family-level taxon |
+| `genus_slug` | slug | Conditional | Stable genus route segment; present exactly when `genus_name` is |
 | `gbif_taxon_key` | positive integer number | No | Reviewed GBIF reference |
 | `col_taxon_id` | string | No | Reviewed Catalogue of Life reference |
 | `taxonomy_checked_on` | ISO date | Conditional | Required when status is not `not_checked` |
@@ -129,7 +129,7 @@ Hierarchy fields are denormalized deliberately for readable review and fast vali
 |---|---|---:|---|
 | `specimen_id` | ID | Yes | Immutable physical specimen identity |
 | `taxon_id` | taxon ID | Yes | Must resolve to one taxon |
-| `species_name` | string | Yes | Review-only readable mirror of the linked taxon identity; genus-level records include `sp.` |
+| `species_name` | string | Yes | Review-only readable mirror of the linked taxon identity; genus-level records end with `sp.` and family-level records with `indet.` (`Laridae indet.`) |
 | `specimen_id_raw` | string | No | Owner's legacy per-taxon specimen label (ADR 0006); when present, unique together with `species_name`; never used in public URLs |
 | `record_source` | enum | Yes | `collection` (the curator's own specimen) or `community` (contributed through a reviewed submission) |
 | `submission_id` | `SUB-` + ten Crockford base-32 characters | Conditional | Required for `community`; optional for collection records entered through the form; unique; links to the private review history |
@@ -392,6 +392,7 @@ Rules:
 - `scientific_name` is the curator's display identification after review.
 - `taxon_rank`, `identification_qualifier`, each specimen's identification confidence, and external match status remain independent.
 - A record such as *Larus* sp. has rank `genus` and qualifier `sp`; it is not rendered as a confirmed species.
+- A record identified only to family (schema 8, owner decision OD3) has rank `family`, qualifier `indet`, a `scientific_name` equal to its family name, no genus fields, and the reserved slug `{family_slug}-indet`, so each family has at most one. It is written "Laridae, genus undetermined" in roman type, because names above genus are not italicized. Its lineage ends at the family: the drawer, the no-JavaScript list and the family rank page list it directly under the family, and no genus node includes it. The curator later moves its specimens to a genus or species taxon (plan Gate 9).
 - Common names are curated display terms. Search aliases can include historic names, alternate spellings, and language variants but are not all displayed as accepted names.
 - Danish diacritics are preserved. A normalized search field may additionally match ASCII input.
 - Taxonomy refresh records evidence; a human accepts any scientific-name or hierarchy change.
@@ -545,7 +546,7 @@ The owner approved exact public coordinates when known. Therefore:
 
 ### Published taxa
 
-- Valid stable slug, scientific identification, rank/qualifier, hierarchy, and reviewed publication state.
+- Valid stable slug, scientific identification, rank/qualifier, hierarchy, and reviewed publication state. Family-level taxa follow the rules in section 10.
 - Exactly one linked published default specimen.
 - No duplicate accepted rank path caused by inconsistent spelling.
 - Required profile/citation warnings are distinguished from blocking record errors.

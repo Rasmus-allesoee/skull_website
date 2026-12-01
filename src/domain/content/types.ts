@@ -2,10 +2,12 @@ import type {
   AcquisitionSource,
   CutoutSource,
   IdentificationConfidence,
+  IdentificationQualifier,
   Identifier,
   MediaQuality,
   RecordSource,
   RightsState,
+  TaxonRank,
 } from "./vocabulary";
 
 export const publicationStatuses = [
@@ -289,16 +291,17 @@ export interface TaxonomicHierarchy {
   orderSlug: string | null;
   familyName: string | null;
   familySlug: string | null;
-  genusName: string;
-  genusSlug: string;
+  /** Null only for a family-level taxon (`rank = family`, qualifier `indet`). */
+  genusName: string | null;
+  genusSlug: string | null;
 }
 
 export interface TaxonRecord {
   taxonId: string;
   slug: string;
   scientificName: string;
-  rank: "subspecies" | "species" | "genus";
-  identificationQualifier: "confirmed" | "probable" | "uncertain" | "sp";
+  rank: TaxonRank;
+  identificationQualifier: IdentificationQualifier;
   taxonomicStatus: "accepted" | "synonym" | "unresolved" | "not_checked";
   names: {
     english: string | null;

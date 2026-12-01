@@ -6,7 +6,24 @@
 
 **Overall state:** The released baseline is [v1.2.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.2.0) at `6d986d5b1003c78fc112afb39c9bd6c5f7165eed` (merge of #43). #37 (`4457c4a`) brought in the dependency updates. Model files are served from `https://skull-collection-models.skull-collection.workers.dev`. Local verification uses Node 24.18.0 and pnpm 11.21.0.
 
-**Next action:** Finish Gate 1 of the approved [specimen submission plan](plans/specimen-submission-system.md) on `agent/specimen-submission-system`: family-level taxa with tree/list/search parity, then the GBIF `/v2/species/match` taxonomy adapter (section 0.44). The owner can complete Gate 0 by reading this month's image transformations in the Vercel Usage dashboard, or by approving the Vercel connector's access to the `rasmus-allesoee` scope. Collect real-phone GPU evidence for the 3D viewer (plan section 17.13). Add future models with `pnpm models:publish`.
+**Next action:** Finish Gate 1 of the approved [specimen submission plan](plans/specimen-submission-system.md) on `agent/specimen-submission-system` with the GBIF `/v2/species/match` taxonomy adapter (section 0.45). The owner can complete Gate 0 by reading this month's image transformations in the Vercel Usage dashboard, or by approving the Vercel connector's access to the `rasmus-allesoee` scope. Collect real-phone GPU evidence for the 3D viewer (plan section 17.13). Add future models with `pnpm models:publish`.
+
+## 0.45 Family-level taxa (2026-12-01)
+
+- Gate 1, second part (plan section 7.3, owner decision OD3). A taxon identified only to family uses rank `family` and qualifier `indet`. It has no genus, its scientific name is the family name, and it uses the reserved slug `{family}-indet`. The compiler enforces all four rules and the `Laridae indet.` crosswalk spelling. `indet` is rejected on any other rank.
+- **Display.** One shared formatter (`scientificIdentificationParts` and `formatScientificIdentification` in `src/domain/content/display.ts`) replaced four copies of the `sp.` logic: exhibit, cards, breadcrumbs, the 3D exhibit, the tree drawer, search documents and map records. A family-level name reads "Laridae, genus undetermined" in roman type. The drawer's secondary line now uses the formatter too, so it reads "Gavia sp." instead of "Gavia". The compact surfaces that italicize the whole formatted name are recorded as a Gate 7 item.
+- **Tree and counts.** A family-level lineage ends at the family. The drawer, the no-JavaScript list and the family rank page list the taxon directly under its family, and no genus node includes it. The catalog counts report `familyLevelRecords` separately, so the Home "Published species" figure counts only species and subspecies; it is unchanged at 13.
+- No current record is family-level. The equivalence check against v1.2.0 still passes unchanged.
+
+### Verification for 0.45
+
+- Formatting and ESLint (excluding `.claude/**`, section 0.44), `pnpm validate:media`, `pnpm validate:content`, `pnpm typecheck`, `pnpm test` (191 tests in 40 files) and `pnpm test:fixtures` (four fixtures, 16 expected diagnostics) passed. The new tests cover:
+  - the compiler rules for family-level taxa;
+  - a catalog parity test, in which a family-level gull identification sits beside *Larus* sp. in the tree, list, family page, search and map;
+  - the roman rendering.
+- `pnpm build` prerendered 88 routes.
+- Chromium against that build, with `--retries=0`: the catalog, exhibit, Home and 3D viewer journeys passed (55 passed, 1 skipped by design, 11.0 minutes). The drawer's new `sp.` text and the exhibit identification badge rendered without regressions.
+- Committed locally; nothing was pushed.
 
 ## 0.44 Schema 8: per-record canonical sources (2026-12-01)
 

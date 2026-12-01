@@ -47,5 +47,18 @@
       "A collection record has no contributor credit",
       "A collection record keeps all rights reserved"
     ]
+  },
+  {
+    "name": "species taxon relabelled as a family-level identification",
+    "taxon_mutations": {
+      "taxon_rank": "family"
+    },
+    "specimen_mutations": {},
+    "expected_rules": [
+      "Family-level exhibit taxa must use the 'indet' qualifier",
+      "A family-level taxon has no genus",
+      "A family-level taxon's scientific name must equal its family name",
+      "A family-level taxon uses the slug {family_slug}-indet"
+    ]
   }
 ]

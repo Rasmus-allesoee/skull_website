@@ -4,10 +4,12 @@ import {
   acquisitionSources,
   cutoutSources,
   identificationConfidences,
+  identificationQualifiers,
   identifiers,
   mediaQualities,
   recordSources,
   rightsStates,
+  taxonRanks,
 } from "./vocabulary";
 import { canonicalViews, publicationStatuses } from "./types";
 
@@ -148,13 +150,8 @@ export const rawTaxonSchema = z.strictObject({
   taxon_id: cell,
   slug: cell,
   scientific_name: cell,
-  taxon_rank: z.enum(["subspecies", "species", "genus"]),
-  identification_qualifier: z.enum([
-    "confirmed",
-    "probable",
-    "uncertain",
-    "sp",
-  ]),
+  taxon_rank: z.enum(taxonRanks),
+  identification_qualifier: z.enum(identificationQualifiers),
   taxonomic_status: z.enum([
     "accepted",
     "synonym",

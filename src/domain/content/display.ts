@@ -37,10 +37,40 @@ export function humanizeToken(value: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-export function formatScientificIdentification(taxon: TaxonRecord): string {
-  return taxon.identificationQualifier === "sp"
-    ? `${taxon.scientificName} sp.`
-    : taxon.scientificName;
+/**
+ * How a taxon's identification is written. Genus and species names are
+ * italic and a genus-level `sp.` qualifier is not; a family-level
+ * identification ("Laridae, genus undetermined") is roman throughout, because
+ * names above genus are never italicized.
+ */
+export interface ScientificNameParts {
+  name: string;
+  italic: boolean;
+  qualifier: string;
+}
+
+export function scientificIdentificationParts(
+  taxon: Pick<TaxonRecord, "scientificName" | "identificationQualifier">,
+): ScientificNameParts {
+  if (taxon.identificationQualifier === "indet") {
+    return {
+      name: taxon.scientificName,
+      italic: false,
+      qualifier: ", genus undetermined",
+    };
+  }
+  return {
+    name: taxon.scientificName,
+    italic: true,
+    qualifier: taxon.identificationQualifier === "sp" ? " sp." : "",
+  };
+}
+
+export function formatScientificIdentification(
+  taxon: Pick<TaxonRecord, "scientificName" | "identificationQualifier">,
+): string {
+  const parts = scientificIdentificationParts(taxon);
+  return `${parts.name}${parts.qualifier}`;
 }
 
 export function formatCoordinate(

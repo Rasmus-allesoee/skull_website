@@ -1,5 +1,22 @@
 /** Controlled values shared by canonical sources, the flat field map and compiled records. */
 
+/**
+ * Publishable exhibit ranks. A `family` taxon is an identification to family
+ * only (qualifier `indet`); it has no genus and attaches under its family node.
+ */
+export const taxonRanks = ["subspecies", "species", "genus", "family"] as const;
+export type TaxonRank = (typeof taxonRanks)[number];
+
+/** `sp` marks a genus-level taxon and `indet` a family-level one. */
+export const identificationQualifiers = [
+  "confirmed",
+  "probable",
+  "uncertain",
+  "sp",
+  "indet",
+] as const;
+export type IdentificationQualifier = (typeof identificationQualifiers)[number];
+
 export const recordSources = ["collection", "community"] as const;
 export type RecordSource = (typeof recordSources)[number];
 
