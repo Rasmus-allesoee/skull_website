@@ -1,6 +1,6 @@
 # ADR 0016: Reviewed community specimen submissions
 
-- **Status:** Proposed — awaiting owner approval of [the specimen submission plan](../plans/specimen-submission-system.md).
+- **Status:** Accepted — approved by the owner on 2026-12-01 together with [the specimen submission plan](../plans/specimen-submission-system.md).
 - **Date:** 2026-11-30.
 - **Owners:** Project maintainer.
 - **Plan:** [Specimen submission system](../plans/specimen-submission-system.md).
@@ -51,6 +51,6 @@ On 2026-11-30 the owner decided that every submission needs their one-click appr
 
 ## Follow-up and review triggers
 
-- Accept or revise this record when the owner approves the plan (Gate 0). Gate 5 records measured capacity and the security review.
+- Accepted with the plan at Gate 0. Gate 5 records measured capacity and the security review in the plan and project status; a measurement that contradicts this decision needs a new ADR.
 - Separate ADRs are expected for per-record canonical files (superseding ADR 0002's source format), off-Git specimen media (superseding ADR 0003 for photographs) and specimen-level redirects (amending ADR 0005).
 - Revisit if volume exceeds the free tiers, more than one curator reviews, the free-tier terms change, or contributors need accounts.

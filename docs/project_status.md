@@ -1,12 +1,31 @@
 # Project status
 
-**Snapshot date:** 2026-11-30 (v1.2.0 released with interactive 3D models)
+**Snapshot date:** 2026-12-01 (v1.2.0 released; specimen submission system approved)
 
 **Current phase:** v1.2.0 is released from `main`. It adds the specimen 3D viewer, the `/3d` catalog and five published scans, the compact live filter panel, in-place photograph zoom, the catalog refinements, the Dependabot updates and the WCAG 2.5.3 label-in-name fixes.
 
 **Overall state:** The released baseline is [v1.2.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.2.0) at `6d986d5b1003c78fc112afb39c9bd6c5f7165eed` (merge of #43). #37 (`4457c4a`) brought in the dependency updates. Model files are served from `https://skull-collection-models.skull-collection.workers.dev`. Local verification uses Node 24.18.0 and pnpm 11.21.0.
 
-**Next action:** The owner reviews the proposed [specimen submission plan](plans/specimen-submission-system.md) and answers its proposals P1–P12 (Gate 0); implementation waits for that approval (section 0.42). Collect real-phone GPU evidence for the 3D viewer (plan section 17.13). Add future models with `pnpm models:publish`.
+**Next action:** Implement Gate 1 of the approved [specimen submission plan](plans/specimen-submission-system.md), the schema version 8 data-contract foundation, on `agent/specimen-submission-system` (section 0.43). The owner can complete Gate 0 by reading this month's image transformations in the Vercel Usage dashboard, or by approving the Vercel connector's access to the `rasmus-allesoee` scope. Collect real-phone GPU evidence for the 3D viewer (plan section 17.13). Add future models with `pnpm models:publish`.
+
+## 0.43 Specimen submission plan approved (2026-12-01)
+
+- The owner approved [the specimen submission plan](plans/specimen-submission-system.md) as written, which confirms the recommendation for every proposal P1–P12. The confirmed proposals include:
+  - one JSON file per taxon and specimen;
+  - the zero-cost constraint;
+  - a free project mailbox for email;
+  - email confirmation with 12-month contact retention;
+  - contributor terms that leave copyright with the contributor;
+  - off-Git media with pre-generated variants before launch;
+  - 10 km coordinates for threatened species;
+  - `purchase` as an acquisition source;
+  - "Community specimen" wording;
+  - specimen-level identification;
+  - "Laridae, genus undetermined" with `laridae-indet`;
+  - warning-only plausibility.
+- [ADR 0016](decisions/0016-reviewed-community-specimen-submissions.md) is Accepted. The plan, plans index, ADR index, backlog entry and `AGENTS.md` now say the feature is approved and in implementation. The approval still does not authorize external accounts, storage, secrets, opening the form, pushing, merging or deploying.
+- **Gate 0 open item:** the monthly image-transformation count is not read yet. The Vercel connector returned 403 for the `rasmus-allesoee` scope and needs the owner to approve its access, or the owner can read the count in the Usage dashboard. The reading changes no Gate 1 work; Gate 6 removes the dependency before public launch either way.
+- Documentation only. Committed locally; nothing was pushed.
 
 ## 0.42 Specimen submission system planned (2026-11-30)
 

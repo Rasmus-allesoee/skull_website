@@ -1,14 +1,14 @@
 # Specimen submission system implementation plan
 
-**Status:** Proposed — awaiting owner approval. Not an implementation contract. The four owner decisions in section 1.2 are settled; the proposals in section 16 need confirmation before their gates start.
+**Status:** Approved by the owner on 2026-12-01, with the recommended answer to every proposal in section 16 (P1–P12). Implementation proceeds gate by gate on `agent/specimen-submission-system`. Approval does not by itself authorize external accounts, secrets, pushing, merging or deploying (section 1).
 
-**Created:** 2026-11-30. **Last reviewed:** 2026-11-30.
+**Created:** 2026-11-30. **Last reviewed:** 2026-12-01.
 
 **Branch:** `agent/specimen-submission-system` (from `main` at `cc4f89d`).
 
 **Source input:** the owner's brief in ignored local context, `agent_context/specimen_upload_system/new_user_specimen_upload_page.md`, and the owner's answers on 2026-11-30 (section 1.2).
 
-**Proposed architecture record:** [ADR 0016](../decisions/0016-reviewed-community-specimen-submissions.md) (Proposed).
+**Accepted architecture record:** [ADR 0016](../decisions/0016-reviewed-community-specimen-submissions.md) (Accepted 2026-12-01).
 
 ## 1. Purpose, authority, and approval boundary
 
@@ -46,7 +46,7 @@ Approval of this plan authorizes only the gates it lists, in order. It does not 
 
 ### 1.3 Inherited constraints
 
-- **No paid infrastructure.** The 3D plan's owner constraint ("operation must be completely free") is assumed to apply here. Every service below is used inside a free tier that blocks rather than bills when exhausted. Confirm in section 16 (P2).
+- **No paid infrastructure.** The 3D plan's owner constraint ("operation must be completely free") applies here too (P2, confirmed 2026-12-01). Every service below is used inside a free tier that blocks rather than bills when exhausted.
 - Static-first public pages, immutable `TAX-`/`SPEC-` identities, stable URLs, missing values never becoming zero, no EXIF-derived coordinates, curated public assets only in the public repository, WCAG 2.2 AA, and code/content rights separation all continue to apply ([AGENTS.md](../../AGENTS.md) §3–4).
 - Normal builds still never call GBIF, a map API, storage or a database. Only the submission route and the processing workflows talk to external services.
 
@@ -452,7 +452,7 @@ Gate 1 implements these, with a migration of all 15 taxa and 18 specimens whose 
 
 ### 7.1 One file per record (P1)
 
-**Proposal:** replace `content/taxa/taxa.csv` and `content/specimens/specimens.csv` with one JSON file per record: `content/taxa/TAX-0001.json`, `content/specimens/SPEC-0001.json`. A generated, read-only `pnpm content:table` export produces spreadsheet views.
+**Decision (P1, confirmed 2026-12-01):** replace `content/taxa/taxa.csv` and `content/specimens/specimens.csv` with one JSON file per record: `content/taxa/TAX-0001.json`, `content/specimens/SPEC-0001.json`. A generated, read-only `pnpm content:table` export produces spreadsheet views.
 
 | Concern | Two CSVs | One JSON file per record |
 | --- | --- | --- |
@@ -464,7 +464,7 @@ Gate 1 implements these, with a migration of all 15 taxa and 18 specimens whose 
 | Spreadsheet browsing | Native | Generated export |
 | Migration cost | None | New loader and fixtures; the compiler's typed records are unchanged |
 
-The owner no longer edits these files by hand, which removes the main reason CSV was chosen. JSON rather than YAML keeps one strict format across all declarations and avoids YAML's implicit typing; with YAML 1.1 parsers, the country code `NO` can be read as `false`. This change supersedes the source-format part of [ADR 0002](../decisions/0002-csv-mdx-content-compilation.md) and needs a new ADR at Gate 1. If the owner prefers to keep the CSVs, only the loader and writer differ; everything else in this plan stands, and ingests must then be strictly serialized.
+The owner no longer edits these files by hand, which removes the main reason CSV was chosen. JSON rather than YAML keeps one strict format across all declarations and avoids YAML's implicit typing; with YAML 1.1 parsers, the country code `NO` can be read as `false`. This change supersedes the source-format part of [ADR 0002](../decisions/0002-csv-mdx-content-compilation.md) and needs a new ADR at Gate 1.
 
 ### 7.2 Community provenance and credit
 
@@ -603,7 +603,7 @@ Three problems arrive with community growth:
 2. Thumbnails depend on Vercel image optimization, capped at 5,000 transformations a month on Hobby (section 2.2).
 3. Photos committed to the public repository cannot be fully withdrawn on request.
 
-**Proposal:** before public launch, ingest generates fixed responsive WebP variants (for example 320, 640, 960, 1,600 and 3,200 px). A custom `next/image` loader maps requests to them, so runtime transformations drop to zero. New specimen media is served from the existing free Cloudflare static-asset host, with byte verification and declared rollback paths, as for 3D models. A private media archive repository is the durable source for each deployment, and takedown removes files from both. The 104 existing photos migrate in the same gate. CSP `img-src` gains the media origin; the host sends CORS headers so `/compare` PNG export can still draw images onto a canvas. This supersedes ADR 0003 for specimen photographs and needs a new ADR.
+**Decision (P6, confirmed 2026-12-01):** before public launch, ingest generates fixed responsive WebP variants (for example 320, 640, 960, 1,600 and 3,200 px). A custom `next/image` loader maps requests to them, so runtime transformations drop to zero. New specimen media is served from the existing free Cloudflare static-asset host, with byte verification and declared rollback paths, as for 3D models. A private media archive repository is the durable source for each deployment, and takedown removes files from both. The 104 existing photos migrate in the same gate. CSP `img-src` gains the media origin; the host sends CORS headers so `/compare` PNG export can still draw images onto a canvas. This supersedes ADR 0003 for specimen photographs and needs a new ADR.
 
 ## 10. Security, privacy and legal
 
@@ -695,9 +695,9 @@ Each gate ends with verified evidence and a local commit, following AGENTS.md §
 
 ### Gate 0 — Approval and decisions
 
-- Owner approves this plan and answers P1–P12 (section 16).
+- Owner approves this plan and answers P1–P12 (section 16). **Done 2026-12-01:** approved as written, with every recommendation.
 - Read the current monthly image-transformation count from the Vercel usage dashboard (section 2.2).
-- ADR 0016 becomes Accepted, or is revised.
+- ADR 0016 becomes Accepted, or is revised. **Done 2026-12-01:** Accepted unchanged.
 
 ### Gate 1 — Data-contract foundation (schema version 8)
 
@@ -787,13 +787,15 @@ Gate 9 may start after Gate 5 if family-level identifications accumulate.
 | Leaking unreviewed data through public CI logs | Low | Unreviewed data handled only in private workflows |
 | Scope size for a solo maintainer | High | Gates deliver value independently: Gate 3 already removes CSV editing |
 
-## 16. Decisions awaiting owner confirmation
+## 16. Owner proposals (confirmed 2026-12-01)
 
-| ID | Proposal | Recommendation | Needed by |
+The owner approved the plan as written on 2026-12-01, which confirms the recommendation in every row below. A later change to any of them is recorded in the change log.
+
+| ID | Proposal | Confirmed decision | Needed by |
 | --- | --- | --- | --- |
 | P1 | One JSON file per taxon and specimen, with a generated spreadsheet export | Yes (section 7.1) | Gate 1 |
 | P2 | Zero-cost constraint applies to this feature | Yes; sustained growth beyond free tiers comes back as a cost decision | Gate 0 |
-| P3 | Email channel | A dedicated free mailbox for the project, sending over SMTP, plus status links. Alternative: buy a domain (about €10–15 a year) for better deliverability and a professional sender. Alternative: status links only, no email | Gate 5 |
+| P3 | Email channel | A dedicated free mailbox for the project, sending over SMTP, plus status links. Alternatives kept for later: buy a domain (about €10–15 a year) for better deliverability and a professional sender, or status links only, no email | Gate 5 |
 | P4 | Email confirmation before review; contact data kept 12 months after the decision | Yes | Gate 5 |
 | P5 | Contributor terms: contributor keeps copyright and grants a non-exclusive display licence; website removal on request; pseudonyms allowed | Yes. An optional Creative Commons choice can come with a future dataset licence | Gate 7 |
 | P6 | New specimen media off Git on the Cloudflare host, plus pre-generated variants, before public launch | Yes (section 9.4) | Gate 6 |
@@ -823,10 +825,11 @@ Evidence log: none yet.
 
 | When | Update |
 | --- | --- |
-| Now | This plan; [plans index](README.md); `AGENTS.md`; `project_status.md`; [ADR 0016](../decisions/0016-reviewed-community-specimen-submissions.md) (Proposed); the "Direct contributions" backlog entry in `implementation_plan.md` |
+| Planning (done) | This plan; [plans index](README.md); `AGENTS.md`; `project_status.md`; [ADR 0016](../decisions/0016-reviewed-community-specimen-submissions.md); the "Direct contributions" backlog entry in `implementation_plan.md` |
+| Gate 0 (done) | Approval recorded in the same documents; ADR 0016 Accepted |
 | Gate 1 | `content_data_model.md` (schema 8), `architecture.md`, new ADR for per-record sources, README commands |
 | Gate 2–3 | `design_system.md` (form patterns), `project_overview.md` (routes), README |
-| Gate 5 | `architecture.md` (backend boundary, CSP), ADR 0016 accepted with evidence, runbooks |
+| Gate 5 | `architecture.md` (backend boundary, CSP), runbooks. Capacity and security-review evidence goes in section 17 and project status; ADR 0016 stays as accepted, and a measurement that contradicts it needs a new ADR |
 | Gate 6 | New ADR superseding ADR 0003 for specimen photographs |
 | Gate 7 | `RIGHTS.md`, privacy notice, contributor terms, design system, overview |
 | Gate 9 | ADR 0005 amendment for specimen redirects |
@@ -845,6 +848,7 @@ Keep this plan current during implementation:
 ### Change log
 
 - 2026-11-30 — Plan created from the owner's brief and four answered decisions (OD1–OD4). Owner amended OD3: minimum identification is family, not genus.
+- 2026-12-01 — Owner approved the plan as written with every recommendation in section 16 (P1–P12). ADR 0016 Accepted. Gate 0 complete except the image-transformation reading.
 
 ## 20. Research references
 
