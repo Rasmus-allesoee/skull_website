@@ -27,6 +27,7 @@ import { loadMeasurementReference } from "./measurements";
 import { fromRepositoryRoot } from "./paths";
 import { buildModels } from "./models";
 import { loadCanonicalRecords } from "./records";
+import { writeSubmissionArtifacts } from "./submission-artifacts";
 
 export interface ContentBuildResult {
   collection: CompiledCollection;
@@ -116,6 +117,7 @@ export async function buildContent(options?: {
       `${JSON.stringify(homeMedia, null, 2)}\n`,
       "utf8",
     );
+    await writeSubmissionArtifacts(result.collection);
   }
 
   return {

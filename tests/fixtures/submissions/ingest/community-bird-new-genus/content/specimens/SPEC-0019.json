@@ -1,0 +1,23 @@
+{
+  "schema_version": 8,
+  "specimen_id": "SPEC-0019",
+  "taxon_id": "TAX-0016",
+  "species_name": "Corvus sp.",
+  "record_source": "community",
+  "submission_id": "SUB-7K3Q9XM2A4",
+  "publication_status": "published",
+  "identification_confidence": "medium",
+  "identified_by": "contributor",
+  "condition": "fair",
+  "contributor_credit": "Corvid Fan",
+  "owner_credit": "Corvid Fan",
+  "uploaded_on": "2026-12-01",
+  "measurements": {
+    "skull_length_mm": { "value": 95, "status": "measured" },
+    "bill_length_mm": { "value": 50, "status": "measured" }
+  },
+  "specimen_credit": "Corvid Fan",
+  "data_rights": "contributor_licence_v1",
+  "media_credit": "Corvid Fan",
+  "media_rights": "contributor_licence_v1"
+}

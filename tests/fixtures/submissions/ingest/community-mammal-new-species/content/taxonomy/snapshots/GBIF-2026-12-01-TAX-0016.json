@@ -1,0 +1,38 @@
+{
+  "schema_version": 2,
+  "snapshot_id": "GBIF-2026-12-01-TAX-0016",
+  "provider": "GBIF Species Match API v2",
+  "endpoint": "https://api.gbif.org/v2/species/match",
+  "queried_on": "2026-12-01",
+  "query": {
+    "taxon_id": "TAX-0016",
+    "scientific_name": "Lynx lynx",
+    "taxon_rank": "SPECIES",
+    "kingdom": "Animalia",
+    "class": "Mammalia"
+  },
+  "match": {
+    "usage_key": 2435240,
+    "scientific_name": "Lynx lynx (Linnaeus, 1758)",
+    "canonical_name": "Lynx lynx",
+    "rank": "SPECIES",
+    "status": "ACCEPTED",
+    "confidence": 100,
+    "match_type": "EXACT",
+    "kingdom": "Animalia",
+    "phylum": "Chordata",
+    "class": "Mammalia",
+    "order": "Carnivora",
+    "family": "Felidae",
+    "genus": "Lynx",
+    "species": "Lynx lynx",
+    "accepted_usage_key": null,
+    "accepted_canonical_name": null,
+    "iucn_category": "LC"
+  },
+  "review": {
+    "state": "accepted",
+    "reviewed_on": "2026-12-01",
+    "notes": "Accepted with the review of submission SUB-7K3Q9XM2A4: GBIF EXACT SPECIES match at confidence 100, entered as Felis lynx."
+  }
+}

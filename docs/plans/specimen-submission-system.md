@@ -296,7 +296,7 @@ The header gains a `Contribute` item. This replaces the deferred `/contribute` c
 | Story | Optional | `collection_history` |
 | Cleaning | Optional | Preparation fields + statuses |
 | Date photographed | Optional; offered from the photo's capture date for confirmation | `photographed_on` + precision |
-| Own label | Optional | `specimen_id_raw` (defaults to the new specimen ID) |
+| Own label | Optional | `specimen_id_raw`; omitted when not given (section 7.2) |
 | Credit name, photographer | Required / optional | `owner_credit`, `specimen_credit`, `media_credit` |
 | Email, curator note | Required / optional | Private manifest only |
 | Consents | Required | Rights fields, terms version |
@@ -358,6 +358,8 @@ The status link carries a signed token in the URL fragment, so it never reaches 
 - **Versioning.** Each submission records the ruleset version it was checked with and the warnings it acknowledged. The review report shows both.
 - **No false blocks on real data.** Before a blocking rule is enabled, it must pass every published specimen and photo. A rule that wrongly blocks real data becomes a warning until fixed.
 
+**Implemented 2026-12-01 (Gate 2).** `src/domain/submissions/rules/` holds 45 rules with stable IDs (30 blocking, 12 warnings, 3 tips); `evaluateSubmission` runs them, sorts findings by severity and form order, matches acknowledgements and reports stale ones. The ruleset identifier is a hash of every rule's ID, revision and severity plus the thresholds file, so it changes with any edit and nobody has to remember to bump it. A unit test turns each of the 18 published specimens back into form answers and confirms that none of them meets a blocking rule. Rules that need pixel statistics, country borders or the cut-out mask come with Gates 3 and 4; the [content data model](../content_data_model.md) section 20 lists the registry.
+
 ### 5.2 Field and cross-field rules (initial set)
 
 | Area | Block | Warn |
@@ -374,9 +376,9 @@ The status link carries a signed token in the URL fragment, so it never reaches 
 
 The owner noted that checking against species averages seems to need a huge database. The plan avoids that dependency:
 
-1. **Impossible values block.** Absolute class bounds, deliberately wide (for example, a bird skull longer than 500 mm), plus part–whole relations that hold by definition. Example: a maxillary tooth row cannot exceed skull length. Every relation in the hard set is checked against the `/methodology` landmark definitions first; a relation that is not strictly definitional is only a warning. For example, cranium width can legitimately exceed zygomatic width in some mammals, so that pair is a warning, never a block.
+1. **Impossible values block.** Absolute class bounds, deliberately wide (for example, a bird skull longer than 700 mm, which leaves room for pelicans), plus part–whole relations that hold by definition. Example: a maxillary tooth row cannot exceed skull length. Every relation in the hard set is checked against the `/methodology` landmark definitions first; a relation that is not strictly definitional is only a warning. For example, cranium width can legitimately exceed zygomatic width in some mammals, so that pair is a warning, never a block. As implemented, only prepared skull mass ≤ body mass blocks: the landmark definitions make no length pair strictly definitional, so tooth rows, condylobasal length, widths against zygomatic width and bill length against skull length warn. The thresholds file lists every relation, and its schema refuses a blocking relation that is not on the definitional list in code.
 2. **Unit slips get a one-click fix.** A value that is about ten times too small or large against the reference range triggers "This looks like centimetres — convert to 84 mm?".
-3. **Reference ranges come from the collection.** The content build generates `submission-reference-ranges-v1.json`: for each measurement, the published values at taxon, genus, family, order and class level (count, minimum, maximum, median). A value outside the nearest level that has at least three specimens, widened by a configurable tolerance, triggers a warning. As the collection grows, the ranges get better automatically.
+3. **Reference ranges come from the collection.** The content build generates `submission-reference-ranges-v1.json`: for each measurement, the published values at taxon, genus, family, order and class level (count, minimum, maximum, median). A value outside the nearest level that has at least three specimens, widened by a configurable tolerance, triggers a warning. As the collection grows, the ranges get better automatically. The tolerance widens on a ratio scale (minimum ÷ (1 + t), maximum × (1 + t)) and grows from 25% at taxon level to 100% at class level. **Unmeasured:** whether these tolerances warn too often; recalibrate as the collection grows.
 4. **Consistency with the photo (later).** The lateral cut-out's aspect ratio roughly constrains height ÷ length. Gate 4 records whether this signal is reliable enough to warn on swapped or wrong values.
 5. **External reference data (later, optional).** Bird bill measurements in published trait datasets such as AVONET could widen coverage. Live-bird culmen includes the keratin sheath, so any comparison needs a wide tolerance. **Unverified:** the dataset's licence; check before use.
 
@@ -391,6 +393,7 @@ Plausibility never blocks. It warns, asks for confirmation and flags the value f
 | IMG-LATERAL | Lateral photo present | Block | Browser, server |
 | IMG-DUP-SELF | The same photo used for two views (perceptual hash) | Block | Browser, server |
 | IMG-DUP-PUBLISHED | Near-identical to a published collection photograph (hash list generated at build) | Block, with "contact us if this is wrong" | Browser, processing |
+| IMG-SIMILAR-PUBLISHED | Very similar to a published photograph, but not near-identical | Warn | Browser, processing |
 | IMG-SHARP | Low sharpness inside the subject | Warn | Browser, processing |
 | IMG-EXPOSURE | Clipped highlights or crushed shadows inside the subject | Warn | Browser, processing |
 | IMG-BACKGROUND | Background not plain enough for automatic cut-out | Warn | Browser |
@@ -401,7 +404,9 @@ Plausibility never blocks. It warns, asks for confirmation and flags the value f
 
 Every warning names the problem, shows where it was found (a heat-map overlay for blur and clipping), and links to the photo-guide section. "Submit anyway" is always available for warnings. At review the owner chooses: accept; accept with the public note "Photograph below the collection's photographic standard" (section 11); or request a retake.
 
-**Unmeasured:** every threshold. Gate 3 calibrates them on the owner's 104 published photographs (all must pass) and on deliberately degraded copies (most must warn), and records the false-warning rate.
+**Unmeasured:** every threshold except the duplicate distances. Gate 3 calibrates them on the owner's 104 published photographs (all must pass) and on deliberately degraded copies (most must warn), and records the false-warning rate.
+
+**Duplicate fingerprints (Gate 2).** A 256-bit difference hash of the subject's bounding box, weighted by the subject mask so the background colour does not count, with a mirrored hash for flipped copies. The browser and Sharp compute it with the same pure code after scaling the photo to 512 px. Measured on the 104 published photographs (section 17), distinct photos are at least 25 bits apart, while resized, re-encoded, mirrored and re-padded copies stay within 19 bits. IMG-DUP-PUBLISHED therefore blocks at 10 bits or fewer and the new IMG-SIMILAR-PUBLISHED warns from 11 to 20 bits. IMG-DUP-SELF blocks two views of one submission within 10 bits. A copy flattened onto white measured 8–37 bits, so some of those only warn.
 
 ### 5.5 Identification rules
 
@@ -669,19 +674,23 @@ Gate 7 adds the copy to `docs/design_system.md` and `docs/project_overview.md`.
 
 ```text
 src/domain/submissions/          pure, framework-free; used by browser, server and scripts
-  schema.ts                      versioned submission payload (Zod)
-  fields.ts                      field registry: tiers, profile applicability, guidance keys
-  rules/                         rule registry, severities, messages, tests
-  plausibility.ts                reference-range evaluation
+  schema.ts                      versioned submission payload and reviewable proposal (Zod)
+  fields.ts                      field registry: tiers, profile applicability, guidance keys, completeness
+  rules/                         rule registry, severities, messages, evaluation, tests
+  identification.ts              taxon choice → collection taxon or new taxon; profile
+  plausibility.ts                reference ranges and their evaluation
+  photo-fingerprint.ts           duplicate-photo fingerprints on pixel buffers
   state.ts                       state machine
+  ids.ts, tokens.ts              submission and stable IDs, slugs; signed status tokens
+  package.ts                     package-mode ZIP reading and writing
   ingest.ts                      proposal → canonical records, IDs, slugs, statuses
-  photo-metrics.ts               pure image statistics on pixel buffers
-src/domain/vocabulary/           shared criteria for age, condition, observations, preparation
+  photo-metrics.ts               pure image statistics on pixel buffers (Gate 3)
+src/domain/vocabulary/           shared criteria, answer labels and country codes
 src/features/submission/         form island: steps, taxon picker, photo slots, worker, map picker
 src/app/contribute/              landing, submit, status, guides, terms
 src/app/api/submissions/         route handlers (Gate 5)
 src/server/submissions/          server-only adapters: Blob, Turnstile, GitHub, email, tokens
-scripts/submissions/             ingest CLI, prepare (checks, cut-outs, previews), retention, capacity
+scripts/submissions/             ingest CLI (Gate 2); prepare (checks, cut-outs, previews), retention, capacity
 content/submissions/             rules-config.json (reviewed thresholds)
 content/legal/                   contributor terms (versioned)
 skull-collection-intake (private) .github/workflows/{prepare,ingest,retention,capacity}.yml
@@ -714,11 +723,14 @@ Each gate ends with verified evidence and a local commit, following AGENTS.md §
 
 ### Gate 2 — Submission domain
 
-- Schema, field registry, rule registry with tests, thresholds file, state machine, ID and token helpers.
-- Vocabulary module; `RecordGuides` renders from it, unchanged for visitors.
-- Generated reference ranges and published-photo hash list.
-- Pure ingest function with golden tests: proposal → canonical files, including new-taxon, genus, family, mammal and bird cases.
-- `pnpm submissions:ingest <package.zip>`.
+**Complete 2026-12-01** (project status section 0.48).
+
+- **Done:** schema, field registry, rule registry with tests, thresholds file, state machine, ID and token helpers.
+- **Done:** vocabulary module; `RecordGuides` renders from it, unchanged for visitors (identical rendered HTML).
+- **Done:** generated reference ranges and published-photo fingerprints.
+- **Done:** pure ingest function with golden tests: proposal → canonical files, including new-taxon, genus, family, mammal and bird cases. A round-trip test re-creates all 18 published specimens from form answers.
+- **Done:** `pnpm submissions:ingest <package.zip>`, with rollback when validation fails.
+- **Moved:** the pixel-statistics photo rules (sharpness, exposure, background, framing, colour cast) and the point-outside-country warning move to Gate 3 with their calibration and border data. Generalizing threatened-species coordinates (P7) moves to Gate 5, when community submissions can first arrive; until then ingest refuses such a record rather than publish a fine point.
 
 ### Gate 3 — The form, in package mode
 
@@ -813,6 +825,13 @@ The owner approved the plan as written on 2026-12-01, which confirms the recomme
 | P11 | Family-level display "Laridae, genus undetermined" and slug `laridae-indet` | Yes | Gate 1 |
 | P12 | Plausibility only warns; blocks only impossible values | Yes (section 5.3) | Gate 2 |
 
+### Raised during implementation (open)
+
+| ID | Question | Recommendation | Needed by |
+| --- | --- | --- | --- |
+| Q1 | The form lets a Poor or Fragmentary skull skip skull length (section 4.3), but every published lateral photo needs a comparison calibration against skull length. How should such a skull be published? | Allow a published specimen without lateral calibration when skull length is not recorded; comparison then leaves it out, as it does missing views. Gate 2's ingest refuses these records until this is decided | Gate 3 |
+| Q2 | A contributor's map pin is published as placed, with the chosen precision as its uncertainty radius. The location policy forbids silent downgrades. Should the form instead snap the pin to the chosen precision (for example to a 0.1° grid at 10 km), so the public point never reveals more than the contributor chose? | Snap the pin in the form, visibly, before submission, so the contributor sees the point that will be published | Gate 3 |
+
 ## 17. Unmeasured assumptions and evidence log
 
 Assumptions to replace with measurements:
@@ -823,10 +842,13 @@ Assumptions to replace with measurements:
 - Blob operations, storage and Actions minutes per submission (Gate 5).
 - Availability of Vercel firewall rate limiting on Hobby (Gate 5).
 - iNaturalist API terms for a public form; AVONET licence (Gate 3 / later).
+- Plausibility tolerances and the share of honest values they warn about (recalibrate as the collection grows).
 - The Blob client-upload host name for CSP (Gate 5).
 
 Evidence log:
 
+- **2026-12-01, photo fingerprints.** All 104 published photographs were fingerprinted at 512 px with the Gate 2 algorithm. The closest distinct pair was 25 bits of 256 (two harbour seal mandibles); the closest pair of the same view of the same species was also 25. For 26 photos, copies measured: resized to 37% and re-encoded as WebP, at most 9 bits; mirrored, at most 12; re-padded with transparent margins, at most 19; flattened onto the page colour as JPEG, at most 22; flattened onto white as JPEG, 8–34; shrunk, padded and flattened onto off-white, 9–37. An earlier version without mask weighting failed on white backgrounds (68–166 bits), which is why the background is excluded. Fingerprinting adds about 2 seconds to an uncached content build and 57 ms with the cache.
+- **2026-12-01, rules against the published collection.** Each of the 18 published specimens, expressed as form answers with its published photos, passes every blocking rule, and ingest reproduces its canonical file except the fields the form cannot express (public notes, references, a legacy 0 m radius on an exact point, and an 8 km radius that becomes the 10 km choice). Two legacy records without an identification confidence need one in the form.
 - **2026-12-01, image transformations.** The owner read the Vercel Usage dashboard: 396 of 5,000 transformations in the current period (the last 30 days), with a daily peak of about 100. The last production warm-up made 1,639 variants for 104 photographs, about 16 each, so the remaining ~4,600 would cover roughly 290 new photographs in a month. That figure is an estimate. Section 2.2 and the risk table use this reading.
 - **2026-12-01, GBIF v2 with hints.** A live dry run of `pnpm taxonomy:refresh -- --taxon-id TAX-0006 --dry-run` matched *Larus* as `EXACT` at confidence 100 with the rank, kingdom and class hints. Without hints, v2 returned `HIGHERRANK` at 92 for the same name. Probes on 2026-12-01 covered a species (*Alca torda*, IUCN `LC`), a synonym (*Felis lynx* → *Lynx lynx*), a family (*Laridae*) and an unknown name (`NONE`); trimmed copies are the adapter's test fixtures.
 - **2026-12-01, schema 8 migration equivalence.** `scripts/migrations/schema-8-records.ts --from cd05c9f` wrote 15 taxon and 18 specimen files from the v7 CSVs. Every value round-trips: converting each file back gives the original flat fields. A comparison script then checked the artifacts of a content build from the new files against the v1.2.0 build. The collection, media manifest, search documents, public search index and map records were identical, apart from the schema version, the new provenance and identification fields and the three media provenance fields. The comparison also confirmed that each specimen's new confidence equals its old taxon's. The models, Home media, measurement reference, comparison reference and preparation guide artifacts were byte-for-byte identical.
@@ -863,6 +885,7 @@ Keep this plan current during implementation:
 - 2026-12-01 — Gate 1, second part: family-level taxa. One shared formatter now writes identifications for exhibits, cards, breadcrumbs, the tree drawer, search and the map. Compact italic surfaces moved to Gate 7.
 - 2026-12-01 — Gate 1, third part: the GBIF v2 adapter, a pure module that Gate 3's taxon picker can reuse. Gate 1 is complete; Gate 2 (submission domain) is next.
 - 2026-12-01 — Gate 0 complete: the owner read 396 of 5,000 image transformations for the last 30 days. Gate 6's timing (before public launch) is unchanged.
+- 2026-12-01 — Gate 2 complete: the submission domain, the shared vocabulary, generated ranges and fingerprints, pure ingest and the package CLI. Choices made: a warning band for photos similar to published ones (IMG-SIMILAR-PUBLISHED); only skull mass against body mass blocks among the relations; bird skulls are bounded at 700 mm rather than 500 mm; the ruleset identifier is computed rather than bumped by hand; coordinates are kept to seven decimals; `specimen_id_raw` is omitted unless the person gives a label. Pixel-statistics photo rules and the country check move to Gate 3, P7 generalization to Gate 5. Open questions Q1 and Q2 recorded in section 16.
 
 ## 20. Research references
 

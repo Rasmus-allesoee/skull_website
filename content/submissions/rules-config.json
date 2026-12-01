@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "text_limits": {
+    "short": 120,
+    "medium": 600,
+    "long": 2000
+  },
+  "dates": {
+    "earliest_plausible_year": 1900
+  },
+  "photos": {
+    "media_types": ["image/jpeg", "image/png", "image/webp"],
+    "min_long_edge_px": 1600,
+    "max_megapixels": 60,
+    "min_subject_long_edge_px": 1200,
+    "self_duplicate_distance": 10,
+    "published_duplicate_distance": 10,
+    "published_similar_distance": 20
+  },
+  "measurements": {
+    "max_decimals": 2,
+    "absolute_maximum": {
+      "mammal": {
+        "length_mm": 7000,
+        "skull_mass_g": 10000000,
+        "body_mass_g": 200000000
+      },
+      "bird": {
+        "length_mm": 700,
+        "skull_mass_g": 20000,
+        "body_mass_g": 1000000
+      }
+    },
+    "relations": [
+      { "part": "skull_mass_g", "whole": "body_mass_g", "severity": "block" },
+      {
+        "part": "condylobasal_length_mm",
+        "whole": "skull_length_mm",
+        "severity": "warn"
+      },
+      {
+        "part": "maxillary_tooth_row_length_mm",
+        "whole": "skull_length_mm",
+        "severity": "warn"
+      },
+      {
+        "part": "mandibular_tooth_row_length_mm",
+        "whole": "mandible_length_mm",
+        "severity": "warn"
+      },
+      {
+        "part": "cranium_width_mm",
+        "whole": "skull_width_mm",
+        "severity": "warn"
+      },
+      {
+        "part": "postorbital_width_mm",
+        "whole": "skull_width_mm",
+        "severity": "warn"
+      },
+      {
+        "part": "interorbital_width_mm",
+        "whole": "skull_width_mm",
+        "severity": "warn"
+      },
+      {
+        "part": "rostrum_width_mm",
+        "whole": "skull_width_mm",
+        "severity": "warn"
+      },
+      {
+        "part": "bill_length_mm",
+        "whole": "skull_length_mm",
+        "severity": "warn"
+      }
+    ],
+    "plausibility": {
+      "min_specimens": 3,
+      "tolerance": {
+        "taxon": 0.25,
+        "genus": 0.35,
+        "family": 0.5,
+        "order": 0.75,
+        "class": 1
+      },
+      "unit_factors": { "mm": 10, "g": 1000 }
+    }
+  }
+}

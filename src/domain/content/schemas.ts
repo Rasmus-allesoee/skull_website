@@ -592,6 +592,17 @@ const taxonomySnapshotReviewSchema = z.strictObject({
   notes: z.string(),
 });
 
+/**
+ * A version-2 snapshot's `match`: the v1 fields plus a synonym's accepted
+ * usage and the IUCN category. Submissions carry the same shape.
+ */
+export const taxonomySnapshotV2MatchSchema = z.strictObject({
+  ...taxonomySnapshotMatchShape,
+  accepted_usage_key: z.number().int().positive().nullable(),
+  accepted_canonical_name: z.string().nullable(),
+  iucn_category: z.string().nullable(),
+});
+
 /** Version 1: GBIF's v1 Species Match API, which GBIF now documents as deprecated. */
 const taxonomySnapshotV1Schema = z.strictObject({
   schema_version: z.literal(1),
@@ -625,12 +636,7 @@ const taxonomySnapshotV2Schema = z.strictObject({
     kingdom: z.literal("Animalia"),
     class: z.string().optional(),
   }),
-  match: z.strictObject({
-    ...taxonomySnapshotMatchShape,
-    accepted_usage_key: z.number().int().positive().nullable(),
-    accepted_canonical_name: z.string().nullable(),
-    iucn_category: z.string().nullable(),
-  }),
+  match: taxonomySnapshotV2MatchSchema,
   review: taxonomySnapshotReviewSchema,
 });
 

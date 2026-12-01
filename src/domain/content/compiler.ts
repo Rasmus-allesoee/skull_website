@@ -187,12 +187,10 @@ export function compileCollection(input: CompilationInput): CompilationResult {
       (row) => row.data.specimen_id === specimen.specimenId,
     );
     if (sourceRow) {
-      const expectedSpeciesName =
-        taxon.identificationQualifier === "sp"
-          ? `${taxon.scientificName} sp.`
-          : taxon.identificationQualifier === "indet"
-            ? `${taxon.scientificName} indet.`
-            : taxon.scientificName;
+      const expectedSpeciesName = crosswalkSpeciesName(
+        taxon.scientificName,
+        taxon.identificationQualifier,
+      );
       if (sourceRow.data.species_name !== expectedSpeciesName) {
         diagnostics.push({
           source,
@@ -1347,6 +1345,21 @@ function validateTaxonomySnapshot(
         "Record why the fuzzy, synonym, conflict, or rank outcome is accepted.",
     });
   }
+}
+
+/**
+ * The specimen crosswalk spelling of a taxon (`species_name`): the scientific
+ * name, plus ` sp.` for a genus-level and ` indet.` for a family-level taxon.
+ */
+export function crosswalkSpeciesName(
+  scientificName: string,
+  qualifier: string,
+): string {
+  return qualifier === "sp"
+    ? `${scientificName} sp.`
+    : qualifier === "indet"
+      ? `${scientificName} indet.`
+      : scientificName;
 }
 
 export function classifyTaxonomyMatch(match: {

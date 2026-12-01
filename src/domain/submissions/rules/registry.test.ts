@@ -1,0 +1,928 @@
+import { beforeAll, describe, expect, it } from "vitest";
+
+import { getCollection } from "@/data/collection";
+
+import {
+  communityCrowAnswers,
+  communityGullAnswers,
+  communityLynxAnswers,
+  laridaeMatch,
+  lynxMatch,
+  photo,
+  termsVersion,
+  today,
+} from "../../../../tests/fixtures/submissions/answers";
+import {
+  loadSpecimenSources,
+  loadTaxonSources,
+  rulesConfig,
+} from "../../../../tests/fixtures/submissions/repository";
+import { collectionTaxaFromSources } from "../identification";
+import { fingerprintGridSize } from "../photo-fingerprint";
+import { buildReferenceRanges } from "../plausibility";
+import type { SubmissionAnswers } from "../schema";
+import {
+  evaluateSubmission,
+  findingKey,
+  ruleRegistry,
+  rulesetIdentifier,
+} from "./registry";
+import {
+  containsContactDetails,
+  isAfter,
+  isCalendarDate,
+  looksLikeStreetAddress,
+} from "./record";
+import { decimalPlaces } from "./measurements";
+import type { RuleContext, RuleInput } from "./types";
+
+let context: RuleContext;
+
+const hash = (fill: string) => fill.repeat(fingerprintGridSize ** 2 / 4);
+
+beforeAll(() => {
+  context = {
+    config: rulesConfig,
+    today,
+    taxa: collectionTaxaFromSources(loadTaxonSources(), loadSpecimenSources()),
+    ranges: buildReferenceRanges(getCollection()),
+    publishedPhotos: {
+      schema_version: 1,
+      grid_size: fingerprintGridSize,
+      photos: [
+        {
+          specimen_id: "SPEC-0001",
+          view: "lateral",
+          hash: hash("0"),
+          mirrored: hash("f"),
+        },
+      ],
+    },
+  };
+});
+
+type Case = {
+  name: string;
+  base?: () => SubmissionAnswers;
+  change?: (answers: SubmissionAnswers) => void;
+  input?: Partial<RuleInput>;
+  field?: string;
+  fires: boolean;
+};
+
+const mammal = communityLynxAnswers;
+const bird = communityGullAnswers;
+
+/**
+ * At least one firing case per rule, and passing neighbours where a
+ * threshold or boundary matters. Mutations start from a valid lynx (mammal)
+ * or gull (bird) submission.
+ */
+const cases: Record<string, Case[]> = {
+  "REQ-FIELD": [
+    {
+      name: "missing condition",
+      change: (a) => delete a.biology!.condition,
+      field: "biology.condition",
+      fires: true,
+    },
+    {
+      name: "blank credit name",
+      change: (a) => (a.credit!.name = "   "),
+      field: "credit.name",
+      fires: true,
+    },
+    {
+      name: "unticked consent",
+      change: (a) => (a.consents!.privacy = false),
+      field: "consents.privacy",
+      fires: true,
+    },
+    {
+      name: "missing snout direction",
+      change: (a) =>
+        delete (a.photos!.lateral as { orientation?: string }).orientation,
+      field: "photos.lateral.orientation",
+      fires: true,
+    },
+    {
+      name: "missing email in hosted mode",
+      input: { mode: "hosted" },
+      field: "contact.email",
+      fires: true,
+    },
+    {
+      name: "email present in hosted mode",
+      input: { mode: "hosted", contactEmail: "jane@example.org" },
+      field: "contact.email",
+      fires: false,
+    },
+    {
+      name: "unmeasurable skull length counts as answered",
+      change: (a) => {
+        delete a.measurements!.values!.skull_length_mm;
+        a.measurements!.skull_length_unmeasurable = true;
+        a.biology!.condition = "fragmentary";
+      },
+      field: "measurements.values.skull_length_mm",
+      fires: false,
+    },
+  ],
+  "IDENT-UNKNOWN": [
+    {
+      name: "collection taxon ID that does not exist",
+      change: (a) =>
+        (a.identification!.taxon = {
+          kind: "collection",
+          taxon_id: "TAX-9999",
+        }),
+      fires: true,
+    },
+  ],
+  "IDENT-CLASS": [
+    {
+      name: "a reptile",
+      change: (a) =>
+        (a.identification!.taxon = {
+          ...lynxMatch,
+          match: { ...lynxMatch.match, class: "Reptilia", order: "Testudines" },
+        }),
+      fires: true,
+    },
+  ],
+  "IDENT-HUMAN": [
+    {
+      name: "genus Homo",
+      change: (a) =>
+        (a.identification!.taxon = {
+          ...lynxMatch,
+          match: {
+            ...lynxMatch.match,
+            canonical_name: "Homo sapiens",
+            order: "Primates",
+            family: "Hominidae",
+            genus: "Homo",
+          },
+        }),
+      fires: true,
+    },
+    {
+      name: "family-level hominid",
+      change: (a) =>
+        (a.identification!.taxon = {
+          ...laridaeMatch,
+          match: {
+            ...laridaeMatch.match,
+            canonical_name: "Hominidae",
+            class: "Mammalia",
+            order: "Primates",
+            family: "Hominidae",
+          },
+        }),
+      fires: true,
+    },
+    {
+      name: "a gorilla identified to genus",
+      change: (a) =>
+        (a.identification!.taxon = {
+          ...lynxMatch,
+          match: {
+            ...lynxMatch.match,
+            canonical_name: "Gorilla gorilla",
+            order: "Primates",
+            family: "Hominidae",
+            genus: "Gorilla",
+          },
+        }),
+      fires: false,
+    },
+  ],
+  "IDENT-RANK": [
+    {
+      name: "an order",
+      change: (a) =>
+        (a.identification!.taxon = {
+          ...laridaeMatch,
+          match: {
+            ...laridaeMatch.match,
+            rank: "ORDER",
+            canonical_name: "Charadriiformes",
+          },
+        }),
+      base: bird,
+      fires: true,
+    },
+  ],
+  "IDENT-ACCEPTED": [
+    {
+      name: "a synonym match",
+      change: (a) =>
+        (a.identification!.taxon = {
+          ...lynxMatch,
+          match: {
+            ...lynxMatch.match,
+            status: "SYNONYM",
+            canonical_name: "Felis lynx",
+            accepted_canonical_name: "Lynx lynx",
+            accepted_usage_key: 2435240,
+          },
+        }),
+      fires: true,
+    },
+  ],
+  "IDENT-SYNONYM": [
+    { name: "entered under a synonym", fires: true },
+    {
+      name: "entered under the accepted name",
+      change: (a) =>
+        (a.identification!.taxon = { ...lynxMatch, entered_name: "Lynx lynx" }),
+      fires: false,
+    },
+  ],
+  "IDENT-MATCH": [
+    {
+      name: "a fuzzy match",
+      change: (a) =>
+        (a.identification!.taxon = {
+          ...lynxMatch,
+          match: { ...lynxMatch.match, match_type: "FUZZY" },
+        }),
+      fires: true,
+    },
+  ],
+  "IDENT-UNSURE": [
+    {
+      name: "not sure of a species",
+      change: (a) => (a.identification!.confidence = "low"),
+      fires: true,
+    },
+    { name: "not sure of a family", base: bird, fires: false },
+  ],
+  "IDENT-UNMATCHED": [
+    {
+      name: "a name GBIF did not find",
+      change: (a) =>
+        (a.identification!.taxon = {
+          kind: "unmatched",
+          scientific_name: "Larus argentatus",
+          family_name: "Laridae",
+          class_name: "Aves",
+        }),
+      base: bird,
+      fires: true,
+    },
+  ],
+  "IDENT-COLLECTION": [
+    { name: "new to the collection", fires: true },
+    {
+      name: "already in the collection",
+      change: (a) =>
+        (a.identification!.taxon = {
+          kind: "collection",
+          taxon_id: "TAX-0015",
+        }),
+      fires: true,
+    },
+  ],
+  "IDENT-THREATENED": [
+    {
+      name: "an endangered species",
+      change: (a) =>
+        (a.identification!.taxon = {
+          ...lynxMatch,
+          match: { ...lynxMatch.match, iucn_category: "EN" },
+        }),
+      fires: true,
+    },
+    { name: "least concern", fires: false },
+  ],
+  "IMG-LATERAL": [
+    {
+      name: "no lateral photo",
+      change: (a) => delete a.photos!.lateral,
+      fires: true,
+    },
+  ],
+  "IMG-TYPE": [
+    {
+      name: "HEIC",
+      change: (a) =>
+        (a.photos!.oblique = photo("oblique", { media_type: "image/heic" })),
+      fires: true,
+    },
+    {
+      name: "GIF",
+      change: (a) =>
+        (a.photos!.oblique = photo("oblique", { media_type: "image/gif" })),
+      fires: true,
+    },
+    {
+      name: "animated",
+      change: (a) => (a.photos!.oblique = photo("oblique", { frames: 3 })),
+      fires: true,
+    },
+  ],
+  "IMG-SIZE": [
+    {
+      name: "too small",
+      change: (a) =>
+        (a.photos!.oblique = photo("oblique", { width: 1599, height: 1200 })),
+      fires: true,
+    },
+    {
+      name: "exactly the minimum",
+      change: (a) =>
+        (a.photos!.oblique = photo("oblique", { width: 1600, height: 1200 })),
+      fires: false,
+    },
+    {
+      name: "over 60 megapixels",
+      change: (a) =>
+        (a.photos!.oblique = photo("oblique", { width: 10000, height: 6001 })),
+      fires: true,
+    },
+  ],
+  "IMG-DUP-SELF": [
+    {
+      name: "same bytes in two views",
+      change: (a) =>
+        (a.photos!.oblique = photo("oblique", {
+          sha256: a.photos!.lateral!.sha256,
+        })),
+      field: "photos.oblique",
+      fires: true,
+    },
+    {
+      name: "same fingerprint, mirrored",
+      change: (a) => {
+        a.photos!.lateral = {
+          ...a.photos!.lateral!,
+          fingerprint: { hash: hash("3"), mirrored: hash("c") },
+        };
+        a.photos!.oblique = photo("oblique", {
+          fingerprint: { hash: hash("c"), mirrored: hash("3") },
+        });
+      },
+      field: "photos.oblique",
+      fires: true,
+    },
+  ],
+  "IMG-DUP-PUBLISHED": [
+    {
+      name: "a published photo",
+      change: (a) =>
+        (a.photos!.oblique = photo("oblique", {
+          fingerprint: { hash: hash("0"), mirrored: hash("f") },
+        })),
+      fires: true,
+    },
+    {
+      name: "a published photo, mirrored",
+      change: (a) =>
+        (a.photos!.oblique = photo("oblique", {
+          fingerprint: { hash: hash("f"), mirrored: hash("0") },
+        })),
+      fires: true,
+    },
+  ],
+  "IMG-SIMILAR-PUBLISHED": [
+    {
+      name: "15 bits from a published photo",
+      change: (a) =>
+        (a.photos!.oblique = photo("oblique", {
+          fingerprint: {
+            hash: `${"7".repeat(5)}${hash("0").slice(5)}`,
+            mirrored: hash("8"),
+          },
+        })),
+      fires: true,
+    },
+    {
+      name: "8 bits away is a duplicate, not merely similar",
+      change: (a) =>
+        (a.photos!.oblique = photo("oblique", {
+          fingerprint: { hash: `ff${hash("0").slice(2)}`, mirrored: hash("8") },
+        })),
+      fires: false,
+    },
+  ],
+  "IMG-SUBJECT-RES": [
+    {
+      name: "a small skull in the frame",
+      change: (a) =>
+        (a.photos!.oblique = photo("oblique", {
+          subject: { width: 1100, height: 700 },
+        })),
+      fires: true,
+    },
+  ],
+  "MEAS-VALUE": [
+    {
+      name: "zero",
+      change: (a) =>
+        (a.measurements!.values!.skull_mass_g = {
+          value: 0,
+          method: "calipers",
+        }),
+      fires: true,
+    },
+    {
+      name: "three decimals",
+      change: (a) =>
+        (a.measurements!.values!.skull_mass_g = {
+          value: 160.125,
+          method: "calipers",
+        }),
+      fires: true,
+    },
+    {
+      name: "two decimals",
+      change: (a) =>
+        (a.measurements!.values!.skull_mass_g = {
+          value: 160.12,
+          method: "calipers",
+        }),
+      fires: false,
+    },
+  ],
+  "MEAS-PROFILE": [
+    {
+      name: "a bill on a mammal",
+      change: (a) =>
+        (a.measurements!.values!.bill_length_mm = {
+          value: 40,
+          method: "calipers",
+        }),
+      fires: true,
+    },
+    {
+      name: "a zygomatic width on a bird",
+      base: bird,
+      change: (a) =>
+        (a.measurements!.values!.skull_width_mm = {
+          value: 40,
+          method: "calipers",
+        }),
+      fires: true,
+    },
+  ],
+  "MEAS-BOUND": [
+    {
+      name: "a 900 mm bird skull",
+      base: bird,
+      change: (a) =>
+        (a.measurements!.values!.skull_length_mm = {
+          value: 900,
+          method: "calipers",
+        }),
+      fires: true,
+    },
+  ],
+  "MEAS-PART": [
+    {
+      name: "skull heavier than the animal",
+      change: (a) =>
+        (a.measurements!.values!.body_mass_g = {
+          value: 100,
+          method: "approximate",
+        }),
+      fires: true,
+    },
+  ],
+  "MEAS-RELATION": [
+    {
+      name: "cranium wider than the zygomatic width",
+      change: (a) => {
+        a.measurements!.values!.skull_width_mm = {
+          value: 90,
+          method: "calipers",
+        };
+        a.measurements!.values!.cranium_width_mm = {
+          value: 95,
+          method: "calipers",
+        };
+      },
+      fires: true,
+    },
+  ],
+  "MEAS-ESCAPE": [
+    {
+      name: "unmeasurable but in good condition",
+      change: (a) => {
+        delete a.measurements!.values!.skull_length_mm;
+        a.measurements!.skull_length_unmeasurable = true;
+      },
+      fires: true,
+    },
+    {
+      name: "unmeasurable and also measured",
+      change: (a) => {
+        a.measurements!.skull_length_unmeasurable = true;
+        a.biology!.condition = "poor";
+      },
+      fires: true,
+    },
+  ],
+  "MEAS-UNIT": [
+    {
+      name: "skull length in centimetres",
+      change: (a) =>
+        (a.measurements!.values!.skull_length_mm = {
+          value: 14,
+          method: "calipers",
+        }),
+      fires: true,
+    },
+  ],
+  "MEAS-RANGE": [
+    {
+      name: "a 600 mm carnivore skull",
+      change: (a) =>
+        (a.measurements!.values!.skull_length_mm = {
+          value: 600,
+          method: "calipers",
+        }),
+      fires: true,
+    },
+  ],
+  "TEXT-LENGTH": [
+    {
+      name: "a long place name",
+      change: (a) => (a.location!.place_name = "x".repeat(121)),
+      fires: true,
+    },
+  ],
+  "TEXT-CONTROL": [
+    {
+      name: "a line break in a credit name",
+      change: (a) => (a.credit!.name = "Jane\nD."),
+      fires: true,
+    },
+    {
+      name: "a bidirectional override in the story",
+      change: (a) => (a.location!.story = "Found ‮ecalp"),
+      fires: true,
+    },
+    {
+      name: "line breaks in the story",
+      change: (a) =>
+        (a.location!.story = "Found on a beach.\nCleaned at home."),
+      fires: false,
+    },
+  ],
+  "TEXT-CONTACT": [
+    {
+      name: "an email in the story",
+      change: (a) => (a.location!.story = "Ask me at jane@example.org"),
+      fires: true,
+    },
+    {
+      name: "a phone number in the place name",
+      change: (a) => (a.location!.place_name = "Call +45 12 34 56 78"),
+      fires: true,
+    },
+    {
+      name: "dates are not phone numbers",
+      change: (a) =>
+        (a.location!.story = "Found 2024-06-14, cleaned 2024-2025."),
+      fires: false,
+    },
+    {
+      name: "the private curator note may hold contact details",
+      input: { contactNote: "Call me on 12345678" },
+      fires: false,
+    },
+  ],
+  "TEXT-ADDRESS": [
+    {
+      name: "a Danish street address",
+      change: (a) => (a.location!.place_name = "Nørregade 12, Ribe"),
+      fires: true,
+    },
+    {
+      name: "a town",
+      change: (a) => (a.location!.place_name = "Henne Kirkeby, Denmark"),
+      fires: false,
+    },
+  ],
+  "DATE-INVALID": [
+    {
+      name: "30 February",
+      change: (a) => (a.location!.date_found = "2023-02-30"),
+      fires: true,
+    },
+    {
+      name: "month 13",
+      change: (a) => (a.credit!.photographed_on = "2023-13"),
+      fires: true,
+    },
+  ],
+  "DATE-FUTURE": [
+    {
+      name: "next year",
+      change: (a) => (a.location!.date_found = "2027"),
+      fires: true,
+    },
+    {
+      name: "this month",
+      change: (a) => (a.location!.date_found = "2026-12"),
+      fires: false,
+    },
+  ],
+  "DATE-HISTORIC": [
+    {
+      name: "1885",
+      change: (a) => (a.location!.date_found = "1885-05"),
+      fires: true,
+    },
+  ],
+  "LOC-COUNTRY": [
+    {
+      name: "not a country code",
+      change: (a) => (a.location!.country = "XX"),
+      fires: true,
+    },
+    {
+      name: "unknown",
+      change: (a) => (a.location!.country = "unknown"),
+      fires: false,
+    },
+  ],
+  "LOC-POINT": [
+    {
+      name: "latitude out of range",
+      change: (a) =>
+        (a.location!.point = {
+          latitude: 95,
+          longitude: 8,
+          precision: "exact",
+        }),
+      fires: true,
+    },
+    {
+      name: "null island",
+      change: (a) =>
+        (a.location!.point = { latitude: 0, longitude: 0, precision: "exact" }),
+      fires: true,
+    },
+  ],
+  "OBS-DESCRIPTION": [
+    {
+      name: "pathology yes without description",
+      change: (a) => (a.biology!.pathology = { status: "yes" }),
+      fires: true,
+    },
+    {
+      name: "trauma description without yes",
+      change: (a) =>
+        (a.biology!.trauma = { status: "no", description: "A crack." }),
+      fires: true,
+    },
+  ],
+  "TEETH-COUNT": [
+    {
+      name: "fractional",
+      change: (a) => (a.biology!.missing_teeth_count = 1.5),
+      fires: true,
+    },
+    {
+      name: "on a bird",
+      base: bird,
+      change: (a) => (a.biology!.missing_teeth_count = 0),
+      fires: true,
+    },
+  ],
+  "PREP-CLEANED": [
+    {
+      name: "already cleaned with methods",
+      change: (a) => (a.preparation!.defleshing = ["maceration"]),
+      fires: true,
+    },
+  ],
+  "PREP-METHODS": [
+    {
+      name: "none with another agent",
+      change: (a) => (a.preparation = { degreasing: ["none", "acetone"] }),
+      fires: true,
+    },
+    {
+      name: "whitening time without whitening",
+      change: (a) =>
+        (a.preparation = {
+          whitening: ["none"],
+          whitening_hours: { value: 5 },
+        }),
+      fires: true,
+    },
+    {
+      name: "peroxide strength without peroxide",
+      change: (a) =>
+        (a.preparation = {
+          whitening: ["other"],
+          hydrogen_peroxide_percent: { value: 3 },
+        }),
+      fires: true,
+    },
+  ],
+  "PREP-AMOUNT": [
+    {
+      name: "120% peroxide",
+      change: (a) =>
+        (a.preparation = { hydrogen_peroxide_percent: { value: 120 } }),
+      fires: true,
+    },
+    {
+      name: "a negative duration",
+      change: (a) => (a.preparation = { degreasing_days: { value: -2 } }),
+      fires: true,
+    },
+  ],
+  "CREDIT-EMAIL": [
+    {
+      name: "an email as credit",
+      change: (a) => (a.credit!.name = "jane@example.org"),
+      fires: true,
+    },
+  ],
+  "CREDIT-PHOTOGRAPHER": [
+    {
+      name: "photographer did not agree",
+      change: (a) =>
+        (a.credit!.photographer = { name: "J. Doe", agreed: false }),
+      fires: true,
+    },
+  ],
+  "CONTACT-EMAIL": [
+    {
+      name: "not an email",
+      input: { mode: "hosted", contactEmail: "jane at example" },
+      fires: true,
+    },
+  ],
+  "TERMS-VERSION": [
+    {
+      name: "licence without terms version",
+      input: { termsVersion: undefined },
+      fires: true,
+    },
+  ],
+};
+
+function evaluate(testCase: Case) {
+  const answers = structuredClone((testCase.base ?? mammal)());
+  testCase.change?.(answers);
+  return evaluateSubmission(
+    {
+      answers,
+      mode: "package",
+      termsVersion,
+      ...testCase.input,
+    },
+    context,
+  );
+}
+
+describe("rule registry", () => {
+  it("gives every rule a unique ID and at least one firing test case", () => {
+    const ids = ruleRegistry.map((rule) => rule.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const id of ids) {
+      expect(
+        cases[id]?.some((testCase) => testCase.fires),
+        `${id} has no firing case`,
+      ).toBe(true);
+    }
+    expect(Object.keys(cases).sort()).toEqual([...ids].sort());
+  });
+
+  it("passes the valid mammal and bird baselines without blocks", () => {
+    for (const base of [mammal, bird, communityCrowAnswers]) {
+      const result = evaluate({ name: "baseline", base, fires: false });
+      expect(result.blocking).toEqual([]);
+    }
+  });
+
+  for (const [rule, ruleCases] of Object.entries(cases)) {
+    for (const testCase of ruleCases) {
+      it(`${rule}: ${testCase.name}`, () => {
+        const findings = evaluate(testCase).findings.filter(
+          (finding) =>
+            finding.rule === rule &&
+            (testCase.field === undefined || finding.field === testCase.field),
+        );
+        expect(findings.length > 0, JSON.stringify(findings)).toBe(
+          testCase.fires,
+        );
+        for (const finding of findings) {
+          expect(finding.message.length).toBeGreaterThan(10);
+          expect(finding.severity).toBe(
+            ruleRegistry.find((entry) => entry.id === rule)!.severity,
+          );
+        }
+      });
+    }
+  }
+});
+
+describe("evaluation", () => {
+  it("orders findings by severity, then by form order", () => {
+    const answers = mammal();
+    delete answers.biology!.condition;
+    answers.location!.place_name = "Nørregade 12";
+    const result = evaluateSubmission(
+      { answers, mode: "package", termsVersion },
+      context,
+    );
+    const severities = result.findings.map((finding) => finding.severity);
+    expect(severities).toEqual(
+      [...severities].sort(
+        (a, b) =>
+          ["block", "warn", "tip"].indexOf(a) -
+          ["block", "warn", "tip"].indexOf(b),
+      ),
+    );
+    expect(result.blocking[0]?.field).toBe("biology.condition");
+  });
+
+  it("unlocks Submit only when warnings are acknowledged and drops stale acknowledgements", () => {
+    const input: RuleInput = {
+      answers: mammal(),
+      mode: "package",
+      termsVersion,
+    };
+    const first = evaluateSubmission(input, context);
+    expect(first.blocking).toEqual([]);
+    expect(first.unacknowledged.map((finding) => finding.rule)).toEqual([
+      "IDENT-SYNONYM",
+    ]);
+    expect(first.canSubmit).toBe(false);
+
+    const acknowledged = evaluateSubmission(input, context, [
+      {
+        rule: "IDENT-SYNONYM",
+        field: "identification.taxon",
+        note: "Checked.",
+      },
+      { rule: "MEAS-RANGE", field: "measurements.values.skull_length_mm" },
+    ]);
+    expect(acknowledged.canSubmit).toBe(true);
+    expect(acknowledged.staleAcknowledgements.map(findingKey)).toEqual([
+      "MEAS-RANGE|measurements.values.skull_length_mm",
+    ]);
+  });
+
+  it("offers a one-click conversion for a unit slip", () => {
+    const answers = mammal();
+    answers.measurements!.values!.skull_length_mm = {
+      value: 14,
+      method: "calipers",
+    };
+    const finding = evaluateSubmission(
+      { answers, mode: "package", termsVersion },
+      context,
+    ).warnings.find((entry) => entry.rule === "MEAS-UNIT");
+    expect(finding?.fix).toEqual({
+      field: "measurements.values.skull_length_mm",
+      value: 140,
+      label: "Convert to 140 mm",
+    });
+    expect(finding?.message).toContain("the order Carnivora");
+  });
+
+  it("changes the ruleset identifier when a threshold changes", () => {
+    const base = rulesetIdentifier(rulesConfig);
+    expect(base).toMatch(/^rules-[0-9a-f]{8}$/);
+    expect(rulesetIdentifier(structuredClone(rulesConfig))).toBe(base);
+    expect(
+      rulesetIdentifier({
+        ...rulesConfig,
+        photos: { ...rulesConfig.photos, min_long_edge_px: 1500 },
+      }),
+    ).not.toBe(base);
+  });
+});
+
+describe("rule helpers", () => {
+  it("counts decimals as typed", () => {
+    expect(decimalPlaces(84.5)).toBe(1);
+    expect(decimalPlaces(0.1 + 0.2)).toBeGreaterThan(2);
+    expect(decimalPlaces(120)).toBe(0);
+    expect(decimalPlaces(1e-7)).toBe(7);
+  });
+
+  it("validates calendar dates and compares partial dates at their precision", () => {
+    expect(isCalendarDate("2024-02-29")).toBe(true);
+    expect(isCalendarDate("2023-02-29")).toBe(false);
+    expect(isCalendarDate("2023")).toBe(true);
+    expect(isAfter("2026", "2026-12-01")).toBe(false);
+    expect(isAfter("2026-12-02", "2026-12-01")).toBe(true);
+  });
+
+  it("recognizes contact details and street addresses", () => {
+    expect(containsContactDetails("www.example.org")).toBe(true);
+    expect(containsContactDetails("Skull length 84 mm")).toBe(false);
+    expect(looksLikeStreetAddress("12 Station Road")).toBe(true);
+    expect(looksLikeStreetAddress("Strandvejen 5")).toBe(true);
+    expect(looksLikeStreetAddress("Wadden Sea region, Denmark")).toBe(false);
+  });
+});

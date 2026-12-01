@@ -1,0 +1,30 @@
+{
+  "schema_version": 8,
+  "specimen_id": "SPEC-0019",
+  "taxon_id": "TAX-0016",
+  "species_name": "Laridae indet.",
+  "record_source": "community",
+  "submission_id": "SUB-7K3Q9XM2A4",
+  "publication_status": "published",
+  "identification_confidence": "medium",
+  "identified_by": "curator",
+  "condition": "good",
+  "acquisition_source": "beach_washup",
+  "acquisition_date": "2024-06-14",
+  "country_code": "DK",
+  "latitude": 55.1234567,
+  "longitude": 8.4567891,
+  "coordinate_precision": "exact",
+  "contributor_credit": "Beachcomber",
+  "owner_credit": "Beachcomber",
+  "uploaded_on": "2026-12-01",
+  "measurements": {
+    "skull_length_mm": { "value": 100, "status": "measured" },
+    "cranium_width_mm": { "value": 30, "status": "measured" },
+    "bill_length_mm": { "value": 55, "status": "approximate" }
+  },
+  "specimen_credit": "Beachcomber",
+  "data_rights": "contributor_licence_v1",
+  "media_credit": "Beachcomber",
+  "media_rights": "contributor_licence_v1"
+}

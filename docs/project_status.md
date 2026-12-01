@@ -1,12 +1,47 @@
 # Project status
 
-**Snapshot date:** 2026-12-01 (v1.2.0 released; specimen submission system approved)
+**Snapshot date:** 2026-12-01 (v1.2.0 released; specimen submission system in implementation, Gates 0–2 complete)
 
 **Current phase:** v1.2.0 is released from `main`. It adds the specimen 3D viewer, the `/3d` catalog and five published scans, the compact live filter panel, in-place photograph zoom, the catalog refinements, the Dependabot updates and the WCAG 2.5.3 label-in-name fixes.
 
 **Overall state:** The released baseline is [v1.2.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.2.0) at `6d986d5b1003c78fc112afb39c9bd6c5f7165eed` (merge of #43). #37 (`4457c4a`) brought in the dependency updates. Model files are served from `https://skull-collection-models.skull-collection.workers.dev`. Local verification uses Node 24.18.0 and pnpm 11.21.0.
 
-**Next action:** Gate 2 of the approved [specimen submission plan](plans/specimen-submission-system.md) on `agent/specimen-submission-system`: submission schema, field and rule registries, the thresholds file, the state machine, the shared vocabulary module, reference ranges and the pure ingest function with golden tests (sections 0.46 and 0.47). Collect real-phone GPU evidence for the 3D viewer (plan section 17.13). Add future models with `pnpm models:publish`.
+**Next action:** Gate 3 of the approved [specimen submission plan](plans/specimen-submission-system.md) on `agent/specimen-submission-system`: the form in package mode (section 0.48). Before the form is built, the owner decides open questions Q1 (publishing a skull whose length cannot be measured) and Q2 (snapping a contributor's map pin to the chosen precision) in plan section 16, and reviews the draft answer labels in `src/domain/vocabulary/`. Collect real-phone GPU evidence for the 3D viewer (plan section 17.13). Add future models with `pnpm models:publish`.
+
+## 0.48 Gate 2: the submission domain (2026-12-01)
+
+- Gate 2 of the submission plan is complete. The contract is in [content data model](content_data_model.md) section 20; the plan's sections 5, 12, 13, 16 and 17 record the choices and evidence.
+  - **Domain.** `src/domain/submissions/` is pure, with no I/O, so the browser, the intake server and the scripts can share it. It holds:
+    - the versioned payload schema and the reviewable proposal (no personal data);
+    - the field registry with tiers, profiles, guidance keys and the completeness meter;
+    - 45 rules (30 blocking, 12 warnings, 3 tips) with stable IDs and an evaluator that matches acknowledgements;
+    - the state machine with idempotent repeats and retry-from-origin;
+    - submission IDs, stable-ID allocation and slugs, and HMAC-signed status tokens with key rotation;
+    - package reading and writing, and the pure ingest function.
+  - **Thresholds.** They live in `content/submissions/rules-config.json`. Its schema lets only definitional part–whole relations block (today only prepared skull mass ≤ body mass). The ruleset identifier is a hash, so any edit changes it.
+  - **Vocabulary.** `src/domain/vocabulary/` holds the age and condition criteria, moved unchanged out of `RecordGuides`, which now renders from it with byte-identical HTML. It adds draft form labels and a fixed list of 249 ISO country codes plus `XK`.
+  - **Generated inputs.** The content build writes reference ranges and fingerprints of all 104 published photographs to `.generated/`, caching fingerprints by file hash.
+  - **Package mode.** `pnpm submissions:ingest <package.zip>` re-reads each photo with Sharp, re-runs every rule, writes records and WebP masters through the shared `writeSpecimenMaster` (now also used by `pnpm media:process`), validates with the full content build, and removes what it wrote on failure. New dependency: fflate 0.8.3 (MIT, already in the lockfile through another package), for ZIP files in browser and Node.
+- **Moved out of Gate 2.** The pixel-statistics photo rules and the country-border check go to Gate 3. Threatened-species coordinate generalization (P7) goes to Gate 5; until then, ingest refuses a fine community location for a threatened species.
+- **Found while implementing; owner decisions needed before Gate 3:**
+  - **Q1.** A skull marked "can't be measured" cannot publish, because every published lateral photo needs a calibration against skull length. Ingest refuses such records for now.
+  - **Q2.** Whether to snap a contributor's map pin to the chosen precision.
+  - Both are in plan section 16 with recommendations.
+- Also corrected: the architecture technology table still described "two CSVs" after Gate 1; it now names the per-record JSON files.
+
+### Verification for 0.48
+
+- **Unit tests.** 147 new tests across 10 files:
+  - every rule has at least one firing case, plus boundary cases (92 cases);
+  - golden files in `tests/fixtures/submissions/ingest/` for four ingest cases (owner's mammal on an existing taxon; new community species entered under a synonym; new genus-level bird; family-level bird with curator edits), each compiled together with the real collection;
+  - ID allocation after reserved IDs, linking a GBIF match to an existing taxon, the curator's taxon override, and eight refusals;
+  - a round trip that turns each of the 18 published specimens back into form answers: none meets a blocking rule, and ingest reproduces each canonical file except the fields the form cannot express;
+  - fingerprint separation on the real photos;
+  - the state machine, tokens (tampering, expiry, purpose, rotation), packages (refusals and byte-identical output), and vocabulary consistency with the canonical enums.
+- **Fingerprint evidence.** Distinct published photos are at least 25 of 256 bits apart. Re-encoded, resized, mirrored and padded copies stay within 19 bits, which sets the block distance at 10 and the warning distance at 20.
+- **Package smoke test.** A package with a synthetic transparent photo ingested end to end as a new *Corvus* sp. taxon and specimen, and the content build passed with 19 specimens; those files were then deleted. A package whose photo had opaque corners failed media validation, and the command removed all five files it had written and the new media folder.
+- **Checks.** `pnpm check` passed: formatting, lint, media and content validation, typecheck, 344 tests in 51 files, and four invalid fixtures. `pnpm build` prerendered 88 routes. Chromium with `--retries=0` passed the exhibit guide journey and the no-JavaScript exhibit journey.
+- Committed locally; nothing was pushed.
 
 ## 0.47 Gate 0 complete: image-transformation reading (2026-12-01)
 

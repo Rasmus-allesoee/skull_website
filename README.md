@@ -102,6 +102,7 @@ On macOS, find the computer's active LAN IPv4 address (commonly with `ipconfig g
 | `pnpm media:process:methodology` | Rebuild and validate the five metadata-stripped measurement-reference WebPs from ignored raw sources |
 | `pnpm media:process:home` | Rebuild and validate the owner-authorized metadata-stripped Home thumbnail WebPs from ignored staging |
 | `pnpm content:table` | Write read-only spreadsheet views of every taxon and specimen record to ignored `.generated/tables/` |
+| `pnpm submissions:ingest <package.zip> [--source collection\|community] [--dry-run]` | Turn a submission package into canonical records and public WebP masters, after re-checking every photo and rule; validates with the full content build and removes what it wrote on failure. Run `pnpm content:build` first. `--dry-run` prints the files instead |
 | `pnpm migration:audit` | Verify the reviewed Phase 6 raw-export fingerprints, complete row dispositions, and media coverage |
 | `pnpm comparison:audit` | Report calibrated comparison eligibility and explicit missing-view reasons |
 | `pnpm taxonomy:refresh -- --taxon-id TAX-0001 --dry-run` | Query GBIF's `/v2/species/match` explicitly without changing curated taxonomy or writing a snapshot; without `--dry-run` it writes a pending version-2 snapshot |
@@ -197,6 +198,7 @@ The canonical content system includes:
 
 - `content/taxa/{taxon-id}.json`, one file per taxon, for taxonomic identities, names, hierarchy, and publication state;
 - `content/specimens/{specimen-id}.json`, one file per physical specimen, for record source, identification certainty, provenance, measurements, condition, observation fields, preparation, and rights. A file states only what is recorded; omitted fields mean "not recorded" ([content data model](docs/content_data_model.md) section 3). `pnpm content:table` writes read-only spreadsheet views to `.generated/tables/`;
+- `content/submissions/rules-config.json` for the reviewed thresholds of the specimen submission rules ([content data model](docs/content_data_model.md) section 20);
 - `content/references/*.json` for reviewed comparison-reference identity, measurements, orientation, asset metadata, and approximate-value semantics;
 - `content/methodology/measurement-definitions.csv` and `measurement-reference.json` for the 21 definition rows and registered five-view overlay/media model;
 - `content/home/home-media.json` for the owner-authorized Home-only thumbnail derivative declarations;

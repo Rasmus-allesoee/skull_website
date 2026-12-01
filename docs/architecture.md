@@ -27,10 +27,11 @@ The architecture must make a photographically rich catalog feel fast while prote
 | UI runtime | React/React DOM 19.2.8 | Compatible pinned stable release |
 | Language | TypeScript 6.0.3, strict mode | Newest release supported by the current Next.js ESLint stack; explicit domain boundaries and early contract failures |
 | Styling | Tailwind CSS 4.3.3 plus CSS variables | Semantic design tokens with small custom museum components |
-| Structured content | Two CSVs plus cited MDX | Familiar editing, Git diffs, schema validation, and suitable prose |
+| Structured content | One JSON file per taxon and specimen ([ADR 0017](decisions/0017-per-record-canonical-sources.md)) plus cited MDX | Readable diffs, conflict-free additions, strict schema validation, and suitable prose |
 | Search | Orama 3.1.18 | Browser-side weighted search over deterministic generated documents; pinned exactly |
 | Map | MapLibre GL JS, added in Phase 5 | Provider-independent interactive vector map |
 | Media processing | Sharp 0.35.4 | Deterministic metadata stripping, validation, bounds, and derivatives |
+| Submission packages | fflate 0.8.3 | Small, dependency-free ZIP reading and writing that runs unchanged in the browser and in Node (submission plan, package mode) |
 | Unit/component tests | Vitest, Testing Library, axe | Fast domain and UI feedback |
 | Browser tests | Playwright with axe | Real navigation, responsive, and accessibility smoke coverage |
 | CI | GitHub Actions | Reproducible pull-request gate |
@@ -80,6 +81,8 @@ Client modules may receive serialized domain view models. They must not import f
 
 There are no accounts, public forms, mutations, database calls, server actions for collection data, or runtime content administration. Contact uses a reviewed direct contact link. A backend is introduced only through a later architecture decision. [ADR 0016](decisions/0016-reviewed-community-specimen-submissions.md), accepted on 2026-12-01, defines that backend for reviewed specimen submissions; none of it is deployed until the owner opens the hosted intake (Gate 5 of the [submission plan](plans/specimen-submission-system.md)).
 
+Gate 2 added only the backend-independent part: the pure submission domain in `src/domain/submissions/` (payload schema, field and rule registries, state machine, signed status tokens, package reading and pure ingest) and the local `pnpm submissions:ingest` command. The browser form, the intake route handlers and the review workflows will all call the same `evaluateSubmission` and `ingestProposal`, so every entry point applies the same rules and writes byte-identical records. Contract details: [content data model](content_data_model.md) section 20.
+
 ## 5. Source-to-page pipeline
 
 ```text
@@ -123,6 +126,8 @@ src/app/              routes, layouts, route metadata, error/loading surfaces
 src/components/       reusable museum UI and route-specific interactive islands
 src/config/           public site/runtime configuration
 src/domain/           pure types, executable schemas, compiler, normalization, invariants
+src/domain/submissions/ the shared submission domain: schema, rules, state, ingest (no I/O)
+src/domain/vocabulary/  answer criteria and labels shared by guides, form and data guide
 src/data/             generated-data loading and read-only queries
 src/features/         exhibit, catalog/search, and route-isolated map islands
 src/styles/           optional token/component layers if globals grow
@@ -133,9 +138,10 @@ content/guides/        editorial guide MDX
 content/media/         specimen-media declarations
 content/references/    calibrated comparison-reference declarations
 content/methodology/   measurement definitions plus registered view/overlay declarations
+content/submissions/   reviewed submission-rule thresholds (rules-config.json)
 public/media/          curated public web derivatives only
 public/generated/      ignored browser-fetchable build artifacts only
-scripts/               build-time content, taxonomy, and image tooling
+scripts/               build-time content, taxonomy, and image tooling; scripts/submissions/ holds the package-mode ingest CLI
 tests/e2e/             cross-route browser and accessibility journeys
 docs/                  canonical product/technical documentation and ADRs
 agent_context/         local planning/source context; private paths ignored

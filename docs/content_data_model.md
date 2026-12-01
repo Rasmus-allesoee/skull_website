@@ -23,6 +23,7 @@ The current `agent_context/skulls_meta.csv` is an incomplete illustrative workin
 | `content/home/home-media.json` | Stable Home-only editorial thumbnail identities, public paths, alt text, credit, and reserved-rights state | Specimen identity, source pixels, or preparation instructions |
 | Media manifests generated from public assets | Dimensions, canonical view, path, subject bounds, alpha-derived Home/specimen/reference hit paths, technical validation | Rights/provenance source decisions |
 | Reviewed taxonomy snapshot | External match evidence and review state | Immutable local identity or curated vernacular names |
+| `content/submissions/rules-config.json` | Reviewed thresholds for the submission rules (section 20) | Rule logic, which lives in code, or any record data |
 
 Compiled JSON, search indexes, and GeoJSON are generated views. They are never edited as sources.
 
@@ -649,3 +650,63 @@ The hare and marten use manually selected skull-length reference landmarks for t
 Optional `orientationReference` stores three non-collinear source scene-root midline points and a note. Validation checks that the declared quaternion aligns them to the XY plane within a relative tolerance. They document the viewing frame independently of the two scale endpoints. The camera centres its lateral Z coordinate on the reviewed plane. `models:apply-calibration` preserves the evidence unless an explicit replacement or null is supplied.
 
 Catalog `SpecimenCardRecord.model` is an optional server-derived ID, href, poster, and nullable `turntable` media (hash-versioned sheet URL and grid layout). The Species 3D mode uses an exact specimen that satisfies all filters and search. The dedicated 3D catalog also includes independent models. Missing specimen data displays “Not recorded” and only confirmed specimen records can supply Compare actions or gallery entries.
+
+## 20. Specimen submissions (payload schema 1)
+
+The [specimen submission plan](plans/specimen-submission-system.md) adds one way to create records for the owner and contributors alike. Its pure domain lives in `src/domain/submissions/`; the shared answer criteria live in `src/domain/vocabulary/`. Nothing in this section changes the record schemas above: a submission becomes ordinary schema-8 files.
+
+### Submission ID, payload and proposal
+
+- **Submission ID:** `SUB-` plus ten Crockford base-32 characters (50 random bits), for example `SUB-7K3Q9XM2A4`. It names a submission in links, the review repository and the published record's `submission_id`; it grants no access by itself. Typed IDs are normalized for case and the look-alikes I, L and O.
+- **Payload** (`submissionPayloadSchema`, schema version 1): what the form saves. `answers` hold the person's answers in the form's own terms (a measurement method rather than a status, a precision chip rather than an uncertainty radius). Every answer is optional in the schema, so drafts parse; completeness is decided by the field registry and the rules. The payload also carries the submission ID, revision, mode (`hosted` or `package`), date, the ruleset identifier, the accepted terms version, acknowledged warnings and, in hosted mode only, `contact` (email and a private note).
+- **Proposal** (`proposalSchema`): the payload without `contact`, plus the curator's `review` block: record source, an optional taxon override, confirmed identification, reference status, non-standard views, the new taxon's slug and names, and automatic cut-out methods. Proposals hold no personal data.
+
+### From answers to a record
+
+`ingestProposal` re-runs every rule, refuses any blocking finding and writes the canonical files with the canonical serializer. It allocates the next unused `TAX-` and `SPEC-` IDs after every existing and reserved ID, and links a GBIF match to an existing taxon with the same GBIF key or name instead of creating a duplicate.
+
+| Answer | Canonical result |
+|---|---|
+| Collection taxon, or GBIF match | `taxon_id`; `species_name` from the crosswalk spelling (`Larus sp.`, `Laridae indet.`) |
+| New GBIF taxon | A taxon file: slug from the English name (`eurasian-lynx`), else the scientific name; `{genus}-sp` or `{family}-indet` for genus and family level; qualifier `confirmed`, `sp` or `indet`; existing rank slugs reused, and a conflicting parent refused; a version-2 snapshot accepted with the review |
+| How sure | `identification_confidence` high, medium or low; `identified_by` is `contributor` for community records until the curator confirms it |
+| Measurement + method | `{ value, status }`: calipers → `measured`, ruler or tape → `approximate` |
+| Observation Yes / No / Not assessed | `yes`, `no`, or omitted |
+| How obtained "Unknown"; country "Unknown" | Omitted |
+| Map point + precision chip | Coordinates kept to seven decimals; Exact → `exact` without a radius; about 100 m, 1 km, 10 km or 25 km → `approximate` with that radius |
+| Already cleaned | No preparation fields |
+| Credit name; photographer | `owner_credit`, `specimen_credit` and, for community records, `contributor_credit`; `media_credit` is the photographer when named |
+| Own label | `specimen_id_raw`; omitted when not given |
+| Record source | Community: `contributor_licence_v1` for data and media; collection: `all_rights_reserved` |
+| Photos | A media declaration: canonical order, templated alt text, lateral orientation, cut-out source (`curator` or `contributor` for a transparent upload, `automatic` with its `method@version`), `non_standard` where the curator chose it, and default calibrations (lateral, dorsal and ventral against skull length; frontal against skull width for mammals and cranium width for birds) |
+
+System fields: `publication_status` published, `uploaded_on` and the new taxon's `published_on` and `updated_on` are the ingest date. Ingest refuses, with a reason: an unresolved name; skull length marked as impossible to measure (open question Q1 in the plan); a photo without transparency and without an automatic cut-out; a community location finer than 10 km for a threatened species (P7, implemented with hosted intake); a link to an unpublished taxon.
+
+### Rules and thresholds
+
+`content/submissions/rules-config.json` holds every tunable threshold: text limits, the earliest plausible year, photo type, size and duplicate distances, absolute measurement maxima per class, measurement relations and the plausibility tolerances. Its schema refuses a blocking relation that is not part–whole by definition; today that is only prepared skull mass ≤ body mass. The ruleset identifier, `rules-` plus a hash of the rules' IDs, revisions and severities and of this file, changes with any edit and is recorded with each submission.
+
+| Area | Block | Warn | Tip |
+|---|---|---|---|
+| Required answers | REQ-FIELD, IMG-LATERAL | — | — |
+| Identification | IDENT-UNKNOWN, IDENT-CLASS, IDENT-HUMAN (genus *Homo*, or a family-level hominid), IDENT-RANK, IDENT-ACCEPTED | IDENT-SYNONYM, IDENT-MATCH, IDENT-UNSURE | IDENT-UNMATCHED, IDENT-COLLECTION, IDENT-THREATENED |
+| Photos | IMG-TYPE, IMG-SIZE, IMG-DUP-SELF, IMG-DUP-PUBLISHED | IMG-SIMILAR-PUBLISHED, IMG-SUBJECT-RES | — |
+| Measurements | MEAS-VALUE, MEAS-PROFILE, MEAS-BOUND, MEAS-PART, MEAS-ESCAPE | MEAS-RELATION, MEAS-UNIT (with a one-click conversion), MEAS-RANGE | — |
+| Text | TEXT-LENGTH, TEXT-CONTROL | TEXT-CONTACT (not for the private note), TEXT-ADDRESS | — |
+| Dates and location | DATE-INVALID, DATE-FUTURE, LOC-COUNTRY, LOC-POINT | DATE-HISTORIC | — |
+| Biology and preparation | OBS-DESCRIPTION, TEETH-COUNT, PREP-CLEANED, PREP-METHODS, PREP-AMOUNT | — | — |
+| Credit, contact and terms | CREDIT-PHOTOGRAPHER, CONTACT-EMAIL, TERMS-VERSION | CREDIT-EMAIL | — |
+
+Countries are the 249 ISO 3166-1 alpha-2 codes plus `XK` (Kosovo), from a fixed list in `src/domain/vocabulary/countries.ts`.
+
+### Generated inputs
+
+The content build writes two replaceable artifacts to `.generated/`:
+
+- `submission-reference-ranges-v1.json`: for every measurement, the count, minimum, maximum and median of published values per taxon, genus, family, order and class (keyed by taxon ID and scientific names).
+- `submission-photo-fingerprints-v1.json`: a 256-bit difference hash and its mirror for each published photograph, computed by `src/domain/submissions/photo-fingerprint.ts` at 512 px. A cache keyed by each file's SHA-256 keeps rebuilds fast.
+
+### Packages
+
+A package is a ZIP file holding `submission.json` and the photos under `photos/`. Reading refuses unexpected names, more than 12 files, a payload over 1 MB, a photo over 60 MB or an archive over 300 MB, and checks every photo's size and SHA-256 against the payload. `pnpm submissions:ingest` then re-reads each photo's type, dimensions and transparency with Sharp and refuses a mismatch, recomputes the fingerprint, writes the files and the public WebP masters, and runs media validation and the content build, removing everything it wrote if either fails.
+

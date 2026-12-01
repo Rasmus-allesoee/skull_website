@@ -588,7 +588,16 @@ const specimenKeyOrder = Object.keys(specimenSourceSchema.shape);
 
 /** Deterministic, Prettier-stable JSON for a taxon source file. */
 export function serializeTaxonSource(source: TaxonSource): string {
-  return `${formatJson(orderKeys(source, taxonKeyOrder), 0)}\n`;
+  return formatCanonicalJson(orderKeys(source, taxonKeyOrder));
+}
+
+/**
+ * Prettier-stable JSON with a final newline, for any canonical JSON file
+ * whose keys are already in their documented order, such as a media
+ * declaration written by submission ingest.
+ */
+export function formatCanonicalJson(value: unknown): string {
+  return `${formatJson(value, 0)}\n`;
 }
 
 /** Deterministic, Prettier-stable JSON for a specimen source file. */
@@ -606,7 +615,7 @@ export function serializeSpecimenSource(source: SpecimenSource): string {
       measurementFieldNames,
     );
   }
-  return `${formatJson(ordered, 0)}\n`;
+  return formatCanonicalJson(ordered);
 }
 
 function preparationDurationDefaults(preparation: PreparationSource) {
