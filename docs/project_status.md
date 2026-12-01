@@ -51,7 +51,7 @@
 
 ### Verification for 0.44
 
-- Formatting of every tracked and new file passed. ESLint passed with `--max-warnings=0`, excluding `.claude/**`: plain `pnpm format:check` and `pnpm lint` also scan a stray local Git worktree at `.claude/worktrees/happy-tu-20097a` (branch `agent/dependabot-batch-2`, already merged), whose generated files fail both. It is not part of the repository.
+- Formatting of every tracked and new file passed. ESLint passed with `--max-warnings=0`, excluding `.claude/**`: plain `pnpm format:check` and `pnpm lint` also scan a stray local Git worktree at `.claude/worktrees/happy-tu-20097a` (branch `agent/dependabot-batch-2`, already merged), whose generated files fail both. It is not part of the repository. The owner removed that worktree later on 2026-12-01 (the branch itself is kept); plain `pnpm format:check` and `pnpm lint` then passed.
 - `pnpm validate:media`, `pnpm validate:content` (15 taxa, 18 specimens, 4 expected missing-frontal warnings), `pnpm typecheck`, `pnpm test` (188 tests in 39 files, including every committed record matching the canonical serializer, the Prettier-stable serializer, the omission defaults and the table export) and `pnpm test:fixtures` (three fixtures, 12 expected diagnostics) passed.
 - `pnpm build` prerendered 88 routes, as before.
 - Chromium against that production build, with `--retries=0`: all 72 exhibit, catalog, map and comparison journeys passed in 3.5 minutes, including their axe checks. The Home, methodology, 3D viewer, preparation and release specs were not run for this data-layer change.
