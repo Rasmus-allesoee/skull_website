@@ -1,11 +1,12 @@
 {
-  "schema_version": 3,
+  "schema_version": 4,
   "specimen_id": "SPEC-0011",
   "assets": [
     {
       "view": "lateral",
       "alt": "Lateral view of Northern gannet skull specimen SPEC-0011.",
       "orientation": "right",
+      "cutout_source": "curator",
       "comparison_calibration": {
         "measurement": "skull_length_mm",
         "span": { "kind": "subject-bounds-width" }
@@ -13,11 +14,13 @@
     },
     {
       "view": "oblique",
-      "alt": "Oblique view of Northern gannet skull specimen SPEC-0011."
+      "alt": "Oblique view of Northern gannet skull specimen SPEC-0011.",
+      "cutout_source": "curator"
     },
     {
       "view": "dorsal",
       "alt": "Dorsal view of Northern gannet skull specimen SPEC-0011.",
+      "cutout_source": "curator",
       "comparison_calibration": {
         "measurement": "skull_length_mm",
         "span": { "kind": "subject-bounds-height" }
@@ -26,6 +29,7 @@
     {
       "view": "ventral",
       "alt": "Ventral view of Northern gannet skull specimen SPEC-0011.",
+      "cutout_source": "curator",
       "comparison_calibration": {
         "measurement": "skull_length_mm",
         "span": { "kind": "subject-bounds-height" }
@@ -34,6 +38,7 @@
     {
       "view": "mandible-dorsal",
       "alt": "Dorsal view of the separated mandibles from Northern gannet skull specimen SPEC-0011.",
+      "cutout_source": "curator",
       "comparison_calibration": {
         "measurement": "mandible_length_mm",
         "span": {

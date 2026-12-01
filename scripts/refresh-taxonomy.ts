@@ -1,15 +1,11 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { writeFile } from "node:fs/promises";
 
 import { z } from "zod";
 
 import { classifyTaxonomyMatch } from "../src/domain/content/compiler";
-import { parseStrictCsv } from "../src/domain/content/csv";
-import {
-  rawTaxonSchema,
-  taxonHeaders,
-  taxonomySnapshotSchema,
-} from "../src/domain/content/schemas";
+import { taxonomySnapshotSchema } from "../src/domain/content/schemas";
 import { fromRepositoryRoot } from "./lib/paths";
+import { loadCanonicalRecords } from "./lib/records";
 
 const responseSchema = z.object({
   usageKey: z.number().int().positive(),
@@ -38,12 +34,7 @@ if (!taxonId) {
 }
 
 try {
-  const taxa = parseStrictCsv({
-    text: await readFile(fromRepositoryRoot("content/taxa/taxa.csv"), "utf8"),
-    source: "content/taxa/taxa.csv",
-    headers: taxonHeaders,
-    schema: rawTaxonSchema,
-  });
+  const { taxa } = await loadCanonicalRecords();
   const taxon = taxa.find((row) => row.data.taxon_id === taxonId);
   if (!taxon) throw new Error(`No taxon found for ${taxonId}.`);
 
@@ -110,7 +101,7 @@ try {
       flag: "wx",
     });
     console.log(
-      `Wrote pending snapshot ${snapshotId} (${classification}). Review is required before linking or accepting it; taxa.csv was not changed.`,
+      `Wrote pending snapshot ${snapshotId} (${classification}). Review is required before linking or accepting it; the taxon record was not changed.`,
     );
   }
 } catch (error) {

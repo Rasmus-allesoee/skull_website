@@ -27,7 +27,18 @@ describe("content compiler", () => {
       value: null,
       unit: "g",
     });
-    expect(collection.schemaVersion).toBe(7);
+    expect(collection.schemaVersion).toBe(8);
+    expect(specimen.recordSource).toBe("collection");
+    expect(specimen.submissionId).toBeNull();
+    expect(specimen.contributorCredit).toBeNull();
+    expect(specimen.identification).toEqual({
+      confidence: "high",
+      identifiedBy: "curator",
+    });
+    expect(
+      collection.specimens.find(({ taxonId }) => taxonId === "TAX-0004")
+        ?.identification.confidence,
+    ).toBe("unassessed");
     expect(specimen.condition).toBe("good");
     expect(specimen.conditionDescription).toBeNull();
     expect(specimen.ageDetail).toBeNull();
@@ -61,6 +72,14 @@ describe("content compiler", () => {
       }),
     );
     expect(collection.media).toHaveLength(104);
+    expect(
+      collection.media.every(
+        (asset) =>
+          asset.quality === "standard" &&
+          asset.cutoutSource === "curator" &&
+          asset.cutoutMethod === null,
+      ),
+    ).toBe(true);
     expect(
       collection.media.every((asset) => asset.hitPath?.startsWith("M")),
     ).toBe(true);
@@ -179,7 +198,7 @@ describe("content compiler", () => {
 
   it("rejects oblique calibration and zero-length landmark spans", () => {
     const base = {
-      schema_version: 3,
+      schema_version: 4,
       specimen_id: "SPEC-TEST",
     } as const;
 
@@ -190,6 +209,7 @@ describe("content compiler", () => {
           {
             view: "oblique",
             alt: "Oblique test view.",
+            cutout_source: "curator",
             comparison_calibration: {
               measurement: "skull_length_mm",
               span: { kind: "subject-bounds-width" },
@@ -206,6 +226,7 @@ describe("content compiler", () => {
           {
             view: "mandible-dorsal",
             alt: "Mandible test view.",
+            cutout_source: "curator",
             comparison_calibration: {
               measurement: "mandible_length_mm",
               span: {
@@ -218,6 +239,32 @@ describe("content compiler", () => {
         ],
       }).success,
     ).toBe(false);
+  });
+
+  it("requires a method@version for automatic cut-outs only", () => {
+    const declaration = (asset: Record<string, unknown>) =>
+      mediaSourceSchema.safeParse({
+        schema_version: 4,
+        specimen_id: "SPEC-TEST",
+        assets: [{ view: "dorsal", alt: "Dorsal test view.", ...asset }],
+      }).success;
+
+    expect(declaration({ cutout_source: "curator" })).toBe(true);
+    expect(
+      declaration({
+        cutout_source: "automatic",
+        cutout_method: "birefnet@1.0",
+        quality: "non_standard",
+      }),
+    ).toBe(true);
+    expect(declaration({ cutout_source: "automatic" })).toBe(false);
+    expect(
+      declaration({ cutout_source: "curator", cutout_method: "birefnet@1.0" }),
+    ).toBe(false);
+    expect(declaration({ cutout_source: "curator", quality: "standard" })).toBe(
+      false,
+    );
+    expect(declaration({})).toBe(false);
   });
 
   it("rejects unresolved profile citations and raw JSX", async () => {

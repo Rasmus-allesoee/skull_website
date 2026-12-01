@@ -26,6 +26,7 @@ import {
   resolveMeasurementProfile,
   ValidationError,
 } from "./types";
+import { submissionIdPattern } from "./vocabulary";
 
 export interface CompilationInput {
   taxa: ParsedRow<RawTaxon>[];
@@ -45,6 +46,8 @@ export interface CompilationResult {
 const taxonIdPattern = /^TAX-\d{4,}$/;
 const specimenIdPattern = /^SPEC-\d{4,}$/;
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const taxonSourceDirectory = "content/taxa";
+const specimenSourceDirectory = "content/specimens";
 
 export function compileCollection(input: CompilationInput): CompilationResult {
   const diagnostics: Diagnostic[] = [];
@@ -53,13 +56,19 @@ export function compileCollection(input: CompilationInput): CompilationResult {
   const specimens = input.specimens.map((row) =>
     transformSpecimen(row, diagnostics),
   );
+  const taxonSources = new Map(
+    input.taxa.map((row) => [row.data.taxon_id, row.source]),
+  );
+  const specimenSources = new Map(
+    input.specimens.map((row) => [row.data.specimen_id, row.source]),
+  );
 
-  validateHierarchyConsistency(taxa, diagnostics);
+  validateHierarchyConsistency(taxa, taxonSources, diagnostics);
 
   validateUniqueValues(
     taxa,
     (taxon) => taxon.taxonId,
-    "content/taxa/taxa.csv",
+    taxonSourceDirectory,
     "taxon_id",
     diagnostics,
   );
@@ -73,22 +82,29 @@ export function compileCollection(input: CompilationInput): CompilationResult {
   validateUniqueValues(
     taxa,
     (taxon) => taxon.slug,
-    "content/taxa/taxa.csv",
+    taxonSourceDirectory,
     "slug",
     diagnostics,
   );
   validateUniqueValues(
     specimens,
     (specimen) => specimen.specimenId,
-    "content/specimens/specimens.csv",
+    specimenSourceDirectory,
     "specimen_id",
     diagnostics,
   );
   validateUniqueValues(
-    input.specimens,
+    input.specimens.filter((row) => row.data.specimen_id_raw !== ""),
     (row) => `${row.data.species_name}#${row.data.specimen_id_raw}`,
-    "content/specimens/specimens.csv",
+    specimenSourceDirectory,
     "species_name + specimen_id_raw",
+    diagnostics,
+  );
+  validateUniqueValues(
+    input.specimens.filter((row) => row.data.submission_id !== ""),
+    (row) => row.data.submission_id,
+    specimenSourceDirectory,
+    "submission_id",
     diagnostics,
   );
 
@@ -104,7 +120,7 @@ export function compileCollection(input: CompilationInput): CompilationResult {
   );
 
   for (const taxon of taxa) {
-    const source = "content/taxa/taxa.csv";
+    const source = taxonSources.get(taxon.taxonId) ?? taxonSourceDirectory;
     const defaultSpecimen = specimensById.get(taxon.defaultSpecimenId);
 
     if (taxon.publicationStatus === "published") {
@@ -152,7 +168,8 @@ export function compileCollection(input: CompilationInput): CompilationResult {
   }
 
   for (const specimen of specimens) {
-    const source = "content/specimens/specimens.csv";
+    const source =
+      specimenSources.get(specimen.specimenId) ?? specimenSourceDirectory;
     const taxon = taxaById.get(specimen.taxonId);
     if (!taxon) {
       diagnostics.push({
@@ -184,12 +201,6 @@ export function compileCollection(input: CompilationInput): CompilationResult {
           suggestion: `Use ${expectedSpeciesName}.`,
         });
       }
-      requireValue(
-        sourceRow.data.specimen_id_raw,
-        sourceRow,
-        "specimen_id_raw",
-        diagnostics,
-      );
     }
 
     if (
@@ -206,7 +217,7 @@ export function compileCollection(input: CompilationInput): CompilationResult {
       });
     }
 
-    validateMeasurementApplicability(specimen, taxon, diagnostics);
+    validateMeasurementApplicability(specimen, taxon, source, diagnostics);
 
     const assets = input.media.filter(
       (asset) => asset.specimenId === specimen.specimenId,
@@ -268,7 +279,7 @@ export function compileCollection(input: CompilationInput): CompilationResult {
     for (const previousSlug of taxon.previousSlugs) {
       if (currentSlugs.has(previousSlug) || previousSlugs.has(previousSlug)) {
         diagnostics.push({
-          source: "content/taxa/taxa.csv",
+          source: taxonSources.get(taxon.taxonId) ?? taxonSourceDirectory,
           key: taxon.taxonId,
           field: "previous_slugs",
           value: previousSlug,
@@ -317,7 +328,7 @@ export function compileCollection(input: CompilationInput): CompilationResult {
 
   return {
     collection: {
-      schemaVersion: 7,
+      schemaVersion: 8,
       taxa: taxa.sort((a, b) => a.taxonId.localeCompare(b.taxonId)),
       specimens: specimens.sort((a, b) =>
         a.specimenId.localeCompare(b.specimenId),
@@ -538,7 +549,6 @@ function transformTaxon(
     scientificName: raw.scientific_name,
     rank: raw.taxon_rank,
     identificationQualifier: raw.identification_qualifier,
-    identificationConfidence: raw.identification_confidence,
     taxonomicStatus: raw.taxonomic_status,
     names: {
       english: nullable(raw.english_name),
@@ -587,13 +597,13 @@ function transformSpecimen(
     "specimen_id",
     "taxon_id",
     "species_name",
-    "specimen_id_raw",
     "owner_credit",
     "specimen_credit",
     "media_credit",
   ] as const) {
     requireValue(raw[field], row, field, diagnostics);
   }
+  validateRecordSource(raw, row, diagnostics);
 
   for (const field of [
     "condition_description",
@@ -602,6 +612,7 @@ function transformSpecimen(
     "trauma_description",
     "location_label",
     "collector_credit",
+    "contributor_credit",
     "owner_credit",
     "collection_history",
     "preparation_notes",
@@ -894,8 +905,14 @@ function transformSpecimen(
   return {
     specimenId: raw.specimen_id,
     taxonId: raw.taxon_id,
+    recordSource: raw.record_source,
+    submissionId: nullable(raw.submission_id),
     publicationStatus: raw.publication_status,
     isTypeOrReferenceSpecimen: raw.is_type_or_reference_specimen === "true",
+    identification: {
+      confidence: raw.identification_confidence,
+      identifiedBy: raw.identified_by,
+    },
     condition: raw.condition,
     conditionDescription: nullable(raw.condition_description),
     sex: raw.sex,
@@ -928,6 +945,7 @@ function transformSpecimen(
       uncertaintyM,
     },
     collectorCredit: nullable(raw.collector_credit),
+    contributorCredit: nullable(raw.contributor_credit),
     ownerCredit: raw.owner_credit,
     collectionHistory: nullable(raw.collection_history),
     preparation: {
@@ -988,9 +1006,94 @@ function transformSpecimen(
   };
 }
 
+/**
+ * Schema 8 provenance rules. Community records carry their submission ID, a
+ * public contributor credit and the contributor licence; collection records
+ * keep all rights reserved (plan sections 7.2 and 7.4).
+ */
+function validateRecordSource(
+  raw: RawSpecimen,
+  row: ParsedRow<RawSpecimen>,
+  diagnostics: Diagnostic[],
+) {
+  const issue = (
+    field: string,
+    value: unknown,
+    rule: string,
+    suggestion: string,
+  ) =>
+    diagnostics.push({
+      source: row.source,
+      row: row.row,
+      key: raw.specimen_id,
+      field,
+      value,
+      rule,
+      suggestion,
+    });
+
+  if (raw.submission_id && !submissionIdPattern.test(raw.submission_id)) {
+    issue(
+      "submission_id",
+      raw.submission_id,
+      "Submission ID must be SUB- followed by ten Crockford base-32 characters",
+      "Copy the ID from the review pull request unchanged.",
+    );
+  }
+
+  if (raw.record_source === "community") {
+    if (!raw.submission_id) {
+      issue(
+        "submission_id",
+        raw.submission_id,
+        "A community record requires its submission ID",
+        "Record the SUB- identifier of the reviewed submission.",
+      );
+    }
+    if (!raw.contributor_credit) {
+      issue(
+        "contributor_credit",
+        raw.contributor_credit,
+        "A community record requires a public contributor credit",
+        "Use the credit name the contributor chose.",
+      );
+    }
+    for (const field of ["data_rights", "media_rights"] as const) {
+      if (raw[field] !== "contributor_licence_v1") {
+        issue(
+          field,
+          raw[field],
+          "A community record must use the contributor licence",
+          "Use contributor_licence_v1, the terms the contributor accepted.",
+        );
+      }
+    }
+  } else {
+    if (raw.contributor_credit) {
+      issue(
+        "contributor_credit",
+        raw.contributor_credit,
+        "A collection record has no contributor credit",
+        "Credit the collection through owner, specimen and media credits.",
+      );
+    }
+    for (const field of ["data_rights", "media_rights"] as const) {
+      if (raw[field] !== "all_rights_reserved") {
+        issue(
+          field,
+          raw[field],
+          "A collection record keeps all rights reserved",
+          "Use all_rights_reserved for the curator's own specimens.",
+        );
+      }
+    }
+  }
+}
+
 function validateMeasurementApplicability(
   specimen: SpecimenRecord,
   taxon: TaxonRecord,
+  source: string,
   diagnostics: Diagnostic[],
 ) {
   const profile = resolveMeasurementProfile(
@@ -1002,7 +1105,7 @@ function validateMeasurementApplicability(
     const applicable = isMeasurementApplicable(key, profile);
     if (applicable && measurement.status === "not_applicable") {
       diagnostics.push({
-        source: "content/specimens/specimens.csv",
+        source,
         key: specimen.specimenId,
         field: key,
         value: measurement.status,
@@ -1013,7 +1116,7 @@ function validateMeasurementApplicability(
     }
     if (!applicable && measurement.status !== "not_applicable") {
       diagnostics.push({
-        source: "content/specimens/specimens.csv",
+        source,
         key: specimen.specimenId,
         field: key,
         value: measurement.status,
@@ -1027,6 +1130,7 @@ function validateMeasurementApplicability(
 
 function validateHierarchyConsistency(
   taxa: TaxonRecord[],
+  taxonSources: Map<string, string>,
   diagnostics: Diagnostic[],
 ) {
   const bySlug = new Map<string, { name: string; parent: string | null }>();
@@ -1049,7 +1153,7 @@ function validateHierarchyConsistency(
         (existingBySlug.name !== name || existingBySlug.parent !== parent)
       ) {
         diagnostics.push({
-          source: "content/taxa/taxa.csv",
+          source: taxonSources.get(taxon.taxonId) ?? taxonSourceDirectory,
           key: taxon.taxonId,
           field: `${rank}_name/${rank}_slug`,
           value: { name, slug },
@@ -1063,7 +1167,7 @@ function validateHierarchyConsistency(
       const existingSlug = byName.get(nameKey);
       if (existingSlug && existingSlug !== slug) {
         diagnostics.push({
-          source: "content/taxa/taxa.csv",
+          source: taxonSources.get(taxon.taxonId) ?? taxonSourceDirectory,
           key: taxon.taxonId,
           field: `${rank}_slug`,
           value: slug,

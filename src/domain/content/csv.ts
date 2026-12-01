@@ -4,9 +4,10 @@ import type { ZodType } from "zod";
 import type { Diagnostic } from "./types";
 import { ValidationError } from "./types";
 
+/** One validated source record: a CSV row, or a per-record JSON file (no row). */
 export interface ParsedRow<T> {
   data: T;
-  row: number;
+  row?: number;
   source: string;
 }
 

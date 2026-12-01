@@ -1,19 +1,15 @@
 import { readFile } from "node:fs/promises";
 
 import { compileCollection } from "../src/domain/content/compiler";
-import { parseStrictCsv } from "../src/domain/content/csv";
 import { parseProfile } from "../src/domain/content/profile";
 import {
   mediaSourceSchema,
-  rawSpecimenSchema,
-  rawTaxonSchema,
-  specimenHeaders,
-  taxonHeaders,
   taxonomySnapshotSchema,
 } from "../src/domain/content/schemas";
 import { ValidationError } from "../src/domain/content/types";
 import { validatePublicMedia } from "./lib/media";
 import { fromRepositoryRoot } from "./lib/paths";
+import { loadCanonicalRecords } from "./lib/records";
 
 interface Fixture {
   name: string;
@@ -23,30 +19,12 @@ interface Fixture {
 }
 
 try {
-  const fixture = JSON.parse(
+  const fixtures = JSON.parse(
     await readFile(
       fromRepositoryRoot("tests/fixtures/content/invalid-records.json"),
       "utf8",
     ),
-  ) as Fixture;
-  const taxa = parseStrictCsv({
-    text: await readFile(fromRepositoryRoot("content/taxa/taxa.csv"), "utf8"),
-    source: "tests/fixtures/content/invalid-taxa.csv",
-    headers: taxonHeaders,
-    schema: rawTaxonSchema,
-  });
-  const specimens = parseStrictCsv({
-    text: await readFile(
-      fromRepositoryRoot("content/specimens/specimens.csv"),
-      "utf8",
-    ),
-    source: "tests/fixtures/content/invalid-specimens.csv",
-    headers: specimenHeaders,
-    schema: rawSpecimenSchema,
-  });
-  Object.assign(taxa[0]!.data, fixture.taxon_mutations);
-  Object.assign(specimens[0]!.data, fixture.specimen_mutations);
-
+  ) as Fixture[];
   const profile = parseProfile(
     await readFile(fromRepositoryRoot("content/profiles/TAX-0001.mdx"), "utf8"),
     "content/profiles/TAX-0001.mdx",
@@ -71,31 +49,39 @@ try {
   );
   const media = await validatePublicMedia();
 
-  try {
-    compileCollection({
-      taxa,
-      specimens,
-      profiles: [profile],
-      media: media.assets,
-      comparisonReferences: media.comparisonReferences,
-      mediaSources: [mediaSource],
-      taxonomySnapshots: [snapshot],
-    });
-    throw new Error(`${fixture.name}: invalid fixture unexpectedly passed.`);
-  } catch (error) {
-    if (!(error instanceof ValidationError)) throw error;
-    const rules = error.diagnostics.map((diagnostic) => diagnostic.rule);
-    const missing = fixture.expected_rules.filter(
-      (expected) => !rules.some((rule) => rule.includes(expected)),
-    );
-    if (missing.length > 0) {
-      throw new Error(
-        `${fixture.name}: missing expected diagnostics: ${missing.join(", ")}`,
+  for (const fixture of fixtures) {
+    // Mutations apply to the flat canonical field map of the first taxon and
+    // specimen, after the per-record sources are loaded.
+    const { taxa, specimens } = await loadCanonicalRecords();
+    Object.assign(taxa[0]!.data, fixture.taxon_mutations);
+    Object.assign(specimens[0]!.data, fixture.specimen_mutations);
+
+    try {
+      compileCollection({
+        taxa,
+        specimens,
+        profiles: [profile],
+        media: media.assets,
+        comparisonReferences: media.comparisonReferences,
+        mediaSources: [mediaSource],
+        taxonomySnapshots: [snapshot],
+      });
+      throw new Error(`${fixture.name}: invalid fixture unexpectedly passed.`);
+    } catch (error) {
+      if (!(error instanceof ValidationError)) throw error;
+      const rules = error.diagnostics.map((diagnostic) => diagnostic.rule);
+      const missing = fixture.expected_rules.filter(
+        (expected) => !rules.some((rule) => rule.includes(expected)),
+      );
+      if (missing.length > 0) {
+        throw new Error(
+          `${fixture.name}: missing expected diagnostics: ${missing.join(", ")}`,
+        );
+      }
+      console.log(
+        `Invalid fixture passed (${fixture.name}): ${fixture.expected_rules.length} actionable failures were detected.`,
       );
     }
-    console.log(
-      `Invalid fixture passed: ${fixture.expected_rules.length} actionable failures were detected.`,
-    );
   }
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);

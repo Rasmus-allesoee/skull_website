@@ -1,0 +1,30 @@
+{
+  "schema_version": 8,
+  "taxon_id": "TAX-0001",
+  "slug": "raccoon-dog",
+  "scientific_name": "Nyctereutes procyonoides",
+  "taxon_rank": "species",
+  "identification_qualifier": "confirmed",
+  "taxonomic_status": "accepted",
+  "english_name": "Raccoon dog",
+  "danish_name": "Mårhund",
+  "aliases": [
+    "Common raccoon dog",
+    "Chinese raccoon dog",
+    "Asiatic raccoon dog"
+  ],
+  "class_name": "Mammalia",
+  "class_slug": "mammals",
+  "order_name": "Carnivora",
+  "order_slug": "carnivora",
+  "family_name": "Canidae",
+  "family_slug": "canidae",
+  "genus_name": "Nyctereutes",
+  "genus_slug": "nyctereutes",
+  "gbif_taxon_key": 2434552,
+  "taxonomy_checked_on": "2026-08-13",
+  "taxonomy_snapshot_id": "GBIF-2026-08-13-TAX-0001",
+  "default_specimen_id": "SPEC-0001",
+  "publication_status": "published",
+  "updated_on": "2026-08-13"
+}

@@ -6,7 +6,26 @@
 
 **Overall state:** The released baseline is [v1.2.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.2.0) at `6d986d5b1003c78fc112afb39c9bd6c5f7165eed` (merge of #43). #37 (`4457c4a`) brought in the dependency updates. Model files are served from `https://skull-collection-models.skull-collection.workers.dev`. Local verification uses Node 24.18.0 and pnpm 11.21.0.
 
-**Next action:** Implement Gate 1 of the approved [specimen submission plan](plans/specimen-submission-system.md), the schema version 8 data-contract foundation, on `agent/specimen-submission-system` (section 0.43). The owner can complete Gate 0 by reading this month's image transformations in the Vercel Usage dashboard, or by approving the Vercel connector's access to the `rasmus-allesoee` scope. Collect real-phone GPU evidence for the 3D viewer (plan section 17.13). Add future models with `pnpm models:publish`.
+**Next action:** Finish Gate 1 of the approved [specimen submission plan](plans/specimen-submission-system.md) on `agent/specimen-submission-system`: family-level taxa with tree/list/search parity, then the GBIF `/v2/species/match` taxonomy adapter (section 0.44). The owner can complete Gate 0 by reading this month's image transformations in the Vercel Usage dashboard, or by approving the Vercel connector's access to the `rasmus-allesoee` scope. Collect real-phone GPU evidence for the 3D viewer (plan section 17.13). Add future models with `pnpm models:publish`.
+
+## 0.44 Schema 8: per-record canonical sources (2026-12-01)
+
+- Gate 1, first part, of the submission plan. [ADR 0017](decisions/0017-per-record-canonical-sources.md) records the format decision, and the [content data model](content_data_model.md) sections 3, 5, 6 and 13 hold the contract.
+  - **Record files.** The two CSVs are now one JSON file per record: `content/taxa/TAX-####.json` and `content/specimens/SPEC-####.json`. A file states only what is recorded, and the schema rejects explicit defaults. Recorded measurements sit in a `measurements` object as `{ value, status }`; the taxon's class profile decides whether an omitted measurement compiles to `not_recorded` or `not_applicable`. Dates state their precision by their format, and preparation methods decide when a duration is not applicable.
+  - **Loader.** `scripts/lib/records.ts` converts each file to the flat field map the compiler already validated. The build, media validation, fixtures, taxonomy refresh and Phase 6 audit all read through it.
+  - **New fields.** Specimens gain `record_source`, `submission_id`, `contributor_credit`, `identification_confidence` and `identified_by`; the confidence moved from the taxon, so it has one source of truth, and the exhibit badge reads the specimen. Also new: the rights value `contributor_licence_v1`, the acquisition source `purchase`, and media declaration schema version 4 with `cutout_source`, `cutout_method` and `quality`. All 104 assets are `curator` cut-outs.
+  - **Community rules.** The compiler blocks a community record without a valid unique submission ID, contributor credit and contributor licence. It also blocks a collection record with a contributor credit or a non-reserved rights value.
+  - **Spreadsheet views.** `pnpm content:table` writes read-only views to `.generated/tables/`. The one-off `migration:prepare` tool is retired, because it produced a proposed CSV that no longer has a target.
+- **Migration.** `scripts/migrations/schema-8-records.ts --from cd05c9f` reads both v7 CSVs from Git and fails if any value lacks a source form. Each existing specimen became a `collection` record identified by the curator, with its former taxon's confidence: `high`, or `unassessed` for *Gavia* sp. and *Larus* sp.
+- **Equivalence.** A comparison script, kept in the session scratchpad, compared a content build from the new files with the v1.2.0 build. The compiled collection, media manifest, search documents, public search index and map records were identical, apart from the schema version (7 → 8) and the new fields. The models, Home media, measurement reference, comparison reference and preparation guide artifacts were byte-for-byte identical. The search index now carries three short image provenance fields per document, about 5 KB before compression.
+
+### Verification for 0.44
+
+- Formatting of every tracked and new file passed. ESLint passed with `--max-warnings=0`, excluding `.claude/**`: plain `pnpm format:check` and `pnpm lint` also scan a stray local Git worktree at `.claude/worktrees/happy-tu-20097a` (branch `agent/dependabot-batch-2`, already merged), whose generated files fail both. It is not part of the repository.
+- `pnpm validate:media`, `pnpm validate:content` (15 taxa, 18 specimens, 4 expected missing-frontal warnings), `pnpm typecheck`, `pnpm test` (188 tests in 39 files, including every committed record matching the canonical serializer, the Prettier-stable serializer, the omission defaults and the table export) and `pnpm test:fixtures` (three fixtures, 12 expected diagnostics) passed.
+- `pnpm build` prerendered 88 routes, as before.
+- Chromium against that production build, with `--retries=0`: all 72 exhibit, catalog, map and comparison journeys passed in 3.5 minutes, including their axe checks. The Home, methodology, 3D viewer, preparation and release specs were not run for this data-layer change.
+- Committed locally; nothing was pushed.
 
 ## 0.43 Specimen submission plan approved (2026-12-01)
 

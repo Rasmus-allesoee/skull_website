@@ -78,13 +78,13 @@ Client modules may receive serialized domain view models. They must not import f
 
 ### No v1 application backend
 
-There are no accounts, public forms, mutations, database calls, server actions for collection data, or runtime content administration. Contact uses a reviewed direct contact link. A backend is introduced only through a later architecture decision.
+There are no accounts, public forms, mutations, database calls, server actions for collection data, or runtime content administration. Contact uses a reviewed direct contact link. A backend is introduced only through a later architecture decision. [ADR 0016](decisions/0016-reviewed-community-specimen-submissions.md), accepted on 2026-12-01, defines that backend for reviewed specimen submissions; none of it is deployed until the owner opens the hosted intake (Gate 5 of the [submission plan](plans/specimen-submission-system.md)).
 
 ## 5. Source-to-page pipeline
 
 ```text
-content/taxa/taxa.csv
-content/specimens/specimens.csv
+content/taxa/{taxon-id}.json
+content/specimens/{specimen-id}.json
 content/profiles/*.mdx
 content/guides/*.mdx
 content/media/*.json
@@ -96,7 +96,7 @@ staged, reviewed comparison-reference images
 staged, reviewed raw/annotated measurement reference pairs
                   │
                   ▼
-scripts: parse → validate → link → enrich from reviewed snapshots → process media
+scripts: load records → validate → link → enrich from reviewed snapshots → process media
                   │
                   ▼
 .generated/ (ignored): typed JSON, media manifests, measurement reference, search documents, map GeoJSON
@@ -108,13 +108,13 @@ domain/query modules → statically generated routes → small client islands
 
 Rules:
 
-- CSV and MDX are editable sources; generated JSON is replaceable output.
+- Per-record JSON, MDX and declarations are editable sources; generated JSON is replaceable output. Record files are written by the canonical serializer, and `pnpm content:table` writes read-only spreadsheet views ([ADR 0017](decisions/0017-per-record-canonical-sources.md)).
 - The application never parses the original working spreadsheet at runtime.
 - Build failure is preferred to silently dropping or coercing invalid published content.
-- Draft rows may be incomplete but must parse safely and remain excluded from public output.
+- Draft records may be incomplete but must parse safely and remain excluded from public output.
 - Generated paths are ignored and regenerated in CI.
 
-Phase 2 implements this pipeline with `content:build`, `validate:content`, `validate:media`, and committed invalid fixtures. `.generated/collection.json`, `.generated/media-manifest.json`, and `.generated/comparison-reference-manifest.json` are deterministic ignored outputs regenerated before application builds and relevant tests. Phase 2.1 advanced the compiled contract to schema version 2, Phase 2.2 to version 3, and Phase 3 to version 4 for unified class-aware measurements. Phase 6 advanced it to version 5: `species_name + specimen_id_raw` provides a validated curator crosswalk without changing immutable public identity, missing teeth retain their exact count, prepared skull mass leads the skull-measurement columns, and postorbital/interorbital applicability matches the current methodology. The release review advanced it to version 6 so only the dedicated `condition_description` field can provide public condition evidence; private distinguishing notes are excluded. The standalone comparison milestone advances it to version 7 with reviewed per-image calibration spans and compiled pixel-span values. The Phase 3.2/4 content build also writes the same versioned 67-document search artifact to `.generated/search-documents.json` and `public/generated/catalog-search-v1.json`; both copies are ignored and replaceable. The Measurements milestone adds `.generated/measurement-reference-v1.json`, compiled from the reviewed 21-row definition CSV and five-view coordinate manifest. Generated artifacts are never migrated in place.
+Phase 2 implements this pipeline with `content:build`, `validate:content`, `validate:media`, and committed invalid fixtures. `.generated/collection.json`, `.generated/media-manifest.json`, and `.generated/comparison-reference-manifest.json` are deterministic ignored outputs regenerated before application builds and relevant tests. Phase 2.1 advanced the compiled contract to schema version 2, Phase 2.2 to version 3, and Phase 3 to version 4 for unified class-aware measurements. Phase 6 advanced it to version 5: `species_name + specimen_id_raw` provides a validated curator crosswalk without changing immutable public identity, missing teeth retain their exact count, prepared skull mass leads the skull-measurement columns, and postorbital/interorbital applicability matches the current methodology. The release review advanced it to version 6 so only the dedicated `condition_description` field can provide public condition evidence; private distinguishing notes are excluded. The standalone comparison milestone advances it to version 7 with reviewed per-image calibration spans and compiled pixel-span values. Schema version 8 (Gate 1 of the specimen submission plan) loads one JSON file per taxon and specimen through `scripts/lib/records.ts`, which converts each to the flat field map the compiler already validated, and adds community provenance, specimen-level identification, the contributor licence and media cut-out provenance. Its migration left every v1.2.0 artifact unchanged apart from those fields. The Phase 3.2/4 content build also writes the same versioned 67-document search artifact to `.generated/search-documents.json` and `public/generated/catalog-search-v1.json`; both copies are ignored and replaceable. The Measurements milestone adds `.generated/measurement-reference-v1.json`, compiled from the reviewed 21-row definition CSV and five-view coordinate manifest. Generated artifacts are never migrated in place.
 
 ## 6. Repository boundaries
 
@@ -126,8 +126,8 @@ src/domain/           pure types, executable schemas, compiler, normalization, i
 src/data/             generated-data loading and read-only queries
 src/features/         exhibit, catalog/search, and route-isolated map islands
 src/styles/           optional token/component layers if globals grow
-content/taxa/          canonical taxon CSV
-content/specimens/     canonical specimen CSV
+content/taxa/          one canonical JSON record per taxon
+content/specimens/     one canonical JSON record per physical specimen
 content/profiles/      cited taxon-profile MDX
 content/guides/        editorial guide MDX
 content/media/         specimen-media declarations
@@ -395,7 +395,7 @@ The owner approved [ADR 0011](decisions/0011-specimen-3d-viewer-and-free-deliver
 
 The renderer is Three.js through stable React Three Fiber on WebGL2, with a shared camera controller for centred orbit and opt-in Auto Depth, procedural studio illumination, runtime material variants, and a single optional postprocessing composer. Camera/control/material/effect state has separate ownership. The renderer module and source model do not load while ordinary photographs are selected or on an unactivated dedicated viewer. Feedback 2 adds an on-selection same-origin embedded document that reuses this renderer; see ADR 0012. Demand rendering stops after controls settle; resource ownership handles cancellation, unmount, bitmap closure, workers, and context-loss fallback. One source geometry is retained; display-resolution changes are not mesh LODs. The unlit source-texture and UV-checker modes reuse that geometry, bypass the composer/tone mapping, and retain source UV transforms. A small generated UV grid has explicit runtime ownership and disposal. Native help/Model Info dialogs stay inside the fullscreen root so they work in the browser top layer; CSS tied to their native open state locks background scrolling without leaking an imperative body-style change on unmount; statistics come from maintenance-inspected declarations, with no model request on opening. Settings start closed on both surfaces and on fullscreen entry. The height-bounded right overlay serves wide layouts. Narrow layouts put a scrollable panel beneath the icon toolbar, including in fullscreen. State class names use an explicit array join so class formatting cannot strip their separators.
 
-`content/models/` declarations compile offline into `.generated/models-v2.json`, independently of photographic `MediaAsset` arrays and specimen CSV identity and measurements. The model ID and revision determine the asset paths. A confirmed specimen link determines the nested viewer URL. An independent model URL under `/3d/{modelId}` redirects permanently to that nested viewer after linkage. Both use the same exhibit and workspace. Large packages are prepared in ignored staging and served directly by the static asset host. Source and inventory hashes link the original scan to the delivered bytes. `content/model-assets.json` retains published rollback paths.
+`content/models/` declarations compile offline into `.generated/models-v2.json`, independently of photographic `MediaAsset` arrays and specimen-record identity and measurements. The model ID and revision determine the asset paths. A confirmed specimen link determines the nested viewer URL. An independent model URL under `/3d/{modelId}` redirects permanently to that nested viewer after linkage. Both use the same exhibit and workspace. Large packages are prepared in ignored staging and served directly by the static asset host. Source and inventory hashes link the original scan to the delivered bytes. `content/model-assets.json` retains published rollback paths.
 
 The 3D document/decoder paths receive narrowly scoped WASM, worker, embedded-image blob-fetch, and configured model-origin permissions. Surrounding pages permit same-origin frames while retaining their existing worker/WASM/connect restrictions; MapLibre keeps its independent tile/worker policy. Only the embed endpoint changes anti-framing to SAMEORIGIN and self ancestors. Other pages still deny being framed. The child and host validate both origin and source Window for expansion messages, enabling a parent-sized fullscreen fallback without a broad renderer policy on the museum. Enter and leave the 3D document with native navigation, following ADR 0009's document-CSP constraint. Draco/Meshopt decoders are copied deterministically from the pinned Three package into ignored `public/model-decoders/` with MIT/Apache notices; no runtime decoder CDN is required. The bundled Basis transcoder fails this production policy because its JavaScript glue requires `unsafe-eval`. KTX2 preparation experiments remain available, but KTX2 publication is rejected and local viewing fails clearly until a separately pinned CSP-compatible upstream build is integrated and tested. Do not weaken CSP to bypass that gate.
 

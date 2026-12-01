@@ -3,14 +3,15 @@ import path from "node:path";
 
 import sharp from "sharp";
 
-import { parseStrictCsv } from "../../src/domain/content/csv";
 import {
   comparisonReferenceSourceSchema,
   mediaAssetSchema,
   mediaSourceSchema,
-  rawSpecimenSchema,
-  specimenHeaders,
 } from "../../src/domain/content/schemas";
+import type {
+  CutoutSource,
+  RightsState,
+} from "../../src/domain/content/vocabulary";
 import type {
   ComparisonMeasurementKey,
   ComparisonReferenceRecord,
@@ -29,6 +30,7 @@ import {
   ValidationError,
 } from "../../src/domain/content/types";
 import { fromRepositoryRoot } from "./paths";
+import { loadCanonicalRecords } from "./records";
 
 const alphaThreshold = 8;
 const hitPathGridSize = 64;
@@ -45,27 +47,15 @@ export interface MediaValidationResult {
 
 export async function validatePublicMedia(options?: {
   writeManifest?: boolean;
-  specimenSourceText?: string;
 }): Promise<MediaValidationResult> {
   const diagnostics: Diagnostic[] = [];
   const sourceDirectory = fromRepositoryRoot("content", "media");
   const sourceFiles = (await readdir(sourceDirectory))
     .filter((file) => file.endsWith(".json"))
     .sort();
-  const specimenCsvPath = fromRepositoryRoot(
-    "content",
-    "specimens",
-    "specimens.csv",
-  );
-  const specimenRows = parseStrictCsv({
-    text:
-      options?.specimenSourceText ?? (await readFile(specimenCsvPath, "utf8")),
-    source: "content/specimens/specimens.csv",
-    headers: specimenHeaders,
-    schema: rawSpecimenSchema,
-  });
+  const { specimens } = await loadCanonicalRecords();
   const specimenRights = new Map(
-    specimenRows.map((row) => [
+    specimens.map((row) => [
       row.data.specimen_id,
       {
         credit: row.data.media_credit,
@@ -128,13 +118,14 @@ export async function validatePublicMedia(options?: {
     }
 
     const rights = specimenRights.get(mediaSource.specimen_id);
-    if (!rights?.credit || rights.rights !== "all_rights_reserved") {
+    if (!rights?.credit) {
       diagnostics.push({
-        source: "content/specimens/specimens.csv",
+        source: `content/specimens/${mediaSource.specimen_id}.json`,
         key: mediaSource.specimen_id,
         field: "media_credit/media_rights",
         rule: "Media credit and rights must be explicit before publication",
-        suggestion: "Add reviewed credit and all_rights_reserved rights state.",
+        suggestion:
+          "Add the specimen record with reviewed media credit and rights.",
       });
       continue;
     }
@@ -160,6 +151,10 @@ export async function validatePublicMedia(options?: {
           sourceAsset.view === "lateral" ? sourceAsset.orientation : null,
         comparisonCalibration: sourceAsset.comparison_calibration ?? null,
         credit: rights.credit,
+        rights: rights.rights,
+        quality: sourceAsset.quality ?? "standard",
+        cutoutSource: sourceAsset.cutout_source,
+        cutoutMethod: sourceAsset.cutout_method ?? null,
         diagnostics,
       });
       if (asset) assets.push(asset);
@@ -236,6 +231,10 @@ async function inspectPublicAsset(options: {
   orientation: LateralOrientation | null;
   comparisonCalibration: ComparisonCalibrationSource | null;
   credit: string;
+  rights: RightsState;
+  quality: MediaAsset["quality"];
+  cutoutSource: CutoutSource;
+  cutoutMethod: string | null;
   diagnostics: Diagnostic[];
 }): Promise<MediaAsset | null> {
   const {
@@ -247,6 +246,10 @@ async function inspectPublicAsset(options: {
     orientation,
     comparisonCalibration,
     credit,
+    rights,
+    quality,
+    cutoutSource,
+    cutoutMethod,
     diagnostics,
   } = options;
   const inspected = await inspectTransparentWebp({
@@ -271,7 +274,10 @@ async function inspectPublicAsset(options: {
     ),
     alt,
     credit,
-    rights: "all_rights_reserved",
+    rights,
+    quality,
+    cutoutSource,
+    cutoutMethod,
   };
 }
 

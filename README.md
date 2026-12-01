@@ -12,7 +12,7 @@ Start at `/`, browse the catalog at `/species`, compare calibrated skull views a
 - Species are the primary browsing unit, while every physical specimen receives a stable nested URL.
 - Scientific, English, and Danish names are searchable even though the interface is English.
 - Primary collection content stays human-editable in two linked CSV files; reviewed MDX and media/reference declarations compile with it into validated typed build artifacts.
-- Mammal, bird, and fallback measurement profiles share the canonical specimen CSV while rendering only applicable rows and class-aware comparison matrices.
+- Mammal, bird, and fallback measurement profiles share one specimen record format while rendering only applicable rows and class-aware comparison matrices.
 - Measurement methodology uses a separate validated definition/overlay reference model and never becomes a parallel specimen-value table.
 - Known content is statically prerendered and remains useful before interactive JavaScript loads.
 - Missing, uncertain, and genus-level data is represented honestly.
@@ -101,9 +101,9 @@ On macOS, find the computer's active LAN IPv4 address (commonly with `ipconfig g
 | `pnpm media:verify:methodology-sources` | Verify all five annotated/raw measurement pairs, identity registration, and encoded overlay positions |
 | `pnpm media:process:methodology` | Rebuild and validate the five metadata-stripped measurement-reference WebPs from ignored raw sources |
 | `pnpm media:process:home` | Rebuild and validate the owner-authorized metadata-stripped Home thumbnail WebPs from ignored staging |
+| `pnpm content:table` | Write read-only spreadsheet views of every taxon and specimen record to ignored `.generated/tables/` |
 | `pnpm migration:audit` | Verify the reviewed Phase 6 raw-export fingerprints, complete row dispositions, and media coverage |
 | `pnpm comparison:audit` | Report calibrated comparison eligibility and explicit missing-view reasons |
-| `pnpm migration:prepare` | Generate and fully validate an ignored proposed specimen CSV plus field-level diff without changing canonical content |
 | `pnpm taxonomy:refresh -- --taxon-id TAX-0001 --dry-run` | Query GBIF explicitly without changing curated taxonomy or writing a snapshot |
 | `pnpm lint` | Run ESLint with the Next.js and repository rules |
 | `pnpm typecheck` | Run TypeScript without emitting files |
@@ -162,7 +162,7 @@ Orientation maintenance can include three reviewed non-collinear midline points 
 
 ```text
 src/                 Next.js routes, museum/Home/catalog/exhibit/methodology UI, domain/compiler, and data loading
-content/             canonical CSV, cited MDX, Home/media/reference/methodology declarations, taxonomy snapshots
+content/             per-record taxon/specimen JSON, cited MDX, Home/media/reference/methodology declarations, taxonomy snapshots
 public/media/        curated validated WebP specimen, Home, comparison, and methodology derivatives
 scripts/             content, taxonomy, fixture, staging, and image tooling
 tests/e2e/           browser and accessibility journeys
@@ -195,8 +195,8 @@ The original approved plan remains in `agent_context/website_plan_from_planmode.
 
 The canonical content system includes:
 
-- `content/taxa/taxa.csv` for taxonomic identities, names, hierarchy, and publication state;
-- `content/specimens/specimens.csv` for physical specimens, provenance, measurements, condition, observation fields, preparation, and rights;
+- `content/taxa/{taxon-id}.json`, one file per taxon, for taxonomic identities, names, hierarchy, and publication state;
+- `content/specimens/{specimen-id}.json`, one file per physical specimen, for record source, identification certainty, provenance, measurements, condition, observation fields, preparation, and rights. A file states only what is recorded; omitted fields mean "not recorded" ([content data model](docs/content_data_model.md) section 3). `pnpm content:table` writes read-only spreadsheet views to `.generated/tables/`;
 - `content/references/*.json` for reviewed comparison-reference identity, measurements, orientation, asset metadata, and approximate-value semantics;
 - `content/methodology/measurement-definitions.csv` and `measurement-reference.json` for the 21 definition rows and registered five-view overlay/media model;
 - `content/home/home-media.json` for the owner-authorized Home-only thumbnail derivative declarations;

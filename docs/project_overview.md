@@ -279,10 +279,10 @@ The combined Phase 3.2/4 implementation makes `/species` the operational collect
 
 ### Class-aware measurements
 
-- `taxa.csv` and `specimens.csv` remain the only canonical collection tables; bird measurements do not create a second specimen source.
+- Per-record taxon and specimen files remain the only canonical collection records; bird measurements do not create a second specimen source.
 - Mammal and bird profiles control applicability, table order, definition guidance, and comparison rows. Unknown future classes use the conservative shared-field fallback until a reviewed profile is added.
 - `not_recorded` means an applicable measurement was not supplied; `not_applicable` is reserved for fields outside the specimen's class profile.
-- The exports under `agent_context/metadata_csv/` are ignored migration evidence, not runtime/public files. Phase 6 completed the source-row, rights, note, taxonomy, and publication audit while retaining the accepted 15-taxon/18-specimen public set. The unified canonical CSV includes a validated taxon-plus-owner-label crosswalk beside immutable public IDs.
+- The exports under `agent_context/metadata_csv/` are ignored migration evidence, not runtime/public files. Phase 6 completed the source-row, rights, note, taxonomy, and publication audit while retaining the accepted 15-taxon/18-specimen public set. Specimen records keep the validated taxon-plus-owner-label crosswalk beside immutable public IDs.
 
 ### Photography and gallery
 

@@ -68,7 +68,7 @@ export function ExhibitPage({
             {humanizeToken(taxon.identificationQualifier)} identification
           </span>
           <span className="status-badge">
-            {humanizeToken(taxon.identificationConfidence)} confidence
+            {humanizeToken(specimen.identification.confidence)} confidence
           </span>
           <p>
             {exactSpecimen ? "Exact specimen record" : "Default taxon display"}

@@ -448,7 +448,7 @@ Ingest produces the existing transparent WebP master (≤ 3,200 px, quality 90, 
 
 ## 7. Data-model changes (schema version 8)
 
-Gate 1 implements these, with a migration of all 15 taxa and 18 specimens whose compiled output must stay identical except for the new fields.
+Gate 1 implements these, with a migration of all 15 taxa and 18 specimens whose compiled output must stay identical except for the new fields. Sections 7.1–7.6 are implemented (2026-12-01, project status section 0.44), apart from the family-level taxa in 7.3. The canonical contract is now [content data model](../content_data_model.md) sections 3, 5, 6 and 13, and [ADR 0017](../decisions/0017-per-record-canonical-sources.md).
 
 ### 7.1 One file per record (P1)
 
@@ -464,18 +464,19 @@ Gate 1 implements these, with a migration of all 15 taxa and 18 specimens whose 
 | Spreadsheet browsing | Native | Generated export |
 | Migration cost | None | New loader and fixtures; the compiler's typed records are unchanged |
 
-The owner no longer edits these files by hand, which removes the main reason CSV was chosen. JSON rather than YAML keeps one strict format across all declarations and avoids YAML's implicit typing; with YAML 1.1 parsers, the country code `NO` can be read as `false`. This change supersedes the source-format part of [ADR 0002](../decisions/0002-csv-mdx-content-compilation.md) and needs a new ADR at Gate 1.
+Implemented with these choices, recorded in ADR 0017: a file states only what is recorded and never an explicit default, so each record has one canonical form; recorded measurements sit in a `measurements` object as `{ value, status }`; a date's format states its precision; preparation methods decide when a duration is not applicable; and a unit test checks that every committed file matches the canonical serializer. The owner no longer edits these files by hand, which removes the main reason CSV was chosen. JSON rather than YAML keeps one strict format across all declarations and avoids YAML's implicit typing; with YAML 1.1 parsers, the country code `NO` can be read as `false`. This change supersedes the source-format part of [ADR 0002](../decisions/0002-csv-mdx-content-compilation.md) and needs a new ADR at Gate 1.
 
 ### 7.2 Community provenance and credit
 
 - `record_source`: `collection` or `community`.
-- `submission_id`: the `SUB-…` identifier, linking the public record to its private review history.
+- `submission_id`: the `SUB-…` identifier, linking the public record to its private review history. Required for community records, unique, and validated as `SUB-` plus ten Crockford base-32 characters.
+- `specimen_id_raw` becomes optional: it is the legacy spreadsheet label (ADR 0006), which form-entered specimens do not have.
 - `contributor_credit`: the public credit name. `owner_credit`, `specimen_credit` and `media_credit` default from it.
 - No email, IP or private note is ever written to a canonical file.
 
 ### 7.3 Identification
 
-- **Specimen-level certainty.** Today `identification_qualifier` and `identification_confidence` live on the taxon, because every taxon came from the owner's own identification. With several contributors per species, certainty belongs to each specimen. Add specimen fields `identification_confidence` (`high`, `medium`, `low`) and `identified_by` (`contributor`, `curator`). The specimen page shows "Identification: probable (contributor)". The owner upgrades it after checking.
+- **Specimen-level certainty.** Schema 7 kept `identification_qualifier` and `identification_confidence` on the taxon, because every taxon came from the owner's own identification. With several contributors per species, certainty belongs to each specimen. Schema 8 adds specimen fields `identification_confidence` (`high`, `medium`, `low`; omitted means `unassessed`, which the two genus-level legacy taxa used) and `identified_by` (`contributor`, `curator`), and removes the taxon-level confidence so there is one source of truth. The exhibit's confidence badge already reads the specimen. The provenance line "Identification: probable (contributor)" comes with the other community labels in Gate 7. The owner upgrades it after checking.
 - **Family-level exhibit taxa (OD3).** Extend publishable `taxon_rank` with `family` and the qualifier `indet`. Genus fields become conditional: required unless the rank is family. Display: "Laridae, genus undetermined", with the English family name where available. Slug: `{family}-indet`, for example `laridae-indet`. The catalog tree attaches such a taxon directly under its family node. The no-JavaScript list, rank pages, search documents and cards follow the same rule, preserving tree/list parity. Rank names above genus are not italicized.
 - Genus-level records keep the existing `sp` behaviour (`larus-sp`).
 
@@ -488,8 +489,8 @@ The owner no longer edits these files by hand, which removes the main reason CSV
 ### 7.5 Vocabulary additions
 
 - `acquisition_source`: add `purchase` (P8). Community specimens are often bought; today they would become `other`.
-- Media `quality`: `standard` or `non_standard` (OD2).
-- Media `cutout_source`: `contributor`, `automatic`, `curator`.
+- Media `quality`: `standard` or `non_standard` (OD2); only `non_standard` is written.
+- Media `cutout_source`: `contributor`, `automatic`, `curator`, plus `cutout_method` (`method@version`) for automatic cut-outs. Media declarations move to schema version 4; the 104 existing assets are `curator`.
 - Existing values keep their meaning; additions need no data migration.
 
 ### 7.6 Media declarations
@@ -701,11 +702,11 @@ Each gate ends with verified evidence and a local commit, following AGENTS.md §
 
 ### Gate 1 — Data-contract foundation (schema version 8)
 
-- Per-record canonical files (if P1 is confirmed), loader, `content:table` export, fixtures.
-- `record_source`, `submission_id`, `contributor_credit`, specimen-level identification, family-level taxa with tree/list/search parity, rights value, vocabulary additions, media quality and cut-out provenance.
-- Migration of 15 taxa and 18 specimens. **Acceptance:** the compiled collection, search documents and map records are identical to v1.2.0 except for the new fields; every existing route, redirect and test passes.
+- **Done 2026-12-01:** per-record canonical files, loader, `content:table` export, fixtures.
+- **Done 2026-12-01:** `record_source`, `submission_id`, `contributor_credit`, specimen-level identification, rights value, vocabulary additions, media quality and cut-out provenance. **Open:** family-level taxa with tree/list/search parity.
+- **Done 2026-12-01:** migration of 15 taxa and 18 specimens. **Acceptance:** the compiled collection, search documents and map records are identical to v1.2.0 except for the new fields; every existing route, redirect and test passes.
 - Taxonomy adapter moved to GBIF `/v2/species/match`, keeping the snapshot format versioned.
-- Documentation: content data model, architecture, an ADR superseding ADR 0002's source format.
+- Documentation: content data model, architecture, an ADR superseding ADR 0002's source format. **Done 2026-12-01** for the parts above ([ADR 0017](../decisions/0017-per-record-canonical-sources.md)).
 
 ### Gate 2 — Submission domain
 
@@ -819,7 +820,9 @@ Assumptions to replace with measurements:
 - iNaturalist API terms for a public form; AVONET licence (Gate 3 / later).
 - The Blob client-upload host name for CSP (Gate 5).
 
-Evidence log: none yet.
+Evidence log:
+
+- **2026-12-01, schema 8 migration equivalence.** `scripts/migrations/schema-8-records.ts --from cd05c9f` wrote 15 taxon and 18 specimen files from the v7 CSVs. Every value round-trips: converting each file back gives the original flat fields. A comparison script then checked the artifacts of a content build from the new files against the v1.2.0 build. The collection, media manifest, search documents, public search index and map records were identical, apart from the schema version, the new provenance and identification fields and the three media provenance fields. The comparison also confirmed that each specimen's new confidence equals its old taxon's. The models, Home media, measurement reference, comparison reference and preparation guide artifacts were byte-for-byte identical.
 
 ## 18. Documentation and ADR obligations
 
@@ -849,6 +852,7 @@ Keep this plan current during implementation:
 
 - 2026-11-30 — Plan created from the owner's brief and four answered decisions (OD1–OD4). Owner amended OD3: minimum identification is family, not genus.
 - 2026-12-01 — Owner approved the plan as written with every recommendation in section 16 (P1–P12). ADR 0016 Accepted. Gate 0 complete except the image-transformation reading.
+- 2026-12-01 — Gate 1, first part: per-record sources and the schema-8 fields (ADR 0017). Choices made while implementing: omission as the only missing-value form, derived date precision, method-aware preparation durations, optional `specimen_id_raw`, and removal of the taxon-level confidence in favour of the specimen's. The one-off `migration:prepare` tool was retired, because it produced a proposed CSV that no longer has a target. Family-level taxa and the GBIF v2 adapter remain.
 
 ## 20. Research references
 

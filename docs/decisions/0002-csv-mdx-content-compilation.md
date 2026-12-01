@@ -1,6 +1,6 @@
 # ADR 0002: CSV and MDX content compilation
 
-- **Status:** Accepted
+- **Status:** Accepted. The source format (two CSVs) is superseded by [ADR 0017](0017-per-record-canonical-sources.md) on 2026-12-01; the compiler, MDX and build boundaries remain in force.
 - **Date:** 2026-08-12
 - **Owners:** Project maintainer
 

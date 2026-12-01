@@ -1,0 +1,43 @@
+{
+  "schema_version": 8,
+  "specimen_id": "SPEC-0004",
+  "taxon_id": "TAX-0004",
+  "species_name": "Gavia sp.",
+  "specimen_id_raw": "1",
+  "record_source": "collection",
+  "publication_status": "published",
+  "identified_by": "curator",
+  "condition": "good",
+  "age_class": "indeterminate",
+  "age_detail": "Estimated as between young adult and adult.",
+  "skeleton_completeness": "none",
+  "acquisition_source": "beach_washup",
+  "acquisition_date": "2024-10",
+  "location_label": "Fanø beach, Denmark",
+  "country_code": "DK",
+  "latitude": 55.39687,
+  "longitude": 8.391478,
+  "coordinate_precision": "approximate",
+  "coordinate_uncertainty_m": 8000,
+  "owner_credit": "Rasmus",
+  "preparation": {
+    "defleshing_method": ["maceration"],
+    "whitening_method": ["hydrogen_peroxide"]
+  },
+  "measurements": {
+    "skull_length_mm": { "value": 106, "status": "measured" },
+    "cranium_width_mm": { "value": 26, "status": "measured" },
+    "cranium_height_mm": { "value": 22, "status": "measured" },
+    "interorbital_width_mm": { "value": 10.5, "status": "measured" },
+    "orbital_width_mm": { "value": 31, "status": "measured" },
+    "bill_length_mm": { "value": 58, "status": "measured" },
+    "bill_width_mm": { "value": 15, "status": "measured" },
+    "bill_height_mm": { "value": 11, "status": "measured" },
+    "mandible_length_mm": { "value": 104, "status": "measured" },
+    "skull_mass_g": { "value": 6, "status": "measured" }
+  },
+  "specimen_credit": "Rasmus",
+  "data_rights": "all_rights_reserved",
+  "media_credit": "Rasmus",
+  "media_rights": "all_rights_reserved"
+}
