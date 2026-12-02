@@ -1,12 +1,23 @@
 # Project status
 
-**Snapshot date:** 2026-12-01 (v1.2.0 released; specimen submission system in implementation, Gates 0–2 complete)
+**Snapshot date:** 2026-12-02 (v1.2.0 released; specimen submission system in implementation, Gates 0–2 complete, Gate 3 in progress)
 
 **Current phase:** v1.2.0 is released from `main`. It adds the specimen 3D viewer, the `/3d` catalog and five published scans, the compact live filter panel, in-place photograph zoom, the catalog refinements, the Dependabot updates and the WCAG 2.5.3 label-in-name fixes.
 
 **Overall state:** The released baseline is [v1.2.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.2.0) at `6d986d5b1003c78fc112afb39c9bd6c5f7165eed` (merge of #43). #37 (`4457c4a`) brought in the dependency updates. Model files are served from `https://skull-collection-models.skull-collection.workers.dev`. Local verification uses Node 24.18.0 and pnpm 11.21.0.
 
-**Next action:** Gate 3 of the approved [specimen submission plan](plans/specimen-submission-system.md) on `agent/specimen-submission-system`: the form in package mode (section 0.48). Before the form is built, the owner decides open questions Q1 (publishing a skull whose length cannot be measured) and Q2 (snapping a contributor's map pin to the chosen precision) in plan section 16, and reviews the draft answer labels in `src/domain/vocabulary/`. Collect real-phone GPU evidence for the 3D viewer (plan section 17.13). Add future models with `pnpm models:publish`.
+**Next action:** Continue Gate 3 of the approved [specimen submission plan](plans/specimen-submission-system.md) on `agent/specimen-submission-system`: the form in package mode (section 0.49). The owner reviews the draft answer labels in `src/domain/vocabulary/`. Collect real-phone GPU evidence for the 3D viewer (plan section 17.13). Add future models with `pnpm models:publish`. After every submission gate, restructure the documentation ([plans index](plans/README.md), "Queued, not yet planned").
+
+## 0.49 Gate 3 started: owner decisions Q1 and Q2 (2026-12-02)
+
+- **Q1, incomplete skulls.** The owner chose to record the greatest length of what remains as skull length. Every published lateral photo therefore keeps its calibration, and comparison shows a fragment at its true size. The form's "can't be measured" escape and its blocking rule MEAS-ESCAPE are removed, along with ingest's refusal. Reference ranges now leave out Poor and Fragmentary skulls (none are published yet, so the ranges are unchanged). MEAS-RANGE warns them only above the range, and the new tip MEAS-REMAINING asks for a condition description that says what is missing. The registry has 45 rules: 29 blocking, 12 warnings, 4 tips.
+- **Q2, map pins.** No snapping: the pin is published where the person placed it, as on iNaturalist, and the precision chip remains its uncertainty radius. Ingest already did this; the data model's location policy and the plan now say so, and the form will state it beside the map. Threatened-species generalization (P7) is unchanged.
+- **Calibration photos.** The owner supplied 116 background-free PNG cut-outs and 76 original JPEGs with backgrounds in ignored `agent_context/photo_quality_checks/`, for calibrating the photo-quality rules.
+- **Documentation cleanup queued.** The owner asked for a restructure of the outdated root `docs/` files and the agent workflow after all submission gates. It is recorded in the [plans index](plans/README.md).
+
+### Verification for 0.49
+
+- `vitest run src/domain/submissions`: 146 tests passed, including new cases for MEAS-REMAINING, a fragment below the range (no warning), the same value on a complete skull (warning), a fragment above the range (warning), and a fragmentary skull without a length (still required).
 
 ## 0.48 Gate 2: the submission domain (2026-12-01)
 

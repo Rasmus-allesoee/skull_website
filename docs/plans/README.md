@@ -5,7 +5,13 @@ This directory holds maintained plans for substantial features and migrations. S
 | Plan | Status | Next action |
 | --- | --- | --- |
 | [Specimen 3D viewer](3d-specimen-viewer.md) | Approved 2026-11-13; released in v1.2.0 with five models on the free Cloudflare host (2026-11-30) | Real-device GPU acceptance; later models follow `pnpm models:publish` |
-| [Specimen submission system](specimen-submission-system.md) | Approved 2026-12-01 with every recommendation (P1–P12); [ADR 0016](../decisions/0016-reviewed-community-specimen-submissions.md) Accepted; in implementation on `agent/specimen-submission-system` | Gates 0–2 complete; Gate 3, the form in package mode, after owner decisions Q1 and Q2 (plan section 16) |
+| [Specimen submission system](specimen-submission-system.md) | Approved 2026-12-01 with every recommendation (P1–P12); [ADR 0016](../decisions/0016-reviewed-community-specimen-submissions.md) Accepted; in implementation on `agent/specimen-submission-system` | Gates 0–2 complete; owner decisions Q1 and Q2 made 2026-12-02; Gate 3, the form in package mode, in progress |
+
+## Queued, not yet planned
+
+| Work | Recorded | When |
+| --- | --- | --- |
+| Documentation and workflow restructure. Many root `docs/` files date from the start of the project and are outdated or loosely placed (for example `implementation_plan.md`, `skull_comparison_page.md`, `competitive_audit.md`, `phase_6_migration_audit.md`). Replace them with a smaller, current documentation system and agent workflow | Owner request, 2026-12-02 | After every gate of the specimen submission system. Until then, fix inefficient documentation only where a change already touches it |
 
 ## Document boundaries
 

@@ -57,7 +57,11 @@ const fieldByKey = new Map(
   ]),
 );
 
-/** Builds the ranges from published specimens of published taxa. */
+/**
+ * Builds the ranges from published specimens of published taxa. Poor and
+ * Fragmentary skulls are left out: their measurements describe what remains
+ * (owner decision Q1), not a whole skull.
+ */
 export function buildReferenceRanges(
   collection: CompiledCollection,
 ): ReferenceRanges {
@@ -72,6 +76,9 @@ export function buildReferenceRanges(
   for (const specimen of collection.specimens) {
     const taxon = taxa.get(specimen.taxonId);
     if (specimen.publicationStatus !== "published" || !taxon) continue;
+    if (specimen.condition === "poor" || specimen.condition === "fragmentary") {
+      continue;
+    }
     specimenCount += 1;
     const keys: Record<RangeLevel, string | null> = {
       taxon: taxon.taxonId,

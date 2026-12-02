@@ -241,14 +241,6 @@ describe("ingest refusals", () => {
     );
   });
 
-  it("refuses an unmeasurable skull length, which a published lateral needs", () => {
-    const answers = communityLynxAnswers();
-    delete answers.measurements!.values!.skull_length_mm;
-    answers.measurements!.skull_length_unmeasurable = true;
-    answers.biology!.condition = "poor";
-    refuses(proposal(answers), /lateral calibration/);
-  });
-
   it("refuses a photo without transparency unless processing made a cut-out", () => {
     const answers = communityCrowAnswers();
     answers.photos!.lateral = photo("lateral", {

@@ -169,15 +169,6 @@ export function ingestProposal(
       `${proposal.submission_id}: "${choice.scientific_name}" was not found. Resolve it by setting review.taxon to a collection taxon or a GBIF match.`,
     );
   }
-  if (answers.measurements?.skull_length_unmeasurable) {
-    // A published lateral photo needs a calibration against skull length
-    // (content data model, comparison calibration), so this record could not
-    // compile yet.
-    throw new IngestError(
-      `${proposal.submission_id}: skull length is marked as impossible to measure, but a published record needs it for the lateral calibration. Record an approximate skull length, or decide how unmeasurable skulls are published.`,
-    );
-  }
-
   const community = review.record_source === "community";
   const point = answers.location?.point;
   if (

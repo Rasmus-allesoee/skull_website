@@ -180,11 +180,14 @@ export const submissionAnswersSchema = z.strictObject({
     })
     .optional(),
   photos: photosSchema.optional(),
+  /**
+   * An incomplete (Poor or Fragmentary) skull records the greatest length of
+   * what remains as its skull length, so every lateral photo keeps a
+   * calibration (owner decision Q1, 2026-12-02).
+   */
   measurements: z
     .strictObject({
       values: measurementValuesSchema.optional(),
-      /** "Can't be measured (skull incomplete)". */
-      skull_length_unmeasurable: z.boolean().optional(),
     })
     .optional(),
   biology: z

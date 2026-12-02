@@ -227,7 +227,7 @@ The header gains a `Contribute` item. This replaces the deferred `/contribute` c
 **Step 3 — Measurements** (Skull length required; others optional)
 
 - Driven by the class profile in `measurementProfileLayouts`. "Key measurements" shows the profile's primary set; "More measurements" opens the additional set. A future class adds a profile, not a new form.
-- Skull length is required with "Measured with calipers" or "Approximate (ruler or tape)". The escape "Can't be measured (skull incomplete)" is allowed only when condition is Poor or Fragmentary.
+- Skull length is required with "Measured with calipers" or "Approximate (ruler or tape)". For an incomplete skull (Poor or Fragmentary), it is the greatest length of what remains, and the condition description says what is missing (owner decision Q1, 2026-12-02). There is no "can't be measured" escape: every published lateral photo keeps its calibration, and comparison shows the fragment at its true size.
 - Every measurement has an ⓘ with the definition and, for mammals, the highlighted `/methodology` diagram. Bird measurements have text definitions only until bird diagrams exist (a content dependency, section 18).
 - Plausibility warnings appear beside the value (section 5.3), with one-click fixes such as "Convert from centimetres".
 - Prepared skull mass sits here, recommended. Body mass is optional and clearly separated ("the animal's weight, if known").
@@ -245,7 +245,7 @@ The header gains a `Contribute` item. This replaces the deferred `/contribute` c
 
 - Country: searchable list plus "Unknown".
 - Place name (recommended): public text with a warning against home addresses.
-- Map point (recommended, loaded on request): MapLibre on OpenFreeMap tiles, as on `/map`. Pin, typed coordinates, or pasted `55.34, 8.45`. Precision chips: Exact, about 100 m, 1 km, 10 km, 25 km. A clear note that the point is public at the chosen precision.
+- Map point (recommended, loaded on request): MapLibre on OpenFreeMap tiles, as on `/map`. Pin, typed coordinates, or pasted `55.34, 8.45`. Precision chips: Exact, about 100 m, 1 km, 10 km, 25 km. The pin is published exactly where the person places it, and the chip is the uncertainty radius around it (owner decision Q2, 2026-12-02, as on iNaturalist). The form says this plainly beside the map, and suggests placing the pin on a less specific spot, such as the nearest village, when the exact place should stay private.
 - Date found (recommended): year, optional month, optional day, or "Don't know".
 - How did you get it? (recommended): Roadkill, Washed up on a beach, Found in nature, Hunting, Captive animal (zoo, farm, pet), Gift or donation, Purchased (P8), Other, Unknown.
 - Found by someone else? (optional): their public credit.
@@ -276,7 +276,7 @@ The header gains a `Contribute` item. This replaces the deferred `/contribute` c
 | How specific / how sure | Required | Taxon rank and qualifier; specimen identification confidence (section 7.3) |
 | Lateral photo + snout direction | Required | Lateral media asset, `orientation` |
 | Oblique, frontal, dorsal, ventral, mandible-dorsal photos | Recommended | Media assets |
-| Skull length + method | Required (or "can't be measured" when Poor/Fragmentary) | `skull_length_mm` + status |
+| Skull length + method | Required (for an incomplete skull, the length of what remains) | `skull_length_mm` + status |
 | Prepared skull mass | Recommended | `skull_mass_g` + status |
 | Other profile measurements | Optional | Value + status; out-of-profile fields compiled as not applicable |
 | Condition | Required | `condition` |
@@ -358,7 +358,7 @@ The status link carries a signed token in the URL fragment, so it never reaches 
 - **Versioning.** Each submission records the ruleset version it was checked with and the warnings it acknowledged. The review report shows both.
 - **No false blocks on real data.** Before a blocking rule is enabled, it must pass every published specimen and photo. A rule that wrongly blocks real data becomes a warning until fixed.
 
-**Implemented 2026-12-01 (Gate 2).** `src/domain/submissions/rules/` holds 45 rules with stable IDs (30 blocking, 12 warnings, 3 tips); `evaluateSubmission` runs them, sorts findings by severity and form order, matches acknowledgements and reports stale ones. The ruleset identifier is a hash of every rule's ID, revision and severity plus the thresholds file, so it changes with any edit and nobody has to remember to bump it. A unit test turns each of the 18 published specimens back into form answers and confirms that none of them meets a blocking rule. Rules that need pixel statistics, country borders or the cut-out mask come with Gates 3 and 4; the [content data model](../content_data_model.md) section 20 lists the registry.
+**Implemented 2026-12-01 (Gate 2).** `src/domain/submissions/rules/` holds 45 rules with stable IDs (30 blocking, 12 warnings, 3 tips; after Q1, 29, 12 and 4); `evaluateSubmission` runs them, sorts findings by severity and form order, matches acknowledgements and reports stale ones. The ruleset identifier is a hash of every rule's ID, revision and severity plus the thresholds file, so it changes with any edit and nobody has to remember to bump it. A unit test turns each of the 18 published specimens back into form answers and confirms that none of them meets a blocking rule. Rules that need pixel statistics, country borders or the cut-out mask come with Gates 3 and 4; the [content data model](../content_data_model.md) section 20 lists the registry.
 
 ### 5.2 Field and cross-field rules (initial set)
 
@@ -369,7 +369,6 @@ The status link carries a signed token in the URL fragment, so it never reaches 
 | Observations | Pathology or trauma "Yes" without description | — |
 | Dates | Found date in the future; impossible calendar date | Before 1900 ("historical specimen?") |
 | Text | Over length limits; control characters | An email, phone number or URL in a public field; a street address pattern in the place name |
-| Skull length escape | "Can't be measured" with condition Excellent, Good or Fair | — |
 | Credit | Empty after trimming | Credit name looks like an email |
 
 ### 5.3 Measurement plausibility
@@ -825,12 +824,12 @@ The owner approved the plan as written on 2026-12-01, which confirms the recomme
 | P11 | Family-level display "Laridae, genus undetermined" and slug `laridae-indet` | Yes | Gate 1 |
 | P12 | Plausibility only warns; blocks only impossible values | Yes (section 5.3) | Gate 2 |
 
-### Raised during implementation (open)
+### Raised during implementation (decided 2026-12-02)
 
-| ID | Question | Recommendation | Needed by |
-| --- | --- | --- | --- |
-| Q1 | The form lets a Poor or Fragmentary skull skip skull length (section 4.3), but every published lateral photo needs a comparison calibration against skull length. How should such a skull be published? | Allow a published specimen without lateral calibration when skull length is not recorded; comparison then leaves it out, as it does missing views. Gate 2's ingest refuses these records until this is decided | Gate 3 |
-| Q2 | A contributor's map pin is published as placed, with the chosen precision as its uncertainty radius. The location policy forbids silent downgrades. Should the form instead snap the pin to the chosen precision (for example to a 0.1° grid at 10 km), so the public point never reveals more than the contributor chose? | Snap the pin in the form, visibly, before submission, so the contributor sees the point that will be published | Gate 3 |
+| ID | Question | Decision |
+| --- | --- | --- |
+| Q1 | The form let a Poor or Fragmentary skull skip skull length, but every published lateral photo needs a comparison calibration against skull length. How should such a skull be published? | **Measure what remains.** The owner chose to record the greatest length of what remains as skull length: the comparison stays true to scale, and visitors see from the photo and the condition that the skull is incomplete. The "can't be measured" escape and its rule MEAS-ESCAPE are removed. Reference ranges leave out Poor and Fragmentary skulls, MEAS-RANGE warns them only above the range, and a new tip (MEAS-REMAINING) asks for a condition description that says what is missing. The recommendation (publish without lateral calibration) was not needed |
+| Q2 | Should the form snap a contributor's map pin to the chosen precision, so the public point never reveals more than the contributor chose? | **No snapping.** The owner chose to publish the pin where the person placed it, as iNaturalist does: there is a reason they chose that spot. The precision chip stays the uncertainty radius. The form says the pin is public as placed and suggests a less specific spot when privacy matters. Threatened-species generalization (P7) is unchanged |
 
 ## 17. Unmeasured assumptions and evidence log
 
@@ -886,6 +885,7 @@ Keep this plan current during implementation:
 - 2026-12-01 — Gate 1, third part: the GBIF v2 adapter, a pure module that Gate 3's taxon picker can reuse. Gate 1 is complete; Gate 2 (submission domain) is next.
 - 2026-12-01 — Gate 0 complete: the owner read 396 of 5,000 image transformations for the last 30 days. Gate 6's timing (before public launch) is unchanged.
 - 2026-12-01 — Gate 2 complete: the submission domain, the shared vocabulary, generated ranges and fingerprints, pure ingest and the package CLI. Choices made: a warning band for photos similar to published ones (IMG-SIMILAR-PUBLISHED); only skull mass against body mass blocks among the relations; bird skulls are bounded at 700 mm rather than 500 mm; the ruleset identifier is computed rather than bumped by hand; coordinates are kept to seven decimals; `specimen_id_raw` is omitted unless the person gives a label. Pixel-statistics photo rules and the country check move to Gate 3, P7 generalization to Gate 5. Open questions Q1 and Q2 recorded in section 16.
+- 2026-12-02 — Owner decisions Q1 and Q2 (section 16): an incomplete skull records the length of what remains, and the map pin is published as placed. Gate 3 started.
 
 ## 20. Research references
 

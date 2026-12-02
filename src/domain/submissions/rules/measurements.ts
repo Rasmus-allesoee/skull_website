@@ -69,6 +69,14 @@ function lineage(subject: RuleSubject): RangeLineage | null {
 
 const format = (value: number) => value.toLocaleString("en");
 
+/**
+ * Poor and Fragmentary skulls record what remains (owner decision Q1), so
+ * their measurements can legitimately fall below the published range.
+ */
+export function isIncomplete(condition: string | undefined): boolean {
+  return condition === "poor" || condition === "fragmentary";
+}
+
 export const measurementRules: RuleDefinition[] = [
   {
     id: "MEAS-VALUE",
@@ -161,35 +169,25 @@ export const measurementRules: RuleDefinition[] = [
     check: (subject) => relationFindings(subject, "warn"),
   },
   {
-    id: "MEAS-ESCAPE",
+    id: "MEAS-REMAINING",
     revision: 1,
     scope: "cross-field",
-    severity: "block",
-    title: '"Can\'t be measured" needs a Poor or Fragmentary skull',
+    severity: "tip",
+    title: "An incomplete skull's length is the length of what remains",
     guide: { page: "data-guide", anchor: "condition" },
     runsIn: everywhere,
-    check: ({ answers }) => {
-      if (answers.measurements?.skull_length_unmeasurable !== true) return [];
-      if (answers.measurements.values?.skull_length_mm) {
-        return [
-          {
-            field: "measurements.values.skull_length_mm",
-            message:
-              "Skull length has a value and is also marked as impossible to measure. Keep one.",
-          },
-        ];
-      }
-      const condition = answers.biology?.condition;
-      return condition === "poor" || condition === "fragmentary"
-        ? []
-        : [
+    check: ({ answers }) =>
+      isIncomplete(answers.biology?.condition) &&
+      answers.measurements?.values?.skull_length_mm !== undefined &&
+      !answers.biology?.condition_description?.trim()
+        ? [
             {
-              field: "measurements.values.skull_length_mm",
+              field: "biology.condition_description",
               message:
-                "Skull length can be left unmeasured only when the condition is Poor or Fragmentary. Measure it, or check the condition.",
+                "For an incomplete skull, skull length is the greatest length of what remains. Say what is missing in the condition description, so visitors read the length and the photos correctly.",
             },
-          ];
-    },
+          ]
+        : [],
   },
   {
     id: "MEAS-UNIT",
@@ -261,6 +259,15 @@ function plausibilityFindings(
       );
       if (!outcome || outcome.kind === "plausible") return [];
       const { window } = outcome;
+      // What remains of an incomplete skull may be shorter or lighter than a
+      // whole one; only values above the range are unusual for it.
+      if (
+        outcome.kind === "outside_range" &&
+        value < window.low &&
+        isIncomplete(subject.answers.biology?.condition)
+      ) {
+        return [];
+      }
       const scope =
         window.level === "taxon"
           ? "this species in the collection"

@@ -118,14 +118,13 @@ const cases: Record<string, Case[]> = {
       fires: false,
     },
     {
-      name: "unmeasurable skull length counts as answered",
+      name: "a fragmentary skull still needs the length of what remains",
       change: (a) => {
         delete a.measurements!.values!.skull_length_mm;
-        a.measurements!.skull_length_unmeasurable = true;
         a.biology!.condition = "fragmentary";
       },
       field: "measurements.values.skull_length_mm",
-      fires: false,
+      fires: true,
     },
   ],
   "IDENT-UNKNOWN": [
@@ -505,22 +504,31 @@ const cases: Record<string, Case[]> = {
       fires: true,
     },
   ],
-  "MEAS-ESCAPE": [
+  "MEAS-REMAINING": [
     {
-      name: "unmeasurable but in good condition",
+      name: "a fragmentary skull without a condition description",
       change: (a) => {
-        delete a.measurements!.values!.skull_length_mm;
-        a.measurements!.skull_length_unmeasurable = true;
+        a.biology!.condition = "fragmentary";
+        delete a.biology!.condition_description;
       },
       fires: true,
     },
     {
-      name: "unmeasurable and also measured",
+      name: "a fragmentary skull that says what is missing",
       change: (a) => {
-        a.measurements!.skull_length_unmeasurable = true;
-        a.biology!.condition = "poor";
+        a.biology!.condition = "fragmentary";
+        a.biology!.condition_description =
+          "Rostrum and left zygomatic arch missing.";
       },
-      fires: true,
+      fires: false,
+    },
+    {
+      name: "a complete skull",
+      change: (a) => {
+        a.biology!.condition = "good";
+        delete a.biology!.condition_description;
+      },
+      fires: false,
     },
   ],
   "MEAS-UNIT": [
@@ -542,6 +550,40 @@ const cases: Record<string, Case[]> = {
           value: 600,
           method: "calipers",
         }),
+      fires: true,
+    },
+    {
+      // Below the widened Carnivora range (38–230 mm), and too small to be centimetres.
+      name: "a small fragment of a lynx skull",
+      change: (a) => {
+        a.measurements!.values!.skull_length_mm = {
+          value: 2,
+          method: "calipers",
+        };
+        a.biology!.condition = "fragmentary";
+      },
+      fires: false,
+    },
+    {
+      name: "the same length on a complete lynx skull",
+      change: (a) => {
+        a.measurements!.values!.skull_length_mm = {
+          value: 2,
+          method: "calipers",
+        };
+        a.biology!.condition = "good";
+      },
+      fires: true,
+    },
+    {
+      name: "a fragment longer than any related skull",
+      change: (a) => {
+        a.measurements!.values!.skull_length_mm = {
+          value: 600,
+          method: "calipers",
+        };
+        a.biology!.condition = "fragmentary";
+      },
       fires: true,
     },
   ],

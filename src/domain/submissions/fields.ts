@@ -117,9 +117,7 @@ const measurementFieldDefinitions: FieldDefinition[] = (
     guide: { page: "methodology", anchor: field },
     ...(profiles.length < 2 ? { profiles } : {}),
     answered: ({ answers }) =>
-      answers.measurements?.values?.[field] !== undefined ||
-      (field === "skull_length_mm" &&
-        answers.measurements?.skull_length_unmeasurable === true),
+      answers.measurements?.values?.[field] !== undefined,
   };
 });
 

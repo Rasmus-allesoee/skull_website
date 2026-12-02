@@ -532,6 +532,7 @@ The owner approved exact public coordinates when known. Therefore:
 - `approximate` means the source itself is uncertain/generalized and must be visibly labelled;
 - `unknown` means no point is generated;
 - precision is never downgraded silently as privacy theatre, and never upgraded through geocoding;
+- a submitted map pin is published where the person placed it, and the chosen precision is the uncertainty radius around it; the form says so before submission and never moves the pin (owner decision Q2, 2026-12-02, in the [submission plan](plans/specimen-submission-system.md) section 16);
 - sensitive-species or contributor requests may later require an explicit policy/record exception before publication; and
 - locality text and coordinate display are reviewed together for accidental private-address disclosure.
 
@@ -670,17 +671,17 @@ The [specimen submission plan](plans/specimen-submission-system.md) adds one way
 | Collection taxon, or GBIF match | `taxon_id`; `species_name` from the crosswalk spelling (`Larus sp.`, `Laridae indet.`) |
 | New GBIF taxon | A taxon file: slug from the English name (`eurasian-lynx`), else the scientific name; `{genus}-sp` or `{family}-indet` for genus and family level; qualifier `confirmed`, `sp` or `indet`; existing rank slugs reused, and a conflicting parent refused; a version-2 snapshot accepted with the review |
 | How sure | `identification_confidence` high, medium or low; `identified_by` is `contributor` for community records until the curator confirms it |
-| Measurement + method | `{ value, status }`: calipers → `measured`, ruler or tape → `approximate` |
+| Measurement + method | `{ value, status }`: calipers → `measured`, ruler or tape → `approximate`. A Poor or Fragmentary skull records the greatest length of what remains as its skull length, so its lateral photo keeps a calibration (owner decision Q1) |
 | Observation Yes / No / Not assessed | `yes`, `no`, or omitted |
 | How obtained "Unknown"; country "Unknown" | Omitted |
-| Map point + precision chip | Coordinates kept to seven decimals; Exact → `exact` without a radius; about 100 m, 1 km, 10 km or 25 km → `approximate` with that radius |
+| Map point + precision chip | The pin as placed, kept to seven decimals and never snapped (owner decision Q2); Exact → `exact` without a radius; about 100 m, 1 km, 10 km or 25 km → `approximate` with that radius |
 | Already cleaned | No preparation fields |
 | Credit name; photographer | `owner_credit`, `specimen_credit` and, for community records, `contributor_credit`; `media_credit` is the photographer when named |
 | Own label | `specimen_id_raw`; omitted when not given |
 | Record source | Community: `contributor_licence_v1` for data and media; collection: `all_rights_reserved` |
 | Photos | A media declaration: canonical order, templated alt text, lateral orientation, cut-out source (`curator` or `contributor` for a transparent upload, `automatic` with its `method@version`), `non_standard` where the curator chose it, and default calibrations (lateral, dorsal and ventral against skull length; frontal against skull width for mammals and cranium width for birds) |
 
-System fields: `publication_status` published, `uploaded_on` and the new taxon's `published_on` and `updated_on` are the ingest date. Ingest refuses, with a reason: an unresolved name; skull length marked as impossible to measure (open question Q1 in the plan); a photo without transparency and without an automatic cut-out; a community location finer than 10 km for a threatened species (P7, implemented with hosted intake); a link to an unpublished taxon.
+System fields: `publication_status` published, `uploaded_on` and the new taxon's `published_on` and `updated_on` are the ingest date. Ingest refuses, with a reason: an unresolved name; a photo without transparency and without an automatic cut-out; a community location finer than 10 km for a threatened species (P7, implemented with hosted intake); a link to an unpublished taxon.
 
 ### Rules and thresholds
 
@@ -691,7 +692,7 @@ System fields: `publication_status` published, `uploaded_on` and the new taxon's
 | Required answers | REQ-FIELD, IMG-LATERAL | — | — |
 | Identification | IDENT-UNKNOWN, IDENT-CLASS, IDENT-HUMAN (genus *Homo*, or a family-level hominid), IDENT-RANK, IDENT-ACCEPTED | IDENT-SYNONYM, IDENT-MATCH, IDENT-UNSURE | IDENT-UNMATCHED, IDENT-COLLECTION, IDENT-THREATENED |
 | Photos | IMG-TYPE, IMG-SIZE, IMG-DUP-SELF, IMG-DUP-PUBLISHED | IMG-SIMILAR-PUBLISHED, IMG-SUBJECT-RES | — |
-| Measurements | MEAS-VALUE, MEAS-PROFILE, MEAS-BOUND, MEAS-PART, MEAS-ESCAPE | MEAS-RELATION, MEAS-UNIT (with a one-click conversion), MEAS-RANGE | — |
+| Measurements | MEAS-VALUE, MEAS-PROFILE, MEAS-BOUND, MEAS-PART | MEAS-RELATION, MEAS-UNIT (with a one-click conversion), MEAS-RANGE (for a Poor or Fragmentary skull, only values above the range) | MEAS-REMAINING (an incomplete skull without a condition description) |
 | Text | TEXT-LENGTH, TEXT-CONTROL | TEXT-CONTACT (not for the private note), TEXT-ADDRESS | — |
 | Dates and location | DATE-INVALID, DATE-FUTURE, LOC-COUNTRY, LOC-POINT | DATE-HISTORIC | — |
 | Biology and preparation | OBS-DESCRIPTION, TEETH-COUNT, PREP-CLEANED, PREP-METHODS, PREP-AMOUNT | — | — |
@@ -703,7 +704,7 @@ Countries are the 249 ISO 3166-1 alpha-2 codes plus `XK` (Kosovo), from a fixed 
 
 The content build writes two replaceable artifacts to `.generated/`:
 
-- `submission-reference-ranges-v1.json`: for every measurement, the count, minimum, maximum and median of published values per taxon, genus, family, order and class (keyed by taxon ID and scientific names).
+- `submission-reference-ranges-v1.json`: for every measurement, the count, minimum, maximum and median of published values per taxon, genus, family, order and class (keyed by taxon ID and scientific names). Poor and Fragmentary skulls are left out, because their values describe what remains.
 - `submission-photo-fingerprints-v1.json`: a 256-bit difference hash and its mirror for each published photograph, computed by `src/domain/submissions/photo-fingerprint.ts` at 512 px. A cache keyed by each file's SHA-256 keeps rebuilds fast.
 
 ### Packages
