@@ -33,3 +33,8 @@ export function methodologyHref(
     ? `/methodology#measurement-definition-${number}`
     : "/methodology#measurement-table-title";
 }
+
+/** Reviewed definition text by measurement, for the submission form's ⓘ. */
+export type MethodologyDefinitions = Partial<
+  Record<keyof typeof measurementDefinitions, string>
+>;

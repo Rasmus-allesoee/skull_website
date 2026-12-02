@@ -49,6 +49,24 @@ const mapContentSecurityPolicy = [
   "worker-src 'self' blob:",
   "connect-src 'self' https://tiles.openfreemap.org",
 ].join("; ");
+// The submission form (submission plan section 10.3): taxon searches go to
+// iNaturalist and GBIF, the map picker to OpenFreeMap, and the photo checker
+// runs in a same-origin worker. iNaturalist reference photos come from two
+// hosts. Every other route keeps its own policy.
+const submissionContentSecurityPolicy = [
+  "default-src 'self'",
+  "base-uri 'self'",
+  "object-src 'none'",
+  "frame-ancestors 'none'",
+  "form-action 'self'",
+  "frame-src 'self'",
+  "img-src 'self' data: blob: https://inaturalist-open-data.s3.amazonaws.com https://static.inaturalist.org",
+  "font-src 'self' data: https://tiles.openfreemap.org",
+  "style-src 'self' 'unsafe-inline'",
+  ["script-src 'self' 'unsafe-inline'", ...developmentScriptSources].join(" "),
+  "worker-src 'self' blob:",
+  "connect-src 'self' https://api.inaturalist.org https://api.gbif.org https://tiles.openfreemap.org",
+].join("; ");
 const configuredModelOrigin = process.env.MODEL_ASSET_ORIGIN;
 const verifiedModelOrigins = readdirSync(
   path.join(projectRoot, "content/models"),
@@ -153,6 +171,16 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        source: "/contribute/submit",
+        headers: [
+          ...commonSecurityHeaders,
+          {
+            key: "Content-Security-Policy",
+            value: submissionContentSecurityPolicy,
+          },
+        ],
+      },
+      {
         source: "/map/:path*",
         headers: [
           ...commonSecurityHeaders,
@@ -171,7 +199,7 @@ const nextConfig: NextConfig = {
       },
       {
         source:
-          "/((?!map(?:/|$)|maplibre(?:/|$)|model-decoders(?:/|$)|3d/MODEL-[0-9]{4,}/?$|species/[^/]+/specimens/[^/]+/3d(?:/|$)).*)",
+          "/((?!map(?:/|$)|maplibre(?:/|$)|model-decoders(?:/|$)|contribute/submit/?$|3d/MODEL-[0-9]{4,}/?$|species/[^/]+/specimens/[^/]+/3d(?:/|$)).*)",
         headers: [
           ...commonSecurityHeaders,
           {

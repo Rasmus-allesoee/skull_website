@@ -709,6 +709,10 @@ The content build writes two replaceable artifacts to `.generated/`:
 - `submission-reference-ranges-v1.json`: for every measurement, the count, minimum, maximum and median of published values per taxon, genus, family, order and class (keyed by taxon ID and scientific names). Poor and Fragmentary skulls are left out, because their values describe what remains.
 - `submission-photo-fingerprints-v1.json`: a 256-bit difference hash and its mirror for each published photograph, computed by `src/domain/submissions/photo-fingerprint.ts` at 512 px. A cache keyed by each file's SHA-256 keeps rebuilds fast.
 
+### The form
+
+`/contribute/submit` (package mode, Gate 3) writes the payload in the browser. Each photo is normalized first: decoded upright, drawn through a canvas (which drops all metadata, EXIF GPS included), capped at 3,200 px for a cut-out or 4,096 px otherwise, and stored as PNG for a cut-out or JPEG at quality 0.92 otherwise. Its description carries the size, SHA-256, transparency, fingerprint, subject size and `quality` of that normalized file. A licence consent records `terms_version` `contributor-terms-v1`, the draft terms published with Gate 7. In package mode there is no `contact` block: the person sends the file to the curator.
+
 ### Packages
 
 A package is a ZIP file holding `submission.json` and the photos under `photos/`. Reading refuses unexpected names, more than 12 files, a payload over 1 MB, a photo over 60 MB or an archive over 300 MB, and checks every photo's size and SHA-256 against the payload. `pnpm submissions:ingest` then re-reads each photo's type, dimensions and transparency with Sharp and refuses a mismatch, recomputes the fingerprint, writes the files and the public WebP masters, and runs media validation and the content build, removing everything it wrote if either fails.

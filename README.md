@@ -4,7 +4,7 @@ Skull Collection is a visual-first online natural-history museum for animal skul
 
 **Current milestone:** v1.1.0 is released at <https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.1.0> and deployed at <https://skullwebsite-xi.vercel.app>. It adds the standalone `/compare` workbench and the owner-approved preparation-guide refinement; the exact tag target and verification evidence are recorded in [docs/project_status.md](docs/project_status.md).
 
-Start at `/`, browse the catalog at `/species`, compare calibrated skull views at `/compare`, explore public specimen locations at `/map`, inspect the measurement reference at `/methodology`, open the full beginner preparation guide at `/guides/skull-preparation`, or follow the static taxonomy from `/taxonomy/class/mammals` or `/taxonomy/class/birds`. Published taxon displays include `/species/raccoon-dog` and `/species/razorbill`; exact physical records use nested URLs such as `/species/harbour-seal/specimens/SPEC-0013`.
+Start at `/`, browse the catalog at `/species`, compare calibrated skull views at `/compare`, explore public specimen locations at `/map`, inspect the measurement reference at `/methodology`, open the full beginner preparation guide at `/guides/skull-preparation`, or follow the static taxonomy from `/taxonomy/class/mammals` or `/taxonomy/class/birds`. The specimen submission form previews at `/contribute/submit` (package mode: it saves a `.zip` for `pnpm submissions:ingest`; not linked from navigation). Published taxon displays include `/species/raccoon-dog` and `/species/razorbill`; exact physical records use nested URLs such as `/species/harbour-seal/specimens/SPEC-0013`.
 
 ## Project principles
 

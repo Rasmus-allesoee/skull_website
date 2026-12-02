@@ -222,7 +222,17 @@ The header gains a `Contribute` item. This replaces the deferred `/contribute` c
 - Each photo is checked in a Web Worker as soon as it is added (section 5.4). The slot shows ✓ Passed, ⚠ warnings, or ✕ Fix needed, with expandable reasons and the matching photo-guide section.
 - After the lateral photo: "Which way does the snout point?" with two mirrored silhouettes. This sets `orientation`.
 - A transparent cut-out is detected automatically and skips background checks. Otherwise the person sees "We will remove the background automatically" and, if the Gate 4 spike makes it feasible in the browser, a live preview of the cut-out.
-- Photos are normalized in the browser before upload: orientation applied, metadata stripped, longest edge capped (4,096 px for ordinary photos, 3,200 px for cut-outs). **Unmeasured:** the exact upload codec and per-photo size target (Gate 3 spike). The browser never reads or keeps EXIF GPS.
+- Photos are normalized in the browser before upload: orientation applied, metadata stripped, longest edge capped (4,096 px for ordinary photos, 3,200 px for cut-outs). The browser never reads or keeps EXIF GPS. **Measured (Gate 3):** a cut-out is stored as lossless PNG (median 2.6 MB, at most 5 MB at 3,200 px), a photo with a background as JPEG at quality 0.92 (median 1.2 MB at 4,096 px); section 17.
+
+**As built (Gate 3).** The steps follow this section with these choices:
+- Specificity comes from the chosen name's rank, and a chosen species offers one-click "Use the genus …" and "Use the family …" alternatives, instead of a separate "How specific" question.
+- Collection taxa match instantly and offline by English, scientific and Danish names and aliases. iNaturalist results follow after 400 ms of no typing and at least three characters. A chosen result is matched with GBIF; a synonym is matched again under its accepted name and kept as `entered_name`.
+- Measurements count as measured with calipers unless "Approximate" is ticked.
+- The map loads only on "Show the map"; typed or pasted coordinates (decimal, hemisphere letters or degrees–minutes–seconds) are the keyboard path.
+- Countries use the browser's English region names in a native select.
+- The date photographed is offered from the photos' EXIF capture date.
+- Guide links point only at pages that exist; the photo guide, data guide and terms arrive with Gate 7.
+- The form saves the draft on every change, after a 400 ms pause, and at once when the page is hidden or closed.
 
 **Step 3 — Measurements** (Skull length required; others optional)
 
@@ -657,6 +667,8 @@ A scheduled retention workflow enforces these periods. `/privacy` is updated bef
 
 Every other page keeps its current policy. The intake API accepts only same-origin requests and JSON with a strict schema.
 
+**Implemented for `/contribute/submit` (Gate 3).** `connect-src` adds the iNaturalist and GBIF APIs and OpenFreeMap; `img-src` adds `inaturalist-open-data.s3.amazonaws.com` and `static.inaturalist.org`; `worker-src 'self' blob:`. Turnstile and the Blob host join with Gate 5. A release test checks that no other route gains these origins.
+
 ### 10.4 Acceptance policy (public, on `/contribute`)
 
 Accepted: mammal and bird skulls that the contributor legally holds and photographed (or has permission to use). Not accepted: human remains; specimens the contributor cannot lawfully possess; photos taken from the internet; living or freshly killed animals; anything obtained by harming an animal for this purpose. Hunting and roadkill remain acceptable sources, as in the collection. The owner may decline any submission without giving more than a short reason.
@@ -736,6 +748,8 @@ Each gate ends with verified evidence and a local commit, following AGENTS.md §
 - **Moved:** the pixel-statistics photo rules (sharpness, exposure, background, framing, colour cast) and the point-outside-country warning move to Gate 3 with their calibration and border data. Generalizing threatened-species coordinates (P7) moves to Gate 5, when community submissions can first arrive; until then ingest refuses such a record rather than publish a fine point.
 
 ### Gate 3 — The form, in package mode
+
+**In progress** (project status sections 0.49–0.51). Done 2026-12-02: owner decisions Q1 and Q2; photo-quality calibration; `/contribute/submit` with every step, drafts, batch "start from this one", the taxon picker, the map picker, photo checks in a worker, Review and package download; its CSP; Playwright journeys. Open: the point-outside-country warning (needs public-domain border data, owner approval to download) and the owner's acceptance with three real specimens.
 
 - `/contribute/submit` with all eight steps, drafts, batch "start from this one", the taxon picker (local + iNaturalist + GBIF), the map picker, photo checks in a worker, and the Review step. Package download instead of Submit.
 - Spikes recorded in section 17: upload codec and size targets; iNaturalist usage terms and rate limits; threshold calibration on the 104 photographs.
@@ -844,11 +858,15 @@ Assumptions to replace with measurements:
 - Cut-out quality, time and model size (Gate 4).
 - Blob operations, storage and Actions minutes per submission (Gate 5).
 - Availability of Vercel firewall rate limiting on Hobby (Gate 5).
-- iNaturalist API terms for a public form; AVONET licence (Gate 3 / later).
+- AVONET licence (later). iNaturalist's API practices were read in Gate 3 (section 17).
 - Plausibility tolerances and the share of honest values they warn about (recalibrate as the collection grows).
 - The Blob client-upload host name for CSP (Gate 5).
 
 Evidence log:
+
+- **2026-12-02, iNaturalist API practices** (`inaturalist.org/pages/api+recommended+practices`, revised 2025-02-27). About one request a second and 10,000 a day, a custom User-Agent "if your development environment allows it" (browsers do not), HTTP 429 when exceeded, and IP blocks for sustained abuse. Each contributor's browser makes its own requests, and the picker waits for 400 ms of no typing and three characters, so a person stays far below the limit. Photo licences vary per photo (`cc-by`, `cc-by-nc`, and `null` for all rights reserved), so the picker shows only Creative Commons photos, with their attribution. Danish names come back with `locale=da` (`ræv` finds *Vulpes vulpes*, "Ræv"); CORS allows any origin.
+- **2026-12-02, upload codec.** Encoded with Sharp at the form's normalized sizes (browser encoders differ somewhat): twelve owner cut-outs at 3,200 px, PNG median 2.6 MB (at most 5.0 MB), lossless WebP 1.1 MB, WebP quality 92 0.2 MB; twelve photos with a background at 4,096 px, JPEG quality 92 median 1.2 MB (at most 1.4 MB), JPEG 85 0.7 MB, WebP 92 0.7 MB. Cut-outs stay lossless PNG, because every browser encodes it exactly and a cut-out's alpha edge must not be re-compressed before the master is made; photos with a background are JPEG at 0.92. A six-view package is therefore about 7–30 MB. Gate 5 may switch cut-outs to lossless WebP where browsers encode it.
+- **2026-12-02, form journeys.** Playwright on Chromium: a keyboard-only submission through all eight steps with axe checks on each step, whose package the ingest command accepts in a dry run; draft restore after reload, with photos; the error summary focusing and linking to answers; nine blocking rules reached through the form (duplicate photo, small photo, decimals, skull mass above body mass, pathology without description, a future date, a long place name, contradictory degreasing, a photographer without name); a warning acknowledged with a note that travels in the package; GBIF confirmation of a new species with stubbed name services; a 375 px phone without horizontal overflow; and the no-JavaScript message.
 
 - **2026-12-02, photo-quality calibration.** The owner supplied 116 transparent cut-outs (6,000 × 4,000 px focus stacks) and 76 unedited photos with their backgrounds (black velvet, often with stands, glass plates, paper or books in frame) in ignored `agent_context/photo_quality_checks/`. A local harness normalized each like the form (3,200 px for cut-outs, 4,096 px otherwise) and measured the originals and 13 degraded copies of each: Gaussian blur σ 1.5, 3 and 6 px; ±1 to 3 exposure stops; blue, green, magenta and warm casts; a 15% crop into the subject; the subject shrunk to a quarter of the frame; and, for every third cut-out, nine composite backgrounds. For cut-outs, with the chosen thresholds: blur (owner maximum 0.537) flagged 0% of originals, 48% at σ 1.5, 100% at σ 3 and 6; clipped share (owner maximum 3.2%) flagged 96% at +1 stop and 100% at +2; highlight level (owner minimum 173) flagged 100% at −2 and −3 stops; colour distance (owner maximum 8.7) flagged 99–100% of every cast and no originals; edge contact (0 on every original) flagged every cropped copy. `pnpm submissions:photo-report` on the 104 published photographs: blur 0.19–0.55, clipped share at most 3.3%, highlight level at least 174, and no flags from the four rules (the existing IMG-SUBJECT-RES warning flags SPEC-0006's frontal view). About 30 originals were paired with their cut-out on the same canvas by masked pixel difference; they are ground truth for Gate 4's cut-out benchmark. For photos with backgrounds, the estimated outline spanned the whole frame width on most photos, which is why those rules wait for Gate 4.
 
@@ -893,6 +911,7 @@ Keep this plan current during implementation:
 - 2026-12-01 — Gate 2 complete: the submission domain, the shared vocabulary, generated ranges and fingerprints, pure ingest and the package CLI. Choices made: a warning band for photos similar to published ones (IMG-SIMILAR-PUBLISHED); only skull mass against body mass blocks among the relations; bird skulls are bounded at 700 mm rather than 500 mm; the ruleset identifier is computed rather than bumped by hand; coordinates are kept to seven decimals; `specimen_id_raw` is omitted unless the person gives a label. Pixel-statistics photo rules and the country check move to Gate 3, P7 generalization to Gate 5. Open questions Q1 and Q2 recorded in section 16.
 - 2026-12-02 — Owner decisions Q1 and Q2 (section 16): an incomplete skull records the length of what remains, and the map pin is published as placed. Gate 3 started.
 - 2026-12-02 — Gate 3, first part: photo-quality calibration on the owner's photographs. IMG-SHARP, IMG-EXPOSURE, IMG-FRAMING and the IMG-CAST tip apply to cut-outs; photos with a background wait for Gate 4's outline. IMG-BACKGROUND moves to Gate 4. IMG-FRAMING no longer checks "small in frame", which IMG-SUBJECT-RES covers.
+- 2026-12-02 — Gate 3, second part: `/contribute/submit` in package mode, with its CSP and journeys. As-built choices in section 4.3; the country-border warning waits for approval to download public-domain border data.
 
 ## 20. Research references
 

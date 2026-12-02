@@ -39,6 +39,28 @@ test("public pages expose release security headers and route-scoped CSP", async 
     "connect-src 'self' https://tiles.openfreemap.org",
   );
 
+  // The submission form's own policy: name services, map tiles and the
+  // photo worker, on that route only (submission plan section 10.3).
+  const submit = await request.get("/contribute/submit");
+  expect(submit.ok()).toBe(true);
+  const submitPolicy = submit.headers()["content-security-policy"];
+  expect(submitPolicy).toContain(
+    "connect-src 'self' https://api.inaturalist.org https://api.gbif.org https://tiles.openfreemap.org",
+  );
+  expect(submitPolicy).toContain("worker-src 'self' blob:");
+  expect(submitPolicy).toContain(
+    "https://inaturalist-open-data.s3.amazonaws.com",
+  );
+  expect(home.headers()["content-security-policy"]).not.toContain(
+    "api.inaturalist.org",
+  );
+  expect(map.headers()["content-security-policy"]).not.toContain(
+    "api.gbif.org",
+  );
+  expect(await submit.text()).toContain(
+    '<meta name="robots" content="noindex, nofollow"/>',
+  );
+
   const privacy = await request.get("/privacy");
   expect(privacy.ok()).toBe(true);
 });

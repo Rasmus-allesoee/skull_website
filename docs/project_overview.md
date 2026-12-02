@@ -106,6 +106,7 @@ The current release includes the standalone comparison workbench and the prepara
 | `/guides` | Editorial guide hub | Deferred after the first technical release |
 | `/guides/skull-preparation` | Preparation guide | Implemented illustrated five-phase guide, numbered method comparisons, nested maceration troubleshooting, contents drawer, preparation photographs, source-checked practical text and one reference list |
 | `/contribute` | Contribution protocol | Deferred after the first technical release; public contact remains in the footer |
+| `/contribute/submit` | Specimen submission form | Preview in package mode (submission plan Gate 3): seven question steps and Review, local drafts, live checks, and a saved `.zip` for the curator's `pnpm submissions:ingest`. Not linked from navigation, `noindex`, absent from the sitemap; it opens publicly with hosted intake (Gates 5 and 8) |
 | `/about` | Collector and project story | Deferred after the first technical release |
 | `/methodology` | Measurement reference; later broader data transparency | Implemented five-view cropped diagram board, 21 exact definition rows, compact non-blocking details, diagram-targeting table actions with return-to-row behavior, and semantic static fallback; identification confidence, taxonomy, missing-data, coordinate, and update sections remain later scope |
 | `/rights` | Rights summary | Deferred page; the repository `RIGHTS.md`, per-record rights, credits, and footer notice remain authoritative |

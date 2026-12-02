@@ -25,6 +25,12 @@ export interface CollectionTaxon {
   specimenCount: number;
 }
 
+/** A collection taxon with the names the form's taxon picker searches. */
+export interface PickerTaxon extends CollectionTaxon {
+  danishName: string | null;
+  aliases: string[];
+}
+
 export type SubmissionProfile = "mammal" | "bird";
 
 /** A taxon choice resolved against the collection; null fields are unknown. */

@@ -55,7 +55,8 @@ function skull(options: {
   return { data, width, height, channels: 4 };
 }
 
-describe("photo-quality statistics", () => {
+// Some cases decode real photographs; allow for a busy machine.
+describe("photo-quality statistics", { timeout: 30_000 }, () => {
   it("measures blur inside the subject, not at its outline", async () => {
     // A real published cut-out, then the same photo blurred (σ = 3 px), the
     // softness every calibration copy at that blur was flagged for.

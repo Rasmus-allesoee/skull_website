@@ -73,7 +73,8 @@ Implemented/planned client boundaries are:
 - compact multi-specimen chooser dialogs; and
 - the `/methodology` annotation/preview/detail surface over a complete static diagram-and-table rendering;
 - a future Phase 3.3 comprehensive tree enhancement over the current semantic taxonomy drawer/list; and
-- the MapLibre map synchronized with a server-renderable result list.
+- the MapLibre map synchronized with a server-renderable result list; and
+- the specimen submission form at `/contribute/submit` (package mode, Gate 3 of the [submission plan](plans/specimen-submission-system.md)): one island with local drafts (answers in `localStorage`, photos in IndexedDB), the shared rule registry, a photo-analysis Web Worker, the taxon picker and a lazily loaded MapLibre pin picker. The static page embeds the thresholds, collection taxa, reference ranges, published-photo fingerprints and reviewed measurement definitions, so every check runs offline except name searches and map tiles.
 
 Client modules may receive serialized domain view models. They must not import filesystem/compiler code or become a parallel data-access layer.
 
@@ -244,6 +245,8 @@ Phase 5 emits `.generated/map-records-v2.json` deterministically from the compil
 - The map key reuses the actual local mammal/bird marker assets for the class rows, represents approximate locations with the map's outer ring alone, and uses a circular dashed uncertainty glyph. It omits a redundant exact-location row because exact points use the base class marker; explicit precision wording remains in specimen popups. Its disclosure remains visible on narrow screens instead of being clipped by the active-state scroller.
 - Specimen Collection records link to `/map?specimen={id}` when a public point exists. Home remains a lightweight non-cartographic preview but now links to the functioning central map.
 - Home's map preview is a committed owner-supplied static thumbnail selected to communicate the dedicated map's reviewed locations and specimen-detail affordances. It has no basemap provider request, controls, MapLibre runtime, or independent geographic state; the interactive map remains route-local to `/map`.
+
+`/contribute/submit` has its own policy (submission plan section 10.3): `connect-src` adds `https://api.inaturalist.org`, `https://api.gbif.org` and `https://tiles.openfreemap.org`; `img-src` adds iNaturalist's two photo hosts for Creative Commons reference thumbnails; `worker-src 'self' blob:` allows the same-origin photo worker and MapLibre. Every other route keeps its policy, and the page is entered by native navigation (the header uses document navigation there). The browser calls iNaturalist and GBIF directly, without credentials or a referrer; the Gate 5 privacy notice names them.
 
 The `/map/:path*` and generated `/maplibre/:path*` security headers permit only same-origin application assets, blob workers/images, and `https://tiles.openfreemap.org`; they do not add a wildcard analytics provider. Because CSP belongs to the current document, shared header/Home/specimen links enter `/map` through a native document navigation so the map policy is applied on first entry as well as reload. Production Web Analytics uses the already-allowed same-origin Vercel insights path, while map tiles remain the only route-specific external connection. Development adds `unsafe-eval` only for React/Turbopack diagnostics; the production header never includes it.
 

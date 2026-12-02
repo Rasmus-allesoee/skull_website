@@ -302,6 +302,18 @@ The combined Phase 3.2/4 checkpoint recasts `/species` as a working visual catal
 - Animation that delays reading or ignores reduced motion.
 - Accessibility overlays in place of correct components.
 
+## Submission form
+
+The `/contribute/submit` form (submission plan section 4.2) applies the system to data entry. Styles live in the route's `submission.css`.
+
+- **Layout.** A sticky step rail (numbers, titles, "2 of 3 required", "1 to fix" once the person has seen Review) beside one step at a time, at most 46rem wide. Below 52rem the rail becomes a horizontally scrolling row of numbers above the step. Back, Next and Review sit under a rule at the end of each step.
+- **Tiers.** `Required` (bone outline) and `Recommended` (brass outline) are text tags; optional fields carry none. Colour never carries the tier alone.
+- **Controls.** Native inputs only. Radio cards for up to about six choices, each with a short criterion; checkbox chips for several values; a native `<select>` for countries; decimal inputs with a fixed unit that accept a decimal comma; year, month and day for partial dates, where "Don't know" leaves the date shorter instead of inventing a value. Targets are at least 44 px tall.
+- **Findings.** A finding sits under its control and is tied to it with `aria-describedby`: "Fix needed" (danger edge) blocks, "Check" (warning edge) needs an acknowledgement on Review, "Tip" (verdigris edge) informs. Findings appear after a field is left or answered, never before, and all of them once Review has been opened. One-click fixes (such as converting centimetres) are buttons inside the finding.
+- **Review.** A completeness meter (Incomplete, Basic, Good, Excellent) is a nudge, not a gate. Blocking problems open in an error summary that receives focus and links to each answer (GOV.UK pattern); warnings each need "I've checked this", with an optional note for the curator; per-step summary cards have Edit links. The save button stays disabled, with the reason beside it, until nothing blocks.
+- **Photos.** Six view slots with a one-line instruction, a dark preview well, the file name and pixel size, "Passed the checks" or the photo's findings, and Replace or Remove. A tray accepts several files at once; each waits for a "Use as…" choice. Drag-and-drop is an addition, never the only way.
+- **Focus.** Changing step moves focus to the step heading, or to the answer a link pointed at; arriving at Review with problems focuses the error summary.
+
 ## Preparation reference page
 
 The preparation guide uses a five-stage image workflow with real phase/method links, short completion outcomes and an optional-whitening branch. Defleshing methods are numbered (`1.`–`5.`), and maceration troubleshooting is a smaller, indented `1.1.` disclosure beneath Water maceration. It opens four collapsed case rows; the dark-bone and adipocere rows show compact square owner-photo thumbnails in a left gutter outside the case divider lines, with the thumbnail links kept beside (not inside) the native summaries for valid interactive semantics. All case summaries share one minimum row height. The adipocere detail uses smaller muted sans-serif subheadings so its hierarchy stays below the case title and body copy. A bounded sticky strip opens a native left-hand contents drawer; Escape/backdrop/Close restore focus, destination links focus their heading, and a native disclosure provides the static fallback. Reading position is a navigation cue, not a progress-completion claim.
