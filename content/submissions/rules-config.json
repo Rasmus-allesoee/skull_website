@@ -15,7 +15,18 @@
     "min_subject_long_edge_px": 1200,
     "self_duplicate_distance": 10,
     "published_duplicate_distance": 10,
-    "published_similar_distance": 20
+    "published_similar_distance": 20,
+    "quality": {
+      "max_blur": 0.58,
+      "max_clipped_share": 0.05,
+      "min_highlight_level": 150,
+      "max_edge_contact": 0.005,
+      "cast_reference": {
+        "a": -2.5,
+        "b": 9
+      },
+      "max_cast_distance": 12
+    }
   },
   "measurements": {
     "max_decimals": 2,
@@ -32,7 +43,11 @@
       }
     },
     "relations": [
-      { "part": "skull_mass_g", "whole": "body_mass_g", "severity": "block" },
+      {
+        "part": "skull_mass_g",
+        "whole": "body_mass_g",
+        "severity": "block"
+      },
       {
         "part": "condylobasal_length_mm",
         "whole": "skull_length_mm",
@@ -83,7 +98,10 @@
         "order": 0.75,
         "class": 1
       },
-      "unit_factors": { "mm": 10, "g": 1000 }
+      "unit_factors": {
+        "mm": 10,
+        "g": 1000
+      }
     }
   }
 }

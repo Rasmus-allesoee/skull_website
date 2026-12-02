@@ -6,7 +6,25 @@
 
 **Overall state:** The released baseline is [v1.2.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.2.0) at `6d986d5b1003c78fc112afb39c9bd6c5f7165eed` (merge of #43). #37 (`4457c4a`) brought in the dependency updates. Model files are served from `https://skull-collection-models.skull-collection.workers.dev`. Local verification uses Node 24.18.0 and pnpm 11.21.0.
 
-**Next action:** Continue Gate 3 of the approved [specimen submission plan](plans/specimen-submission-system.md) on `agent/specimen-submission-system`: the form in package mode (section 0.49). The owner reviews the draft answer labels in `src/domain/vocabulary/`. Collect real-phone GPU evidence for the 3D viewer (plan section 17.13). Add future models with `pnpm models:publish`. After every submission gate, restructure the documentation ([plans index](plans/README.md), "Queued, not yet planned").
+**Next action:** Continue Gate 3 of the approved [specimen submission plan](plans/specimen-submission-system.md) on `agent/specimen-submission-system`: the form in package mode (sections 0.49–0.50). The owner reviews the draft answer labels in `src/domain/vocabulary/`. Collect real-phone GPU evidence for the 3D viewer (plan section 17.13). Add future models with `pnpm models:publish`. After every submission gate, restructure the documentation ([plans index](plans/README.md), "Queued, not yet planned").
+
+## 0.50 Gate 3: photo-quality calibration and form building blocks (2026-12-02)
+
+- **Calibration.** The owner's 116 cut-outs and 76 unedited photos, each also degraded 13 ways (blur, exposure, colour casts, cropping, shrinking, composite backgrounds), calibrated four new photo rules. The pure `src/domain/submissions/photo-metrics.ts` measures them; the thresholds are in `content/submissions/rules-config.json`:
+  - IMG-SHARP (warn): blur inside the subject above 0.58;
+  - IMG-EXPOSURE (warn): more than 5% of the subject clipped, or its brightest 2% darker than luma 150;
+  - IMG-FRAMING (warn): the subject touches more than 0.5% of the border;
+  - IMG-CAST (tip): the subject's colour more than 12 CIELAB units from the bone tone.
+- Every owner cut-out and every published photograph passes; the degraded copies warn as plan section 17 records. The rules apply to cut-outs only for now: on photos with a background, the outline estimated from the border colour took in stands, plates, paper and velvet, so the statistics mostly measured the background. They will apply to those photos once Gate 4's automatic cut-out gives an exact outline. IMG-BACKGROUND moves to Gate 4 for the same reason.
+- **Ingest** recomputes the subject size and quality statistics with Sharp (`analysePhotoBytes`), so a package's values are never trusted. New command `pnpm submissions:photo-report [--dir <folder>]` reports how many photos each rule would flag, for recalibration.
+- **Form building blocks**, pure and tested: a header reader (real format, size, alpha, animation, HEIC; EXIF orientation and capture date, never GPS), a pasted-coordinate parser (decimal, hemisphere letters, degrees–minutes–seconds), the iNaturalist autocomplete adapter, and collection-taxon summaries built from the compiled collection, tested equal to ingest's. The `/methodology` link map moved from the comparison workbench into `src/domain/methodology/links.ts` for reuse.
+- iNaturalist's API practices, read 2026-12-02: about one request a second and 10,000 a day, a custom User-Agent recommended where the environment allows it (browsers do not), HTTP 429 when exceeded; CORS allows any origin. Photo licences vary per photo, so the picker shows only Creative Commons photos, with attribution.
+- The registry now has 49 rules: 29 blocking, 15 warnings, 5 tips.
+
+### Verification for 0.50
+
+- `pnpm submissions:photo-report`: 104 published photos, 0 flags from the four rules (blur 0.19–0.55; clipped at most 3.3%; highlight level at least 174). The owner's 116 cut-outs: 0 flags (blur at most 0.53). The 76 unedited photos: reported as waiting for Gate 4.
+- Unit tests: rule firing and boundary cases (including a published-maximum boundary for each threshold and an estimated-outline photo that must not warn), metrics on synthetic images and on three published photographs, a published photograph blurred at σ = 3 that must warn, header reading on generated JPEG, PNG and WebP files and handcrafted animated and HEIC headers, 25 coordinate formats, iNaturalist responses recorded on 2026-12-02. The header reader also agreed with Sharp on all 192 owner photos, including EXIF rotation.
 
 ## 0.49 Gate 3 started: owner decisions Q1 and Q2 (2026-12-02)
 

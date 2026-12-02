@@ -394,16 +394,20 @@ Plausibility never blocks. It warns, asks for confirmation and flags the value f
 | IMG-DUP-PUBLISHED | Near-identical to a published collection photograph (hash list generated at build) | Block, with "contact us if this is wrong" | Browser, processing |
 | IMG-SIMILAR-PUBLISHED | Very similar to a published photograph, but not near-identical | Warn | Browser, processing |
 | IMG-SHARP | Low sharpness inside the subject | Warn | Browser, processing |
-| IMG-EXPOSURE | Clipped highlights or crushed shadows inside the subject | Warn | Browser, processing |
-| IMG-BACKGROUND | Background not plain enough for automatic cut-out | Warn | Browser |
-| IMG-FRAMING | Subject small in the frame, or touching an edge (possibly cropped) | Warn | Browser, processing |
+| IMG-EXPOSURE | Clipped highlights, or too dark (under-exposed) inside the subject | Warn | Browser, processing |
+| IMG-BACKGROUND | Background not plain enough for automatic cut-out (moved to Gate 4, see below) | Warn | Browser |
+| IMG-FRAMING | Subject touching an edge (possibly cropped); a small subject is IMG-SUBJECT-RES | Warn | Browser, processing |
 | IMG-SUBJECT-RES | Subject's longest side under 1,200 px | Warn | Browser, processing |
 | IMG-CAST | Strong colour cast | Tip | Browser |
 | IMG-CUTOUT | Cut-out mask fragmented, low-confidence or with large holes | Warn (to the owner) | Processing |
 
 Every warning names the problem, shows where it was found (a heat-map overlay for blur and clipping), and links to the photo-guide section. "Submit anyway" is always available for warnings. At review the owner chooses: accept; accept with the public note "Photograph below the collection's photographic standard" (section 11); or request a retake.
 
-**Unmeasured:** every threshold except the duplicate distances. Gate 3 calibrates them on the owner's 104 published photographs (all must pass) and on deliberately degraded copies (most must warn), and records the false-warning rate.
+**Calibrated 2026-12-02 (Gate 3).** `photo-metrics.ts` measures blur inside the subject (a no-reference re-blur metric, Crété-Roffet 2007, on the subject's crop at up to 2,048 px), the share of clipped subject pixels, the luma the brightest 2% of the subject reaches, the subject's mean CIELAB colour and the share of the frame's border the subject touches. Thresholds in `rules-config.json` were set so all 116 of the owner's cut-outs and all 104 published photographs pass while degraded copies warn (section 17): IMG-SHARP above blur 0.58, IMG-EXPOSURE above 5% clipped or below highlight level 150, IMG-FRAMING above 0.5% edge contact, and the IMG-CAST tip beyond 12 CIELAB units from the bone tone (a\* −2.5, b\* 9). `pnpm submissions:photo-report` re-runs the analysis on any folder for recalibration.
+
+**Only with an exact outline.** These statistics need the subject's outline. A cut-out's alpha gives it exactly; for a photo with a background, the outline estimated from the frame's border colour also took in stands, glass plates, paper and velvet folds on most of the owner's 76 unedited photos, so blur, exposure, colour and framing there mostly measured the background (a σ = 3 blur moved the median blur of those photos far less than a cut-out's). The rules therefore apply to cut-outs now and to other photos once Gate 4's automatic cut-out supplies the outline; the statistics are recorded for every photo, marked `alpha` or `estimated`. A small subject is covered by IMG-SUBJECT-RES, which measures what matters (pixels on the skull), so IMG-FRAMING checks only edge contact.
+
+**IMG-BACKGROUND moves to Gate 4.** Whether a background is plain enough depends on the cut-out method. The owner's real backgrounds (texture 0.6–8.8, uniformity 0.27–1.0 in the frame band) overlap synthetic wood grain, plaid and clutter, so a fixed plainness threshold would warn on the owner's own photos or miss clutter. Gate 4 replaces it with the cut-out's own confidence (IMG-CUTOUT).
 
 **Duplicate fingerprints (Gate 2).** A 256-bit difference hash of the subject's bounding box, weighted by the subject mask so the background colour does not count, with a mirrored hash for flipped copies. The browser and Sharp compute it with the same pure code after scaling the photo to 512 px. Measured on the 104 published photographs (section 17), distinct photos are at least 25 bits apart, while resized, re-encoded, mirrored and re-padded copies stay within 19 bits. IMG-DUP-PUBLISHED therefore blocks at 10 bits or fewer and the new IMG-SIMILAR-PUBLISHED warns from 11 to 20 bits. IMG-DUP-SELF blocks two views of one submission within 10 bits. A copy flattened onto white measured 8–37 bits, so some of those only warn.
 
@@ -441,7 +445,7 @@ The site's look depends on transparent cut-outs on the charcoal stage. Most cont
 
 ### 6.2 Gate 4 evidence spike
 
-- **Ground truth.** The owner's 104 published cut-outs. If the owner can supply the original background photos for some of them, those give a real benchmark. Otherwise, composites on typical backgrounds with shadows are used and labelled as weaker evidence.
+- **Ground truth.** The owner's 104 published cut-outs. The owner supplied 76 original background photos on 2026-12-02 (`agent_context/photo_quality_checks/original_background/`); about 30 of them pair with a cut-out drawn on the same canvas (masked pixel difference at most 10 grey levels, at least 2.5 times better than the next candidate), which gives a real benchmark. Composites on typical backgrounds with shadows remain supplementary, weaker evidence.
 - **Measures.** Mask overlap (IoU), boundary accuracy at thin structures (zygomatic arches, nasal bones, bill tips, foramina and orbit openings), processing time on a GitHub Actions runner, and model download size.
 - **Browser preview.** A live in-browser cut-out is adopted only if a candidate is at most about 50 MB and finishes within about 15 seconds on a mid-range phone. Otherwise the cut-out appears on the status page after processing.
 - **Decision record.** Section 17 receives the results, the chosen method and its settings. The owner approves visual quality on a sample before the method is used for publication.
@@ -836,7 +840,7 @@ The owner approved the plan as written on 2026-12-01, which confirms the recomme
 Assumptions to replace with measurements:
 
 - Upload size per photo after browser normalization; codec choice (Gate 3).
-- Photo-rule thresholds and false-warning rates (Gate 3).
+- Photo-rule thresholds and false-warning rates: measured for cut-outs (Gate 3, below); for photos with a background they wait for Gate 4's cut-out mask.
 - Cut-out quality, time and model size (Gate 4).
 - Blob operations, storage and Actions minutes per submission (Gate 5).
 - Availability of Vercel firewall rate limiting on Hobby (Gate 5).
@@ -845,6 +849,8 @@ Assumptions to replace with measurements:
 - The Blob client-upload host name for CSP (Gate 5).
 
 Evidence log:
+
+- **2026-12-02, photo-quality calibration.** The owner supplied 116 transparent cut-outs (6,000 × 4,000 px focus stacks) and 76 unedited photos with their backgrounds (black velvet, often with stands, glass plates, paper or books in frame) in ignored `agent_context/photo_quality_checks/`. A local harness normalized each like the form (3,200 px for cut-outs, 4,096 px otherwise) and measured the originals and 13 degraded copies of each: Gaussian blur σ 1.5, 3 and 6 px; ±1 to 3 exposure stops; blue, green, magenta and warm casts; a 15% crop into the subject; the subject shrunk to a quarter of the frame; and, for every third cut-out, nine composite backgrounds. For cut-outs, with the chosen thresholds: blur (owner maximum 0.537) flagged 0% of originals, 48% at σ 1.5, 100% at σ 3 and 6; clipped share (owner maximum 3.2%) flagged 96% at +1 stop and 100% at +2; highlight level (owner minimum 173) flagged 100% at −2 and −3 stops; colour distance (owner maximum 8.7) flagged 99–100% of every cast and no originals; edge contact (0 on every original) flagged every cropped copy. `pnpm submissions:photo-report` on the 104 published photographs: blur 0.19–0.55, clipped share at most 3.3%, highlight level at least 174, and no flags from the four rules (the existing IMG-SUBJECT-RES warning flags SPEC-0006's frontal view). About 30 originals were paired with their cut-out on the same canvas by masked pixel difference; they are ground truth for Gate 4's cut-out benchmark. For photos with backgrounds, the estimated outline spanned the whole frame width on most photos, which is why those rules wait for Gate 4.
 
 - **2026-12-01, photo fingerprints.** All 104 published photographs were fingerprinted at 512 px with the Gate 2 algorithm. The closest distinct pair was 25 bits of 256 (two harbour seal mandibles); the closest pair of the same view of the same species was also 25. For 26 photos, copies measured: resized to 37% and re-encoded as WebP, at most 9 bits; mirrored, at most 12; re-padded with transparent margins, at most 19; flattened onto the page colour as JPEG, at most 22; flattened onto white as JPEG, 8–34; shrunk, padded and flattened onto off-white, 9–37. An earlier version without mask weighting failed on white backgrounds (68–166 bits), which is why the background is excluded. Fingerprinting adds about 2 seconds to an uncached content build and 57 ms with the cache.
 - **2026-12-01, rules against the published collection.** Each of the 18 published specimens, expressed as form answers with its published photos, passes every blocking rule, and ingest reproduces its canonical file except the fields the form cannot express (public notes, references, a legacy 0 m radius on an exact point, and an 8 km radius that becomes the 10 km choice). Two legacy records without an identification confidence need one in the form.
@@ -886,6 +892,7 @@ Keep this plan current during implementation:
 - 2026-12-01 — Gate 0 complete: the owner read 396 of 5,000 image transformations for the last 30 days. Gate 6's timing (before public launch) is unchanged.
 - 2026-12-01 — Gate 2 complete: the submission domain, the shared vocabulary, generated ranges and fingerprints, pure ingest and the package CLI. Choices made: a warning band for photos similar to published ones (IMG-SIMILAR-PUBLISHED); only skull mass against body mass blocks among the relations; bird skulls are bounded at 700 mm rather than 500 mm; the ruleset identifier is computed rather than bumped by hand; coordinates are kept to seven decimals; `specimen_id_raw` is omitted unless the person gives a label. Pixel-statistics photo rules and the country check move to Gate 3, P7 generalization to Gate 5. Open questions Q1 and Q2 recorded in section 16.
 - 2026-12-02 — Owner decisions Q1 and Q2 (section 16): an incomplete skull records the length of what remains, and the map pin is published as placed. Gate 3 started.
+- 2026-12-02 — Gate 3, first part: photo-quality calibration on the owner's photographs. IMG-SHARP, IMG-EXPOSURE, IMG-FRAMING and the IMG-CAST tip apply to cut-outs; photos with a background wait for Gate 4's outline. IMG-BACKGROUND moves to Gate 4. IMG-FRAMING no longer checks "small in frame", which IMG-SUBJECT-RES covers.
 
 ## 20. Research references
 

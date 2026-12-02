@@ -27,7 +27,7 @@ import { fromRepositoryRoot } from "../lib/paths";
 import { loadCanonicalRecords } from "../lib/records";
 import { writeSpecimenMaster } from "../lib/specimen-derivatives";
 import {
-  fingerprintBytes,
+  analysePhotoBytes,
   loadRulesConfig,
   loadSubmissionArtifacts,
 } from "../lib/submission-artifacts";
@@ -148,8 +148,9 @@ try {
 /**
  * Replaces what the package says about each photo with what its bytes say.
  * A mismatch in type, size or transparency means the package was altered or
- * built by a faulty client, so it is refused; the fingerprint is always
- * recomputed, because rules never trust client-reported results.
+ * built by a faulty client, so it is refused. The fingerprint, subject size
+ * and quality statistics are always recomputed, because rules never trust
+ * client-reported results.
  */
 async function verifyPhotos(
   payload: SubmissionPayload,
@@ -187,10 +188,13 @@ async function verifyPhotos(
         );
       }
     }
+    const analysis = await analysePhotoBytes(bytes);
     verified[view] = {
       ...photo,
       frames: actual.frames,
-      fingerprint: await fingerprintBytes(bytes),
+      fingerprint: analysis.fingerprint,
+      subject: analysis.subject,
+      quality: analysis.quality,
     } as never;
   }
   return { ...payload, answers: { ...payload.answers, photos: verified } };

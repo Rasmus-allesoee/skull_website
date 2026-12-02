@@ -691,7 +691,7 @@ System fields: `publication_status` published, `uploaded_on` and the new taxon's
 |---|---|---|---|
 | Required answers | REQ-FIELD, IMG-LATERAL | — | — |
 | Identification | IDENT-UNKNOWN, IDENT-CLASS, IDENT-HUMAN (genus *Homo*, or a family-level hominid), IDENT-RANK, IDENT-ACCEPTED | IDENT-SYNONYM, IDENT-MATCH, IDENT-UNSURE | IDENT-UNMATCHED, IDENT-COLLECTION, IDENT-THREATENED |
-| Photos | IMG-TYPE, IMG-SIZE, IMG-DUP-SELF, IMG-DUP-PUBLISHED | IMG-SIMILAR-PUBLISHED, IMG-SUBJECT-RES | — |
+| Photos | IMG-TYPE, IMG-SIZE, IMG-DUP-SELF, IMG-DUP-PUBLISHED | IMG-SIMILAR-PUBLISHED, IMG-SUBJECT-RES, IMG-SHARP, IMG-EXPOSURE, IMG-FRAMING (the last three for cut-outs; see below) | IMG-CAST |
 | Measurements | MEAS-VALUE, MEAS-PROFILE, MEAS-BOUND, MEAS-PART | MEAS-RELATION, MEAS-UNIT (with a one-click conversion), MEAS-RANGE (for a Poor or Fragmentary skull, only values above the range) | MEAS-REMAINING (an incomplete skull without a condition description) |
 | Text | TEXT-LENGTH, TEXT-CONTROL | TEXT-CONTACT (not for the private note), TEXT-ADDRESS | — |
 | Dates and location | DATE-INVALID, DATE-FUTURE, LOC-COUNTRY, LOC-POINT | DATE-HISTORIC | — |
@@ -699,6 +699,8 @@ System fields: `publication_status` published, `uploaded_on` and the new taxon's
 | Credit, contact and terms | CREDIT-PHOTOGRAPHER, CONTACT-EMAIL, TERMS-VERSION | CREDIT-EMAIL | — |
 
 Countries are the 249 ISO 3166-1 alpha-2 codes plus `XK` (Kosovo), from a fixed list in `src/domain/vocabulary/countries.ts`.
+
+A photo's description may carry `quality` (version 1): `mask` (`alpha` for a cut-out, `estimated` for a photo with a background), `blur` (0 sharp to 1 blurred), `clipped_highlights` (share of subject pixels), `highlight_level` (luma the brightest 2% of the subject reaches), `cast_a` and `cast_b` (CIELAB) and `edge_contact` (share of the border the subject touches). `src/domain/submissions/photo-metrics.ts` computes them in the browser and again in ingest, which never trusts a package's values. The quality rules read them only when `mask` is `alpha`; the plan's section 17 records why and how the thresholds were calibrated.
 
 ### Generated inputs
 

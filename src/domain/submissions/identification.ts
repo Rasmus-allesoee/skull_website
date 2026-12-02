@@ -1,4 +1,5 @@
 import type { SpecimenSource, TaxonSource } from "@/domain/content/sources";
+import type { CompiledCollection } from "@/domain/content/types";
 import type { TaxonRank } from "@/domain/content/vocabulary";
 
 import type { TaxonChoice } from "./schema";
@@ -70,6 +71,38 @@ export function collectionTaxaFromSources(
     gbifTaxonKey: taxon.gbif_taxon_key ?? null,
     published: taxon.publication_status === "published",
     specimenCount: counts.get(taxon.taxon_id) ?? 0,
+  }));
+}
+
+/**
+ * The same summaries from the compiled collection, for the browser form,
+ * which has no access to source files. A test keeps the two in agreement.
+ */
+export function collectionTaxaFromCollection(
+  collection: Pick<CompiledCollection, "taxa" | "specimens">,
+): CollectionTaxon[] {
+  const counts = new Map<string, number>();
+  for (const specimen of collection.specimens) {
+    if (specimen.publicationStatus !== "published") continue;
+    counts.set(specimen.taxonId, (counts.get(specimen.taxonId) ?? 0) + 1);
+  }
+  return collection.taxa.map((taxon) => ({
+    taxonId: taxon.taxonId,
+    slug: taxon.slug,
+    scientificName: taxon.scientificName,
+    rank: taxon.rank,
+    className: taxon.hierarchy.className,
+    classSlug: taxon.hierarchy.classSlug,
+    orderName: taxon.hierarchy.orderName,
+    orderSlug: taxon.hierarchy.orderSlug,
+    familyName: taxon.hierarchy.familyName,
+    familySlug: taxon.hierarchy.familySlug,
+    genusName: taxon.hierarchy.genusName,
+    genusSlug: taxon.hierarchy.genusSlug,
+    englishName: taxon.names.english,
+    gbifTaxonKey: taxon.externalIds.gbifTaxonKey,
+    published: taxon.publicationStatus === "published",
+    specimenCount: counts.get(taxon.taxonId) ?? 0,
   }));
 }
 

@@ -50,6 +50,16 @@ export const rulesConfigSchema = z.strictObject({
     self_duplicate_distance: z.number().int().nonnegative(),
     published_duplicate_distance: z.number().int().nonnegative(),
     published_similar_distance: z.number().int().nonnegative(),
+    /** Photo-quality thresholds (IMG-SHARP, IMG-EXPOSURE, IMG-FRAMING, IMG-CAST). */
+    quality: z.strictObject({
+      max_blur: z.number().gt(0).lt(1),
+      max_clipped_share: z.number().gt(0).lt(1),
+      min_highlight_level: z.number().int().min(0).max(255),
+      max_edge_contact: z.number().min(0).lt(1),
+      /** The bone tone that colour casts are measured from, in CIELAB a* and b*. */
+      cast_reference: z.strictObject({ a: z.number(), b: z.number() }),
+      max_cast_distance: z.number().positive(),
+    }),
   }),
   measurements: z.strictObject({
     max_decimals: z.number().int().nonnegative(),

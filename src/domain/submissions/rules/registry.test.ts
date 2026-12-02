@@ -20,7 +20,8 @@ import {
 import { collectionTaxaFromSources } from "../identification";
 import { fingerprintGridSize } from "../photo-fingerprint";
 import { buildReferenceRanges } from "../plausibility";
-import type { SubmissionAnswers } from "../schema";
+import { photoQualityVersion } from "../photo-metrics";
+import type { PhotoAnswer, SubmissionAnswers } from "../schema";
 import {
   evaluateSubmission,
   findingKey,
@@ -39,6 +40,21 @@ import type { RuleContext, RuleInput } from "./types";
 let context: RuleContext;
 
 const hash = (fill: string) => fill.repeat(fingerprintGridSize ** 2 / 4);
+
+/** Quality statistics of a well-exposed, sharp cut-out, with overrides. */
+const quality = (
+  overrides: Partial<NonNullable<PhotoAnswer["quality"]>> = {},
+): NonNullable<PhotoAnswer["quality"]> => ({
+  version: photoQualityVersion,
+  mask: "alpha",
+  blur: 0.31,
+  clipped_highlights: 0,
+  highlight_level: 208,
+  cast_a: -2.5,
+  cast_b: 9.4,
+  edge_contact: 0,
+  ...overrides,
+});
 
 beforeAll(() => {
   context = {
@@ -413,6 +429,87 @@ const cases: Record<string, Case[]> = {
           subject: { width: 1100, height: 700 },
         })),
       fires: true,
+    },
+  ],
+  "IMG-SHARP": [
+    {
+      name: "a soft cut-out",
+      change: (a) =>
+        (a.photos!.oblique = photo("oblique", {
+          quality: quality({ blur: 0.62 }),
+        })),
+      fires: true,
+    },
+    {
+      name: "a sharp cut-out at the published maximum",
+      change: (a) =>
+        (a.photos!.oblique = photo("oblique", {
+          quality: quality({ blur: 0.55 }),
+        })),
+      fires: false,
+    },
+    {
+      name: "a soft-looking photo with a background, whose outline is only estimated",
+      change: (a) =>
+        (a.photos!.oblique = photo("oblique", {
+          has_alpha: false,
+          quality: quality({ blur: 0.7, mask: "estimated" }),
+        })),
+      fires: false,
+    },
+  ],
+  "IMG-EXPOSURE": [
+    {
+      name: "clipped highlights",
+      change: (a) =>
+        (a.photos!.oblique = photo("oblique", {
+          quality: quality({ clipped_highlights: 0.12 }),
+        })),
+      fires: true,
+    },
+    {
+      name: "too dark",
+      change: (a) =>
+        (a.photos!.oblique = photo("oblique", {
+          quality: quality({ highlight_level: 120 }),
+        })),
+      fires: true,
+    },
+    {
+      name: "the brightest published exposure",
+      change: (a) =>
+        (a.photos!.oblique = photo("oblique", {
+          quality: quality({ clipped_highlights: 0.033, highlight_level: 251 }),
+        })),
+      fires: false,
+    },
+  ],
+  "IMG-FRAMING": [
+    {
+      name: "the skull touches the edge",
+      change: (a) =>
+        (a.photos!.oblique = photo("oblique", {
+          quality: quality({ edge_contact: 0.04 }),
+        })),
+      fires: true,
+    },
+  ],
+  "IMG-CAST": [
+    {
+      name: "a blue cast",
+      change: (a) =>
+        (a.photos!.oblique = photo("oblique", {
+          quality: quality({ cast_a: -3, cast_b: -9 }),
+        })),
+      fires: true,
+    },
+    {
+      name: "a yellowed skull, as published",
+      change: (a) =>
+        (a.photos!.oblique = photo("oblique", {
+          quality: quality({ cast_a: -2.7, cast_b: 17.7 }),
+        })),
+      fires: false,
     },
   ],
   "MEAS-VALUE": [

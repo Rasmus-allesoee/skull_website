@@ -119,6 +119,23 @@ const textFields: TextField[] = [
   },
 ];
 
+/** The character limit of a free-text field, for the form's counters. */
+export function textLimit(
+  field: string,
+  limits: { short: number; medium: number; long: number },
+): number | null {
+  const entry = textFields.find((candidate) => candidate.field === field);
+  return entry ? limits[entry.limit] : null;
+}
+
+/** Whether a free-text field accepts line breaks. */
+export function isMultilineText(field: string): boolean {
+  return (
+    textFields.find((candidate) => candidate.field === field)?.multiline ??
+    false
+  );
+}
+
 function eachText(
   subject: RuleSubject,
   check: (text: string, field: TextField) => string | null,

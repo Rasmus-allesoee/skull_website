@@ -103,6 +103,7 @@ On macOS, find the computer's active LAN IPv4 address (commonly with `ipconfig g
 | `pnpm media:process:home` | Rebuild and validate the owner-authorized metadata-stripped Home thumbnail WebPs from ignored staging |
 | `pnpm content:table` | Write read-only spreadsheet views of every taxon and specimen record to ignored `.generated/tables/` |
 | `pnpm submissions:ingest <package.zip> [--source collection\|community] [--dry-run]` | Turn a submission package into canonical records and public WebP masters, after re-checking every photo and rule; validates with the full content build and removes what it wrote on failure. Run `pnpm content:build` first. `--dry-run` prints the files instead |
+| `pnpm submissions:photo-report [--dir <folder>]` | Run the submission form's photo analysis on every photo in a folder (default: the published specimen photographs) and report how many each photo-quality rule would flag, with the statistics' spread. Writes nothing; used to recalibrate the thresholds in `content/submissions/rules-config.json` |
 | `pnpm migration:audit` | Verify the reviewed Phase 6 raw-export fingerprints, complete row dispositions, and media coverage |
 | `pnpm comparison:audit` | Report calibrated comparison eligibility and explicit missing-view reasons |
 | `pnpm taxonomy:refresh -- --taxon-id TAX-0001 --dry-run` | Query GBIF's `/v2/species/match` explicitly without changing curated taxonomy or writing a snapshot; without `--dry-run` it writes a pending version-2 snapshot |

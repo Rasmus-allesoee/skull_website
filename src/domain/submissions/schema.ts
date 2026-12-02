@@ -23,6 +23,8 @@ import {
   measurementMethodCriteria,
 } from "@/domain/vocabulary/criteria";
 
+import { photoQualityVersion } from "./photo-metrics";
+
 /**
  * The versioned submission payload (submission plan sections 4 and 8).
  *
@@ -34,6 +36,12 @@ import {
  * findings; the schema only guarantees shapes and types.
  */
 export const submissionSchemaVersion = 1;
+
+/**
+ * The contributor terms a licence consent accepts (plan P5). The text is
+ * published with Gate 7; until then the form records this draft version.
+ */
+export const contributorTermsVersion = "contributor-terms-v1";
 
 /** Hard caps that stop abuse; the friendly length limits are rules. */
 const maxTextLength = 5000;
@@ -100,6 +108,8 @@ export const taxonChoiceSchema = z.discriminatedUnion("kind", [
 
 export type TaxonChoice = z.infer<typeof taxonChoiceSchema>;
 
+const share = z.number().min(0).max(1);
+
 const fingerprintSchema = z.strictObject({
   hash: z.string().regex(/^[0-9a-f]+$/),
   mirrored: z.string().regex(/^[0-9a-f]+$/),
@@ -128,6 +138,23 @@ const photoShape = {
     .strictObject({
       width: z.number().int().positive(),
       height: z.number().int().positive(),
+    })
+    .optional(),
+  /**
+   * Pixel statistics for the photo-quality rules (`photo-metrics.ts`).
+   * Processing recomputes them, so a value sent by a browser is never
+   * trusted.
+   */
+  quality: z
+    .strictObject({
+      version: z.literal(photoQualityVersion),
+      mask: z.enum(["alpha", "estimated"]),
+      blur: share,
+      clipped_highlights: share,
+      highlight_level: z.number().min(0).max(255),
+      cast_a: z.number().min(-200).max(200),
+      cast_b: z.number().min(-200).max(200),
+      edge_contact: share,
     })
     .optional(),
 };

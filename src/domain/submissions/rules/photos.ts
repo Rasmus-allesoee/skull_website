@@ -1,15 +1,18 @@
 import { canonicalViews } from "@/domain/content/types";
 import type { CanonicalView } from "@/domain/content/types";
 
+import type { RulesConfig } from "../config";
 import { fingerprintDistance } from "../photo-fingerprint";
+import { photoQualityVersion } from "../photo-metrics";
 import type { PhotoAnswer } from "../schema";
 import type { FindingDraft, RuleDefinition, RuleSubject } from "./types";
 
 /**
- * Photo rules that can be decided from a photo's description: type, size and
- * duplicates. Rules that need pixel statistics (sharpness, exposure,
- * background, framing, colour cast) come with the photo-analysis worker in
- * Gate 3, after their thresholds are calibrated (plan section 5.4).
+ * Photo rules, decided from a photo's description: type, size, duplicates
+ * and the pixel statistics of `photo-metrics.ts` (sharpness, exposure,
+ * framing, colour cast), whose thresholds were calibrated on the owner's
+ * photographs (plan sections 5.4 and 17). IMG-BACKGROUND waits for Gate 4:
+ * whether a background is plain enough depends on the cut-out method.
  */
 
 const viewNames: Record<CanonicalView, string> = {
@@ -43,6 +46,46 @@ const eachPhoto =
       return message ? [{ field: `photos.${view}`, message }] : [];
     });
 
+/**
+ * The IMG-TYPE message for a file, or null. The form also calls it before
+ * decoding a file it cannot use, so the person reads the rule's own words.
+ */
+export function photoTypeProblem(
+  view: CanonicalView,
+  mediaType: string,
+  frames: number,
+  config: RulesConfig,
+): string | null {
+  if (mediaType === "image/heic" || mediaType === "image/heif") {
+    return `The ${viewNames[view]} photo is in HEIC format. Choose "Most compatible" in your iPhone camera settings, or export it as JPEG.`;
+  }
+  if (!config.photos.media_types.includes(mediaType)) {
+    return `The ${viewNames[view]} photo must be a JPEG, PNG or WebP image.`;
+  }
+  if (frames > 1) {
+    return `The ${viewNames[view]} photo is animated. Use a still image.`;
+  }
+  return null;
+}
+
+/** The IMG-SIZE message for a pixel size, or null; also used before decoding. */
+export function photoSizeProblem(
+  view: CanonicalView,
+  width: number,
+  height: number,
+  config: RulesConfig,
+): string | null {
+  const { min_long_edge_px: minEdge, max_megapixels: maxMegapixels } =
+    config.photos;
+  if (Math.max(width, height) < minEdge) {
+    return `The ${viewNames[view]} photo is ${width} × ${height} pixels. Use one at least ${minEdge.toLocaleString("en")} pixels on its longest side.`;
+  }
+  if ((width * height) / 1_000_000 > maxMegapixels) {
+    return `The ${viewNames[view]} photo is larger than ${maxMegapixels} megapixels. Use a smaller export.`;
+  }
+  return null;
+}
+
 export const photoRules: RuleDefinition[] = [
   {
     id: "IMG-LATERAL",
@@ -71,21 +114,14 @@ export const photoRules: RuleDefinition[] = [
     title: "JPEG, PNG or WebP, with a single frame",
     guide: { page: "photo-guide", anchor: "files" },
     runsIn: ["browser", "server", "processing"],
-    check: eachPhoto((view, photo, { context }) => {
-      if (
-        photo.media_type === "image/heic" ||
-        photo.media_type === "image/heif"
-      ) {
-        return `The ${viewNames[view]} photo is in HEIC format. Choose "Most compatible" in your iPhone camera settings, or export it as JPEG.`;
-      }
-      if (!context.config.photos.media_types.includes(photo.media_type)) {
-        return `The ${viewNames[view]} photo must be a JPEG, PNG or WebP image.`;
-      }
-      if ((photo.frames ?? 1) > 1) {
-        return `The ${viewNames[view]} photo is animated. Use a still image.`;
-      }
-      return null;
-    }),
+    check: eachPhoto((view, photo, { context }) =>
+      photoTypeProblem(
+        view,
+        photo.media_type,
+        photo.frames ?? 1,
+        context.config,
+      ),
+    ),
   },
   {
     id: "IMG-SIZE",
@@ -95,17 +131,9 @@ export const photoRules: RuleDefinition[] = [
     title: "Long edge at least the minimum; at most the decoded-size limit",
     guide: { page: "photo-guide", anchor: "files" },
     runsIn: ["browser", "server", "processing"],
-    check: eachPhoto((view, photo, { context }) => {
-      const { min_long_edge_px: minEdge, max_megapixels: maxMegapixels } =
-        context.config.photos;
-      if (Math.max(photo.width, photo.height) < minEdge) {
-        return `The ${viewNames[view]} photo is ${photo.width} × ${photo.height} pixels. Use one at least ${minEdge.toLocaleString("en")} pixels on its longest side.`;
-      }
-      if ((photo.width * photo.height) / 1_000_000 > maxMegapixels) {
-        return `The ${viewNames[view]} photo is larger than ${maxMegapixels} megapixels. Use a smaller export.`;
-      }
-      return null;
-    }),
+    check: eachPhoto((view, photo, { context }) =>
+      photoSizeProblem(view, photo.width, photo.height, context.config),
+    ),
   },
   {
     id: "IMG-DUP-SELF",
@@ -192,7 +220,100 @@ export const photoRules: RuleDefinition[] = [
         : null;
     }),
   },
+  {
+    id: "IMG-SHARP",
+    revision: 1,
+    scope: "photo",
+    severity: "warn",
+    title: "The skull looks soft or out of focus",
+    guide: { page: "photo-guide", anchor: "focus" },
+    runsIn: ["browser", "processing"],
+    check: eachPhoto((view, photo, { context }) => {
+      const quality = exactQuality(photo);
+      return quality && quality.blur > context.config.photos.quality.max_blur
+        ? `The ${viewNames[view]} photo looks soft or out of focus. Visitors zoom into the detail, so hold the camera steady (or use a timer) and focus on the skull itself.`
+        : null;
+    }),
+  },
+  {
+    id: "IMG-EXPOSURE",
+    revision: 1,
+    scope: "photo",
+    severity: "warn",
+    title: "Clipped highlights, or too dark",
+    guide: { page: "photo-guide", anchor: "light" },
+    runsIn: ["browser", "processing"],
+    check: eachPhoto((view, photo, { context }) => {
+      const quality = exactQuality(photo);
+      if (!quality) return null;
+      const limits = context.config.photos.quality;
+      if (quality.clipped_highlights > limits.max_clipped_share) {
+        return `${Math.round(quality.clipped_highlights * 100)}% of the skull is pure white in the ${viewNames[view]} photo, so its detail is lost. Use softer light or lower the exposure.`;
+      }
+      return quality.highlight_level < limits.min_highlight_level
+        ? `The ${viewNames[view]} photo is too dark: even the brightest bone is grey. Add light or raise the exposure.`
+        : null;
+    }),
+  },
+  {
+    id: "IMG-FRAMING",
+    revision: 1,
+    scope: "photo",
+    severity: "warn",
+    title: "The skull touches the edge of the photo",
+    guide: { page: "photo-guide", anchor: "framing" },
+    runsIn: ["browser", "processing"],
+    check: eachPhoto((view, photo, { context }) => {
+      const quality = exactQuality(photo);
+      return quality &&
+        quality.edge_contact > context.config.photos.quality.max_edge_contact
+        ? `The skull touches the edge of the ${viewNames[view]} photo, so part of it may be cut off. Leave a margin all around the skull.`
+        : null;
+    }),
+  },
+  {
+    id: "IMG-CAST",
+    revision: 1,
+    scope: "photo",
+    severity: "tip",
+    title: "A strong colour cast",
+    guide: { page: "photo-guide", anchor: "light" },
+    runsIn: ["browser", "processing"],
+    check: eachPhoto((view, photo, { context }) => {
+      const quality = exactQuality(photo);
+      if (!quality) return null;
+      const { cast_reference: reference, max_cast_distance: limit } =
+        context.config.photos.quality;
+      const da = quality.cast_a - reference.a;
+      const db = quality.cast_b - reference.b;
+      if (Math.hypot(da, db) <= limit) return null;
+      const tint =
+        Math.abs(da) > Math.abs(db)
+          ? da < 0
+            ? "green"
+            : "magenta"
+          : db < 0
+            ? "blue"
+            : "orange";
+      return `The ${viewNames[view]} photo has a ${tint} colour cast. Daylight, or your camera's white-balance setting, shows the bone's true colour.`;
+    }),
+  },
 ];
+
+/**
+ * The photo's quality statistics when its subject outline is exact: a
+ * transparent cut-out. For a photo with a background, the outline is only
+ * estimated and also takes in stands, plates and cloth (plan section 17,
+ * calibration), so the quality rules wait for Gate 4's automatic cut-out.
+ */
+function exactQuality(photo: PhotoAnswer) {
+  const quality = photo.quality;
+  return quality &&
+    quality.version === photoQualityVersion &&
+    quality.mask === "alpha"
+    ? quality
+    : null;
+}
 
 function closestPublished(
   photo: PhotoAnswer,

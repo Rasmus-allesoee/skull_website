@@ -16,6 +16,14 @@ import {
   photoFingerprint,
 } from "../../src/domain/submissions/photo-fingerprint";
 import type { PhotoFingerprint } from "../../src/domain/submissions/photo-fingerprint";
+import {
+  detailCrop,
+  photoBlur,
+  photoOverview,
+  qualityOverviewEdge,
+  toPhotoQuality,
+} from "../../src/domain/submissions/photo-metrics";
+import type { PhotoQuality } from "../../src/domain/submissions/photo-metrics";
 import { buildReferenceRanges } from "../../src/domain/submissions/plausibility";
 import type { ReferenceRanges } from "../../src/domain/submissions/plausibility";
 import type { PublishedPhotoFingerprints } from "../../src/domain/submissions/rules/types";
@@ -157,4 +165,86 @@ export async function fingerprintBytes(
     height: info.height,
     channels: 4,
   });
+}
+
+export interface PhotoAnalysis {
+  width: number;
+  height: number;
+  fingerprint: PhotoFingerprint;
+  /** The subject's bounding box in pixels. */
+  subject: { width: number; height: number };
+  quality: PhotoQuality;
+}
+
+/**
+ * The same analysis the form's worker runs (`photoProcessing.ts`), with
+ * Sharp instead of a canvas: the overview at 1,024 px, the subject's crop at
+ * up to 2,048 px for blur, and the fingerprint at 512 px. Ingest replaces
+ * whatever a package reports with these values.
+ */
+export async function analysePhotoBytes(
+  bytes: Uint8Array,
+): Promise<PhotoAnalysis> {
+  const { data, info } = await sharp(bytes, { failOn: "error" })
+    .rotate()
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const raw = { width: info.width, height: info.height, channels: 4 as const };
+  const scale = Math.min(
+    1,
+    qualityOverviewEdge / Math.max(info.width, info.height),
+  );
+  const small = await sharp(data, { raw })
+    .resize({
+      width: Math.max(1, Math.round(info.width * scale)),
+      height: Math.max(1, Math.round(info.height * scale)),
+      fit: "fill",
+    })
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const overview = photoOverview({
+    data: small.data,
+    width: small.info.width,
+    height: small.info.height,
+    channels: 4,
+  });
+  const { region, scale: detailScale } = detailCrop(
+    overview,
+    info.width,
+    info.height,
+  );
+  const detail = await sharp(data, { raw })
+    .extract({
+      left: region.x,
+      top: region.y,
+      width: region.width,
+      height: region.height,
+    })
+    .resize({
+      width: Math.max(1, Math.round(region.width * detailScale)),
+      height: Math.max(1, Math.round(region.height * detailScale)),
+      fit: "fill",
+    })
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const blur = photoBlur(
+    {
+      data: detail.data,
+      width: detail.info.width,
+      height: detail.info.height,
+      channels: 4,
+    },
+    overview.backgroundModel,
+  );
+  return {
+    width: info.width,
+    height: info.height,
+    fingerprint: await fingerprintBytes(bytes),
+    subject: {
+      width: Math.max(1, Math.round(overview.subject.width * info.width)),
+      height: Math.max(1, Math.round(overview.subject.height * info.height)),
+    },
+    quality: toPhotoQuality(overview, blur),
+  };
 }
