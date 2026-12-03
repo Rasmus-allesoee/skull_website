@@ -265,6 +265,7 @@ export const specimenSourceSchema = z.strictObject({
   sex: z.enum(["female", "male", "intersex", "unknown"]).optional(),
   age_class: z
     .enum([
+      "neonate",
       "juvenile",
       "subadult",
       "young_adult",

@@ -48,6 +48,13 @@ export function answersFromRecord(
           ...(value.status === "approximate" ? { approximate: true } : {}),
         }
       : undefined;
+  const duration = <U extends "days" | "hours">(
+    value: { value: number; status: string } | undefined,
+    unit: U,
+  ) => {
+    const recorded = amount(value);
+    return recorded ? { ...recorded, unit } : undefined;
+  };
 
   const photos: Record<
     string,
@@ -136,14 +143,23 @@ export function answersFromRecord(
     preparation: preparation
       ? {
           defleshing: preparation.defleshing_method,
-          defleshing_days: amount(preparation.defleshing_duration_days),
+          defleshing_duration: duration(
+            preparation.defleshing_duration_days,
+            "days",
+          ),
           degreasing: preparation.degreasing_agents,
-          degreasing_days: amount(preparation.degreasing_duration_days),
+          degreasing_duration: duration(
+            preparation.degreasing_duration_days,
+            "days",
+          ),
           whitening: preparation.whitening_method,
           hydrogen_peroxide_percent: amount(
             preparation.hydrogen_peroxide_percent,
           ),
-          whitening_hours: amount(preparation.whitening_duration_hours),
+          whitening_duration: duration(
+            preparation.whitening_duration_hours,
+            "hours",
+          ),
           notes: preparation.preparation_notes,
         }
       : undefined,

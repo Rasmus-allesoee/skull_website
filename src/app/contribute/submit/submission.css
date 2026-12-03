@@ -892,6 +892,18 @@
   margin: 0;
 }
 
+.duration-input {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.submission-page .duration-input select {
+  width: auto;
+  min-width: 7rem;
+}
+
 .measurement-more {
   margin-top: 0.5rem;
 }

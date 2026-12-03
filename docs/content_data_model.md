@@ -146,7 +146,7 @@ Hierarchy fields are denormalized deliberately for readable review and fast vali
 | Field | Type | Required | Meaning |
 |---|---|---:|---|
 | `sex` | enum | No | `female`, `male`, `intersex`, or `unknown` (examined, undetermined); omitted means `not_recorded` |
-| `age_class` | enum | No | `juvenile`, `subadult`, `young_adult`, `adult`, `old_adult`, or `indeterminate`; omitted means `not_recorded` |
+| `age_class` | enum | No | `neonate`, `juvenile`, `subadult`, `young_adult`, `adult`, `old_adult`, or `indeterminate`; omitted means `not_recorded`. `neonate` (added 2026-12-04 at the owner's request) covers newborn, hatchling and unborn young |
 | `age_detail` | public string | No | Evidence or more precise age statement |
 | `pathology_status` | enum | No | `yes` or `no`; omitted means `not_recorded`; independent of physical condition |
 | `pathology_description` | public string | Conditional | Required when pathology is `yes`; otherwise omitted |
@@ -674,8 +674,9 @@ The [specimen submission plan](plans/specimen-submission-system.md) adds one way
 | Measurement + method | `{ value, status }`: calipers → `measured`, ruler or tape → `approximate`. A Poor or Fragmentary skull records the greatest length of what remains as its skull length, so its lateral photo keeps a calibration (owner decision Q1) |
 | Observation Yes / No / Not assessed | `yes`, `no`, or omitted |
 | How obtained "Unknown"; country "Unknown" | Omitted |
-| Map point + precision chip | The pin as placed, kept to seven decimals and never snapped (owner decision Q2); Exact → `exact` without a radius; about 100 m, 1 km, 10 km or 25 km → `approximate` with that radius |
+| Map point + precision chip | The pin as placed, kept to seven decimals and never snapped (owner decision Q2); Exact → `exact` without a radius; about 100 m, 1 km, 10 km, 25 km or 100 km → `approximate` with that radius |
 | Already cleaned | No preparation fields |
+| Cleaning time + unit | Defleshing and degreasing in days, whitening in hours. Days, weeks and hours convert exactly and keep their status; months convert at the average month (30.44 days), rounded to whole days and always `approximate`. Drafts and packages saved before 2026-12-04 used `defleshing_days`, `degreasing_days` and `whitening_hours`; they still read, as durations in that unit |
 | Credit name; photographer | `owner_credit`, `specimen_credit` and, for community records, `contributor_credit`; `media_credit` is the photographer when named |
 | Own label | `specimen_id_raw`; omitted when not given |
 | Record source | Community: `contributor_licence_v1` for data and media; collection: `all_rights_reserved` |

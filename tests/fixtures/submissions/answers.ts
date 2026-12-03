@@ -200,12 +200,12 @@ export function collectionFoxAnswers(): SubmissionAnswers {
     },
     preparation: {
       defleshing: ["maceration"],
-      defleshing_days: { value: 30, approximate: true },
+      defleshing_duration: { value: 30, unit: "days", approximate: true },
       degreasing: ["dish_soap"],
-      degreasing_days: { value: 14 },
+      degreasing_duration: { value: 2, unit: "weeks" },
       whitening: ["hydrogen_peroxide"],
       hydrogen_peroxide_percent: { value: 3 },
-      whitening_hours: { value: 24 },
+      whitening_duration: { value: 1, unit: "days" },
       notes: "Rinsed between baths.",
     },
     credit: {

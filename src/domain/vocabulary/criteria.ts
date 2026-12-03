@@ -17,6 +17,12 @@ export interface Criterion<V extends string> {
 
 export const ageClassCriteria = [
   {
+    value: "neonate",
+    label: "Neonate",
+    description:
+      "A newborn, hatchling or unborn young. Teeth are absent or only beginning to erupt, and tooth sockets may still be open grooves without bony walls between them. Many skull bones are separate or loosely joined, with wide sutures and open fontanelles, and the bone is thin and porous. The braincase is large relative to the face, and muscle-attachment ridges are absent.",
+  },
+  {
     value: "juvenile",
     label: "Juvenile",
     description:

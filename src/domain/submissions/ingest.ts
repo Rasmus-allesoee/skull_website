@@ -39,6 +39,7 @@ import type { Evaluation } from "./rules/registry";
 import type { Finding, PublishedPhotoFingerprints } from "./rules/types";
 import { proposalSchema } from "./schema";
 import type {
+  DurationUnit,
   PhotoAnswer,
   Proposal,
   SubmissionAnswers,
@@ -180,7 +181,7 @@ export function ingestProposal(
       ?.uncertaintyM ?? 0) < 10000
   ) {
     throw new IngestError(
-      `${proposal.submission_id}: a threatened species (IUCN ${identification.iucnCategory}) needs a community location of about 10 km or coarser (owner proposal P7). Generalization is implemented with hosted intake (Gate 5); until then, set the point precision to 10 km or 25 km in the proposal.`,
+      `${proposal.submission_id}: a threatened species (IUCN ${identification.iucnCategory}) needs a community location of about 10 km or coarser (owner proposal P7). Generalization is implemented with hosted intake (Gate 5); until then, set the point precision to 10 km or coarser in the proposal.`,
     );
   }
 
@@ -592,6 +593,44 @@ function buildSpecimen(
   );
 }
 
+/** Days in an average Gregorian month. */
+const daysPerMonth = 365.25 / 12;
+const hoursPer = { hours: 1, days: 24 } as const;
+const daysPer = { days: 1, weeks: 7, months: daysPerMonth } as const;
+
+/**
+ * A cleaning time in the record's unit: days for defleshing and degreasing,
+ * hours for whitening. Weeks and days convert exactly. Months vary in
+ * length, so a time given in months becomes whole days at the average
+ * month and is always recorded as approximate.
+ */
+export function durationInUnit(
+  duration: {
+    value: number;
+    unit: DurationUnit;
+    approximate?: boolean | undefined;
+  },
+  unit: "days" | "hours",
+): { value: number; status: "measured" | "approximate" } {
+  const factor =
+    unit === "hours"
+      ? hoursPer[duration.unit as keyof typeof hoursPer]
+      : daysPer[duration.unit as keyof typeof daysPer];
+  if (factor === undefined) {
+    throw new IngestError(
+      `A cleaning time in ${duration.unit} cannot be recorded in ${unit}.`,
+    );
+  }
+  const months = duration.unit === "months";
+  const value = duration.value * factor;
+  return {
+    value: months
+      ? Math.max(1, Math.round(value))
+      : Math.round(value * 100) / 100,
+    status: months || duration.approximate ? "approximate" : "measured",
+  };
+}
+
 function buildPreparation(
   answers: SubmissionAnswers,
 ): SpecimenSource["preparation"] {
@@ -606,16 +645,22 @@ function buildPreparation(
           status: value.approximate ? "approximate" : "measured",
         }
       : undefined;
+  const duration = (
+    value:
+      | { value: number; unit: DurationUnit; approximate?: boolean | undefined }
+      | undefined,
+    unit: "days" | "hours",
+  ) => (value ? durationInUnit(value, unit) : undefined);
   const list = <T extends string>(values: readonly T[] | undefined) =>
     values && values.length > 0 ? [...new Set(values)] : undefined;
   const result = withoutUndefined({
     defleshing_method: list(preparation.defleshing),
-    defleshing_duration_days: amount(preparation.defleshing_days),
+    defleshing_duration_days: duration(preparation.defleshing_duration, "days"),
     degreasing_agents: list(preparation.degreasing),
-    degreasing_duration_days: amount(preparation.degreasing_days),
+    degreasing_duration_days: duration(preparation.degreasing_duration, "days"),
     whitening_method: list(preparation.whitening),
     hydrogen_peroxide_percent: amount(preparation.hydrogen_peroxide_percent),
-    whitening_duration_hours: amount(preparation.whitening_hours),
+    whitening_duration_hours: duration(preparation.whitening_duration, "hours"),
     preparation_notes: clean(preparation.notes),
   });
   return Object.keys(result).length > 0

@@ -849,7 +849,7 @@ const cases: Record<string, Case[]> = {
       change: (a) =>
         (a.preparation = {
           whitening: ["none"],
-          whitening_hours: { value: 5 },
+          whitening_duration: { value: 5, unit: "hours" },
         }),
       fires: true,
     },
@@ -872,7 +872,10 @@ const cases: Record<string, Case[]> = {
     },
     {
       name: "a negative duration",
-      change: (a) => (a.preparation = { degreasing_days: { value: -2 } }),
+      change: (a) =>
+        (a.preparation = {
+          degreasing_duration: { value: -2, unit: "days" },
+        }),
       fires: true,
     },
   ],

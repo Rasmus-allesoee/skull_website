@@ -255,6 +255,7 @@ export type MeasurementStatus =
 export type ObservationStatus = "yes" | "no" | "not_recorded";
 
 export type AgeClass =
+  | "neonate"
   | "juvenile"
   | "subadult"
   | "young_adult"

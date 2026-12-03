@@ -65,11 +65,55 @@ export const measurementAnswerSchema = z.strictObject({
   method: methodSchema,
 });
 
-/** A preparation amount, such as a duration; recorded unless marked approximate. */
+/** A preparation amount, such as a strength; recorded unless marked approximate. */
 const amountSchema = z.strictObject({
   value: z.number(),
   approximate: z.boolean().optional(),
 });
+
+/** Units a person may give a cleaning time in; ingest converts to days or hours. */
+export const longDurationUnits = ["days", "weeks", "months"] as const;
+export const shortDurationUnits = ["hours", "days"] as const;
+export type DurationUnit =
+  (typeof longDurationUnits)[number] | (typeof shortDurationUnits)[number];
+
+const durationSchema = <U extends readonly [DurationUnit, ...DurationUnit[]]>(
+  units: U,
+) =>
+  z.strictObject({
+    value: z.number(),
+    unit: z.enum(units),
+    approximate: z.boolean().optional(),
+  });
+
+/**
+ * Drafts and packages saved before 2026-12-04 recorded cleaning times as
+ * `defleshing_days`, `degreasing_days` and `whitening_hours`. They are read
+ * as durations in that unit. A payload with both spellings of one answer
+ * stays invalid rather than losing either.
+ */
+const legacyDurations = {
+  defleshing_days: ["defleshing_duration", "days"],
+  degreasing_days: ["degreasing_duration", "days"],
+  whitening_hours: ["whitening_duration", "hours"],
+} as const;
+
+function readLegacyDurations(value: unknown): unknown {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return value;
+  }
+  const preparation: Record<string, unknown> = { ...value };
+  for (const [legacy, [key, unit]] of Object.entries(legacyDurations)) {
+    if (!(legacy in preparation) || key in preparation) continue;
+    const amount = preparation[legacy];
+    delete preparation[legacy];
+    preparation[key] =
+      amount && typeof amount === "object" && !Array.isArray(amount)
+        ? { ...amount, unit }
+        : amount;
+  }
+  return preparation;
+}
 
 const gbifQuerySchema = z.strictObject({
   scientific_name: text,
@@ -249,18 +293,21 @@ export const submissionAnswersSchema = z.strictObject({
     })
     .optional(),
   preparation: z
-    .strictObject({
-      /** "Bought or received already cleaned": every preparation field stays unrecorded. */
-      already_cleaned: z.boolean().optional(),
-      defleshing: methodListSchema(defleshingChoices).optional(),
-      defleshing_days: amountSchema.optional(),
-      degreasing: methodListSchema(degreasingChoices).optional(),
-      degreasing_days: amountSchema.optional(),
-      whitening: methodListSchema(whiteningChoices).optional(),
-      hydrogen_peroxide_percent: amountSchema.optional(),
-      whitening_hours: amountSchema.optional(),
-      notes: text.optional(),
-    })
+    .preprocess(
+      readLegacyDurations,
+      z.strictObject({
+        /** "Bought or received already cleaned": every preparation field stays unrecorded. */
+        already_cleaned: z.boolean().optional(),
+        defleshing: methodListSchema(defleshingChoices).optional(),
+        defleshing_duration: durationSchema(longDurationUnits).optional(),
+        degreasing: methodListSchema(degreasingChoices).optional(),
+        degreasing_duration: durationSchema(longDurationUnits).optional(),
+        whitening: methodListSchema(whiteningChoices).optional(),
+        hydrogen_peroxide_percent: amountSchema.optional(),
+        whitening_duration: durationSchema(shortDurationUnits).optional(),
+        notes: text.optional(),
+      }),
+    )
     .optional(),
   credit: z
     .strictObject({

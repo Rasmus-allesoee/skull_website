@@ -13,10 +13,13 @@ import { findingKey } from "@/domain/submissions/rules/registry";
 import type { Finding } from "@/domain/submissions/rules/types";
 import {
   acquisitionSourceChoices,
+  defleshingChoices,
+  degreasingChoices,
   observationChoices,
   pointPrecisionChoices,
   sexChoices,
   skeletonChoices,
+  whiteningChoices,
 } from "@/domain/vocabulary/choices";
 import {
   ageClassCriteria,
@@ -41,6 +44,23 @@ const label = <T extends { value: string; label: string }>(
   choices: readonly T[],
   value: string | undefined,
 ) => choices.find((choice) => choice.value === value)?.label;
+
+/** "Maceration (soaking in water) · ≈ 5 months": methods, then the time. */
+function cleaningStep<T extends { value: string; label: string }>(
+  choices: readonly T[],
+  methods: readonly string[] | undefined,
+  time: { value: number; unit: string; approximate?: boolean } | undefined,
+  extra?: string,
+): string | undefined {
+  const parts = [
+    methods?.map((method) => label(choices, method) ?? method).join(", "),
+    extra,
+    time
+      ? `${time.approximate ? "≈ " : ""}${time.value.toLocaleString("en")} ${time.unit}`
+      : undefined,
+  ].filter((part) => part !== undefined && part !== "");
+  return parts.length > 0 ? parts.join(" · ") : undefined;
+}
 
 function FindingLink({ finding }: { finding: Finding }) {
   const { goTo } = useSubmissionForm();
@@ -311,9 +331,33 @@ export function ReviewStep({
         ? [["Cleaning", "Bought or received already cleaned"]]
         : (
             [
-              ["Removing the flesh", preparation.defleshing?.join(", ")],
-              ["Degreasing", preparation.degreasing?.join(", ")],
-              ["Whitening", preparation.whitening?.join(", ")],
+              [
+                "Removing the flesh",
+                cleaningStep(
+                  defleshingChoices,
+                  preparation.defleshing,
+                  preparation.defleshing_duration,
+                ),
+              ],
+              [
+                "Degreasing",
+                cleaningStep(
+                  degreasingChoices,
+                  preparation.degreasing,
+                  preparation.degreasing_duration,
+                ),
+              ],
+              [
+                "Whitening",
+                cleaningStep(
+                  whiteningChoices,
+                  preparation.whitening,
+                  preparation.whitening_duration,
+                  preparation.hydrogen_peroxide_percent
+                    ? `${preparation.hydrogen_peroxide_percent.approximate ? "≈ " : ""}${preparation.hydrogen_peroxide_percent.value.toLocaleString("en")}% peroxide`
+                    : undefined,
+                ),
+              ],
               ["Notes", preparation.notes],
             ] as [string, ReactNode][]
           ).filter(([, value]) => value !== undefined && value !== ""),

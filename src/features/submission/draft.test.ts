@@ -80,6 +80,31 @@ describe("submission drafts", () => {
     expect(parseDraft({ ...draft, step: 99 })?.step).toBe(1);
   });
 
+  it("read cleaning times saved before durations had units", () => {
+    const draft = newDraft(now, "SUB-7K3Q9XM2A4");
+    const stored = {
+      ...JSON.parse(JSON.stringify(draft)),
+      answers: {
+        preparation: {
+          defleshing: ["maceration"],
+          defleshing_days: { value: 180, approximate: true },
+          whitening_hours: { value: 6 },
+        },
+      },
+    };
+    expect(parseDraft(stored)?.answers.preparation).toEqual({
+      defleshing: ["maceration"],
+      defleshing_duration: { value: 180, unit: "days", approximate: true },
+      whitening_duration: { value: 6, unit: "hours" },
+    });
+    // Both spellings of one answer stay invalid instead of losing either.
+    stored.answers.preparation.defleshing_duration = {
+      value: 6,
+      unit: "months",
+    };
+    expect(parseDraft(stored)).toBeNull();
+  });
+
   it("find the step and element of any finding's field", () => {
     expect(stepForField("measurements.values.skull_length_mm")).toBe(3);
     expect(stepForField("photos.lateral.orientation")).toBe(2);

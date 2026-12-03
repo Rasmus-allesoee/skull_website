@@ -245,7 +245,7 @@ The header gains a `Contribute` item. This replaces the deferred `/contribute` c
 **Step 4 — Condition and biology** (Condition required)
 
 - Condition: five cards, 1 Excellent to 5 Fragmentary, with the existing criteria. Optional condition description.
-- Age class (recommended): the existing six classes with criteria; optional "How did you judge age?" text.
+- Age class (recommended): the existing six classes with criteria, plus Neonate (newborn, hatchling or unborn young), added at the owner's request on 2026-12-04; optional "How did you judge age?" text.
 - Sex (optional): Female, Male, Unknown; "Not recorded" by default.
 - Pathology and trauma (optional): Yes, No, Not assessed; a description is required after Yes.
 - Missing teeth (mammals, optional): a number stepper with "Not counted".
@@ -255,7 +255,7 @@ The header gains a `Contribute` item. This replaces the deferred `/contribute` c
 
 - Country: searchable list plus "Unknown".
 - Place name (recommended): public text with a warning against home addresses.
-- Map point (recommended, loaded on request): MapLibre on OpenFreeMap tiles, as on `/map`. Pin, typed coordinates, or pasted `55.34, 8.45`. Precision chips: Exact, about 100 m, 1 km, 10 km, 25 km. The pin is published exactly where the person places it, and the chip is the uncertainty radius around it (owner decision Q2, 2026-12-02, as on iNaturalist). The form says this plainly beside the map, and suggests placing the pin on a less specific spot, such as the nearest village, when the exact place should stay private.
+- Map point (recommended, loaded on request): MapLibre on OpenFreeMap tiles, as on `/map`. Pin, typed coordinates, or pasted `55.34, 8.45`. Precision chips: Exact, about 100 m, 1 km, 10 km, 25 km, 100 km (the last added at the owner's request, 2026-12-04). The pin is published exactly where the person places it, and the chip is the uncertainty radius around it (owner decision Q2, 2026-12-02, as on iNaturalist). The form says this plainly beside the map, and suggests placing the pin on a less specific spot, such as the nearest village, when the exact place should stay private.
 - Date found (recommended): year, optional month, optional day, or "Don't know".
 - How did you get it? (recommended): Roadkill, Washed up on a beach, Found in nature, Hunting, Captive animal (zoo, farm, pet), Gift or donation, Purchased (P8), Other, Unknown.
 - Found by someone else? (optional): their public credit.

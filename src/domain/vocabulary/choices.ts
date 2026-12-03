@@ -78,6 +78,12 @@ export const pointPrecisionChoices = [
     precision: "approximate",
     uncertaintyM: 25000,
   },
+  {
+    value: "100km",
+    label: "About 100 km",
+    precision: "approximate",
+    uncertaintyM: 100000,
+  },
 ] as const;
 
 export type PointPrecisionAnswer =

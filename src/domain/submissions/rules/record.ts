@@ -211,10 +211,10 @@ const dateFields: {
 ];
 
 const amountFields = [
-  ["defleshing_days", "Defleshing time"],
-  ["degreasing_days", "Degreasing time"],
+  ["defleshing_duration", "Defleshing time"],
+  ["degreasing_duration", "Degreasing time"],
   ["hydrogen_peroxide_percent", "Hydrogen peroxide strength"],
-  ["whitening_hours", "Whitening time"],
+  ["whitening_duration", "Whitening time"],
 ] as const;
 
 export const recordRules: RuleDefinition[] = [
@@ -516,8 +516,8 @@ export const recordRules: RuleDefinition[] = [
       const preparation = answers.preparation ?? {};
       const findings: FindingDraft[] = [];
       for (const [methods, amount, label] of [
-        [preparation.degreasing, preparation.degreasing_days, "degreasing"],
-        [preparation.whitening, preparation.whitening_hours, "whitening"],
+        [preparation.degreasing, preparation.degreasing_duration, "degreasing"],
+        [preparation.whitening, preparation.whitening_duration, "whitening"],
       ] as const) {
         if (!methods) continue;
         if (methods.includes("none") && methods.length > 1) {

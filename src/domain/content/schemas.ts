@@ -202,6 +202,7 @@ export const rawSpecimenSchema = z.strictObject({
   condition_description: cell,
   sex: z.enum(["female", "male", "intersex", "unknown", "not_recorded"]),
   age_class: z.enum([
+    "neonate",
     "juvenile",
     "subadult",
     "young_adult",

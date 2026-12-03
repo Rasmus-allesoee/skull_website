@@ -25,7 +25,7 @@ import {
   loadTaxonSources,
   rulesConfig,
 } from "../../../tests/fixtures/submissions/repository";
-import { altName, IngestError, ingestProposal } from "./ingest";
+import { altName, durationInUnit, IngestError, ingestProposal } from "./ingest";
 import type { IngestContext, IngestResult } from "./ingest";
 import { buildReferenceRanges } from "./plausibility";
 import type { PublishedPhotoFingerprints } from "./rules/types";
@@ -404,6 +404,43 @@ describe("ingest of the published collection", () => {
       }
       expect(produced, original.specimen_id).toEqual(expected);
     }
+  });
+});
+
+describe("cleaning times", () => {
+  it("convert weeks and days exactly, and keep their status", () => {
+    expect(durationInUnit({ value: 2, unit: "weeks" }, "days")).toEqual({
+      value: 14,
+      status: "measured",
+    });
+    expect(
+      durationInUnit({ value: 1.5, unit: "weeks", approximate: true }, "days"),
+    ).toEqual({ value: 10.5, status: "approximate" });
+    expect(durationInUnit({ value: 2, unit: "days" }, "hours")).toEqual({
+      value: 48,
+      status: "measured",
+    });
+    expect(durationInUnit({ value: 36, unit: "hours" }, "hours")).toEqual({
+      value: 36,
+      status: "measured",
+    });
+  });
+
+  it("record months as approximate whole days at the average month", () => {
+    expect(durationInUnit({ value: 6, unit: "months" }, "days")).toEqual({
+      value: 183,
+      status: "approximate",
+    });
+    expect(durationInUnit({ value: 1, unit: "months" }, "days")).toEqual({
+      value: 30,
+      status: "approximate",
+    });
+  });
+
+  it("refuse a unit the record cannot hold", () => {
+    expect(() => durationInUnit({ value: 2, unit: "months" }, "hours")).toThrow(
+      IngestError,
+    );
   });
 });
 

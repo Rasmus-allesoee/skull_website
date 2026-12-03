@@ -1,7 +1,16 @@
 "use client";
 
+import { useState } from "react";
+
 import { textLimit } from "@/domain/submissions/rules/record";
-import type { SubmissionAnswers } from "@/domain/submissions/schema";
+import {
+  longDurationUnits,
+  shortDurationUnits,
+} from "@/domain/submissions/schema";
+import type {
+  DurationUnit,
+  SubmissionAnswers,
+} from "@/domain/submissions/schema";
 import {
   defleshingChoices,
   degreasingChoices,
@@ -13,30 +22,20 @@ import { ChoiceChips, DecimalInput, Field, TextInput } from "../FormControls";
 import { useSubmissionForm } from "../formContext";
 
 type Preparation = NonNullable<SubmissionAnswers["preparation"]>;
-type AmountKey =
-  | "defleshing_days"
-  | "degreasing_days"
-  | "hydrogen_peroxide_percent"
-  | "whitening_hours";
+type DurationKey =
+  "defleshing_duration" | "degreasing_duration" | "whitening_duration";
 
-function Amount({
-  amountKey,
-  label,
-  unit,
-}: {
-  amountKey: AmountKey;
-  label: string;
-  unit: string;
-}) {
+/** An amount with a fixed unit, such as the hydrogen peroxide strength. */
+function Amount({ label, unit }: { label: string; unit: string }) {
   const { draft, updateAnswers, touch } = useSubmissionForm();
-  const amount = draft.answers.preparation?.[amountKey];
-  const path = `preparation.${amountKey}`;
+  const amount = draft.answers.preparation?.hydrogen_peroxide_percent;
+  const path = "preparation.hydrogen_peroxide_percent";
   const set = (value: number | undefined, approximate: boolean) =>
     updateAnswers((answers) =>
       setAnswer(
         answers,
         "preparation",
-        amountKey,
+        "hydrogen_peroxide_percent",
         value === undefined
           ? undefined
           : approximate
@@ -57,17 +56,121 @@ function Amount({
             onChange={(value) => set(value, amount?.approximate === true)}
             onBlur={() => touch(path)}
           />
-          <label className="measurement-approximate">
-            <input
-              type="checkbox"
-              checked={amount?.approximate === true}
-              disabled={!amount}
-              onChange={(event) => {
-                if (amount) set(amount.value, event.target.checked);
-              }}
+          <ApproximateBox
+            checked={amount?.approximate === true}
+            disabled={!amount}
+            onChange={(checked) => {
+              if (amount) set(amount.value, checked);
+            }}
+          />
+        </div>
+      )}
+    </Field>
+  );
+}
+
+function ApproximateBox({
+  checked,
+  disabled,
+  onChange,
+}: {
+  checked: boolean;
+  disabled: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <label className="measurement-approximate">
+      <input
+        type="checkbox"
+        checked={checked}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.checked)}
+      />
+      Approximate
+    </label>
+  );
+}
+
+/**
+ * A cleaning time in the unit the person thinks in: maceration over a
+ * winter is "5 months", not "152 days". Ingest converts to the record's
+ * days or hours (months at the average month, recorded as approximate).
+ */
+function Duration({
+  durationKey,
+  label,
+  units,
+}: {
+  durationKey: DurationKey;
+  label: string;
+  units: readonly DurationUnit[];
+}) {
+  const { draft, updateAnswers, touch } = useSubmissionForm();
+  const duration = draft.answers.preparation?.[durationKey];
+  // The unit chosen before a value is typed; afterwards the answer holds it.
+  const [pendingUnit, setPendingUnit] = useState<DurationUnit>(units[0]!);
+  const unit = duration?.unit ?? pendingUnit;
+  const path = `preparation.${durationKey}`;
+  const set = (
+    value: number | undefined,
+    nextUnit: DurationUnit,
+    approximate: boolean,
+  ) =>
+    updateAnswers((answers) =>
+      setAnswer(
+        answers,
+        "preparation",
+        durationKey,
+        value === undefined
+          ? undefined
+          : ({
+              value,
+              unit: nextUnit,
+              ...(approximate ? { approximate: true } : {}),
+            } as Preparation[DurationKey]),
+      ),
+    );
+  return (
+    <Field field={path} label={label} tier="optional" className="amount-field">
+      {({ id, describedBy, invalid }) => (
+        <div className="measurement-inputs">
+          <span className="duration-input">
+            <DecimalInput
+              id={id}
+              value={duration?.value}
+              describedBy={describedBy}
+              invalid={invalid}
+              onChange={(value) =>
+                set(value, unit, duration?.approximate === true)
+              }
+              onBlur={() => touch(path)}
             />
-            Approximate
-          </label>
+            <select
+              aria-label={`Unit for ${label.replace(/\?$/, "").toLowerCase()}`}
+              value={unit}
+              onChange={(event) => {
+                const next = event.target.value as DurationUnit;
+                setPendingUnit(next);
+                if (duration) {
+                  set(duration.value, next, duration.approximate === true);
+                  touch(path);
+                }
+              }}
+            >
+              {units.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
+          </span>
+          <ApproximateBox
+            checked={duration?.approximate === true}
+            disabled={!duration}
+            onChange={(checked) => {
+              if (duration) set(duration.value, duration.unit, checked);
+            }}
+          />
         </div>
       )}
     </Field>
@@ -124,10 +227,10 @@ export function PreparationStep() {
               />
             )}
           </Field>
-          <Amount
-            amountKey="defleshing_days"
+          <Duration
+            durationKey="defleshing_duration"
             label="How long did it take?"
-            unit="days"
+            units={longDurationUnits}
           />
           <Field
             field="preparation.degreasing"
@@ -148,10 +251,10 @@ export function PreparationStep() {
             )}
           </Field>
           {preparation.degreasing?.includes("none") ? null : (
-            <Amount
-              amountKey="degreasing_days"
+            <Duration
+              durationKey="degreasing_duration"
               label="How long was it degreased?"
-              unit="days"
+              units={longDurationUnits}
             />
           )}
           <Field
@@ -189,17 +292,13 @@ export function PreparationStep() {
             )}
           </Field>
           {preparation.whitening?.includes("hydrogen_peroxide") ? (
-            <Amount
-              amountKey="hydrogen_peroxide_percent"
-              label="Hydrogen peroxide strength"
-              unit="%"
-            />
+            <Amount label="Hydrogen peroxide strength" unit="%" />
           ) : null}
           {preparation.whitening?.includes("none") ? null : (
-            <Amount
-              amountKey="whitening_hours"
+            <Duration
+              durationKey="whitening_duration"
               label="How long was it whitened?"
-              unit="hours"
+              units={shortDurationUnits}
             />
           )}
           <Field
