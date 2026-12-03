@@ -29,6 +29,14 @@ export interface CollectionTaxon {
 export interface PickerTaxon extends CollectionTaxon {
   danishName: string | null;
   aliases: string[];
+  /** The lateral photograph of the taxon's default specimen, when published. */
+  thumbnail: {
+    src: string;
+    width: number;
+    height: number;
+    /** The skull's bounding box in the photo, in pixels. */
+    subject: { x: number; y: number; width: number; height: number };
+  } | null;
 }
 
 export type SubmissionProfile = "mammal" | "bird";

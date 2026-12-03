@@ -150,6 +150,7 @@ describe("collection taxon search", () => {
     specimenCount: 1,
     danishName: null,
     aliases: [],
+    thumbnail: null,
     ...overrides,
   });
   const taxa = [

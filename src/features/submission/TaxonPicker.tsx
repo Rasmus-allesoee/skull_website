@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 import type { TaxonChoice } from "@/domain/submissions/schema";
@@ -32,6 +33,53 @@ import type { NameToResolve } from "./taxonResolution";
 
 const searchDelayMs = 400;
 const minimumRemoteQuery = 3;
+
+/**
+ * The lateral photograph of a collection taxon's default specimen, cropped
+ * to the skull's bounding box so it fills the square instead of floating in
+ * the photo's margin. The skull is a cut-out, so it sits whole on the dark
+ * well rather than being cropped like an iNaturalist photo of the animal.
+ */
+function SkullThumbnail({
+  thumbnail,
+  size,
+}: {
+  thumbnail: PickerTaxon["thumbnail"];
+  size: number;
+}) {
+  if (!thumbnail) {
+    return <span className="taxon-result-photo" aria-hidden="true" />;
+  }
+  const { subject } = thumbnail;
+  const scale = Math.min(
+    (size * 0.88) / subject.width,
+    (size * 0.88) / subject.height,
+  );
+  const width = thumbnail.width * scale;
+  const height = thumbnail.height * scale;
+  return (
+    <span
+      className="taxon-result-photo taxon-result-skull"
+      style={{ width: size, height: size }}
+      aria-hidden="true"
+    >
+      <Image
+        src={thumbnail.src}
+        alt=""
+        width={thumbnail.width}
+        height={thumbnail.height}
+        sizes={`${Math.ceil(width)}px`}
+        quality={70}
+        style={{
+          left: (size - subject.width * scale) / 2 - subject.x * scale,
+          top: (size - subject.height * scale) / 2 - subject.y * scale,
+          width,
+          height,
+        }}
+      />
+    </span>
+  );
+}
 
 const rankLabels: Record<PickerRank, string> = {
   subspecies: "Subspecies",
@@ -288,6 +336,7 @@ export function TaxonPicker() {
                     choose({ kind: "collection", taxon_id: taxon.taxonId })
                   }
                 >
+                  <SkullThumbnail thumbnail={taxon.thumbnail} size={48} />
                   <span className="taxon-result-text">
                     <span className="taxon-result-name">
                       {taxon.englishName ?? taxon.scientificName}
@@ -475,73 +524,84 @@ function ChosenTaxon({
       aria-label="Chosen animal"
       role="group"
     >
-      <div className="taxon-chosen-name">
-        <p className="taxon-chosen-title">
-          {englishName ?? (
-            <ScientificName
-              name={identification?.scientificName ?? ""}
-              rank={identification?.rank ?? null}
-            />
-          )}
-          {danishName ? <span lang="da"> · {danishName}</span> : null}
-        </p>
-        {identificationKnown ? (
-          <p className="taxon-chosen-detail">
-            <ScientificName
-              name={identification!.scientificName}
-              rank={identification!.rank}
-            />
-            {identification!.rank
-              ? ` · ${rankLabels[identification!.rank as PickerRank] ?? identification!.rank}`
-              : ""}
-            {identification!.className
-              ? ` · ${identification!.className === "Aves" ? "Bird" : identification!.className === "Mammalia" ? "Mammal" : identification!.className}`
-              : ""}
-            {identification!.familyName && identification!.rank !== "family"
-              ? ` · ${identification!.familyName}`
-              : ""}
-          </p>
+      <div className="taxon-chosen-header">
+        {picker?.thumbnail ? (
+          <SkullThumbnail thumbnail={picker.thumbnail} size={72} />
         ) : null}
-        <p className="taxon-chosen-status">
-          {choice.kind === "unmatched"
-            ? "Not found in the name services: the curator will check it."
-            : existing
-              ? `In the collection · ${existing.specimenCount === 1 ? "1 specimen" : `${existing.specimenCount} specimens`} · more are welcome`
-              : "New to the collection"}
-        </p>
-      </div>
-      <div className="taxon-chosen-actions">
-        <button type="button" onClick={onChange}>
-          Change
-        </button>
-        {broader.length > 0 ? (
-          <div className="taxon-broaden">
-            <p>
-              Not sure of the{" "}
-              {identification?.rank === "genus" ? "genus" : "species"}?
+        <div className="taxon-chosen-name">
+          <p className="taxon-chosen-title">
+            {englishName ?? (
+              <ScientificName
+                name={identification?.scientificName ?? ""}
+                rank={identification?.rank ?? null}
+              />
+            )}
+            {danishName ? <span lang="da"> · {danishName}</span> : null}
+          </p>
+          {identificationKnown ? (
+            <p className="taxon-chosen-detail">
+              <ScientificName
+                name={identification!.scientificName}
+                rank={identification!.rank}
+              />
+              {identification!.rank
+                ? ` · ${rankLabels[identification!.rank as PickerRank] ?? identification!.rank}`
+                : ""}
+              {identification!.className
+                ? ` · ${identification!.className === "Aves" ? "Bird" : identification!.className === "Mammalia" ? "Mammal" : identification!.className}`
+                : ""}
+              {identification!.familyName && identification!.rank !== "family"
+                ? ` · ${identification!.familyName}`
+                : ""}
             </p>
-            {broader.map((name) => (
-              <button
-                key={name.scientificName}
-                type="button"
-                disabled={resolving !== null}
-                aria-busy={
-                  resolving === `broaden:${name.scientificName}` || undefined
-                }
-                onClick={() => onBroaden(name)}
-              >
-                Use the {name.rank}{" "}
-                <ScientificName name={name.scientificName} rank={name.rank} />
-              </button>
-            ))}
-          </div>
-        ) : null}
-        {problem ? (
-          <p className="taxon-problem" role="alert">
-            {problem}
+          ) : null}
+          <p className="taxon-chosen-status">
+            {choice.kind === "unmatched"
+              ? "Not found in the name services: the curator will check it."
+              : existing
+                ? `In the collection · ${existing.specimenCount === 1 ? "1 specimen" : `${existing.specimenCount} specimens`} · more are welcome`
+                : "New to the collection"}
           </p>
-        ) : null}
+        </div>
+        <button
+          type="button"
+          className="taxon-chosen-change"
+          onClick={onChange}
+        >
+          Change<span className="visually-hidden"> the animal</span>
+        </button>
       </div>
+      {broader.length > 0 || problem ? (
+        <div className="taxon-chosen-actions">
+          {broader.length > 0 ? (
+            <div className="taxon-broaden">
+              <p>
+                Not sure of the{" "}
+                {identification?.rank === "genus" ? "genus" : "species"}?
+              </p>
+              {broader.map((name) => (
+                <button
+                  key={name.scientificName}
+                  type="button"
+                  disabled={resolving !== null}
+                  aria-busy={
+                    resolving === `broaden:${name.scientificName}` || undefined
+                  }
+                  onClick={() => onBroaden(name)}
+                >
+                  Use the {name.rank}{" "}
+                  <ScientificName name={name.scientificName} rank={name.rank} />
+                </button>
+              ))}
+            </div>
+          ) : null}
+          {problem ? (
+            <p className="taxon-problem" role="alert">
+              {problem}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

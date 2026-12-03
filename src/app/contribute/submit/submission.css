@@ -318,12 +318,38 @@
 .form-field {
   min-width: 0;
   padding: 0;
-  margin: 0 0 1.75rem;
+  margin: 0 0 1.5rem;
   border: 0;
 }
 
 .form-field:focus {
   outline: none;
+}
+
+/*
+ * A hairline closes each question, so a step reads as a list of questions
+ * rather than one block of controls. A follow-up question (a description
+ * after "Yes", a time after a method) stays attached to the question it
+ * depends on. The line is a bottom border because a fieldset draws its top
+ * border through its legend.
+ */
+:where(.submission-step, .measurement-list)
+  > :is(.form-field, .checkbox-row):has(
+    + .form-field:not(.form-field-follow-up)
+  ) {
+  padding-bottom: 1.5rem;
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.form-field-follow-up {
+  margin-top: -0.5rem;
+  padding-left: 1rem;
+  border-left: 2px solid var(--color-border);
+}
+
+.form-field-follow-up .form-field-title {
+  font-size: 1.1rem;
 }
 
 .form-field-label {
@@ -332,8 +358,18 @@
   align-items: center;
   gap: 0.35rem 0.6rem;
   padding: 0;
-  margin-bottom: 0.35rem;
-  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+/*
+ * Question titles use the display serif a step below the step heading, so
+ * they stand apart from the sans-serif answers, chips and hints beneath.
+ */
+.form-field-title {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 500;
+  line-height: 1.2;
 }
 
 .form-field-label label {
@@ -669,6 +705,19 @@
   object-fit: cover;
 }
 
+/* A skull cut-out, cropped to the skull and whole on the dark well. */
+.taxon-result-skull {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: #0b0d0c;
+}
+
+.taxon-result-skull img {
+  position: absolute;
+  max-width: none;
+}
+
 .taxon-result-text {
   display: grid;
   min-width: 0;
@@ -707,7 +756,7 @@
 
 .taxon-chosen {
   display: grid;
-  gap: 0.75rem;
+  gap: 1rem;
   padding: 1rem 1.25rem;
   border: 1px solid var(--color-accent);
   border-radius: 0.5rem;
@@ -734,19 +783,42 @@
   font-size: 0.88rem;
 }
 
-.taxon-chosen-actions,
+/* Name block, with the skull when the taxon is in the collection, and
+   Change at the top right, where an edit action for a chosen item sits. */
+.taxon-chosen-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.taxon-chosen-name {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 0.3rem;
+}
+
+.submission-page .taxon-chosen-change {
+  flex: none;
+}
+
+.taxon-chosen-actions {
+  display: grid;
+  gap: 0.5rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--color-border);
+}
+
 .taxon-broaden {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.5rem 0.75rem;
 }
 
 .taxon-broaden p {
-  flex-basis: 100%;
-  margin: 0.25rem 0 0;
   color: var(--color-text-muted);
-  font-size: 0.85rem;
+  font-size: 0.88rem;
 }
 
 .taxon-manual {
@@ -789,6 +861,16 @@
   gap: 0.5rem 0.75rem;
 }
 
+.photo-tray-thumbnail {
+  width: 4rem;
+  height: 4rem;
+  flex: none;
+  border: 1px solid var(--color-border);
+  border-radius: 0.25rem;
+  background: #0b0d0c;
+  object-fit: contain;
+}
+
 .photo-tray-name {
   min-width: 10rem;
   flex: 1;
@@ -805,9 +887,25 @@
   gap: 0 1.25rem;
 }
 
+/*
+ * Each slot spans four rows of the grid (title, instruction, slot,
+ * findings) through a subgrid, so slots side by side start level even when
+ * one instruction wraps to more lines than its neighbour's.
+ */
+@supports (grid-template-rows: subgrid) {
+  .photo-grid > .photo-field {
+    display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    align-content: start;
+    gap: 0;
+  }
+}
+
 .photo-slot {
   display: grid;
   overflow: hidden;
+  grid-template-rows: auto 1fr;
   border: 1px dashed var(--color-border);
   border-radius: 0.5rem;
   background: var(--color-surface);
@@ -821,16 +919,27 @@
   border-color: var(--color-accent);
 }
 
+/*
+ * A fixed 3:2 well. The preview is positioned out of flow, so a tall photo
+ * is letterboxed inside the well instead of stretching it (an aspect-ratio
+ * box otherwise grows to fit its content).
+ */
 .photo-slot-preview {
+  position: relative;
   display: grid;
+  min-height: 0;
+  overflow: hidden;
   aspect-ratio: 3 / 2;
   place-items: center;
   background: #0b0d0c;
 }
 
 .photo-slot-preview img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
+  padding: 0.5rem;
   object-fit: contain;
 }
 

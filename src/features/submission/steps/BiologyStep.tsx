@@ -73,6 +73,7 @@ function Observation({ kind }: { kind: "pathology" | "trauma" }) {
           label={`Describe the ${kind === "pathology" ? "pathology" : "trauma"}`}
           tier="required"
           hint="Public. What you see and where on the skull."
+          className="form-field-follow-up"
         >
           {({ id, describedBy, invalid }) => (
             <TextInput
@@ -134,6 +135,7 @@ export function BiologyStep() {
       </Field>
       <Field
         field="biology.condition_description"
+        className="form-field-follow-up"
         label="Condition description"
         tier="optional"
         hint="Public. For example missing teeth, a broken arch, or what is missing from an incomplete skull."
@@ -178,6 +180,7 @@ export function BiologyStep() {
       </Field>
       <Field
         field="biology.age_detail"
+        className="form-field-follow-up"
         label="How did you judge the age?"
         tier="optional"
         hint="Public. For example tooth wear or open sutures."

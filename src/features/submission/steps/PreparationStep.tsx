@@ -44,7 +44,12 @@ function Amount({ label, unit }: { label: string; unit: string }) {
       ),
     );
   return (
-    <Field field={path} label={label} tier="optional" className="amount-field">
+    <Field
+      field={path}
+      label={label}
+      tier="optional"
+      className="amount-field form-field-follow-up"
+    >
       {({ id, describedBy, invalid }) => (
         <div className="measurement-inputs">
           <DecimalInput
@@ -105,6 +110,7 @@ function Duration({
   label: string;
   units: readonly DurationUnit[];
 }) {
+  const unitLabel = `Unit for the ${durationKey.split("_")[0]} time`;
   const { draft, updateAnswers, touch } = useSubmissionForm();
   const duration = draft.answers.preparation?.[durationKey];
   // The unit chosen before a value is typed; afterwards the answer holds it.
@@ -131,7 +137,12 @@ function Duration({
       ),
     );
   return (
-    <Field field={path} label={label} tier="optional" className="amount-field">
+    <Field
+      field={path}
+      label={label}
+      tier="optional"
+      className="amount-field form-field-follow-up"
+    >
       {({ id, describedBy, invalid }) => (
         <div className="measurement-inputs">
           <span className="duration-input">
@@ -146,7 +157,7 @@ function Duration({
               onBlur={() => touch(path)}
             />
             <select
-              aria-label={`Unit for ${label.replace(/\?$/, "").toLowerCase()}`}
+              aria-label={unitLabel}
               value={unit}
               onChange={(event) => {
                 const next = event.target.value as DurationUnit;

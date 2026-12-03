@@ -100,6 +100,7 @@ export function CreditStep() {
         <>
           <Field
             field="credit.photographer.name"
+            className="form-field-follow-up"
             label="Photographer's name"
             tier="required"
           >
@@ -122,6 +123,7 @@ export function CreditStep() {
           </Field>
           <Field
             field="credit.photographer.agreed"
+            className="form-field-follow-up"
             label="Permission"
             tier="required"
             group

@@ -101,6 +101,12 @@ interface FieldProps {
   infoTopic?: string;
   /** Group of controls (radio cards, chips): a fieldset with a legend. */
   group?: boolean;
+  /**
+   * A group whose title, hint and control line up with its neighbours' in a
+   * CSS subgrid (the photo slots). A `<legend>` cannot be a grid item, so
+   * this renders `role="group"` named by its title instead of a fieldset.
+   */
+  subgrid?: boolean;
   /** Rules whose findings this field already states in its own content. */
   hideRules?: readonly string[];
   className?: string;
@@ -119,6 +125,7 @@ export function Field({
   info,
   infoTopic,
   group = false,
+  subgrid = false,
   hideRules,
   className,
   children,
@@ -159,6 +166,25 @@ export function Field({
     .filter(Boolean)
     .join(" ");
 
+  if (group && subgrid) {
+    const titleId = `${id}-title`;
+    return (
+      <div
+        className={classes}
+        id={fieldDomId(field)}
+        role="group"
+        aria-labelledby={titleId}
+        aria-describedby={describedBy}
+        tabIndex={-1}
+      >
+        <div className="form-field-label" id={titleId}>
+          {heading}
+          {infoButton}
+        </div>
+        {body}
+      </div>
+    );
+  }
   if (group) {
     return (
       <fieldset

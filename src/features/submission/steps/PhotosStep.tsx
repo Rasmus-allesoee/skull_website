@@ -1,12 +1,17 @@
 "use client";
 
-import { useId, useState, type DragEvent } from "react";
+import { useEffect, useId, useRef, useState, type DragEvent } from "react";
 
 import { canonicalViews } from "@/domain/content/types";
 import type { CanonicalView } from "@/domain/content/types";
+import {
+  orientedSize,
+  readImageHeader,
+} from "@/domain/submissions/image-header";
 
 import { Field, ChoiceCards } from "../FormControls";
 import { useSubmissionForm } from "../formContext";
+import { maxFileBytes } from "../photoProcessing";
 
 export const viewCopy: Record<
   CanonicalView,
@@ -66,6 +71,7 @@ function PhotoSlot({ view }: { view: CanonicalView }) {
       tier={view === "lateral" ? "required" : "recommended"}
       hint={copy.instruction}
       group
+      subgrid
       className="photo-field"
     >
       {({ describedBy }) => (
@@ -172,10 +178,96 @@ function PhotoSlot({ view }: { view: CanonicalView }) {
   );
 }
 
+/** Long edge of a tray thumbnail in device pixels (4rem at 2×). */
+const thumbnailEdge = 128;
+/** Enough of a file to find the pixel size in any supported header. */
+const headerBytes = 1024 * 1024;
+let thumbnailQueue: Promise<unknown> = Promise.resolve();
+
+/** Decodes one thumbnail at a time, so six large photos never decode at once. */
+function queueThumbnail(task: () => Promise<void>): void {
+  const run = thumbnailQueue.then(task, task);
+  thumbnailQueue = run.catch(() => undefined);
+}
+
+/**
+ * A small preview of a photo waiting for its view, so a file named
+ * `IMG_2041.jpg` can still be recognized. It is decoded at thumbnail size,
+ * after the same decompression guard as the photo checks; a file the
+ * browser cannot decode (such as HEIC in most browsers) keeps an empty box.
+ */
+function TrayThumbnail({ file }: { file: File }) {
+  const { config } = useSubmissionForm();
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const maxMegapixels = config.photos.max_megapixels;
+  useEffect(() => {
+    let cancelled = false;
+    queueThumbnail(async () => {
+      if (cancelled || file.size > maxFileBytes) return;
+      const header = readImageHeader(
+        new Uint8Array(await file.slice(0, headerBytes).arrayBuffer()),
+      );
+      const size = orientedSize(header);
+      if (!size || (size.width * size.height) / 1_000_000 > maxMegapixels) {
+        return;
+      }
+      let bitmap: ImageBitmap | undefined;
+      try {
+        bitmap = await createImageBitmap(file, {
+          imageOrientation: "from-image",
+          resizeWidth:
+            size.width >= size.height
+              ? thumbnailEdge
+              : Math.max(
+                  1,
+                  Math.round((thumbnailEdge * size.width) / size.height),
+                ),
+          resizeQuality: "medium",
+        });
+        const canvas = canvasRef.current;
+        if (cancelled || !canvas) return;
+        const scale = Math.min(
+          1,
+          thumbnailEdge / Math.max(bitmap.width, bitmap.height),
+        );
+        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+        canvas
+          .getContext("2d")
+          ?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      } catch {
+        // Not decodable here; the empty box stays.
+      } finally {
+        bitmap?.close();
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [file, maxMegapixels]);
+  return (
+    <canvas
+      ref={canvasRef}
+      className="photo-tray-thumbnail"
+      width={1}
+      height={1}
+      aria-hidden="true"
+    />
+  );
+}
+
+interface TrayEntry {
+  key: number;
+  file: File;
+}
+
 function PhotoTray() {
   const { addPhoto, photoSlots } = useSubmissionForm();
   const id = useId();
-  const [files, setFiles] = useState<File[]>([]);
+  const nextKey = useRef(0);
+  const [entries, setEntries] = useState<TrayEntry[]>([]);
+  const remove = (key: number) =>
+    setEntries((current) => current.filter((entry) => entry.key !== key));
   return (
     <div className="photo-tray">
       <label className="button-like" htmlFor={`${id}-many`}>
@@ -188,34 +280,34 @@ function PhotoTray() {
         accept={accept}
         multiple
         onChange={(event) => {
-          setFiles((current) => [
-            ...current,
-            ...Array.from(event.target.files ?? []),
-          ]);
+          const added = Array.from(event.target.files ?? [], (file) => ({
+            key: (nextKey.current += 1),
+            file,
+          }));
+          setEntries((current) => [...current, ...added]);
           event.target.value = "";
         }}
       />
-      {files.length > 0 ? (
+      {entries.length > 0 ? (
         <ul className="photo-tray-list" aria-label="Photos waiting for a view">
-          {files.map((file, index) => (
-            <li key={`${file.name}-${file.size}-${index}`}>
+          {entries.map(({ key, file }) => (
+            <li key={key}>
+              <TrayThumbnail file={file} />
               <span className="photo-tray-name">{file.name}</span>
               <label
                 className="visually-hidden"
-                htmlFor={`${id}-assign-${index}`}
+                htmlFor={`${id}-assign-${key}`}
               >
                 Use {file.name} as
               </label>
               <select
-                id={`${id}-assign-${index}`}
+                id={`${id}-assign-${key}`}
                 value=""
                 onChange={(event) => {
                   const view = event.target.value as CanonicalView;
                   if (!view) return;
                   addPhoto(view, file);
-                  setFiles((current) =>
-                    current.filter((_, at) => at !== index),
-                  );
+                  remove(key);
                 }}
               >
                 <option value="">Use as…</option>
@@ -229,9 +321,7 @@ function PhotoTray() {
               <button
                 type="button"
                 className="text-button"
-                onClick={() =>
-                  setFiles((current) => current.filter((_, at) => at !== index))
-                }
+                onClick={() => remove(key)}
               >
                 Discard<span className="visually-hidden"> {file.name}</span>
               </button>

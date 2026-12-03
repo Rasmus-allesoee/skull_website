@@ -22,14 +22,29 @@ import type { PublishedPhotoFingerprints } from "@/domain/submissions/rules/type
 export function getSubmissionFormData() {
   const collection = getCollection();
   const summaries = collectionTaxaFromCollection(collection);
-  const names = new Map(
-    collection.taxa.map((taxon) => [taxon.taxonId, taxon.names]),
+  const taxa = new Map(collection.taxa.map((taxon) => [taxon.taxonId, taxon]));
+  const lateral = new Map(
+    collection.media
+      .filter((asset) => asset.view === "lateral")
+      .map((asset) => [asset.specimenId, asset]),
   );
-  const pickerTaxa: PickerTaxon[] = summaries.map((taxon) => ({
-    ...taxon,
-    danishName: names.get(taxon.taxonId)?.danish ?? null,
-    aliases: names.get(taxon.taxonId)?.aliases ?? [],
-  }));
+  const pickerTaxa: PickerTaxon[] = summaries.map((taxon) => {
+    const record = taxa.get(taxon.taxonId);
+    const photo = record ? lateral.get(record.defaultSpecimenId) : undefined;
+    return {
+      ...taxon,
+      danishName: record?.names.danish ?? null,
+      aliases: record?.names.aliases ?? [],
+      thumbnail: photo
+        ? {
+            src: photo.publicPath,
+            width: photo.width,
+            height: photo.height,
+            subject: photo.subjectBounds,
+          }
+        : null,
+    };
+  });
 
   const read = (...segments: string[]) =>
     JSON.parse(readFileSync(path.join(process.cwd(), ...segments), "utf8"));
