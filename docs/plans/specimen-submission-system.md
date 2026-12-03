@@ -238,7 +238,7 @@ The header gains a `Contribute` item. This replaces the deferred `/contribute` c
 
 - Driven by the class profile in `measurementProfileLayouts`. "Key measurements" shows the profile's primary set; "More measurements" opens the additional set. A future class adds a profile, not a new form.
 - Skull length is required with "Measured with calipers" or "Approximate (ruler or tape)". For an incomplete skull (Poor or Fragmentary), it is the greatest length of what remains, and the condition description says what is missing (owner decision Q1, 2026-12-02). There is no "can't be measured" escape: every published lateral photo keeps its calibration, and comparison shows the fragment at its true size.
-- Every measurement has an ⓘ with the definition and, for mammals, the highlighted `/methodology` diagram. Bird measurements have text definitions only until bird diagrams exist (a content dependency, section 18).
+- Every measurement has an ⓘ with the definition. For mammals, a "Where to measure" thumbnail of the reviewed `/methodology` diagram, with only that measurement highlighted, sits beside the field at all times; pressing it opens the diagram large under the field with the definition and a link to the Measurements page. It is always visible and opens on press rather than hover, because most people do not know the anatomical terms and phones have no hover (owner feedback, 2026-12-04). Bird measurements have text definitions only until bird diagrams exist (a content dependency, section 18).
 - Plausibility warnings appear beside the value (section 5.3), with one-click fixes such as "Convert from centimetres".
 - Prepared skull mass sits here, recommended. Body mass is optional and clearly separated ("the animal's weight, if known").
 

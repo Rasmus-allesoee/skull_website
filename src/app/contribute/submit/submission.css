@@ -1013,6 +1013,143 @@
   min-width: 7rem;
 }
 
+/*
+ * A measurement with a reviewed diagram: the field's title, hint and inputs
+ * on the left, the "Where to measure" thumbnail on the right, and the large
+ * diagram across both columns when it is open.
+ */
+.measurement-field.has-diagram {
+  display: grid;
+  align-items: start;
+  column-gap: 1.25rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.measurement-field.has-diagram > * {
+  grid-column: 1;
+}
+
+.measurement-field.has-diagram > .measurement-diagram-toggle {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+}
+
+.measurement-field.has-diagram > .measurement-diagram-panel {
+  grid-column: 1 / -1;
+}
+
+.submission-page .measurement-diagram-toggle {
+  display: grid;
+  min-height: 0;
+  justify-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.3rem 0.35rem;
+  background: #0b0d0c;
+}
+
+.measurement-diagram-toggle .measurement-diagram-figure {
+  display: block;
+  width: 8rem;
+  height: 5.35rem;
+}
+
+.measurement-diagram-toggle-text {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+
+.measurement-diagram-toggle:hover .measurement-diagram-toggle-text,
+.measurement-diagram-toggle[aria-expanded="true"]
+  .measurement-diagram-toggle-text {
+  color: var(--color-accent);
+}
+
+.measurement-diagram-toggle[aria-expanded="true"] {
+  border-color: var(--color-accent);
+}
+
+.measurement-diagram-panel {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  margin: 0.85rem 0 0;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: #0b0d0c;
+}
+
+.measurement-diagram-panel .measurement-diagram-figure {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: min(26rem, 60vh);
+}
+
+.measurement-diagram-panel figcaption {
+  display: grid;
+  gap: 0.4rem;
+  max-width: var(--prose-max);
+  color: var(--color-text-muted);
+  font-size: 0.88rem;
+}
+
+.measurement-diagram-panel figcaption p {
+  margin: 0;
+}
+
+.measurement-diagram-panel figcaption a {
+  color: var(--color-text);
+  text-decoration: underline;
+  text-decoration-color: rgb(183 154 104 / 65%);
+  text-underline-offset: 0.22em;
+}
+
+.measurement-diagram-panel figcaption a:hover {
+  text-decoration-color: var(--color-accent);
+}
+
+.measurement-diagram-figure-line,
+.measurement-diagram-figure-extension {
+  fill: none;
+  stroke: var(--color-accent);
+}
+
+.measurement-diagram-figure-line {
+  stroke-width: 2.5;
+}
+
+.measurement-diagram-panel .measurement-diagram-figure-line {
+  stroke-width: 3.5;
+}
+
+.measurement-diagram-figure-extension {
+  stroke-dasharray: 4 5;
+  stroke-linecap: round;
+  stroke-width: 1.5;
+}
+
+.measurement-diagram-figure marker path {
+  fill: var(--color-accent);
+}
+
+@media (width <= 30rem) {
+  .measurement-diagram-toggle .measurement-diagram-figure {
+    width: 5.5rem;
+    height: 3.7rem;
+  }
+}
+
+@media (forced-colors: active) {
+  .measurement-diagram-figure-line,
+  .measurement-diagram-figure-extension {
+    stroke: CanvasText;
+  }
+
+  .measurement-diagram-figure marker path {
+    fill: CanvasText;
+  }
+}
+
 .measurement-more {
   margin-top: 0.5rem;
 }

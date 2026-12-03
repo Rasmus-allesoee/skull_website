@@ -78,5 +78,6 @@ export function getSubmissionFormData() {
     ranges,
     publishedPhotos,
     methodologyDefinitions,
+    methodologyDiagrams: reference.diagrams,
   };
 }

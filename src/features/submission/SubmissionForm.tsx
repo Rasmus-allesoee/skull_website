@@ -12,6 +12,7 @@ import {
 import { canonicalViews } from "@/domain/content/types";
 import type { CanonicalView } from "@/domain/content/types";
 import type { MethodologyDefinitions } from "@/domain/methodology/links";
+import type { MeasurementDiagram } from "@/domain/methodology/types";
 import type { RulesConfig } from "@/domain/submissions/config";
 import {
   assessCompleteness,
@@ -83,6 +84,8 @@ export interface SubmissionFormProps {
   ranges: ReferenceRanges | null;
   publishedPhotos: PublishedPhotoFingerprints | null;
   methodologyDefinitions: MethodologyDefinitions;
+  /** The reviewed `/methodology` diagrams, drawn beside each measurement. */
+  methodologyDiagrams: MeasurementDiagram[];
 }
 
 const steps: { step: FormStep; title: string }[] = [
@@ -264,6 +267,7 @@ function DraftEditor({
   ranges,
   publishedPhotos,
   methodologyDefinitions,
+  methodologyDiagrams,
   onSwitch,
   onClose,
 }: SubmissionFormProps & {
@@ -704,7 +708,10 @@ function DraftEditor({
           {draft.step === 1 ? <IdentificationStep /> : null}
           {draft.step === 2 ? <PhotosStep /> : null}
           {draft.step === 3 ? (
-            <MeasurementsStep definitions={methodologyDefinitions} />
+            <MeasurementsStep
+              definitions={methodologyDefinitions}
+              diagrams={methodologyDiagrams}
+            />
           ) : null}
           {draft.step === 4 ? <BiologyStep /> : null}
           {draft.step === 5 ? <LocationStep /> : null}

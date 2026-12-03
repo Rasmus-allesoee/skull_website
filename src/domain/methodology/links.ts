@@ -1,5 +1,7 @@
 import type { measurementDefinitions } from "@/domain/content/types";
 
+import type { MeasurementDiagram } from "./types";
+
 /**
  * The `/methodology` definition number for each measurement that has a
  * reviewed mammal definition and diagram. Bird measurements have none yet
@@ -38,3 +40,19 @@ export function methodologyHref(
 export type MethodologyDefinitions = Partial<
   Record<keyof typeof measurementDefinitions, string>
 >;
+
+/**
+ * The diagram that shows a measurement best: skull length and condylobasal
+ * length on the lateral skull, where their landmarks are clearest; any other
+ * measurement on the first diagram that draws it.
+ */
+export function preferredDiagram<
+  T extends Pick<MeasurementDiagram, "id" | "occurrences">,
+>(diagrams: readonly T[], number: number): T | undefined {
+  if (number === 1 || number === 2) {
+    return diagrams.find(({ id }) => id === "lateral-skull");
+  }
+  return diagrams.find((diagram) =>
+    diagram.occurrences.some((occurrence) => occurrence.number === number),
+  );
+}
