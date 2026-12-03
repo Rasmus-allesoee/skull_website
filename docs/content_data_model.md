@@ -669,7 +669,7 @@ The [specimen submission plan](plans/specimen-submission-system.md) adds one way
 | Answer | Canonical result |
 |---|---|
 | Collection taxon, or GBIF match | `taxon_id`; `species_name` from the crosswalk spelling (`Larus sp.`, `Laridae indet.`) |
-| New GBIF taxon | A taxon file: slug from the English name (`eurasian-lynx`), else the scientific name; `{genus}-sp` or `{family}-indet` for genus and family level; qualifier `confirmed`, `sp` or `indet`; existing rank slugs reused, and a conflicting parent refused; a version-2 snapshot accepted with the review |
+| New GBIF taxon | A taxon file: English and Danish names in the collection's sentence case ("Harbour Porpoise" from iNaturalist becomes "Harbour porpoise"; possessives, abbreviations and place adjectives keep their capital) unless the reviewer spells them; slug from the English name (`eurasian-lynx`), else the scientific name; `{genus}-sp` or `{family}-indet` for genus and family level; qualifier `confirmed`, `sp` or `indet`; existing rank slugs reused, and a conflicting parent refused; a version-2 snapshot accepted with the review |
 | How sure | `identification_confidence` high, medium or low; `identified_by` is `contributor` for community records until the curator confirms it |
 | Measurement + method | `{ value, status }`: calipers → `measured`, ruler or tape → `approximate`. A Poor or Fragmentary skull records the greatest length of what remains as its skull length, so its lateral photo keeps a calibration (owner decision Q1) |
 | Observation Yes / No / Not assessed | `yes`, `no`, or omitted |

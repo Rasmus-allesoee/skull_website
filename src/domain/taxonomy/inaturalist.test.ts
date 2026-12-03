@@ -125,7 +125,8 @@ describe("iNaturalist taxon autocomplete", () => {
       scientificName: "Meles meles",
       rank: "species",
       className: "Mammalia",
-      englishName: "European Badger",
+      // The collection writes common names in sentence case.
+      englishName: "European badger",
       danishName: "Grævling",
       matchedTerm: "Badger",
       photo: {

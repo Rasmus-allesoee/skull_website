@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { collectionCommonName } from "./common-names";
+
 /**
  * Adapter for iNaturalist's taxon autocomplete (`/v1/taxa/autocomplete`),
  * the discovery source of the submission form's taxon picker (submission
@@ -105,8 +107,8 @@ export function mapInaturalistAutocomplete(
     ) {
       return [];
     }
-    const english = taxon.english_common_name?.trim() || null;
-    const preferred = taxon.preferred_common_name?.trim() || null;
+    const english = collectionCommonName(taxon.english_common_name);
+    const preferred = collectionCommonName(taxon.preferred_common_name);
     const photo = taxon.default_photo;
     const usablePhoto =
       photo?.square_url &&

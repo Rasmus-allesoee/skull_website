@@ -22,6 +22,7 @@ import type { CanonicalView } from "@/domain/content/types";
 import type { TaxonRank } from "@/domain/content/vocabulary";
 import { formatScientificIdentification } from "@/domain/content/display";
 import { pointPrecisionChoices } from "@/domain/vocabulary/choices";
+import { collectionCommonName } from "@/domain/taxonomy/common-names";
 import { gbifMatchEndpoint } from "@/domain/taxonomy/gbif";
 
 import type { RulesConfig } from "./config";
@@ -301,10 +302,16 @@ function buildTaxon(
   }
 
   const lineage = resolveLineage(identification, proposal, context);
+  // A reviewer's spelling wins; a contributor's name follows the
+  // collection's sentence case.
   const englishName =
-    proposal.review.new_taxon?.english_name ?? choice.english_name;
+    proposal.review.new_taxon?.english_name ??
+    collectionCommonName(choice.english_name) ??
+    undefined;
   const danishName =
-    proposal.review.new_taxon?.danish_name ?? choice.danish_name;
+    proposal.review.new_taxon?.danish_name ??
+    collectionCommonName(choice.danish_name) ??
+    undefined;
   const slug = taxonSlug(
     rank,
     lineage,
