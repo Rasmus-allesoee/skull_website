@@ -97,7 +97,7 @@ describe("published photo fingerprints", () => {
   ) as PublishedPhotoFingerprints;
 
   it("keep every pair of distinct published photos apart, so none can block another", () => {
-    expect(generated.photos).toHaveLength(104);
+    expect(generated.photos).toHaveLength(110);
     let closest = Infinity;
     for (let left = 0; left < generated.photos.length; left += 1) {
       for (let right = left + 1; right < generated.photos.length; right += 1) {

@@ -37,16 +37,27 @@ const goldenRoot = path.join(
   "tests/fixtures/submissions/ingest",
 );
 
+/** The golden baseline collection, so new specimens never shift IDs. */
 let context: IngestContext;
+/** The collection as it is now. */
+let liveContext: IngestContext;
 
 beforeAll(() => {
-  context = {
+  const shared = {
     today,
     config: rulesConfig,
-    taxa: loadTaxonSources(),
-    specimens: loadSpecimenSources(),
     ranges: buildReferenceRanges(getCollection()),
     borders: loadCountryBorders(),
+  };
+  context = {
+    ...shared,
+    taxa: loadTaxonSources({ baseline: true }),
+    specimens: loadSpecimenSources({ baseline: true }),
+  };
+  liveContext = {
+    ...shared,
+    taxa: loadTaxonSources(),
+    specimens: loadSpecimenSources(),
   };
 });
 
@@ -91,7 +102,9 @@ describe("ingest golden cases", () => {
       const result = ingestProposal(build(), context);
       expectGolden(name, result);
       expect(ingestProposal(build(), context)).toEqual(result);
-      const { collection } = compileWithIngest(result.files);
+      const { collection } = compileWithIngest(result.files, {
+        baseline: true,
+      });
       expect(
         collection.specimens.find(
           (specimen) => specimen.specimenId === result.specimenId,
@@ -335,10 +348,10 @@ describe("ingest of the published collection", () => {
     const declarations = new Map(
       loadMediaSources().map((source) => [source.specimen_id, source]),
     );
-    const others = context.specimens.filter(
+    const others = liveContext.specimens.filter(
       (specimen) => specimen.publication_status === "published",
     );
-    expect(others).toHaveLength(18);
+    expect(others.length).toBeGreaterThanOrEqual(19);
 
     for (const original of others) {
       const answers = answersFromRecord(
@@ -355,9 +368,11 @@ describe("ingest of the published collection", () => {
             : {}),
         }),
         {
-          ...context,
+          ...liveContext,
           // As if newly submitted: the record and its photos are not yet published.
-          specimens: context.specimens.filter((entry) => entry !== original),
+          specimens: liveContext.specimens.filter(
+            (entry) => entry !== original,
+          ),
           publishedPhotos: {
             ...fingerprints,
             photos: fingerprints.photos.filter(
@@ -490,5 +505,7 @@ it("reports the compiler's diagnostics when output would not build", () => {
       ? { ...file, contents: file.contents.replace('"Corvus sp."', '"Corvus"') }
       : file,
   );
-  expect(() => compileWithIngest(broken)).toThrow(ValidationError);
+  expect(() => compileWithIngest(broken, { baseline: true })).toThrow(
+    ValidationError,
+  );
 });

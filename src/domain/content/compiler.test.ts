@@ -77,7 +77,7 @@ describe("content compiler", () => {
         mediaRights: "all_rights_reserved",
       }),
     );
-    expect(collection.media).toHaveLength(104);
+    expect(collection.media).toHaveLength(110);
     expect(
       collection.media.every(
         (asset) =>

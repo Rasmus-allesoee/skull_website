@@ -12,7 +12,7 @@ describe("catalog filtering", () => {
   const documents = buildCatalogSearchArtifact(getCollection()).documents;
 
   beforeAll(() => {
-    expect(catalog.specimens).toHaveLength(18);
+    expect(catalog.specimens).toHaveLength(19);
   });
 
   it("requires one physical specimen to satisfy both model availability and feature filters", () => {

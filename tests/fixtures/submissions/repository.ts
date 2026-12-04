@@ -65,28 +65,60 @@ function readJsonDirectory(directory: string): unknown[] {
     .map((file) => JSON.parse(readFileSync(path.join(absolute, file), "utf8")));
 }
 
-export function loadTaxonSources(): TaxonSource[] {
-  return readJsonDirectory("content/taxa").map((json) =>
-    taxonSourceSchema.parse(json),
-  );
+/**
+ * The collection as it stood when the golden ingest cases were written
+ * (Gate 2: 15 taxa, 18 specimens). Golden cases ingest against it, so a
+ * specimen ingested later, such as the owner's harbour porpoise SPEC-0019,
+ * does not shift the IDs their files are named by. Records are never
+ * deleted, so this baseline stays reproducible from the repository.
+ */
+export const goldenBaseline = {
+  lastTaxonId: "TAX-0015",
+  lastSpecimenId: "SPEC-0018",
+} as const;
+
+export interface LoadOptions {
+  /** Only the records in `goldenBaseline`. */
+  baseline?: boolean;
 }
 
-export function loadSpecimenSources(): SpecimenSource[] {
-  return readJsonDirectory("content/specimens").map((json) =>
-    specimenSourceSchema.parse(json),
-  );
+/** IDs are zero-padded, so they compare as text. */
+function inBaseline(id: string, last: string, options: LoadOptions) {
+  return !options.baseline || id <= last;
 }
 
-export function loadMediaSources(): MediaSource[] {
-  return readJsonDirectory("content/media").map((json) =>
-    mediaSourceSchema.parse(json),
-  );
+export function loadTaxonSources(options: LoadOptions = {}): TaxonSource[] {
+  return readJsonDirectory("content/taxa")
+    .map((json) => taxonSourceSchema.parse(json))
+    .filter((taxon) =>
+      inBaseline(taxon.taxon_id, goldenBaseline.lastTaxonId, options),
+    );
 }
 
-function loadSnapshots(): TaxonomySnapshot[] {
-  return readJsonDirectory("content/taxonomy/snapshots").map((json) =>
-    taxonomySnapshotSchema.parse(json),
-  );
+export function loadSpecimenSources(
+  options: LoadOptions = {},
+): SpecimenSource[] {
+  return readJsonDirectory("content/specimens")
+    .map((json) => specimenSourceSchema.parse(json))
+    .filter((specimen) =>
+      inBaseline(specimen.specimen_id, goldenBaseline.lastSpecimenId, options),
+    );
+}
+
+export function loadMediaSources(options: LoadOptions = {}): MediaSource[] {
+  return readJsonDirectory("content/media")
+    .map((json) => mediaSourceSchema.parse(json))
+    .filter((source) =>
+      inBaseline(source.specimen_id, goldenBaseline.lastSpecimenId, options),
+    );
+}
+
+function loadSnapshots(options: LoadOptions): TaxonomySnapshot[] {
+  return readJsonDirectory("content/taxonomy/snapshots")
+    .map((json) => taxonomySnapshotSchema.parse(json))
+    .filter((snapshot) =>
+      inBaseline(snapshot.query.taxon_id, goldenBaseline.lastTaxonId, options),
+    );
 }
 
 function readGenerated<T>(file: string): T {
@@ -96,18 +128,23 @@ function readGenerated<T>(file: string): T {
 }
 
 /**
- * Compiles the real collection plus ingest output, standing in for the
- * processed photos with media assets synthesized from the new declaration.
- * Throws the compiler's ValidationError when the result would not build.
+ * Compiles the real collection (or its golden baseline) plus ingest output,
+ * standing in for the processed photos with media assets synthesized from
+ * the new declaration. Throws the compiler's ValidationError when the
+ * result would not build.
  */
 export function compileWithIngest(
   files: readonly IngestFile[],
+  options: LoadOptions = {},
 ): CompilationResult {
-  const taxa = loadTaxonSources();
-  const specimens = loadSpecimenSources();
-  const mediaSources = loadMediaSources();
-  const snapshots = loadSnapshots();
-  const media = readGenerated<MediaAsset[]>("media-manifest.json");
+  const taxa = loadTaxonSources(options);
+  const specimens = loadSpecimenSources(options);
+  const mediaSources = loadMediaSources(options);
+  const snapshots = loadSnapshots(options);
+  const media = readGenerated<MediaAsset[]>("media-manifest.json").filter(
+    (asset) =>
+      inBaseline(asset.specimenId, goldenBaseline.lastSpecimenId, options),
+  );
 
   // Media last, so its specimen is already loaded.
   const ordered = [...files].sort(

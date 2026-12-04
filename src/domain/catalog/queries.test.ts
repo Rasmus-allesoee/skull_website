@@ -31,22 +31,23 @@ beforeAll(() => {
 describe("catalog queries", () => {
   it("builds deterministic taxonomy landings and real counts", () => {
     const catalog = getCatalogModel(baseline);
-    expect(catalog.taxonCount).toBe(15);
-    expect(catalog.specimenCount).toBe(18);
+    expect(catalog.taxonCount).toBe(16);
+    expect(catalog.specimenCount).toBe(19);
     expect(catalog.rankCounts).toEqual({
-      species: 13,
+      species: 14,
       genusLevelRecords: 2,
       familyLevelRecords: 0,
       classes: 2,
-      orders: 6,
-      families: 11,
-      genera: 15,
+      orders: 7,
+      families: 12,
+      genera: 16,
     });
     expect(catalog.taxonomyTree).toHaveLength(2);
 
     const classLanding = getTaxonomyLanding(baseline, "class", "mammals")!;
     expect(classLanding.children.map((node) => node.slug)).toEqual([
       "carnivora",
+      "cetacea",
       "lagomorpha",
       "soricomorpha",
     ]);
@@ -70,7 +71,7 @@ describe("catalog queries", () => {
     collection.media.push(mediaFromBaseline("SPEC-9998"));
 
     const catalog = getCatalogModel(collection);
-    expect(catalog.specimenCount).toBe(19);
+    expect(catalog.specimenCount).toBe(20);
     expect(
       catalog.taxa.find((card) => card.taxon.taxonId === "TAX-0001")
         ?.specimenCount,
@@ -157,11 +158,11 @@ describe("family-level identifications", () => {
     const catalog = getCatalogModel(collection);
     expect(catalog.rankCounts).toEqual(
       expect.objectContaining({
-        species: 13,
+        species: 14,
         genusLevelRecords: 2,
         familyLevelRecords: 1,
-        families: 11,
-        genera: 15,
+        families: 12,
+        genera: 16,
       }),
     );
     expect(getTaxonLineage(familyTaxon).map(({ rank }) => rank)).toEqual([

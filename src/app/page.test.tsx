@@ -20,8 +20,8 @@ describe("museum home", () => {
     const summary = screen.getByRole("region", {
       name: "Collection summary",
     });
-    expect(within(summary).getByText("13")).toBeInTheDocument();
-    expect(within(summary).getByText("18")).toBeInTheDocument();
+    expect(within(summary).getByText("14")).toBeInTheDocument();
+    expect(within(summary).getByText("19")).toBeInTheDocument();
     expect(within(summary).getByText("Published species")).toBeInTheDocument();
     expect(within(summary).getByText("Represented genera")).toBeInTheDocument();
 

@@ -1,0 +1,38 @@
+{
+  "schema_version": 2,
+  "snapshot_id": "GBIF-2026-12-02-TAX-0016",
+  "provider": "GBIF Species Match API v2",
+  "endpoint": "https://api.gbif.org/v2/species/match",
+  "queried_on": "2026-12-02",
+  "query": {
+    "taxon_id": "TAX-0016",
+    "scientific_name": "Phocoena phocoena",
+    "taxon_rank": "SPECIES",
+    "kingdom": "Animalia",
+    "class": "Mammalia"
+  },
+  "match": {
+    "usage_key": 2440669,
+    "scientific_name": "Phocoena phocoena (Linnaeus, 1758)",
+    "canonical_name": "Phocoena phocoena",
+    "rank": "SPECIES",
+    "status": "ACCEPTED",
+    "confidence": 100,
+    "match_type": "EXACT",
+    "kingdom": "Animalia",
+    "phylum": "Chordata",
+    "class": "Mammalia",
+    "order": "Cetacea",
+    "family": "Phocoenidae",
+    "genus": "Phocoena",
+    "species": "Phocoena phocoena",
+    "accepted_usage_key": null,
+    "accepted_canonical_name": null,
+    "iucn_category": "LC"
+  },
+  "review": {
+    "state": "accepted",
+    "reviewed_on": "2026-12-04",
+    "notes": "Accepted with the review of submission SUB-0B4EFACJX6: GBIF EXACT SPECIES match at confidence 100."
+  }
+}

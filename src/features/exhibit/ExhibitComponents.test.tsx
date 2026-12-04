@@ -58,7 +58,7 @@ describe("exhibit components", () => {
     const physicalSpecimens = comparisonRecords.filter(
       (record) => record.kind === "specimen",
     );
-    expect(physicalSpecimens).toHaveLength(18);
+    expect(physicalSpecimens).toHaveLength(19);
     expect(physicalSpecimens.map((record) => record.specimenId)).toEqual(
       expect.arrayContaining(["SPEC-0010", "SPEC-0014", "SPEC-0015"]),
     );

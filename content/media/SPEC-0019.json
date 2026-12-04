@@ -1,0 +1,53 @@
+{
+  "schema_version": 4,
+  "specimen_id": "SPEC-0019",
+  "assets": [
+    {
+      "view": "lateral",
+      "alt": "Lateral view of harbour porpoise skull specimen SPEC-0019.",
+      "orientation": "right",
+      "cutout_source": "curator",
+      "comparison_calibration": {
+        "measurement": "skull_length_mm",
+        "span": { "kind": "subject-bounds-width" }
+      }
+    },
+    {
+      "view": "oblique",
+      "alt": "Oblique view of harbour porpoise skull specimen SPEC-0019.",
+      "cutout_source": "curator"
+    },
+    {
+      "view": "frontal",
+      "alt": "Frontal view of harbour porpoise skull specimen SPEC-0019.",
+      "cutout_source": "curator",
+      "comparison_calibration": {
+        "measurement": "skull_width_mm",
+        "span": { "kind": "subject-bounds-width" }
+      }
+    },
+    {
+      "view": "dorsal",
+      "alt": "Dorsal view of harbour porpoise skull specimen SPEC-0019.",
+      "cutout_source": "curator",
+      "comparison_calibration": {
+        "measurement": "skull_length_mm",
+        "span": { "kind": "subject-bounds-height" }
+      }
+    },
+    {
+      "view": "ventral",
+      "alt": "Ventral view of harbour porpoise skull specimen SPEC-0019.",
+      "cutout_source": "curator",
+      "comparison_calibration": {
+        "measurement": "skull_length_mm",
+        "span": { "kind": "subject-bounds-height" }
+      }
+    },
+    {
+      "view": "mandible-dorsal",
+      "alt": "Dorsal view of the separated mandibles from harbour porpoise skull specimen SPEC-0019.",
+      "cutout_source": "curator"
+    }
+  ]
+}
