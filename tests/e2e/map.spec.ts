@@ -21,11 +21,11 @@ test("map-first desktop layout renders the provider map and complete synchronize
   );
   await expect(page.locator(".maplibregl-canvas")).toBeVisible();
   await expect(
-    page.getByRole("heading", { level: 2, name: "18 matching specimens" }),
+    page.getByRole("heading", { level: 2, name: "19 matching specimens" }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: /Show .* on map/ }),
-  ).toHaveCount(18);
+  ).toHaveCount(19);
   await expect(page.getByRole("link", { name: "OpenFreeMap" })).toBeVisible();
 
   const workspace = await page.locator(".map-workspace").boundingBox();
@@ -455,7 +455,7 @@ test("mobile keeps the map primary and exposes the complete result sheet", async
   const geometry = await canvas.boundingBox();
   expect(geometry!.height).toBeGreaterThan(430);
   const trigger = page.getByRole("button", {
-    name: "View 18 specimen records",
+    name: "View 19 specimen records",
   });
   await expect(trigger).toBeVisible();
   await trigger.click();
@@ -463,7 +463,7 @@ test("mobile keeps the map primary and exposes the complete result sheet", async
   await expect(sheet).toHaveClass(/is-open/);
   await expect(
     sheet.getByRole("button", { name: /Show .* on map/ }),
-  ).toHaveCount(18);
+  ).toHaveCount(19);
   await sheet.locator(".map-results-close").click();
   await expect(sheet).not.toHaveClass(/is-open/);
   expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
@@ -523,7 +523,7 @@ test("no-JavaScript output retains every exact record link", async ({
     page.getByText(/interactive map requires JavaScript/i),
   ).toBeVisible();
   await expect(page.getByRole("link", { name: "View specimen" })).toHaveCount(
-    18,
+    19,
   );
   await expect(page.locator(".maplibregl-canvas")).toHaveCount(0);
   await context.close();
@@ -549,7 +549,7 @@ test("no-WebGL and provider failure retain the semantic collection", async ({
   await expect(noWebGlPage.getByText(/cannot start WebGL/i)).toBeVisible();
   await expect(
     noWebGlPage.getByRole("link", { name: "View specimen" }),
-  ).toHaveCount(18);
+  ).toHaveCount(19);
   await noWebGlContext.close();
 
   const providerContext = await browser.newContext();
@@ -567,7 +567,7 @@ test("no-WebGL and provider failure retain the semantic collection", async ({
   ).toBeVisible({ timeout: 15_000 });
   await expect(
     providerPage.getByRole("link", { name: "View specimen" }),
-  ).toHaveCount(18);
+  ).toHaveCount(19);
   expect(
     providerConsoleErrors.filter((message) =>
       /AJAXError|openfreemap/i.test(message),
