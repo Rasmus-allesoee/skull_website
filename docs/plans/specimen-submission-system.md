@@ -255,7 +255,7 @@ The header gains a `Contribute` item. This replaces the deferred `/contribute` c
 
 - Country: searchable list plus "Unknown".
 - Place name (recommended): public text with a warning against home addresses.
-- Map point (recommended, loaded on request): MapLibre on OpenFreeMap tiles, as on `/map`. Pin, typed coordinates, or pasted `55.34, 8.45`. Precision chips: Exact, about 100 m, 1 km, 10 km, 25 km, 100 km (the last added at the owner's request, 2026-12-04). The pin is published exactly where the person places it, and the chip is the uncertainty radius around it (owner decision Q2, 2026-12-02, as on iNaturalist). The form says this plainly beside the map, and suggests placing the pin on a less specific spot, such as the nearest village, when the exact place should stay private.
+- Map point (recommended, loaded on request): MapLibre on OpenFreeMap tiles, as on `/map`, but in the detailed Standard style, whose roads, paths and villages help place a pin (owner feedback, 2026-12-04). Pin, typed coordinates, or pasted `55.34, 8.45`. Precision chips: Exact, about 100 m, 1 km, 10 km, 25 km, 100 km (the last added at the owner's request, 2026-12-04). The pin is published exactly where the person places it, and the chip is the uncertainty radius around it (owner decision Q2, 2026-12-02, as on iNaturalist). The form says this plainly beside the map, and suggests placing the pin on a less specific spot, such as the nearest village, when the exact place should stay private.
 - Date found (recommended): year, optional month, optional day, or "Don't know".
 - How did you get it? (recommended): Roadkill, Washed up on a beach, Found in nature, Hunting, Captive animal (zoo, farm, pet), Gift or donation, Purchased (P8), Other, Unknown.
 - Found by someone else? (optional): their public credit.
@@ -752,7 +752,9 @@ Each gate ends with verified evidence and a local commit, following AGENTS.md §
 
 ### Gate 3 — The form, in package mode
 
-**In progress** (project status sections 0.49–0.51). Done 2026-12-02: owner decisions Q1 and Q2; photo-quality calibration; `/contribute/submit` with every step, drafts, batch "start from this one", the taxon picker, the map picker, photo checks in a worker, Review and package download; its CSP; Playwright journeys. Open: the point-outside-country warning (needs public-domain border data, owner approval to download) and the owner's acceptance with three real specimens.
+**Complete 2026-12-04** (project status sections 0.49–0.52). Done: owner decisions Q1 and Q2; photo-quality calibration; `/contribute/submit` with every step, drafts, batch "start from this one", the taxon picker, the map picker, photo checks in a worker, Review and package download; its CSP; the point-outside-country warning (LOC-OUTSIDE, section 5.6); the owner's feedback on the first real entry; Playwright journeys.
+
+**Accepted by the owner on 2026-12-04** on the evaluation of one real specimen instead of three: a harbour porpoise (`SUB-0B4EFACJX6`, six cut-outs, fourteen measurements) whose dry-run ingest produced valid canonical files, a new taxon and six WebP masters. The bird and family-level cases are covered by a Playwright journey that broadens a razorbill to Alcidae and ingests the package in a dry run. As the owner asked, the porpoise package itself is ingested at the start of Gate 4.
 
 - `/contribute/submit` with all eight steps, drafts, batch "start from this one", the taxon picker (local + iNaturalist + GBIF), the map picker, photo checks in a worker, and the Review step. Package download instead of Submit.
 - Spikes recorded in section 17: upload codec and size targets; iNaturalist usage terms and rate limits; threshold calibration on the 104 photographs.
@@ -915,6 +917,7 @@ Keep this plan current during implementation:
 - 2026-12-02 — Owner decisions Q1 and Q2 (section 16): an incomplete skull records the length of what remains, and the map pin is published as placed. Gate 3 started.
 - 2026-12-02 — Gate 3, first part: photo-quality calibration on the owner's photographs. IMG-SHARP, IMG-EXPOSURE, IMG-FRAMING and the IMG-CAST tip apply to cut-outs; photos with a background wait for Gate 4's outline. IMG-BACKGROUND moves to Gate 4. IMG-FRAMING no longer checks "small in frame", which IMG-SUBJECT-RES covers.
 - 2026-12-02 — Gate 3, second part: `/contribute/submit` in package mode, with its CSP and journeys. As-built choices in section 4.3; the country-border warning waits for approval to download public-domain border data.
+- 2026-12-04 — Gate 3 complete. The owner entered a real specimen (a harbour porpoise) and accepted the gate on its evaluation; a Playwright journey covers a bird identified to family. Owner feedback implemented: distinct question titles and separators, the chosen-animal card, skull thumbnails for collection taxa, aligned photo slots, letterboxed tall photos, tray thumbnails, "Where to measure" diagrams, the Neonate age class, the Standard map, a 100 km precision and cleaning times with units. LOC-OUTSIDE added with Natural Earth borders (section 5.6). The owner accepts the draft answer labels for now and will adjust them as weak points show. New taxon names from iNaturalist follow the collection's sentence case.
 
 ## 20. Research references
 

@@ -490,7 +490,8 @@ test("a new species is confirmed with GBIF and photo warnings show in the slot",
   await page
     .getByLabel("Search by common, scientific or Danish name")
     .fill("eurasian lynx");
-  await page.getByRole("button", { name: /^Eurasian Lynx/ }).click();
+  // iNaturalist's "Eurasian Lynx", in the collection's sentence case.
+  await page.getByRole("button", { name: /^Eurasian lynx/ }).click();
   await expect(page.getByText("New to the collection").first()).toBeVisible();
   await expect(
     page.getByRole("button", { name: /Use the genus Lynx/ }),
@@ -517,6 +518,197 @@ test("a new species is confirmed with GBIF and photo warnings show in the slot",
   await expect(
     page.getByText("The dorsal photo must be a JPEG, PNG or WebP image."),
   ).toBeVisible();
+});
+
+const alcidaeMatch = {
+  usage: {
+    key: "2469",
+    name: "Alcidae Leach, 1820",
+    canonicalName: "Alcidae",
+    rank: "FAMILY",
+    status: "ACCEPTED",
+  },
+  classification: [
+    { key: "1", name: "Animalia", rank: "KINGDOM" },
+    { key: "44", name: "Chordata", rank: "PHYLUM" },
+    { key: "212", name: "Aves", rank: "CLASS" },
+    { key: "7192402", name: "Charadriiformes", rank: "ORDER" },
+    { key: "2469", name: "Alcidae", rank: "FAMILY" },
+  ],
+  diagnostics: { matchType: "EXACT", confidence: 99 },
+  additionalStatus: [],
+};
+
+test("a bird identified to family, with swapped coordinates and months, saves a package that ingest accepts", async ({
+  page,
+}, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await startSubmission(page);
+  // Later routes win: GBIF now confirms the family.
+  await page.route("https://api.gbif.org/**", (route) =>
+    route.fulfill({ json: alcidaeMatch }),
+  );
+
+  // 1. A collection bird, broadened to its family in one click.
+  await page
+    .getByLabel("Search by common, scientific or Danish name")
+    .fill("razorbill");
+  await page.getByRole("button", { name: /^Razorbill/ }).click();
+  await page.getByRole("button", { name: /Use the family Alcidae/ }).click();
+  await expect(page.locator(".taxon-chosen-detail")).toContainText(
+    "Alcidae · Family · Bird",
+  );
+  await expect(page.getByText("New to the collection").first()).toBeVisible();
+  await page.getByRole("radio", { name: /^Sure/ }).check();
+  await page.getByRole("button", { name: "Next" }).click();
+
+  // 2. One photo.
+  await page
+    .getByLabel("Choose photo for the lateral (side) view")
+    .setInputFiles(photos["lateral.png"]!);
+  await expect(page.getByText("Passed the checks")).toHaveCount(1, {
+    timeout: 30_000,
+  });
+  await page.getByRole("radio", { name: "To the right →" }).check();
+  await page.getByRole("button", { name: "Next" }).click();
+
+  // 3. The bird profile's measurements, with a diagram-free definition.
+  await page.getByLabel(/^Bill length/).fill("48");
+  await page.getByLabel(/^Maximum skull length/).fill("86");
+  await page.getByLabel(/^Maximum skull length/).blur();
+  await expect(page.locator(".measurement-diagram-toggle")).toHaveCount(0);
+  await page.getByRole("button", { name: "Next" }).click();
+
+  // 4. The new youngest age class.
+  await page.getByRole("radio", { name: /^2 · Good/ }).check();
+  await page.getByRole("radio", { name: /^Neonate/ }).check();
+  await page.getByRole("button", { name: "Next" }).click();
+
+  // 5. Coordinates typed the wrong way round are caught and swapped.
+  await page.getByLabel(/^Country where it was found/).selectOption("DK");
+  await page
+    .getByLabel("Type or paste coordinates (latitude, longitude)")
+    .fill("8.6, 56.95");
+  await page.getByRole("button", { name: "Use coordinates" }).click();
+  await page.getByRole("radio", { name: "About 100 km" }).check();
+  const outside = page.getByText(/The pin is far outside Denmark/);
+  await expect(outside).toBeVisible();
+  await page
+    .getByRole("button", { name: "Swap latitude and longitude" })
+    .click();
+  await expect(page.getByText("Pin: 56.95, 8.6")).toBeVisible();
+  await expect(outside).toHaveCount(0);
+  await page.getByLabel("Year").first().fill("2024");
+  await page.getByRole("radio", { name: "Found in nature" }).check();
+  await page.getByRole("button", { name: "Next" }).click();
+
+  // 6. Cleaning times in the units a person thinks in.
+  await page
+    .getByRole("checkbox", { name: "Maceration (soaking in water)" })
+    .check();
+  await page.getByLabel("How long did it take?").fill("5");
+  await page.getByLabel("Unit for the defleshing time").selectOption("months");
+  await page.getByRole("checkbox", { name: "Dish soap" }).check();
+  await page.getByLabel("How long was it degreased?").fill("2");
+  await page.getByLabel("Unit for the degreasing time").selectOption("weeks");
+  await expectNoAxeViolations(page);
+  await page.getByRole("button", { name: "Next" }).click();
+
+  // 7. Credit and rights.
+  await page.getByLabel(/^Your public credit name/).fill("Test Contributor");
+  for (const consent of [
+    "The photos are mine, or I have permission to use them",
+    "I grant the licence in the contributor terms",
+    "I legally own or hold the specimen",
+    "The specimen is not human",
+    "I have read the privacy notice",
+  ]) {
+    await page
+      .getByRole("checkbox", { name: new RegExp(`^${consent}`) })
+      .check();
+  }
+  await page.getByRole("button", { name: "Review", exact: true }).click();
+  await expect(page.getByText(/things? need fixing/)).toHaveCount(0);
+  await expect(
+    page.getByText("Maceration (soaking in water) · 5 months"),
+  ).toBeVisible();
+
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Save the package" }).click();
+  const file = testInfo.outputPath("bird-package.zip");
+  await (await download).saveAs(file);
+  const payload = JSON.parse(
+    new TextDecoder().decode(
+      unzipSync(new Uint8Array(readFileSync(file)))["submission.json"],
+    ),
+  );
+  expect(payload.answers).toMatchObject({
+    identification: {
+      taxon: { kind: "gbif", match: { rank: "FAMILY", family: "Alcidae" } },
+      confidence: "high",
+    },
+    biology: { age_class: "neonate" },
+    location: {
+      point: { latitude: 56.95, longitude: 8.6, precision: "100km" },
+    },
+    preparation: {
+      defleshing_duration: { value: 5, unit: "months" },
+      degreasing_duration: { value: 2, unit: "weeks" },
+    },
+  });
+
+  const output = execFileSync(
+    process.execPath,
+    [
+      "--import",
+      "tsx",
+      "scripts/submissions/ingest.ts",
+      file,
+      "--dry-run",
+      "--source",
+      "collection",
+    ],
+    { encoding: "utf8" },
+  );
+  expect(output).toContain("Dry run: nothing was written.");
+  expect(output).toContain('"slug": "alcidae-indet"');
+  expect(output).toContain('"identification_qualifier": "indet"');
+  expect(output).toContain('"age_class": "neonate"');
+  expect(output).toContain(
+    '"defleshing_duration_days": { "value": 152, "status": "approximate" }',
+  );
+  expect(output).toContain(
+    '"degreasing_duration_days": { "value": 14, "status": "measured" }',
+  );
+  expect(output).toContain('"coordinate_uncertainty_m": 100000');
+});
+
+test("a measurement's diagram opens beside the field", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await startSubmission(page);
+  await page
+    .getByLabel("Search by common, scientific or Danish name")
+    .fill("red fox");
+  await page.getByRole("button", { name: /^Red fox/ }).click();
+  await goToStep(page, /Measurements/);
+  const toggle = page.getByRole("button", {
+    name: "Where to measure maximum skull length",
+  });
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  const figure = page.getByRole("img", {
+    name: "Diagram of maximum skull length on the lateral skull",
+  });
+  await expect(figure).toBeVisible();
+  await expect(
+    page.getByRole("link", {
+      name: /All measurements on the Measurements page/,
+    }),
+  ).toHaveAttribute("href", "/methodology#measurement-definition-1");
+  await expectNoAxeViolations(page);
+  await toggle.click();
+  await expect(figure).toHaveCount(0);
 });
 
 test("the form works on a 375 px phone", async ({ page }) => {

@@ -69,7 +69,9 @@ function DiagramToggle({
         idPrefix={`${panelId}-${measurementKey}-thumbnail`}
       />
       <span className="measurement-diagram-toggle-text">
-        {open ? "Hide diagram" : "Where to measure"}
+        {/* A disclosure keeps its name; aria-expanded and the brass border
+            say whether the diagram is open. */}
+        Where to measure
         <span className="visually-hidden"> {label.toLowerCase()}</span>
       </span>
     </button>
