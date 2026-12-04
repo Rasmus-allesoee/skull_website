@@ -1047,8 +1047,24 @@
   background: #0b0d0c;
 }
 
-.measurement-diagram-toggle .measurement-diagram-figure {
+.measurement-diagram-figure {
+  position: relative;
   display: block;
+}
+
+.measurement-diagram-figure > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.measurement-diagram-figure-drawing {
+  overflow: visible;
+  filter: var(--measurement-outline);
+}
+
+.measurement-diagram-toggle .measurement-diagram-figure {
   width: 8rem;
   height: 5.35rem;
 }
@@ -1079,7 +1095,6 @@
 }
 
 .measurement-diagram-panel .measurement-diagram-figure {
-  display: block;
   width: 100%;
   height: auto;
   max-height: min(26rem, 60vh);
@@ -1128,6 +1143,12 @@
   stroke-width: 1.5;
 }
 
+.measurement-diagram-panel .measurement-diagram-figure-extension {
+  stroke-dasharray: 7 5;
+  stroke-linecap: butt;
+  stroke-width: 2;
+}
+
 .measurement-diagram-figure marker path {
   fill: var(--color-accent);
 }
@@ -1140,6 +1161,10 @@
 }
 
 @media (forced-colors: active) {
+  .measurement-diagram-figure-drawing {
+    filter: none;
+  }
+
   .measurement-diagram-figure-line,
   .measurement-diagram-figure-extension {
     stroke: CanvasText;
