@@ -41,3 +41,21 @@ const countryCodeSet = new Set(countryCodes);
 export function isCountryCode(value: string): boolean {
   return countryCodeSet.has(value);
 }
+
+let displayNames: Intl.DisplayNames | null | undefined;
+
+/** The English name of a country code, or the code where none is known. */
+export function countryName(code: string): string {
+  if (displayNames === undefined) {
+    try {
+      displayNames = new Intl.DisplayNames(["en"], { type: "region" });
+    } catch {
+      displayNames = null;
+    }
+  }
+  try {
+    return displayNames?.of(code) ?? code;
+  } catch {
+    return code;
+  }
+}

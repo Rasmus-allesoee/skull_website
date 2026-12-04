@@ -28,6 +28,7 @@ import { loadCanonicalRecords } from "../lib/records";
 import { writeSpecimenMaster } from "../lib/specimen-derivatives";
 import {
   analysePhotoBytes,
+  loadCountryBorders,
   loadRulesConfig,
   loadSubmissionArtifacts,
 } from "../lib/submission-artifacts";
@@ -88,6 +89,7 @@ try {
     specimens: [...specimenSources.values()],
     ranges,
     publishedPhotos: fingerprints,
+    borders: await loadCountryBorders(),
   });
   report(payload, result);
   if (dryRun) {

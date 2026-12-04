@@ -56,6 +56,22 @@ export function FindingList({
                 className="finding-fix"
                 onClick={() => {
                   const fix = finding.fix!;
+                  if ("point" in fix) {
+                    // A corrected map point keeps its chosen precision.
+                    updateAnswers((answers) => {
+                      const current = answers.location?.point;
+                      if (!current) return answers;
+                      return {
+                        ...answers,
+                        location: {
+                          ...answers.location,
+                          point: { ...current, ...fix.point },
+                        },
+                      };
+                    });
+                    touch(fix.field);
+                    return;
+                  }
                   const [, , field] = fix.field.split(".");
                   updateAnswers((answers) => {
                     const values = answers.measurements?.values ?? {};

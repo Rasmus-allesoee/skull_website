@@ -42,6 +42,14 @@ export const rulesConfigSchema = z.strictObject({
   dates: z.strictObject({
     earliest_plausible_year: z.number().int().min(1000),
   }),
+  location: z.strictObject({
+    /**
+     * LOC-OUTSIDE: how far outside its country's simplified border a pin may
+     * fall before the rule warns, covering coasts, islands and border
+     * crossings; a larger chosen precision widens it to that radius.
+     */
+    country_buffer_km: positive,
+  }),
   photos: z.strictObject({
     media_types: z.array(z.string()).min(1),
     min_long_edge_px: z.number().int().positive(),

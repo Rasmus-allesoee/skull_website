@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import sharp from "sharp";
@@ -8,6 +8,11 @@ import type {
   CompiledCollection,
   MediaAsset,
 } from "../../src/domain/content/types";
+import {
+  bordersByCode,
+  countryBordersFileSchema,
+} from "../../src/domain/submissions/borders";
+import type { CountryBorders } from "../../src/domain/submissions/borders";
 import { parseRulesConfig } from "../../src/domain/submissions/config";
 import type { RulesConfig } from "../../src/domain/submissions/config";
 import {
@@ -48,6 +53,44 @@ export async function loadRulesConfig(): Promise<RulesConfig> {
   );
 }
 
+/** Every country code's simplified border, from the reviewed file. */
+export async function loadCountryBorders(): Promise<CountryBorders> {
+  return bordersByCode(
+    countryBordersFileSchema.parse(
+      JSON.parse(
+        await readFile(
+          fromRepositoryRoot("content", "submissions", "country-borders.json"),
+          "utf8",
+        ),
+      ),
+    ),
+  );
+}
+
+/**
+ * One public file per country code for the form, which loads only the
+ * country a person chose: `public/generated/country-borders/DK.json`
+ * (2 KB) instead of the whole world (0.5 MB).
+ */
+async function writeCountryBorderFiles(borders: CountryBorders) {
+  const directory = fromRepositoryRoot(
+    "public",
+    "generated",
+    "country-borders",
+  );
+  await rm(directory, { recursive: true, force: true });
+  await mkdir(directory, { recursive: true });
+  await Promise.all(
+    Object.entries(borders).map(([code, border]) =>
+      writeFile(
+        path.join(directory, `${code}.json`),
+        JSON.stringify(border),
+        "utf8",
+      ),
+    ),
+  );
+}
+
 export async function writeSubmissionArtifacts(
   collection: CompiledCollection,
 ): Promise<{
@@ -68,6 +111,7 @@ export async function writeSubmissionArtifacts(
     `${JSON.stringify(fingerprints, null, 2)}\n`,
     "utf8",
   );
+  await writeCountryBorderFiles(await loadCountryBorders());
   return { ranges, fingerprints };
 }
 

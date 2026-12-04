@@ -1,3 +1,4 @@
+import type { CountryBorders } from "../borders";
 import type { RulesConfig } from "../config";
 import type { GuideLink } from "../fields";
 import type {
@@ -15,12 +16,17 @@ import type { SubmissionAnswers, SubmissionMode } from "../schema";
 export type Severity = "block" | "warn" | "tip";
 export type RuleScope = "field" | "cross-field" | "photo" | "submission";
 
-/** A one-click fix the form can offer, such as converting centimetres. */
-export interface FindingFix {
-  field: string;
-  value: number;
-  label: string;
-}
+/**
+ * A one-click fix the form can offer: a measurement value (converting
+ * centimetres), or a corrected map point (swapped coordinates).
+ */
+export type FindingFix =
+  | { field: string; value: number; label: string }
+  | {
+      field: "location.point";
+      point: { latitude: number; longitude: number };
+      label: string;
+    };
 
 export interface Finding {
   rule: string;
@@ -56,6 +62,12 @@ export interface RuleContext {
   taxa: readonly CollectionTaxon[];
   ranges?: ReferenceRanges | undefined;
   publishedPhotos?: PublishedPhotoFingerprints | undefined;
+  /**
+   * Country borders by ISO code (LOC-OUTSIDE). Ingest passes all of them;
+   * the form passes the chosen country's once it has loaded. A country
+   * without a border is not checked.
+   */
+  borders?: CountryBorders | undefined;
 }
 
 export interface RuleInput {

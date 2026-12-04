@@ -19,6 +19,7 @@ import {
 } from "../../../tests/fixtures/submissions/answers";
 import { answersFromRecord } from "../../../tests/fixtures/submissions/records";
 import {
+  loadCountryBorders,
   compileWithIngest,
   loadMediaSources,
   loadSpecimenSources,
@@ -45,6 +46,7 @@ beforeAll(() => {
     taxa: loadTaxonSources(),
     specimens: loadSpecimenSources(),
     ranges: buildReferenceRanges(getCollection()),
+    borders: loadCountryBorders(),
   };
 });
 
@@ -365,6 +367,13 @@ describe("ingest of the published collection", () => {
         },
       );
       expect(result.evaluation.blocking, original.specimen_id).toEqual([]);
+      // Every published point lies in or near its recorded country.
+      expect(
+        result.evaluation.findings.filter(
+          (finding) => finding.rule === "LOC-OUTSIDE",
+        ),
+        original.specimen_id,
+      ).toEqual([]);
 
       const produced = JSON.parse(
         result.files.find((file) => file.path.startsWith("content/specimens/"))!
@@ -398,9 +407,9 @@ describe("ingest of the published collection", () => {
         original.coordinate_precision === "approximate" &&
         radius !== undefined
       ) {
-        expected.coordinate_uncertainty_m = [100, 1000, 10000, 25000].find(
-          (chip) => chip >= radius,
-        );
+        expected.coordinate_uncertainty_m = [
+          100, 1000, 10000, 25000, 100000,
+        ].find((chip) => chip >= radius);
       }
       expect(produced, original.specimen_id).toEqual(expected);
     }

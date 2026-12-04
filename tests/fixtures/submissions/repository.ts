@@ -28,6 +28,11 @@ import type {
 } from "@/domain/content/types";
 
 import rulesConfigJson from "../../../content/submissions/rules-config.json";
+import {
+  bordersByCode,
+  countryBordersFileSchema,
+} from "@/domain/submissions/borders";
+import type { CountryBorders } from "@/domain/submissions/borders";
 import { parseRulesConfig } from "@/domain/submissions/config";
 import type { IngestFile } from "@/domain/submissions/ingest";
 
@@ -37,6 +42,20 @@ import type { IngestFile } from "@/domain/submissions/ingest";
 const root = process.cwd();
 
 export const rulesConfig = parseRulesConfig(rulesConfigJson);
+
+/** Every country code's simplified border (LOC-OUTSIDE). */
+export function loadCountryBorders(): CountryBorders {
+  return bordersByCode(
+    countryBordersFileSchema.parse(
+      JSON.parse(
+        readFileSync(
+          path.join(root, "content/submissions/country-borders.json"),
+          "utf8",
+        ),
+      ),
+    ),
+  );
+}
 
 function readJsonDirectory(directory: string): unknown[] {
   const absolute = path.join(root, directory);

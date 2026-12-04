@@ -52,6 +52,11 @@ import {
   saveDraft,
 } from "./draftStore";
 import type { DraftSummary } from "./draftStore";
+import {
+  loadCountryBorder,
+  loadedCountryBorder,
+  subscribeCountryBorders,
+} from "./countryBorders";
 import { SubmissionFormContext, useSubmissionForm } from "./formContext";
 import type {
   PhotoSlotState,
@@ -363,6 +368,18 @@ function DraftEditor({
     };
   }, [collectionTaxa]);
 
+  // LOC-OUTSIDE needs only the chosen country's border, fetched once a pin
+  // and a country are both given.
+  const country = draft.answers.location?.country;
+  const hasPoint = draft.answers.location?.point !== undefined;
+  useEffect(() => {
+    if (country && hasPoint) loadCountryBorder(country);
+  }, [country, hasPoint]);
+  const border = useSyncExternalStore(
+    subscribeCountryBorders,
+    () => loadedCountryBorder(country),
+    () => undefined,
+  );
   const context = useMemo(
     () => ({
       config,
@@ -370,8 +387,9 @@ function DraftEditor({
       taxa: pickerTaxa,
       ranges: ranges ?? undefined,
       publishedPhotos: publishedPhotos ?? undefined,
+      borders: country && border ? { [country]: border } : undefined,
     }),
-    [config, today, pickerTaxa, ranges, publishedPhotos],
+    [config, today, pickerTaxa, ranges, publishedPhotos, country, border],
   );
   const evaluation = useMemo(
     () =>

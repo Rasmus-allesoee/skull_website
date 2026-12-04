@@ -1,4 +1,12 @@
-import { isCountryCode } from "@/domain/vocabulary/countries";
+import { pointPrecisionChoices } from "@/domain/vocabulary/choices";
+import { countryName, isCountryCode } from "@/domain/vocabulary/countries";
+
+import {
+  distanceToCountryKm,
+  isNearCountry,
+  suggestedCorrections,
+} from "../borders";
+import { formatCoordinates, roundCoordinate } from "../coordinates";
 
 import { applicableFields } from "../fields";
 import type { SubmissionAnswers } from "../schema";
@@ -420,6 +428,83 @@ export const recordRules: RuleDefinition[] = [
             },
           ]
         : [];
+    },
+  },
+  {
+    id: "LOC-OUTSIDE",
+    revision: 1,
+    scope: "cross-field",
+    severity: "warn",
+    title: "The map point is outside the chosen country",
+    guide: { page: "data-guide", anchor: "location" },
+    runsIn: everywhere,
+    check: ({ answers, context }) => {
+      const { country, point } = answers.location ?? {};
+      if (!point || !country || country === "unknown") return [];
+      const border = context.borders?.[country];
+      const { latitude, longitude } = point;
+      if (
+        !border ||
+        Math.abs(latitude) > 90 ||
+        Math.abs(longitude) > 180 ||
+        (latitude === 0 && longitude === 0)
+      ) {
+        // No border to check against, or LOC-POINT already blocks.
+        return [];
+      }
+      // The pin may be anywhere in its stated uncertainty, so a coarse
+      // precision widens the buffer to its radius.
+      const radiusKm =
+        (pointPrecisionChoices.find(
+          (choice) => choice.value === point.precision,
+        )?.uncertaintyM ?? 0) / 1000;
+      const bufferKm = Math.max(
+        context.config.location.country_buffer_km,
+        radiusKm,
+      );
+      if (isNearCountry(border, point, bufferKm)) return [];
+      const name = countryName(country);
+      const distance = distanceToCountryKm(border, point);
+      // Distances are local-projection estimates: good to a few per cent up
+      // to about 1,000 km, so farther ones are not given as a number.
+      const away =
+        distance >= 1000
+          ? "far"
+          : `about ${(distance < 100
+              ? Math.round(distance / 5) * 5
+              : Math.round(distance / 10) * 10
+            ).toLocaleString("en")} km`;
+      const candidates = suggestedCorrections(point).filter((candidate) =>
+        isNearCountry(border, candidate.point, bufferKm),
+      );
+      // A reading that lands inside the country beats one beside it.
+      const correction =
+        candidates.find(
+          (candidate) => distanceToCountryKm(border, candidate.point) === 0,
+        ) ?? candidates[0];
+      if (!correction) {
+        return [
+          {
+            field: "location.point",
+            message: `The pin is ${away} outside ${name}, the country chosen above. Check the pin and the country.`,
+          },
+        ];
+      }
+      const corrected = {
+        latitude: roundCoordinate(correction.point.latitude),
+        longitude: roundCoordinate(correction.point.longitude),
+      };
+      return [
+        {
+          field: "location.point",
+          message: `The pin is ${away} outside ${name}, the country chosen above. ${correction.label} (${formatCoordinates(corrected)}) would put it in ${name}.`,
+          fix: {
+            field: "location.point",
+            point: corrected,
+            label: correction.label,
+          },
+        },
+      ];
     },
   },
   {

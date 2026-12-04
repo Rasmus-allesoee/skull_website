@@ -11,3 +11,4 @@ test-results/
 *.md
 LICENSE
 pnpm-lock.yaml
+country-borders.json

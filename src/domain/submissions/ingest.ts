@@ -25,6 +25,7 @@ import { pointPrecisionChoices } from "@/domain/vocabulary/choices";
 import { collectionCommonName } from "@/domain/taxonomy/common-names";
 import { gbifMatchEndpoint } from "@/domain/taxonomy/gbif";
 
+import type { CountryBorders } from "./borders";
 import type { RulesConfig } from "./config";
 import {
   collectionTaxaFromSources,
@@ -68,6 +69,7 @@ export interface IngestContext {
   reservedIds?: readonly string[];
   ranges?: ReferenceRanges;
   publishedPhotos?: PublishedPhotoFingerprints;
+  borders?: CountryBorders;
 }
 
 export interface IngestFile {
@@ -140,6 +142,7 @@ export function ingestProposal(
       taxa,
       ranges: context.ranges,
       publishedPhotos: context.publishedPhotos,
+      borders: context.borders,
     },
     proposal.acknowledgements,
   );

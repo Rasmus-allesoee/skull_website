@@ -8,6 +8,9 @@
   "dates": {
     "earliest_plausible_year": 1900
   },
+  "location": {
+    "country_buffer_km": 25
+  },
   "photos": {
     "media_types": ["image/jpeg", "image/png", "image/webp"],
     "min_long_edge_px": 1600,

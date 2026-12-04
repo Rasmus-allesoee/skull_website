@@ -686,7 +686,7 @@ System fields: `publication_status` published, `uploaded_on` and the new taxon's
 
 ### Rules and thresholds
 
-`content/submissions/rules-config.json` holds every tunable threshold: text limits, the earliest plausible year, photo type, size and duplicate distances, absolute measurement maxima per class, measurement relations and the plausibility tolerances. Its schema refuses a blocking relation that is not part–whole by definition; today that is only prepared skull mass ≤ body mass. The ruleset identifier, `rules-` plus a hash of the rules' IDs, revisions and severities and of this file, changes with any edit and is recorded with each submission.
+`content/submissions/rules-config.json` holds every tunable threshold: text limits, the earliest plausible year, the country buffer, photo type, size and duplicate distances, absolute measurement maxima per class, measurement relations and the plausibility tolerances. Its schema refuses a blocking relation that is not part–whole by definition; today that is only prepared skull mass ≤ body mass. The ruleset identifier, `rules-` plus a hash of the rules' IDs, revisions and severities and of this file, changes with any edit and is recorded with each submission.
 
 | Area | Block | Warn | Tip |
 |---|---|---|---|
@@ -695,11 +695,13 @@ System fields: `publication_status` published, `uploaded_on` and the new taxon's
 | Photos | IMG-TYPE, IMG-SIZE, IMG-DUP-SELF, IMG-DUP-PUBLISHED | IMG-SIMILAR-PUBLISHED, IMG-SUBJECT-RES, IMG-SHARP, IMG-EXPOSURE, IMG-FRAMING (the last three for cut-outs; see below) | IMG-CAST |
 | Measurements | MEAS-VALUE, MEAS-PROFILE, MEAS-BOUND, MEAS-PART | MEAS-RELATION, MEAS-UNIT (with a one-click conversion), MEAS-RANGE (for a Poor or Fragmentary skull, only values above the range) | MEAS-REMAINING (an incomplete skull without a condition description) |
 | Text | TEXT-LENGTH, TEXT-CONTROL | TEXT-CONTACT (not for the private note), TEXT-ADDRESS | — |
-| Dates and location | DATE-INVALID, DATE-FUTURE, LOC-COUNTRY, LOC-POINT | DATE-HISTORIC | — |
+| Dates and location | DATE-INVALID, DATE-FUTURE, LOC-COUNTRY, LOC-POINT | DATE-HISTORIC, LOC-OUTSIDE (a pin more than 25 km, or its precision radius, outside the chosen country; offers swapped coordinates or a lost minus sign when either lands inside) | — |
 | Biology and preparation | OBS-DESCRIPTION, TEETH-COUNT, PREP-CLEANED, PREP-METHODS, PREP-AMOUNT | — | — |
 | Credit, contact and terms | CREDIT-PHOTOGRAPHER, CONTACT-EMAIL, TERMS-VERSION | CREDIT-EMAIL | — |
 
 Countries are the 249 ISO 3166-1 alpha-2 codes plus `XK` (Kosovo), from a fixed list in `src/domain/vocabulary/countries.ts`.
+
+`content/submissions/country-borders.json` (schema version 1) holds simplified Natural Earth admin-0 borders (public domain; notice in `licenses/`): its source with version, URL and SHA-256, the simplification tolerance and decimals, one entry per ISO code with a bounding box and flat `[longitude, latitude, …]` rings, and `aliases` for territories drawn inside another code's shape. It is built only by `pnpm submissions:borders` from the downloaded shapefile, never edited by hand. LOC-OUTSIDE checks a code only when it has a border, so a code without one never warns.
 
 A photo's description may carry `quality` (version 1): `mask` (`alpha` for a cut-out, `estimated` for a photo with a background), `blur` (0 sharp to 1 blurred), `clipped_highlights` (share of subject pixels), `highlight_level` (luma the brightest 2% of the subject reaches), `cast_a` and `cast_b` (CIELAB) and `edge_contact` (share of the border the subject touches). `src/domain/submissions/photo-metrics.ts` computes them in the browser and again in ingest, which never trusts a package's values. The quality rules read them only when `mask` is `alpha`; the plan's section 17 records why and how the thresholds were calibrated.
 
@@ -709,6 +711,8 @@ The content build writes two replaceable artifacts to `.generated/`:
 
 - `submission-reference-ranges-v1.json`: for every measurement, the count, minimum, maximum and median of published values per taxon, genus, family, order and class (keyed by taxon ID and scientific names). Poor and Fragmentary skulls are left out, because their values describe what remains.
 - `submission-photo-fingerprints-v1.json`: a 256-bit difference hash and its mirror for each published photograph, computed by `src/domain/submissions/photo-fingerprint.ts` at 512 px. A cache keyed by each file's SHA-256 keeps rebuilds fast.
+
+It also writes `public/generated/country-borders/{CODE}.json`, one border per country code (aliases resolved), so the form fetches only the country a person chose.
 
 ### The form
 

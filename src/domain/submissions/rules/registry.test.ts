@@ -13,6 +13,7 @@ import {
   today,
 } from "../../../../tests/fixtures/submissions/answers";
 import {
+  loadCountryBorders,
   loadSpecimenSources,
   loadTaxonSources,
   rulesConfig,
@@ -62,6 +63,7 @@ beforeAll(() => {
     today,
     taxa: collectionTaxaFromSources(loadTaxonSources(), loadSpecimenSources()),
     ranges: buildReferenceRanges(getCollection()),
+    borders: loadCountryBorders(),
     publishedPhotos: {
       schema_version: 1,
       grid_size: fingerprintGridSize,
@@ -805,6 +807,70 @@ const cases: Record<string, Case[]> = {
       fires: true,
     },
   ],
+  "LOC-OUTSIDE": [
+    {
+      name: "a Swedish pin with Denmark chosen",
+      change: (a) => (a.location!.country = "DK"),
+      field: "location.point",
+      fires: true,
+    },
+    {
+      name: "latitude and longitude swapped",
+      change: (a) =>
+        (a.location!.point = {
+          latitude: 14.6,
+          longitude: 63.2,
+          precision: "10km",
+        }),
+      fires: true,
+    },
+    {
+      name: "a pin 5 km over the border",
+      change: (a) => {
+        a.location!.country = "DK";
+        a.location!.point = {
+          latitude: 54.78,
+          longitude: 9.43,
+          precision: "exact",
+        };
+      },
+      fires: false,
+    },
+    {
+      name: "Lübeck, 95 km from Denmark, exact",
+      change: (a) => {
+        a.location!.country = "DK";
+        a.location!.point = {
+          latitude: 53.87,
+          longitude: 10.69,
+          precision: "exact",
+        };
+      },
+      fires: true,
+    },
+    {
+      name: "Lübeck with a 100 km precision",
+      change: (a) => {
+        a.location!.country = "DK";
+        a.location!.point = {
+          latitude: 53.87,
+          longitude: 10.69,
+          precision: "100km",
+        };
+      },
+      fires: false,
+    },
+    {
+      name: "a country without a border",
+      change: (a) => (a.location!.country = "BV"),
+      fires: false,
+    },
+    {
+      name: "an unknown country",
+      change: (a) => (a.location!.country = "unknown"),
+      fires: false,
+    },
+  ],
   "OBS-DESCRIPTION": [
     {
       name: "pathology yes without description",
@@ -1029,6 +1095,65 @@ describe("evaluation", () => {
       label: "Convert to 140 mm",
     });
     expect(finding?.message).toContain("the order Carnivora");
+  });
+
+  it("offers to swap coordinates that land in the chosen country swapped", () => {
+    const answers = mammal();
+    answers.location!.country = "DK";
+    answers.location!.point = {
+      latitude: 8.7654321,
+      longitude: 55.3312345678,
+      precision: "1km",
+    };
+    const finding = evaluateSubmission(
+      { answers, mode: "package", termsVersion },
+      context,
+    ).warnings.find((entry) => entry.rule === "LOC-OUTSIDE");
+    expect(finding?.fix).toEqual({
+      field: "location.point",
+      // Seven decimals, as ingest keeps them.
+      point: { latitude: 55.3312346, longitude: 8.7654321 },
+      label: "Swap latitude and longitude",
+    });
+    expect(finding?.message).toBe(
+      "The pin is far outside Denmark, the country chosen above. Swap latitude and longitude (55.3312346, 8.7654321) would put it in Denmark.",
+    );
+  });
+
+  it("offers a lost minus sign for a pin in the western hemisphere", () => {
+    const answers = mammal();
+    answers.location!.country = "US";
+    answers.location!.point = {
+      latitude: 39,
+      longitude: 100,
+      precision: "10km",
+    };
+    const finding = evaluateSubmission(
+      { answers, mode: "package", termsVersion },
+      context,
+    ).warnings.find((entry) => entry.rule === "LOC-OUTSIDE");
+    expect(finding?.fix).toMatchObject({
+      point: { latitude: 39, longitude: -100 },
+      label: "Make the longitude west (negative)",
+    });
+  });
+
+  it("names the distance to the chosen country when no correction fits", () => {
+    const answers = mammal();
+    answers.location!.country = "DK";
+    answers.location!.point = {
+      latitude: 53.87,
+      longitude: 10.69,
+      precision: "exact",
+    };
+    const finding = evaluateSubmission(
+      { answers, mode: "package", termsVersion },
+      context,
+    ).warnings.find((entry) => entry.rule === "LOC-OUTSIDE");
+    expect(finding?.fix).toBeUndefined();
+    expect(finding?.message).toMatch(
+      /^The pin is about \d+ km outside Denmark, the country chosen above\. Check the pin and the country\.$/,
+    );
   });
 
   it("changes the ruleset identifier when a threshold changes", () => {
