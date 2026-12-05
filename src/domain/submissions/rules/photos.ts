@@ -2,6 +2,7 @@ import { canonicalViews } from "@/domain/content/types";
 import type { CanonicalView } from "@/domain/content/types";
 
 import type { RulesConfig } from "../config";
+import { retakeTips } from "../cutout";
 import { fingerprintDistance } from "../photo-fingerprint";
 import { photoQualityVersion } from "../photo-metrics";
 import type { PhotoAnswer } from "../schema";
@@ -11,8 +12,10 @@ import type { FindingDraft, RuleDefinition, RuleSubject } from "./types";
  * Photo rules, decided from a photo's description: type, size, duplicates
  * and the pixel statistics of `photo-metrics.ts` (sharpness, exposure,
  * framing, colour cast), whose thresholds were calibrated on the owner's
- * photographs (plan sections 5.4 and 17). IMG-BACKGROUND waits for Gate 4:
- * whether a background is plain enough depends on the cut-out method.
+ * photographs (plan sections 5.4 and 17). IMG-CUTOUT reports processing's
+ * checks on an automatic cut-out (`cutout.ts`); it replaces the planned
+ * IMG-BACKGROUND, because the cut-out itself shows whether a background
+ * was plain enough.
  */
 
 const viewNames: Record<CanonicalView, string> = {
@@ -298,13 +301,34 @@ export const photoRules: RuleDefinition[] = [
       return `The ${viewNames[view]} photo has a ${tint} colour cast. Daylight, or your camera's white-balance setting, shows the bone's true colour.`;
     }),
   },
+  {
+    id: "IMG-CUTOUT",
+    revision: 1,
+    scope: "photo",
+    severity: "warn",
+    title: "The automatic cut-out is uncertain or needs a new photo",
+    guide: { page: "photo-guide", anchor: "background" },
+    runsIn: ["processing"],
+    check: eachPhoto((view, photo) => {
+      const cutout = photo.cutout;
+      if (!cutout || cutout.outcome === "clean") return null;
+      if (cutout.outcome === "rough-edge") {
+        return `The automatic cut-out of the ${viewNames[view]} photo was uncertain, so a slightly wider outline was used. It keeps all the bone and may keep a thin rim of background.`;
+      }
+      const tips = cutout.reasons.flatMap((reason) =>
+        reason === "disagreement" ? [] : [retakeTips[reason]],
+      );
+      return `The background could not be removed cleanly from the ${viewNames[view]} photo. ${tips.join(" ")}`;
+    }),
+  },
 ];
 
 /**
  * The photo's quality statistics when its subject outline is exact: a
- * transparent cut-out. For a photo with a background, the outline is only
+ * transparent cut-out, or a photo whose automatic cut-out processing
+ * re-measured. For a photo with a background, the outline is otherwise only
  * estimated and also takes in stands, plates and cloth (plan section 17,
- * calibration), so the quality rules wait for Gate 4's automatic cut-out.
+ * calibration).
  */
 function exactQuality(photo: PhotoAnswer) {
   const quality = photo.quality;

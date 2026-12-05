@@ -43,6 +43,22 @@ let context: RuleContext;
 const hash = (fill: string) => fill.repeat(fingerprintGridSize ** 2 / 4);
 
 /** Quality statistics of a well-exposed, sharp cut-out, with overrides. */
+const cutout = (
+  outcome: NonNullable<PhotoAnswer["cutout"]>["outcome"],
+  reasons: NonNullable<PhotoAnswer["cutout"]>["reasons"],
+): NonNullable<PhotoAnswer["cutout"]> => ({
+  method: "birefnet-general@244",
+  outcome,
+  reasons,
+  signals: {
+    edge_contact: 0,
+    agreement: reasons.includes("disagreement") ? 0.9 : 0.98,
+    mirror: reasons.includes("reflection") ? 0.85 : 0.2,
+    ring_luminance: 12,
+    foreground: 0.3,
+  },
+});
+
 const quality = (
   overrides: Partial<NonNullable<PhotoAnswer["quality"]>> = {},
 ): NonNullable<PhotoAnswer["quality"]> => ({
@@ -510,6 +526,35 @@ const cases: Record<string, Case[]> = {
       change: (a) =>
         (a.photos!.oblique = photo("oblique", {
           quality: quality({ cast_a: -2.7, cast_b: 17.7 }),
+        })),
+      fires: false,
+    },
+  ],
+  "IMG-CUTOUT": [
+    {
+      name: "an uncertain outline on a dark background (rough edge)",
+      change: (a) =>
+        (a.photos!.oblique = photo("oblique", {
+          has_alpha: false,
+          cutout: cutout("rough-edge", ["disagreement"]),
+        })),
+      fires: true,
+    },
+    {
+      name: "a reflection in a glass plate",
+      change: (a) =>
+        (a.photos!.lateral = photo("lateral", {
+          has_alpha: false,
+          cutout: cutout("retake", ["reflection"]),
+        })),
+      fires: true,
+    },
+    {
+      name: "a clean automatic cut-out",
+      change: (a) =>
+        (a.photos!.oblique = photo("oblique", {
+          has_alpha: false,
+          cutout: cutout("clean", []),
         })),
       fires: false,
     },

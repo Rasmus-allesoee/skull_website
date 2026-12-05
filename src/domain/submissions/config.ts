@@ -68,6 +68,29 @@ export const rulesConfigSchema = z.strictObject({
       cast_reference: z.strictObject({ a: z.number(), b: z.number() }),
       max_cast_distance: z.number().positive(),
     }),
+    /**
+     * Automatic cut-out checks (`cutout.ts`, IMG-CUTOUT). Planes are
+     * assessed with the photo's long edge at `assessment_long_edge` pixels;
+     * pixel distances are at that size.
+     */
+    cutout: z.strictObject({
+      assessment_long_edge: z.number().int().positive(),
+      /** Probability at which a pixel belongs to the mask. */
+      threshold: z.number().gt(0).lt(1),
+      /** Least share of the frame a skull covers. */
+      min_foreground: z.number().min(0).lt(1),
+      max_edge_contact: z.number().min(0).lt(1),
+      /** Least intersection over union of the two models' masks. */
+      min_agreement: z.number().gt(0).lte(1),
+      /** Least mirror correlation for a reflection under a lateral or oblique view. */
+      min_mirror: z.number().gt(0).lt(1),
+      /** Inner and outer distance of the ring outside the mask, in pixels. */
+      ring_px: z.tuple([z.number().nonnegative(), z.number().positive()]),
+      /** Brightest ring (0–255) on which a rough edge stays nearly invisible. */
+      max_dark_ring_luminance: z.number().min(0).max(255),
+      /** How far the safe mask widens the union of both masks, in pixels. */
+      safe_margin_px: z.number().nonnegative(),
+    }),
   }),
   measurements: z.strictObject({
     max_decimals: z.number().int().nonnegative(),

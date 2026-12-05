@@ -5,7 +5,7 @@ This directory holds maintained plans for substantial features and migrations. S
 | Plan | Status | Next action |
 | --- | --- | --- |
 | [Specimen 3D viewer](3d-specimen-viewer.md) | Approved 2026-11-13; released in v1.2.0 with five models on the free Cloudflare host (2026-11-30) | Real-device GPU acceptance; later models follow `pnpm models:publish` |
-| [Specimen submission system](specimen-submission-system.md) | Approved 2026-12-01 with every recommendation (P1–P12); [ADR 0016](../decisions/0016-reviewed-community-specimen-submissions.md) Accepted; in implementation on `agent/specimen-submission-system` | Gates 0–3 complete (Gate 3: the form in package mode at `/contribute/submit`, accepted 2026-12-04); Gate 4 (cut-outs and photo processing) in progress: the porpoise is ingested as `SPEC-0019`; the cut-out benchmark scored four learned candidates and BiRefNet general leads; BiRefNet Dynamic, the owner's sample sign-off and the failure policy are next |
+| [Specimen submission system](specimen-submission-system.md) | Approved 2026-12-01 with every recommendation (P1–P12); [ADR 0016](../decisions/0016-reviewed-community-specimen-submissions.md) Accepted; in implementation on `agent/specimen-submission-system` | Gates 0–3 complete (Gate 3: the form in package mode at `/contribute/submit`, accepted 2026-12-04); Gate 4 (cut-outs and photo processing) in progress: the porpoise is ingested as `SPEC-0019`; BiRefNet Dynamic (with lite as second opinion) won the cut-out benchmark and now cuts out photos in package-mode ingest under the owner's failure policy ([ADR 0018](../decisions/0018-automatic-cutouts-python-worker.md)); the photo-consistency signal is next |
 
 ## Queued, not yet planned
 

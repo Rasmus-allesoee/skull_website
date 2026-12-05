@@ -33,6 +33,7 @@ Each ADR contains context, decision, consequences, considered alternatives, and 
 - [0014 — Turntable model card previews](0014-turntable-model-card-previews.md) — renders a 36-frame turntable sheet per model from the viewer, makes frame 0 the shared-view poster, and scrubs it on catalog cards.
 - [0016 — Reviewed community specimen submissions](0016-reviewed-community-specimen-submissions.md) — approved 2026-12-01. A narrow hosted intake, private transient storage, a private review repository and automatic public pull requests after the owner's one-click approval; see [the submission plan](../plans/specimen-submission-system.md).
 - [0017 — Per-record canonical sources](0017-per-record-canonical-sources.md) — one JSON file per taxon and specimen with omission-as-missing semantics; supersedes ADR 0002's source format.
+- [0018 — Automatic cut-outs in a pinned Python worker](0018-automatic-cutouts-python-worker.md) — BiRefNet Dynamic with BiRefNet lite as second opinion, inference only in Python, checks and the owner's failure policy in TypeScript.
 
 ## Most recent decision audit
 

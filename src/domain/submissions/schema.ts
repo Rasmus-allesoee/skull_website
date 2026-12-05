@@ -159,6 +159,11 @@ const fingerprintSchema = z.strictObject({
   mirrored: z.string().regex(/^[0-9a-f]+$/),
 });
 
+/** An automatic cut-out's `method@version`, as media declarations record it. */
+const cutoutMethodSchema = z
+  .string()
+  .regex(/^[a-z0-9]+(?:[-_.][a-z0-9]+)*@[A-Za-z0-9][\w.-]*$/);
+
 /**
  * One photo, described by the browser after decoding it (Gate 3) or by the
  * processing step from the uploaded bytes. `file` is the photo's path in a
@@ -199,6 +204,33 @@ const photoShape = {
       cast_a: z.number().min(-200).max(200),
       cast_b: z.number().min(-200).max(200),
       edge_contact: share,
+    })
+    .optional(),
+  /**
+   * The automatic cut-out of a photo with a background and its checks
+   * (`cutout.ts`, IMG-CUTOUT). Only processing fills it in; ingest replaces
+   * whatever a package says.
+   */
+  cutout: z
+    .strictObject({
+      method: cutoutMethodSchema,
+      outcome: z.enum(["clean", "rough-edge", "retake"]),
+      reasons: z.array(
+        z.enum([
+          "empty",
+          "edge",
+          "reflection",
+          "disagreement",
+          "light-background",
+        ]),
+      ),
+      signals: z.strictObject({
+        edge_contact: share,
+        agreement: share,
+        mirror: z.number().min(-1).max(1).nullable(),
+        ring_luminance: z.number().min(0).max(255),
+        foreground: share,
+      }),
     })
     .optional(),
 };
@@ -413,10 +445,7 @@ export const proposalSchema = z.strictObject({
       .optional(),
     /** Automatic cut-outs made by processing (Gate 4), as `method@version`. */
     cutouts: z
-      .partialRecord(
-        z.enum(canonicalViews),
-        z.string().regex(/^[a-z0-9]+(?:[-_.][a-z0-9]+)*@[A-Za-z0-9][\w.-]*$/),
-      )
+      .partialRecord(z.enum(canonicalViews), cutoutMethodSchema)
       .optional(),
   }),
 });

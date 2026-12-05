@@ -33,6 +33,7 @@
     "comparison:audit": "node --import tsx scripts/audit-comparison-calibrations.ts",
     "taxonomy:refresh": "node --import tsx scripts/refresh-taxonomy.ts",
     "submissions:borders": "node --import tsx scripts/submissions/build-borders.ts",
+    "submissions:cutout-setup": "node --import tsx scripts/submissions/cutout-setup.ts",
     "submissions:ingest": "node --import tsx scripts/submissions/ingest.ts",
     "submissions:photo-report": "node --import tsx scripts/submissions/photo-report.ts",
     "lint": "eslint . --max-warnings=0",

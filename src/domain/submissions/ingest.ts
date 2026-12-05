@@ -725,7 +725,7 @@ function buildMediaDeclaration(
     const automatic = proposal.review.cutouts?.[view];
     if (!automatic && !photo.has_alpha) {
       throw new IngestError(
-        `${proposal.submission_id}: the ${view} photo has no transparent background. Automatic cut-outs arrive with Gate 4; until then, supply a transparent cut-out.`,
+        `${proposal.submission_id}: the ${view} photo has no transparent background and no automatic cut-out (review.cutouts).`,
       );
     }
     return [

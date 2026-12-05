@@ -1,0 +1,20 @@
+# Inference dependencies of the automatic cut-out worker (worker.py), pinned.
+# `pnpm submissions:cutout-setup` installs them into the ignored virtual
+# environment .staging/cutout-env with Python 3.10–3.12.
+#
+# Linux and Windows take PyTorch's CPU-only wheels from its own index; macOS
+# takes them from PyPI. 2.2.2 is the last PyTorch with Intel Mac wheels, so
+# NumPy stays below 2 and transformers at 4.49 (5.x needs PyTorch 2.6).
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.2.2 ; sys_platform == "darwin"
+torchvision==0.17.2 ; sys_platform == "darwin"
+torch==2.7.1+cpu ; sys_platform != "darwin"
+torchvision==0.22.1+cpu ; sys_platform != "darwin"
+numpy==1.26.4
+pillow==13.0.0
+transformers==4.49.0
+timm==1.0.31
+kornia==0.8.3
+einops==0.8.2
+safetensors==0.8.0
+onnxruntime==1.23.2

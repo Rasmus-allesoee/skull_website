@@ -84,6 +84,8 @@ There are no accounts, public forms, mutations, database calls, server actions f
 
 Gate 2 added only the backend-independent part: the pure submission domain in `src/domain/submissions/` (payload schema, field and rule registries, state machine, signed status tokens, package reading and pure ingest) and the local `pnpm submissions:ingest` command. The browser form, the intake route handlers and the review workflows will all call the same `evaluateSubmission` and `ingestProposal`, so every entry point applies the same rules and writes byte-identical records. Contract details: [content data model](content_data_model.md) section 20.
 
+Gate 4 adds automatic cut-outs to ingest ([ADR 0018](decisions/0018-automatic-cutouts-python-worker.md)). A pinned Python worker (`scripts/submissions/cutout/worker.py`) only runs the models and writes probability planes; the checks and the owner's failure policy are the pure `src/domain/submissions/cutout.ts`, and `scripts/lib/cutout.ts` builds the cut-out and a review sheet. The environment and models live in ignored `.staging/` and are prepared by `pnpm submissions:cutout-setup`. The build, `pnpm check` and CI never need them.
+
 ## 5. Source-to-page pipeline
 
 ```text
@@ -142,7 +144,7 @@ content/methodology/   measurement definitions plus registered view/overlay decl
 content/submissions/   reviewed submission-rule thresholds (rules-config.json)
 public/media/          curated public web derivatives only
 public/generated/      ignored browser-fetchable build artifacts only
-scripts/               build-time content, taxonomy, and image tooling; scripts/submissions/ holds the package-mode ingest CLI
+scripts/               build-time content, taxonomy, and image tooling; scripts/submissions/ holds the package-mode ingest CLI and the cut-out worker
 tests/e2e/             cross-route browser and accessibility journeys
 docs/                  canonical product/technical documentation and ADRs
 agent_context/         local planning/source context; private paths ignored
