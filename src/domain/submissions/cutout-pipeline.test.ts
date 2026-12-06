@@ -12,8 +12,9 @@ import { rulesConfig } from "../../../tests/fixtures/submissions/repository";
 
 /**
  * The package-mode cut-out pipeline (scripts/lib/cutout.ts) with the models'
- * planes already cached, so no Python worker runs: checks, the owner's
- * policy, the cut-out image and the review sheet.
+ * planes already cached, so neither the Python worker nor the checking model
+ * runs: the trim to the checker's skull, checks, the owner's policy, the
+ * cut-out image and the review sheet.
  */
 
 const width = 900;
@@ -48,11 +49,14 @@ async function cachePlanes(
   sha256: string,
   primary: string,
   second: string,
+  /** What the checking model (u2netp) finds; the primary by default. */
+  checker = primary,
 ) {
   const prefix = path.join(directory, `${view}-${sha256.slice(0, 16)}`);
   for (const [model, body] of [
     ["birefnet-dynamic", primary],
     ["birefnet-lite", second],
+    ["u2netp", checker],
   ] as const) {
     await sharp(svg(body)).greyscale().png().toFile(`${prefix}.${model}.png`);
   }
@@ -74,6 +78,7 @@ describe("cutOutPhotos", { timeout: 30_000 }, () => {
     const [result] = await cutOutPhotos([{ view: "dorsal", bytes, sha256 }], {
       workDirectory: directory,
       config: rulesConfig.photos.cutout,
+      checker: rulesConfig.photos.checker,
       log: () => undefined,
     });
     expect(result!.assessment.outcome).toBe("clean");
@@ -87,10 +92,12 @@ describe("cutOutPhotos", { timeout: 30_000 }, () => {
   it("widens the outline when the models disagree on a dark background", async () => {
     const { bytes, sha256 } = await photo(ellipse);
     const extra = `${ellipse}<rect x="700" y="230" width="120" height="100" fill="#fff"/>`;
-    await cachePlanes("frontal", sha256, ellipse, extra);
+    // The checker sees the extra area too, so the trim keeps it.
+    await cachePlanes("frontal", sha256, ellipse, extra, extra);
     const [result] = await cutOutPhotos([{ view: "frontal", bytes, sha256 }], {
       workDirectory: directory,
       config: rulesConfig.photos.cutout,
+      checker: rulesConfig.photos.checker,
       log: () => undefined,
     });
     expect(result!.assessment.outcome).toBe("rough-edge");
@@ -104,10 +111,12 @@ describe("cutOutPhotos", { timeout: 30_000 }, () => {
   it("waits for the owner when a new photo is needed, then applies the choice", async () => {
     const stand = `${ellipse}<rect x="430" y="400" width="40" height="200" fill="#fff"/>`;
     const { bytes, sha256 } = await photo(stand);
+    // The checker sees the stand too, so the trim cannot remove it.
     await cachePlanes("ventral", sha256, stand, stand);
     const options = {
       workDirectory: directory,
       config: rulesConfig.photos.cutout,
+      checker: rulesConfig.photos.checker,
       log: () => undefined,
     };
     const [undecided] = await cutOutPhotos(
@@ -129,5 +138,46 @@ describe("cutOutPhotos", { timeout: 30_000 }, () => {
         choices: { ventral: "reflection-cut" },
       }),
     ).rejects.toThrow("no mirror line");
+  });
+  it("trims a stand that the checker leaves out", async () => {
+    const stand = `${ellipse}<rect x="430" y="400" width="40" height="200" fill="#fff"/>`;
+    const { bytes, sha256 } = await photo(stand);
+    await cachePlanes("dorsal", sha256, stand, stand, ellipse);
+    const [result] = await cutOutPhotos([{ view: "dorsal", bytes, sha256 }], {
+      workDirectory: directory,
+      config: rulesConfig.photos.cutout,
+      checker: rulesConfig.photos.checker,
+      log: () => undefined,
+    });
+    expect(result!.trim.status).toBe("trimmed");
+    expect(result!.assessment.outcome).toBe("clean");
+    expect(result!.choice).toBe("as-is");
+    expect(result!.method).toBe(
+      `birefnet-dynamic-u2netp@2803060.${rulesConfig.photos.checker.version}`,
+    );
+    expect(await alphaAt(result!.png, 450, 280)).toBe(255);
+    expect(await alphaAt(result!.png, 450, 590)).toBe(0);
+  });
+
+  it("does not trim when the checker found something else", async () => {
+    const { bytes, sha256 } = await photo(ellipse);
+    await cachePlanes(
+      "oblique",
+      sha256,
+      ellipse,
+      ellipse,
+      `<circle cx="100" cy="100" r="30" fill="#fff"/>`,
+    );
+    const [result] = await cutOutPhotos([{ view: "oblique", bytes, sha256 }], {
+      workDirectory: directory,
+      config: rulesConfig.photos.cutout,
+      checker: rulesConfig.photos.checker,
+      log: () => undefined,
+    });
+    expect(result!.trim.status).toBe("refused");
+    expect(result!.assessment.reasons).toEqual(["subject"]);
+    expect(result!.choice).toBeNull();
+    expect(result!.method).toBe("birefnet-dynamic@2803060");
+    expect(await alphaAt(result!.png, 450, 280)).toBe(255);
   });
 });

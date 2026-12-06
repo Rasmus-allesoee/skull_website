@@ -13,7 +13,8 @@ import type { FindingDraft, RuleDefinition, RuleSubject } from "./types";
  * and the pixel statistics of `photo-metrics.ts` (sharpness, exposure,
  * framing, colour cast), whose thresholds were calibrated on the owner's
  * photographs (plan sections 5.4 and 17). IMG-CUTOUT reports processing's
- * checks on an automatic cut-out (`cutout.ts`); it replaces the planned
+ * checks on an automatic cut-out (`cutout.ts`) and, before Submit, the
+ * form's preview of it (`checker.ts`); it replaces the planned
  * IMG-BACKGROUND, because the cut-out itself shows whether a background
  * was plain enough.
  */
@@ -303,15 +304,35 @@ export const photoRules: RuleDefinition[] = [
   },
   {
     id: "IMG-CUTOUT",
-    revision: 1,
+    revision: 2,
     scope: "photo",
     severity: "warn",
     title: "The automatic cut-out is uncertain or needs a new photo",
     guide: { page: "photo-guide", anchor: "background" },
-    runsIn: ["processing"],
-    check: eachPhoto((view, photo) => {
+    runsIn: ["browser", "processing"],
+    check: eachPhoto((view, photo, { context }) => {
       const cutout = photo.cutout;
-      if (!cutout || cutout.outcome === "clean") return null;
+      if (!cutout) {
+        // Before Submit: the form's preview of the trimmed cut-out
+        // (`checker.ts`). A skull touching the frame is IMG-FRAMING's.
+        const quality = exactQuality(photo);
+        const framing =
+          quality !== null &&
+          quality.edge_contact > context.config.photos.quality.max_edge_contact;
+        const reasons = (photo.outline?.reasons ?? []).filter(
+          (reason) => !(reason === "edge" && framing),
+        );
+        if (reasons.length === 0) return null;
+        const kept = reasons
+          .map((reason) =>
+            reason === "edge"
+              ? "something that reaches the edge of the photo"
+              : "the skull's reflection",
+          )
+          .join(" and ");
+        return `The automatic cut-out of the ${viewNames[view]} photo would keep ${kept} along with the skull. ${reasons.map((reason) => retakeTips[reason]).join(" ")} Replace the photo if you can; otherwise the curator decides.`;
+      }
+      if (cutout.outcome === "clean") return null;
       if (cutout.outcome === "rough-edge") {
         return `The automatic cut-out of the ${viewNames[view]} photo was uncertain, so a slightly wider outline was used. It keeps all the bone and may keep a thin rim of background.`;
       }
@@ -324,17 +345,18 @@ export const photoRules: RuleDefinition[] = [
 ];
 
 /**
- * The photo's quality statistics when its subject outline is exact: a
- * transparent cut-out, or a photo whose automatic cut-out processing
- * re-measured. For a photo with a background, the outline is otherwise only
- * estimated and also takes in stands, plates and cloth (plan section 17,
- * calibration).
+ * The photo's quality statistics when its subject outline is reliable: a
+ * transparent cut-out, a photo whose automatic cut-out processing
+ * re-measured, or the checking model's outline (Gate 5, Q6: on the
+ * benchmark its statistics changed no warning against the owner's own
+ * cut-outs). The background-colour estimate also takes in stands, plates
+ * and cloth (plan section 17, calibration), so it is never used.
  */
 function exactQuality(photo: PhotoAnswer) {
   const quality = photo.quality;
   return quality &&
     quality.version === photoQualityVersion &&
-    quality.mask === "alpha"
+    (quality.mask === "alpha" || quality.mask === "model")
     ? quality
     : null;
 }

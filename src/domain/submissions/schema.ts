@@ -197,7 +197,11 @@ const photoShape = {
   quality: z
     .strictObject({
       version: z.literal(photoQualityVersion),
-      mask: z.enum(["alpha", "estimated"]),
+      /**
+       * How the subject was found: a cut-out's alpha, the checking model's
+       * outline (`checker.ts`), or estimated from the background colour.
+       */
+      mask: z.enum(["alpha", "model", "estimated"]),
       blur: share,
       clipped_highlights: share,
       highlight_level: z.number().min(0).max(255),
@@ -222,6 +226,7 @@ const photoShape = {
           "reflection",
           "disagreement",
           "light-background",
+          "subject",
         ]),
       ),
       signals: z.strictObject({
@@ -230,6 +235,24 @@ const photoShape = {
         mirror: z.number().min(-1).max(1).nullable(),
         ring_luminance: z.number().min(0).max(255),
         foreground: share,
+      }),
+    })
+    .optional(),
+  /**
+   * The form's preview of the automatic cut-out for a photo with a
+   * background (`checker.ts`, IMG-CUTOUT before Submit): what the trimmed
+   * cut-out would still keep besides the skull. The browser fills it in;
+   * processing makes the real cut-out and ignores it.
+   */
+  outline: z
+    .strictObject({
+      /** The checking model, as `name@version`. */
+      method: cutoutMethodSchema,
+      reasons: z.array(z.enum(["edge", "reflection"])),
+      signals: z.strictObject({
+        edge_contact: share,
+        mirror: z.number().min(-1).max(1).nullable(),
+        ring_luminance: z.number().min(0).max(255),
       }),
     })
     .optional(),

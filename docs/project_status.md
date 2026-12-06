@@ -8,6 +8,18 @@
 
 **Next action:** Gate 5 (hosted intake, private beta) of the approved [specimen submission plan](plans/specimen-submission-system.md) on `agent/specimen-submission-system`. Q6–Q8 are decided and `onnxruntime-web` is approved (section 0.55). Gate 5 starts with owner actions, now written up step by step in the [owner setup guide](plans/specimen-submission-setup.md) (Blob stores, review repositories, two GitHub Apps, Turnstile, the project mailbox, signing keys and environment variables); the agent never handles the credentials. Meanwhile the agent builds the browser photo checks (Q6) and the cut-out trim (Q8). The documentation restructure stays queued until every submission gate is done (plans index). Still open outside the gates: real-phone GPU evidence for the 3D viewer (3D plan section 17.13), which needs the owner's phone. Nothing on the branch is pushed.
 
+## 0.56 Gate 5: the checking model and trimmed cut-outs in processing (2026-12-06)
+
+- **Checker** ([ADR 0019](decisions/0019-checking-model-in-the-form-and-trimmed-cutouts.md)): u2netp (4.6 MB) is committed at `content/submissions/checker/u2netp.onnx` with licence notices for U-2-Net (Apache-2.0), rembg's conversion (MIT) and ONNX Runtime (MIT) in `licenses/`; its SHA-256 and thresholds are `photos.checker` in `rules-config.json`. The pure `src/domain/submissions/checker.ts` finds the skull in two passes, builds the broad outline, trims cut-outs and previews them; `scripts/lib/checker.ts` runs it in Node through `onnxruntime-web` 1.31.1 (owner-approved; output within 0.0000008 of onnxruntime-node). ONNX Runtime's licence page could not be reached on 2026-12-06, so its notice uses the package's declared MIT licence.
+- **Trim in package-mode ingest** (Q8): both BiRefNet planes are cut to the checker's skull before the checks; a refused trim (more than 30% removed) gives the new reason `subject`. Trimmed cut-outs record `birefnet-dynamic-u2netp@2803060.309c846` (and `-rough`, `-reflection-cut`). The review sheet's label shows what the trim removed.
+- **Rules:** IMG-CUTOUT (revision 2) also runs in the browser from the photo's new `outline` (the form's preview); the quality rules and MEAS-PHOTO accept `quality.mask` `model`. The form does not produce outlines yet; that is the next commit.
+- Committed locally; nothing was pushed.
+
+### Verification for 0.56
+
+- `pnpm check` passed: 481 tests in 66 files. New: `checker.test.ts` (input tensor, crop choice, two passes, a trimmed stand, dropped fragments and a kept detached tooth, a refused trim, the preview), `checker-runtime.test.ts` (the real model through onnxruntime-web on a synthetic photo), two pipeline cases (a stand trimmed away; a refused trim), and registry cases for IMG-CUTOUT before Submit, IMG-SHARP and MEAS-PHOTO on the checker's outline.
+- `pnpm submissions:ingest .staging/cutout/e2e/SUB-7E570C0702.zip --dry-run` (the hare lateral on glass, BiRefNet planes cached): the checker ran in Node, the trim removed 13.5% (as on the benchmark sheet) and the cut-out is visibly clean apart from a hairline. The reflection check still asks the owner, because the best mirror band lies on that hairline (0.27% of the cut-out); the benchmark predicted the same, and a cutoff tuned on this one photo would make the form and processing disagree.
+
 ## 0.55 Before Gate 5: photo checks before Submit and email verification in the form (2026-12-06)
 
 - **Owner feedback.** Photo problems on photos with a background (sharpness, exposure, framing, stands, reflections) surfaced only in processing, days later, when a contributor may no longer act on them. Contributors should be able to fix everything while filling in the form, submit, and have nothing more to do.

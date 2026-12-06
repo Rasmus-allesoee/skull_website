@@ -231,9 +231,10 @@ export const measurementRules: RuleDefinition[] = [
  * A ratio of two measurements against the skull's outline in a photo
  * (plan section 5.3, item 4): skull width ÷ length against the dorsal view,
  * skull height ÷ length against the lateral view. The photo and the values
- * describe the same skull, so this holds for any species or age. Only an
- * exact outline counts: a transparent cut-out, or a photo processing
- * re-measured from its automatic cut-out.
+ * describe the same skull, so this holds for any species or age. Only a
+ * reliable outline counts: a transparent cut-out, the checking model's
+ * outline from the form, or a photo processing re-measured from its
+ * automatic cut-out.
  */
 function photoConsistencyFindings(subject: RuleSubject): FindingDraft[] {
   const values = subject.answers.measurements?.values ?? {};
@@ -242,7 +243,8 @@ function photoConsistencyFindings(subject: RuleSubject): FindingDraft[] {
       const measured = values[check.measurement]?.value;
       const against = values[check.against]?.value;
       const photo = subject.answers.photos?.[check.view];
-      const exact = photo?.has_alpha || photo?.quality?.mask === "alpha";
+      const mask = photo?.quality?.mask;
+      const exact = photo?.has_alpha || mask === "alpha" || mask === "model";
       if (!measured || !against || !photo?.subject || !exact) return [];
       const { width, height } = photo.subject;
       const shape = Math.min(width, height) / Math.max(width, height);

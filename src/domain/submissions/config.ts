@@ -91,6 +91,40 @@ export const rulesConfigSchema = z.strictObject({
       /** How far the safe mask widens the union of both masks, in pixels. */
       safe_margin_px: z.number().nonnegative(),
     }),
+    /**
+     * The checking model (`checker.ts`, owner decisions Q6 and Q8): u2netp
+     * finds the skull in the form and in processing. Pixel distances are
+     * at the cut-out's `assessment_long_edge`.
+     */
+    checker: z.strictObject({
+      /** Model file in `content/submissions/checker/`, and its SHA-256. */
+      file: z.string().regex(/^[a-z0-9-]+\.onnx$/),
+      sha256: z.string().regex(/^[0-9a-f]{64}$/),
+      /** Short version recorded in method strings: the hash's first 7 digits. */
+      version: z.string().regex(/^[0-9a-f]{7}$/),
+      /** The model's square input, in pixels. */
+      input_px: z.number().int().positive(),
+      /** Long edge of the photo the checker reads, in pixels. */
+      working_long_edge: z.number().int().positive(),
+      /** Probability that marks the subject when choosing the second pass's crop. */
+      crop_threshold: z.number().gt(0).lt(1),
+      /** Margin added around the subject's box, as a share of its size. */
+      crop_margin: z.number().min(0),
+      /** A crop at least this share of the frame is skipped. */
+      crop_max_share: z.number().gt(0).lte(1),
+      /** Probability of the skull's core outline (photo statistics, islands). */
+      core_threshold: z.number().gt(0).lt(1),
+      /** Probability of the broad outline (what a trimmed cut-out can keep). */
+      broad_threshold: z.number().gt(0).lt(1),
+      /** Widening of the broad outline for the form's cut-out check. */
+      broad_margin_px: z.number().nonnegative(),
+      /** How far beyond the broad outline a trimmed cut-out may reach. */
+      trim_margin_px: z.number().nonnegative(),
+      /** A detached piece is kept if at least this share lies in the core. */
+      island_min_core_share: z.number().min(0).lte(1),
+      /** A trim that would remove more of the cut-out is not applied. */
+      max_trim_share: z.number().gt(0).lt(1),
+    }),
   }),
   measurements: z.strictObject({
     max_decimals: z.number().int().nonnegative(),

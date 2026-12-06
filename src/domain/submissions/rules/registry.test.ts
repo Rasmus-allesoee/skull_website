@@ -59,6 +59,19 @@ const cutout = (
   },
 });
 
+/** The form's preview of a trimmed cut-out (checker.ts). */
+const outline = (
+  reasons: NonNullable<PhotoAnswer["outline"]>["reasons"],
+): NonNullable<PhotoAnswer["outline"]> => ({
+  method: "u2netp@309c846",
+  reasons,
+  signals: {
+    edge_contact: reasons.includes("edge") ? 0.03 : 0,
+    mirror: reasons.includes("reflection") ? 0.85 : 0.2,
+    ring_luminance: 12,
+  },
+});
+
 /** Sets skull width and length, which the base lynx answers lack. */
 function widthAndLength(
   answers: SubmissionAnswers,
@@ -483,6 +496,15 @@ const cases: Record<string, Case[]> = {
       fires: false,
     },
     {
+      name: "a soft photo with a background, outlined by the checking model",
+      change: (a) =>
+        (a.photos!.oblique = photo("oblique", {
+          has_alpha: false,
+          quality: quality({ blur: 0.7, mask: "model" }),
+        })),
+      fires: true,
+    },
+    {
       name: "a soft-looking photo with a background, whose outline is only estimated",
       change: (a) =>
         (a.photos!.oblique = photo("oblique", {
@@ -574,6 +596,47 @@ const cases: Record<string, Case[]> = {
         })),
       fires: false,
     },
+    {
+      name: "before Submit: a stand the trimmed cut-out would keep",
+      change: (a) =>
+        (a.photos!.frontal = photo("frontal", {
+          has_alpha: false,
+          quality: quality({ mask: "model" }),
+          outline: outline(["edge"]),
+        })),
+      fires: true,
+    },
+    {
+      name: "before Submit: a reflection the trimmed cut-out would keep",
+      change: (a) =>
+        (a.photos!.lateral = photo("lateral", {
+          has_alpha: false,
+          orientation: "left",
+          quality: quality({ mask: "model" }),
+          outline: outline(["reflection"]),
+        })),
+      fires: true,
+    },
+    {
+      name: "before Submit: a skull touching the frame, which IMG-FRAMING reports",
+      change: (a) =>
+        (a.photos!.frontal = photo("frontal", {
+          has_alpha: false,
+          quality: quality({ mask: "model", edge_contact: 0.04 }),
+          outline: outline(["edge"]),
+        })),
+      fires: false,
+    },
+    {
+      name: "before Submit: nothing besides the skull",
+      change: (a) =>
+        (a.photos!.frontal = photo("frontal", {
+          has_alpha: false,
+          quality: quality({ mask: "model" }),
+          outline: outline([]),
+        })),
+      fires: false,
+    },
   ],
   "MEAS-PHOTO": [
     {
@@ -608,6 +671,18 @@ const cases: Record<string, Case[]> = {
           has_alpha: false,
           subject: { width: 600, height: 2000 },
           quality: quality({ mask: "alpha" }),
+        });
+      },
+      fires: true,
+    },
+    {
+      name: "the checking model's outline in the form",
+      change: (a) => {
+        widthAndLength(a, 85.5, 150);
+        a.photos!.dorsal = photo("dorsal", {
+          has_alpha: false,
+          subject: { width: 600, height: 2000 },
+          quality: quality({ mask: "model" }),
         });
       },
       fires: true,

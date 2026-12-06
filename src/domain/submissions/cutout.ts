@@ -42,7 +42,12 @@ export interface Plane {
 }
 
 export type CutoutReason =
-  "empty" | "edge" | "reflection" | "disagreement" | "light-background";
+  | "empty"
+  | "edge"
+  | "reflection"
+  | "disagreement"
+  | "light-background"
+  | "subject";
 
 export type CutoutOutcome = "clean" | "rough-edge" | "retake";
 
@@ -250,6 +255,11 @@ export function assessCutout(input: {
   /** Luminance (0–255) of the photo at the planes' size. */
   luminance: Float32Array;
   config: CutoutConfig;
+  /**
+   * The checking model found a different subject: trimming to it would have
+   * removed too much of the cut-out (`checker.ts`), so a person decides.
+   */
+  subjectConflict?: boolean;
 }): CutoutAssessment {
   const { view, primary, second, luminance, config } = input;
   const { width, height } = primary;
@@ -286,6 +296,7 @@ export function assessCutout(input: {
   if (signals.foreground < config.min_foreground) reasons.push("empty");
   if (signals.edge_contact > config.max_edge_contact) reasons.push("edge");
   if (reflected) reasons.push("reflection");
+  if (input.subjectConflict) reasons.push("subject");
   if (signals.agreement < config.min_agreement) reasons.push("disagreement");
   const light = signals.ring_luminance > config.max_dark_ring_luminance;
   if (reasons.includes("disagreement") && light) {
@@ -366,4 +377,6 @@ export const retakeTips: Record<
     "The skull is reflected in the surface under it. Use a matte surface, such as black velvet or paper, instead of glass or a glossy table.",
   "light-background":
     "The background could not be separated cleanly from the bone. A plain, dark, matte background, such as black velvet, gives the cleanest cut-out.",
+  subject:
+    "The skull could not be told apart from what surrounds it. Photograph the skull alone on a plain background, filling most of the frame.",
 };

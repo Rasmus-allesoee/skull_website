@@ -16,9 +16,11 @@ import type { PixelImage, PixelRegion } from "./photo-fingerprint";
  *    {@link qualityDetailEdge} pixels, and measures blur where the site's
  *    zoom shows detail.
  *
- * The subject is exact only for a transparent cut-out (its alpha). For a
- * photo with a background, it is estimated from the colour of a band around
- * the frame. Calibration on the owner's 76 unedited photos (section 17)
+ * The subject is exact for a transparent cut-out (its alpha). For a photo
+ * with a background, the form and processing put the checking model's
+ * outline (`checker.ts`) into the alpha channel first (Gate 5, owner
+ * decision Q6); only without it is the subject estimated from the colour of
+ * a band around the frame. Calibration on the owner's 76 unedited photos (section 17)
  * showed that estimate also takes in stands, plates, paper and velvet folds,
  * so the rules use these statistics only with an exact mask: a cut-out now,
  * and an automatic cut-out's mask once Gate 4 provides one. The statistics
@@ -64,8 +66,12 @@ export interface PhotoOverview {
 /** What a photo's description records (`quality` in the submission schema). */
 export interface PhotoQuality {
   version: typeof photoQualityVersion;
-  /** How the subject was found: a cut-out's alpha, or estimated from a background. */
-  mask: "alpha" | "estimated";
+  /**
+   * How the subject was found: a cut-out's alpha, the checking model's
+   * outline carried in the alpha channel (`checker.ts`), or estimated from
+   * a background.
+   */
+  mask: "alpha" | "model" | "estimated";
   blur: number;
   clipped_highlights: number;
   highlight_level: number;
@@ -305,10 +311,12 @@ const round = (value: number) => Math.round(value * 10_000) / 10_000;
 export function toPhotoQuality(
   overview: PhotoOverview,
   blur: number,
+  /** Set when the alpha channel holds the checking model's outline. */
+  fromModel = false,
 ): PhotoQuality {
   return {
     version: photoQualityVersion,
-    mask: overview.transparent ? "alpha" : "estimated",
+    mask: fromModel ? "model" : overview.transparent ? "alpha" : "estimated",
     blur: round(blur),
     clipped_highlights: round(overview.clippedHighlights),
     highlight_level: overview.highlightLevel,

@@ -8,6 +8,14 @@ import sharp from "sharp";
 
 import type { CanonicalView } from "../../src/domain/content/types";
 import {
+  scalePlane,
+  trimToSubject,
+} from "../../src/domain/submissions/checker";
+import type {
+  CheckerConfig,
+  TrimResult,
+} from "../../src/domain/submissions/checker";
+import {
   assessCutout,
   cutBelow,
   safeMask,
@@ -17,6 +25,7 @@ import type {
   CutoutConfig,
   Plane,
 } from "../../src/domain/submissions/cutout";
+import { subjectOf } from "./checker";
 import { fromRepositoryRoot } from "./paths";
 
 /**
@@ -24,6 +33,10 @@ import { fromRepositoryRoot } from "./paths";
  * and 17). A Python worker (`scripts/submissions/cutout/worker.py`) runs the
  * models; everything else happens here and in the pure
  * `src/domain/submissions/cutout.ts`, which the hosted workflow will share.
+ *
+ * The checking model (`checker.ts`, owner decision Q8) then trims both
+ * models' planes to the skull it finds, which removes the stands and
+ * reflections BiRefNet keeps, before the checks run.
  *
  * Planes are cached per photo in the work directory, keyed by the photo's
  * SHA-256, so re-running ingest after a decision does not run the models
@@ -54,6 +67,9 @@ export const cutoutModels = {
   primary: "birefnet-dynamic",
   second: "birefnet-lite",
 } as const;
+
+/** The checking model's name in cached planes and method strings. */
+const checkerName = "u2netp";
 
 /** The master's longest edge, as `writeSpecimenMaster` writes it. */
 const masterLongEdge = 3200;
@@ -94,6 +110,8 @@ export const cutoutChoices: readonly CutoutChoice[] = [
 export interface PhotoCutout {
   view: CanonicalView;
   assessment: CutoutAssessment;
+  /** What trimming to the checker's skull did (Q8). */
+  trim: Pick<TrimResult, "status" | "removed">;
   /** The choice applied: the policy's, or the owner's. Null while undecided. */
   choice: CutoutChoice | null;
   /** `method@version` of the cut-out (as is, while undecided). */
@@ -113,6 +131,7 @@ export async function cutOutPhotos(
   options: {
     workDirectory: string;
     config: CutoutConfig;
+    checker: CheckerConfig;
     choices?: Partial<Record<CanonicalView, CutoutChoice>>;
     log?: (line: string) => void;
   },
@@ -157,6 +176,18 @@ export async function cutOutPhotos(
     );
   }
 
+  for (const photo of prepared) {
+    const file = `${photo.prefix}.${checkerName}.png`;
+    if (existsSync(file)) continue;
+    const subject = await subjectOf(photo.bytes, options.checker);
+    await sharp(
+      Uint8Array.from(subject.data, (value) => Math.round(value * 255)),
+      { raw: { width: subject.width, height: subject.height, channels: 1 } },
+    )
+      .png()
+      .toFile(file);
+  }
+
   const results: PhotoCutout[] = [];
   const rows: Buffer[] = [];
   for (const photo of prepared) {
@@ -184,13 +215,30 @@ export async function cutOutPhotos(
       .toColourspace("srgb")
       .raw()
       .toBuffer();
-    const assessment = assessCutout({
-      view: photo.view,
+    const subject = await readPlane(`${photo.prefix}.${checkerName}.png`);
+    const trim = trimToSubject({
       primary: await resizePlane(primary, small),
       second: await resizePlane(second, small),
+      subject: scalePlane(subject, small.width, small.height),
+      checker: options.checker,
+      cutout: config,
+    });
+    const assessment = assessCutout({
+      view: photo.view,
+      primary: trim.primary,
+      second: trim.second,
       luminance: await luminance(rgb, photo.master, small),
       config,
+      subjectConflict: trim.status === "refused",
     });
+    // The same trim at the master's size: its keep mask, scaled up.
+    const kept =
+      trim.status === "trimmed"
+        ? scalePlane(trim.keep, width, height).data
+        : null;
+    const trimmed: Plane = kept
+      ? { ...primary, data: primary.data.map((value, i) => value * kept[i]!) }
+      : primary;
     const choice =
       options.choices?.[photo.view] ??
       (assessment.outcome === "clean"
@@ -200,25 +248,25 @@ export async function cutOutPhotos(
           : null);
 
     const variants = new Map<CutoutChoice, Plane>();
-    variants.set("as-is", primary);
+    variants.set("as-is", trimmed);
     const safe = await resizePlane(
       safeMask(
-        await resizePlane(primary, small),
-        await resizePlane(second, small),
+        trim.primary,
+        trim.second,
         config.threshold,
         config.safe_margin_px,
       ),
       photo.master,
     );
     variants.set("rough-edge", {
-      ...primary,
-      data: primary.data.map((value, i) => Math.max(value, safe.data[i]!)),
+      ...trimmed,
+      data: trimmed.data.map((value, i) => Math.max(value, safe.data[i]!)),
     });
     if (assessment.reflection_row !== null) {
       variants.set(
         "reflection-cut",
         cutBelow(
-          primary,
+          trimmed,
           Math.round((assessment.reflection_row * height) / small.height),
         ),
       );
@@ -229,14 +277,21 @@ export async function cutOutPhotos(
       );
     }
 
+    const trimSummary = { status: trim.status, removed: trim.removed };
     results.push({
       view: photo.view,
       assessment,
+      trim: trimSummary,
       choice,
-      method: methodFor(choice ?? "as-is"),
+      method: methodFor(
+        choice ?? "as-is",
+        trim.status === "trimmed" ? options.checker : null,
+      ),
       png: await cutoutPng(rgb, variants.get(choice ?? "as-is")!),
     });
-    rows.push(await reviewRow(photo, rgb, variants, assessment, choice));
+    rows.push(
+      await reviewRow(photo, rgb, variants, assessment, trimSummary, choice),
+    );
   }
 
   if (rows.length > 0) {
@@ -257,7 +312,14 @@ export async function cutOutPhotos(
   return results;
 }
 
-export function methodFor(choice: CutoutChoice): string {
+/**
+ * The cut-out's `method@version`. A cut-out trimmed to the checker's skull
+ * names the checker too: `birefnet-dynamic-u2netp-rough@2803060.309c846`.
+ */
+export function methodFor(
+  choice: CutoutChoice,
+  trimmedBy: CheckerConfig | null = null,
+): string {
   const model = modelCatalogue.models[cutoutModels.primary]!;
   const suffix =
     choice === "as-is"
@@ -265,7 +327,9 @@ export function methodFor(choice: CutoutChoice): string {
       : choice === "rough-edge"
         ? "-rough"
         : "-reflection-cut";
-  return `${cutoutModels.primary}${suffix}@${model.version}`;
+  return trimmedBy
+    ? `${cutoutModels.primary}-${checkerName}${suffix}@${model.version}.${trimmedBy.version}`
+    : `${cutoutModels.primary}${suffix}@${model.version}`;
 }
 
 async function masterSize(bytes: Uint8Array) {
@@ -325,16 +389,20 @@ async function runWorker(
 
 async function readPlane(
   file: string,
-  size: { width: number; height: number },
+  size?: { width: number; height: number },
 ): Promise<Plane> {
   const { data, info } = await sharp(file)
     .extractChannel(0)
     .raw()
     .toBuffer({ resolveWithObject: true });
-  if (info.width !== size.width || info.height !== size.height) {
+  if (size && (info.width !== size.width || info.height !== size.height)) {
     throw new Error(`${path.basename(file)} has the wrong size`);
   }
-  return { ...size, data: Float32Array.from(data, (value) => value / 255) };
+  return {
+    width: info.width,
+    height: info.height,
+    data: Float32Array.from(data, (value) => value / 255),
+  };
 }
 
 async function resizePlane(
@@ -411,6 +479,7 @@ async function reviewRow(
   rgb: Buffer,
   variants: Map<CutoutChoice, Plane>,
   assessment: CutoutAssessment,
+  trim: Pick<TrimResult, "status" | "removed">,
   choice: CutoutChoice | null,
 ): Promise<Buffer> {
   const panels: { input: Buffer; left: number; top: number }[] = [];
@@ -447,7 +516,13 @@ async function reviewRow(
     });
   }
   const { signals } = assessment;
-  const text = `${photo.view}: ${assessment.outcome}${assessment.reasons.length ? ` (${assessment.reasons.join(", ")})` : ""} · using ${choice ?? "nothing yet"} · edge ${signals.edge_contact} · agreement ${signals.agreement} · mirror ${signals.mirror ?? "–"} · ring ${signals.ring_luminance}`;
+  const trimText =
+    trim.status === "trimmed"
+      ? `trimmed ${(trim.removed * 100).toFixed(1)}%`
+      : trim.status === "refused"
+        ? `trim refused (${(trim.removed * 100).toFixed(0)}%)`
+        : "no trim";
+  const text = `${photo.view}: ${assessment.outcome}${assessment.reasons.length ? ` (${assessment.reasons.join(", ")})` : ""} · using ${choice ?? "nothing yet"} · ${trimText} · edge ${signals.edge_contact} · agreement ${signals.agreement} · mirror ${signals.mirror ?? "–"} · ring ${signals.ring_luminance}`;
   const label = Buffer.from(
     `<svg width="${reviewWidth}" height="${labelHeight}"><rect width="100%" height="100%" fill="#1c211e"/><text x="10" y="21" font-family="Helvetica" font-size="16" fill="#e8e1d3">${escapeXml(text)}  —  original | as is | rough edge | reflection cut</text></svg>`,
   );

@@ -202,6 +202,7 @@ async function cutOut(
   const results = await cutOutPhotos(pending, {
     workDirectory,
     config: config.photos.cutout,
+    checker: config.photos.checker,
     choices: choices!,
   });
   const updated = { ...answers };
@@ -229,7 +230,7 @@ async function cutOut(
   console.log(`Cut-outs: review them in ${sheet}`);
   for (const result of results) {
     console.log(
-      `  ${result.view}: ${result.assessment.outcome}${result.assessment.reasons.length ? ` (${result.assessment.reasons.join(", ")})` : ""}, using ${result.choice ?? "nothing yet"}`,
+      `  ${result.view}: ${result.assessment.outcome}${result.assessment.reasons.length ? ` (${result.assessment.reasons.join(", ")})` : ""}, using ${result.choice ?? "nothing yet"}${result.trim.status === "trimmed" ? `, trimmed ${(result.trim.removed * 100).toFixed(1)}% (stands or reflections)` : ""}`,
     );
     if (result.assessment.outcome === "retake") {
       for (const reason of result.assessment.reasons) {
