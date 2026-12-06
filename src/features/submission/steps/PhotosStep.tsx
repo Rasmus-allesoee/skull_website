@@ -51,8 +51,15 @@ function PhotoSlot({ view }: { view: CanonicalView }) {
     useSubmissionForm();
   const id = useId();
   const [dragging, setDragging] = useState(false);
+  const [showCutout, setShowCutout] = useState(false);
   const slot = photoSlots[view];
   const stored = draft.photos[view];
+  const answer = draft.answers.photos?.[view];
+  const cutoutPreviewUrl =
+    slot.status === "ready" ? slot.cutoutPreviewUrl : null;
+  // Every check ran here: a cut-out, or the checker found the skull.
+  const fullyChecked =
+    answer?.has_alpha === true || answer?.quality?.mask === "model";
   const copy = viewCopy[view];
   const findings = findingsFor(`photos.${view}`);
   const inputId = `${id}-file`;
@@ -89,7 +96,13 @@ function PhotoSlot({ view }: { view: CanonicalView }) {
             className="photo-slot-preview"
             aria-hidden={slot.status !== "ready"}
           >
-            {slot.status === "ready" && slot.previewUrl ? (
+            {slot.status === "ready" && showCutout && cutoutPreviewUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element -- a local blob preview
+              <img
+                src={cutoutPreviewUrl}
+                alt={`Rough preview of the automatic cut-out of the ${copy.label.toLowerCase()} photo`}
+              />
+            ) : slot.status === "ready" && slot.previewUrl ? (
               // eslint-disable-next-line @next/next/no-img-element -- a local blob preview
               <img
                 src={slot.previewUrl}
@@ -97,7 +110,8 @@ function PhotoSlot({ view }: { view: CanonicalView }) {
               />
             ) : slot.status === "working" ? (
               <span className="photo-slot-working" role="status">
-                Checking the photo…
+                Checking the photo… A photo with a background takes a few
+                seconds; the first one also loads the checker.
               </span>
             ) : (
               <span className="photo-slot-empty">{copy.label}</span>
@@ -114,12 +128,21 @@ function PhotoSlot({ view }: { view: CanonicalView }) {
                     {stored.originalHeight.toLocaleString("en")} px
                   </span>
                 ) : null}
-                {slot.status === "ready" && findings.length === 0 ? (
+                {slot.status === "ready" &&
+                findings.length === 0 &&
+                fullyChecked ? (
                   <span className="photo-slot-passed">
                     {" "}
                     · Passed the checks
                   </span>
                 ) : null}
+              </p>
+            ) : null}
+            {slot.status === "ready" && answer && !fullyChecked ? (
+              <p className="photo-slot-note">
+                {slot.checkerProblem ??
+                  "This photo could not be checked for sharpness, exposure and its background here."}{" "}
+                It will be checked after you submit.
               </p>
             ) : null}
             {slot.status === "missing" ? (
@@ -155,6 +178,20 @@ function PhotoSlot({ view }: { view: CanonicalView }) {
                   event.target.value = "";
                 }}
               />
+              {cutoutPreviewUrl ? (
+                <button
+                  type="button"
+                  className="text-button"
+                  aria-pressed={showCutout}
+                  onClick={() => setShowCutout((shown) => !shown)}
+                >
+                  Preview cut-out
+                  <span className="visually-hidden">
+                    {" "}
+                    of the {copy.label.toLowerCase()} photo
+                  </span>
+                </button>
+              ) : null}
               {slot.status === "ready" ||
               slot.status === "missing" ||
               slot.status === "refused" ? (
@@ -342,7 +379,10 @@ export function PhotosStep() {
         One photo per view, on a plain background. The lateral photo is
         required; the others make the record much more useful. Photos stay in
         this browser until you save the package. Location data in the files is
-        never read or kept.
+        never read or kept. The background is removed automatically: each photo
+        is checked here within seconds, and &ldquo;Preview cut-out&rdquo; shows
+        roughly what will be kept. The final cut-out is made in full detail
+        after you submit.
       </p>
       <PhotoTray />
       <div className="photo-grid">

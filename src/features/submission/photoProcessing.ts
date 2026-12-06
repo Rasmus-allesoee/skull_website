@@ -1,5 +1,7 @@
 import type { CanonicalView } from "@/domain/content/types";
+import { previewCutout, scalePlane } from "@/domain/submissions/checker";
 import type { RulesConfig } from "@/domain/submissions/config";
+import type { Plane } from "@/domain/submissions/cutout";
 import {
   orientedSize,
   readImageHeader,
@@ -22,6 +24,8 @@ import {
 } from "@/domain/submissions/rules/photos";
 import type { PhotoAnswer } from "@/domain/submissions/schema";
 
+import { findSubjectInBrowser } from "./checker";
+
 /**
  * Turns a chosen file into what the form stores and packages (submission
  * plan section 4.3, step 2). It runs in a Web Worker where the browser
@@ -34,7 +38,12 @@ import type { PhotoAnswer } from "@/domain/submissions/schema";
  *    at most {@link normalizedEdge} pixels on the long side, or
  *    {@link cutoutEdge} for a transparent cut-out. Drawing through a canvas
  *    drops every metadata field, EXIF GPS included.
- * 3. The normalized pixels give the fingerprint and quality statistics, and
+ * 3. For a photo with a background, the checking model (`checker.ts`, owner
+ *    decision Q6) finds the skull. Its outline goes into the alpha channel,
+ *    so the statistics below measure the skull, not the background, and it
+ *    previews the automatic cut-out (`outline`). If the checker cannot run,
+ *    the background-colour estimate stands in and processing checks later.
+ * 4. The normalized pixels give the fingerprint and quality statistics, and
  *    are encoded as the package copy: PNG for a cut-out (exact alpha), JPEG
  *    otherwise (see plan section 17 for the size measurements).
  */
@@ -52,6 +61,10 @@ export interface ProcessedPhoto {
   /** The normalized file, as it goes into the package. */
   bytes: Uint8Array<ArrayBuffer>;
   preview: Blob;
+  /** The checker's outline on the site's charcoal: roughly what the cut-out keeps. */
+  cutoutPreview: Blob | null;
+  /** Why a photo with a background could not be checked here, if it could not. */
+  checkerProblem: string | null;
   originalWidth: number;
   originalHeight: number;
   capturedOn: string | null;
@@ -120,6 +133,80 @@ function pixels(
   } = region ?? {};
   const image = surface.context.getImageData(x, y, width, height);
   return { data: image.data, width, height, channels: 4 };
+}
+
+const fullFrame = (size: { width: number; height: number }) => ({
+  x: 0,
+  y: 0,
+  width: size.width,
+  height: size.height,
+});
+
+/**
+ * The pixels with the checker's subject as their alpha. `region` is where
+ * the pixels lie in a frame of `frame` size; the subject plane covers the
+ * whole frame at its own size.
+ */
+function withSubjectAlpha(
+  image: PixelImage,
+  subject: Plane,
+  region: { x: number; y: number; width: number; height: number },
+  frame: { width: number; height: number },
+): PixelImage {
+  const data = new Uint8ClampedArray(image.data);
+  const sx = subject.width / frame.width;
+  const sy = subject.height / frame.height;
+  for (let y = 0; y < image.height; y++) {
+    const fy = Math.min(
+      subject.height - 1,
+      Math.max(
+        0,
+        (region.y + ((y + 0.5) * region.height) / image.height) * sy - 0.5,
+      ),
+    );
+    const y0 = Math.floor(fy);
+    const y1 = Math.min(subject.height - 1, y0 + 1);
+    const wy = fy - y0;
+    for (let x = 0; x < image.width; x++) {
+      const fx = Math.min(
+        subject.width - 1,
+        Math.max(
+          0,
+          (region.x + ((x + 0.5) * region.width) / image.width) * sx - 0.5,
+        ),
+      );
+      const x0 = Math.floor(fx);
+      const x1 = Math.min(subject.width - 1, x0 + 1);
+      const wx = fx - x0;
+      const p = subject.data;
+      const value =
+        (p[y0 * subject.width + x0]! * (1 - wx) +
+          p[y0 * subject.width + x1]! * wx) *
+          (1 - wy) +
+        (p[y1 * subject.width + x0]! * (1 - wx) +
+          p[y1 * subject.width + x1]! * wx) *
+          wy;
+      data[(y * image.width + x) * image.channels + 3] = Math.round(
+        value * 255,
+      );
+    }
+  }
+  return { ...image, data };
+}
+
+/** The pixels over the site's charcoal stage, by their alpha. */
+function onCharcoal(image: PixelImage): Surface {
+  const layer = createSurface(image.width, image.height);
+  layer.context.putImageData(
+    new ImageData(new Uint8ClampedArray(image.data), image.width, image.height),
+    0,
+    0,
+  );
+  const stage = createSurface(image.width, image.height);
+  stage.context.fillStyle = "#0b0d0c";
+  stage.context.fillRect(0, 0, image.width, image.height);
+  stage.context.drawImage(layer.canvas, 0, 0);
+  return stage;
 }
 
 async function encode(surface: Surface, type: string, quality?: number) {
@@ -237,7 +324,61 @@ export async function processPhoto(
       overviewSize.width,
       overviewSize.height,
     );
-    const overview = photoOverview(pixels(overviewSurface));
+
+    let subject: Plane | null = null;
+    let checkerProblem: string | null = null;
+    if (!transparent) {
+      const checker = config.photos.checker;
+      const working = fit(
+        target.width,
+        target.height,
+        checker.working_long_edge,
+      );
+      const workingSurface =
+        working.width === overviewSize.width &&
+        working.height === overviewSize.height
+          ? overviewSurface
+          : drawScaled(normalized.canvas, working.width, working.height);
+      try {
+        subject = await findSubjectInBrowser({
+          width: working.width,
+          height: working.height,
+          config: checker,
+          sample: async (region, size) => {
+            const input = createSurface(size, size);
+            input.context.drawImage(
+              workingSurface.canvas,
+              region.x,
+              region.y,
+              region.width,
+              region.height,
+              0,
+              0,
+              size,
+              size,
+            );
+            return pixels(input).data;
+          },
+        });
+      } catch (error) {
+        // The technical reason is for the console; the person reads why it
+        // matters to them.
+        console.warn("The photo checker could not run:", error);
+        checkerProblem =
+          "The photo checker could not start in this browser, so sharpness, exposure and the background were not checked here.";
+      }
+    }
+
+    const overview = photoOverview(
+      subject
+        ? withSubjectAlpha(
+            pixels(overviewSurface),
+            subject,
+            fullFrame(overviewSize),
+            overviewSize,
+          )
+        : pixels(overviewSurface),
+    );
     const { region, scale } = detailCrop(overview, target.width, target.height);
     const detailSurface = createSurface(
       Math.max(1, Math.round(region.width * scale)),
@@ -254,20 +395,33 @@ export async function processPhoto(
       detailSurface.width,
       detailSurface.height,
     );
-    const blur = photoBlur(pixels(detailSurface), overview.backgroundModel);
+    const blur = photoBlur(
+      subject
+        ? withSubjectAlpha(pixels(detailSurface), subject, region, target)
+        : pixels(detailSurface),
+      overview.backgroundModel,
+    );
     const fingerprintSize = fit(
       target.width,
       target.height,
       fingerprintSourceEdge,
     );
-    const fingerprint = photoFingerprint(
-      pixels(
-        drawScaled(
-          normalized.canvas,
-          fingerprintSize.width,
-          fingerprintSize.height,
-        ),
+    const fingerprintPixels = pixels(
+      drawScaled(
+        normalized.canvas,
+        fingerprintSize.width,
+        fingerprintSize.height,
       ),
+    );
+    const fingerprint = photoFingerprint(
+      subject
+        ? withSubjectAlpha(
+            fingerprintPixels,
+            subject,
+            fullFrame(fingerprintSize),
+            fingerprintSize,
+          )
+        : fingerprintPixels,
     );
     const previewSize = fit(target.width, target.height, previewEdge);
     const preview = await encode(
@@ -275,6 +429,58 @@ export async function processPhoto(
       transparent ? "image/png" : "image/jpeg",
       transparent ? undefined : 0.85,
     );
+
+    let outline: PhotoAnswer["outline"];
+    let cutoutPreview: Blob | null = null;
+    if (subject) {
+      const { checker, cutout } = config.photos;
+      const assessment = fit(
+        target.width,
+        target.height,
+        cutout.assessment_long_edge,
+      );
+      const assessmentPixels = pixels(
+        drawScaled(normalized.canvas, assessment.width, assessment.height),
+      );
+      const luminance = new Float32Array(assessment.width * assessment.height);
+      for (let i = 0; i < luminance.length; i++) {
+        const offset = i * 4;
+        luminance[i] =
+          0.2126 * assessmentPixels.data[offset]! +
+          0.7152 * assessmentPixels.data[offset + 1]! +
+          0.0722 * assessmentPixels.data[offset + 2]!;
+      }
+      const result = previewCutout({
+        view,
+        subject: scalePlane(subject, assessment.width, assessment.height),
+        luminance,
+        checker,
+        cutout,
+      });
+      outline = {
+        method: `${checker.file.replace(/\.onnx$/, "")}@${checker.version}`,
+        reasons: result.reasons,
+        signals: result.signals,
+      };
+      cutoutPreview = await encode(
+        onCharcoal(
+          withSubjectAlpha(
+            pixels(
+              drawScaled(
+                overviewSurface.canvas,
+                previewSize.width,
+                previewSize.height,
+              ),
+            ),
+            subject,
+            fullFrame(previewSize),
+            previewSize,
+          ),
+        ),
+        "image/jpeg",
+        0.85,
+      );
+    }
 
     const descriptor: PhotoAnswer = {
       file: `photos/${view}.${transparent ? "png" : "jpg"}`,
@@ -293,7 +499,8 @@ export async function processPhoto(
           Math.round(overview.subject.height * target.height),
         ),
       },
-      quality: toPhotoQuality(overview, blur),
+      quality: toPhotoQuality(overview, blur, subject !== null),
+      ...(outline ? { outline } : {}),
     };
     return {
       ok: true,
@@ -301,6 +508,8 @@ export async function processPhoto(
         descriptor,
         bytes,
         preview,
+        cutoutPreview,
+        checkerProblem,
         originalWidth: bitmap.width,
         originalHeight: bitmap.height,
         capturedOn: header.capturedOn,

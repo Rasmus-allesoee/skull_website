@@ -52,7 +52,9 @@ const mapContentSecurityPolicy = [
 // The submission form (submission plan section 10.3): taxon searches go to
 // iNaturalist and GBIF, the map picker to OpenFreeMap, and the photo checker
 // runs in a same-origin worker. iNaturalist reference photos come from two
-// hosts. Every other route keeps its own policy.
+// hosts. The checking model runs on onnxruntime-web's WebAssembly build
+// (ADR 0019), so this route alone also allows compiling WebAssembly, as the
+// 3D viewer's decoders do. Every other route keeps its own policy.
 const submissionContentSecurityPolicy = [
   "default-src 'self'",
   "base-uri 'self'",
@@ -63,10 +65,21 @@ const submissionContentSecurityPolicy = [
   "img-src 'self' data: blob: https://inaturalist-open-data.s3.amazonaws.com https://static.inaturalist.org",
   "font-src 'self' data: https://tiles.openfreemap.org",
   "style-src 'self' 'unsafe-inline'",
-  ["script-src 'self' 'unsafe-inline'", ...developmentScriptSources].join(" "),
+  [
+    "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
+    ...developmentScriptSources,
+  ].join(" "),
   "worker-src 'self' blob:",
   "connect-src 'self' https://api.inaturalist.org https://api.gbif.org https://tiles.openfreemap.org",
 ].join("; ");
+// The photo worker (`photo.worker.ts`, named "photo-analysis") gets its own
+// policy from its script's response: the default one, plus compiling
+// WebAssembly for the checking model's runtime (ADR 0019). Nothing else
+// changes for other scripts.
+const photoWorkerContentSecurityPolicy = defaultContentSecurityPolicy.replace(
+  "script-src 'self' 'unsafe-inline'",
+  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
+);
 const configuredModelOrigin = process.env.MODEL_ASSET_ORIGIN;
 const verifiedModelOrigins = readdirSync(
   path.join(projectRoot, "content/models"),
@@ -171,6 +184,31 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        source: "/_next/static/chunks/:worker(photo-analysis\\.[0-9a-f]+\\.js)",
+        headers: [
+          ...commonSecurityHeaders,
+          {
+            key: "Content-Security-Policy",
+            value: photoWorkerContentSecurityPolicy,
+          },
+        ],
+      },
+      {
+        // The checking model, under a versioned name.
+        source: "/submission-checker/:path*",
+        headers: [
+          ...commonSecurityHeaders,
+          {
+            key: "Content-Security-Policy",
+            value: submissionContentSecurityPolicy,
+          },
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+      {
         source: "/contribute/submit",
         headers: [
           ...commonSecurityHeaders,
@@ -199,7 +237,7 @@ const nextConfig: NextConfig = {
       },
       {
         source:
-          "/((?!map(?:/|$)|maplibre(?:/|$)|model-decoders(?:/|$)|contribute/submit/?$|3d/MODEL-[0-9]{4,}/?$|species/[^/]+/specimens/[^/]+/3d(?:/|$)).*)",
+          "/((?!map(?:/|$)|maplibre(?:/|$)|model-decoders(?:/|$)|submission-checker(?:/|$)|_next/static/chunks/photo-analysis\\.[0-9a-f]+\\.js$|contribute/submit/?$|3d/MODEL-[0-9]{4,}/?$|species/[^/]+/specimens/[^/]+/3d(?:/|$)).*)",
         headers: [
           ...commonSecurityHeaders,
           {

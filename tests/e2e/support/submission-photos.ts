@@ -56,6 +56,21 @@ export async function syntheticCutout(
     .toBuffer();
 }
 
+/**
+ * The same oval photographed on a dark cloth: a photo with a background,
+ * which the form's checking model outlines (ADR 0019). JPEG, like a camera.
+ */
+export async function syntheticOnCloth(
+  seed: number,
+  options: { touchEdge?: boolean } = {},
+): Promise<Buffer> {
+  const cutout = await syntheticCutout(seed, options);
+  return sharp(cutout)
+    .flatten({ background: { r: 22, g: 20, b: 19 } })
+    .jpeg({ quality: 92 })
+    .toBuffer();
+}
+
 /** Writes photos to a fresh temporary folder and returns their paths. */
 export async function writeSyntheticPhotos(
   photos: Record<string, Promise<Buffer>>,

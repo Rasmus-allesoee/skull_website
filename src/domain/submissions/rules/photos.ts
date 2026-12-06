@@ -261,7 +261,7 @@ export const photoRules: RuleDefinition[] = [
   },
   {
     id: "IMG-FRAMING",
-    revision: 1,
+    revision: 2,
     scope: "photo",
     severity: "warn",
     title: "The skull touches the edge of the photo",
@@ -269,10 +269,17 @@ export const photoRules: RuleDefinition[] = [
     runsIn: ["browser", "processing"],
     check: eachPhoto((view, photo, { context }) => {
       const quality = exactQuality(photo);
-      return quality &&
-        quality.edge_contact > context.config.photos.quality.max_edge_contact
-        ? `The skull touches the edge of the ${viewNames[view]} photo, so part of it may be cut off. Leave a margin all around the skull.`
-        : null;
+      if (
+        !quality ||
+        quality.edge_contact <= context.config.photos.quality.max_edge_contact
+      ) {
+        return null;
+      }
+      // The checking model's outline may include a stand or paper the skull
+      // rests on; a cut-out's alpha is the skull alone.
+      return quality.mask === "model"
+        ? `Something touches the edge of the ${viewNames[view]} photo: the skull itself, so part of it may be cut off, or something it rests on, which the cut-out would keep. Leave a margin all around the skull, and keep stands and paper out of the frame.`
+        : `The skull touches the edge of the ${viewNames[view]} photo, so part of it may be cut off. Leave a margin all around the skull.`;
     }),
   },
   {

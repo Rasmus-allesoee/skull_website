@@ -19,6 +19,8 @@ export interface StoredPhoto {
   bytes: Uint8Array;
   mediaType: string;
   preview: Blob;
+  /** The checker's cut-out preview, for a photo with a background (ADR 0019). */
+  cutoutPreview?: Blob;
 }
 
 export interface DraftSummary {

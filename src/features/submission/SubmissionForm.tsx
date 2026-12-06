@@ -293,6 +293,7 @@ function DraftEditor({
   const pendingFocus = useRef<string | null>(null);
   const today = useMemo(() => localToday(), []);
   const previewUrls = useRef(new Map<CanonicalView, string>());
+  const cutoutPreviewUrls = useRef(new Map<CanonicalView, string>());
 
   // Restore stored photos; a photo whose bytes are gone is removed from the
   // answers, because a package cannot be built without it.
@@ -310,9 +311,18 @@ function DraftEditor({
         }
         const url = URL.createObjectURL(stored.preview);
         previewUrls.current.set(view, url);
+        const cutoutUrl = stored.cutoutPreview
+          ? URL.createObjectURL(stored.cutoutPreview)
+          : null;
+        if (cutoutUrl) cutoutPreviewUrls.current.set(view, cutoutUrl);
         setSlots((current) => ({
           ...current,
-          [view]: { status: "ready", previewUrl: url },
+          [view]: {
+            status: "ready",
+            previewUrl: url,
+            cutoutPreviewUrl: cutoutUrl,
+            checkerProblem: null,
+          },
         }));
       }
       if (missing.length > 0 && !cancelled) {
@@ -332,9 +342,11 @@ function DraftEditor({
       }
     })();
     const urls = previewUrls.current;
+    const cutoutUrls = cutoutPreviewUrls.current;
     return () => {
       cancelled = true;
       for (const url of urls.values()) URL.revokeObjectURL(url);
+      for (const url of cutoutUrls.values()) URL.revokeObjectURL(url);
     };
   }, [initial]);
 
@@ -481,6 +493,9 @@ function DraftEditor({
             bytes: photo.bytes,
             mediaType: photo.descriptor.media_type,
             preview: photo.preview,
+            ...(photo.cutoutPreview
+              ? { cutoutPreview: photo.cutoutPreview }
+              : {}),
           });
         } catch {
           setSlots((current) => ({
@@ -498,9 +513,21 @@ function DraftEditor({
         if (old) URL.revokeObjectURL(old);
         const url = URL.createObjectURL(photo.preview);
         previewUrls.current.set(view, url);
+        const oldCutout = cutoutPreviewUrls.current.get(view);
+        if (oldCutout) URL.revokeObjectURL(oldCutout);
+        cutoutPreviewUrls.current.delete(view);
+        const cutoutUrl = photo.cutoutPreview
+          ? URL.createObjectURL(photo.cutoutPreview)
+          : null;
+        if (cutoutUrl) cutoutPreviewUrls.current.set(view, cutoutUrl);
         setSlots((current) => ({
           ...current,
-          [view]: { status: "ready", previewUrl: url },
+          [view]: {
+            status: "ready",
+            previewUrl: url,
+            cutoutPreviewUrl: cutoutUrl,
+            checkerProblem: photo.checkerProblem,
+          },
         }));
         change((current) => {
           const previous = current.answers.photos?.[view];
@@ -544,6 +571,9 @@ function DraftEditor({
       const old = previewUrls.current.get(view);
       if (old) URL.revokeObjectURL(old);
       previewUrls.current.delete(view);
+      const oldCutout = cutoutPreviewUrls.current.get(view);
+      if (oldCutout) URL.revokeObjectURL(oldCutout);
+      cutoutPreviewUrls.current.delete(view);
       setSlots((current) => ({ ...current, [view]: { status: "empty" } }));
       change((current) => {
         const photos = { ...current.answers.photos };

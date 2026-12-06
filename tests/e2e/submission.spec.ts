@@ -6,6 +6,7 @@ import { unzipSync } from "fflate";
 
 import {
   syntheticCutout,
+  syntheticOnCloth,
   writeSyntheticPhotos,
 } from "./support/submission-photos";
 
@@ -24,7 +25,45 @@ test.beforeAll(async () => {
     "dorsal.png": syntheticCutout(3),
     "edge.png": syntheticCutout(4, { touchEdge: true }),
     "small.png": syntheticCutout(5, { width: 900, height: 600 }),
+    "cloth.jpg": syntheticOnCloth(6),
+    "cloth-edge.jpg": syntheticOnCloth(7, { touchEdge: true }),
   });
+});
+
+test("photos with a background are checked before Submit", async ({ page }) => {
+  // The real checking model loads once and runs on two photos.
+  test.setTimeout(120_000);
+  await startSubmission(page);
+  await page.getByRole("button", { name: "Next" }).click();
+
+  // The checking model outlines the skull, so every photo check runs here.
+  await page
+    .getByLabel("Choose photo for the dorsal (top) view")
+    .setInputFiles(photos["cloth.jpg"]!);
+  await expect(page.getByText("Passed the checks")).toHaveCount(1, {
+    timeout: 60_000,
+  });
+  const preview = page.getByRole("button", {
+    name: "Preview cut-out of the dorsal (top) photo",
+  });
+  await preview.click();
+  await expect(preview).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    page.getByRole("img", {
+      name: "Rough preview of the automatic cut-out of the dorsal (top) photo",
+    }),
+  ).toBeVisible();
+
+  // Something reaching the frame is reported before Submit.
+  await page
+    .getByLabel("Choose photo for the lateral (side) view")
+    .setInputFiles(photos["cloth-edge.jpg"]!);
+  await expect(
+    page.getByText(/Something touches the edge of the lateral photo/),
+  ).toBeVisible({ timeout: 60_000 });
+  expect(
+    (await new AxeBuilder({ page }).include("main").analyze()).violations,
+  ).toEqual([]);
 });
 
 const lynxAutocomplete = {

@@ -549,6 +549,15 @@ const cases: Record<string, Case[]> = {
         })),
       fires: true,
     },
+    {
+      name: "the checker's outline (skull or stand) touches the edge",
+      change: (a) =>
+        (a.photos!.dorsal = photo("dorsal", {
+          has_alpha: false,
+          quality: quality({ mask: "model", edge_contact: 0.04 }),
+        })),
+      fires: true,
+    },
   ],
   "IMG-CAST": [
     {

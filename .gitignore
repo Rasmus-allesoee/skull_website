@@ -11,6 +11,7 @@ dist/
 public/generated/
 public/maplibre/
 public/model-decoders/
+public/submission-checker/
 *.tsbuildinfo
 
 # Tests and reports

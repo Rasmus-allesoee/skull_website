@@ -48,6 +48,11 @@ test("public pages expose release security headers and route-scoped CSP", async 
     "connect-src 'self' https://api.inaturalist.org https://api.gbif.org https://tiles.openfreemap.org",
   );
   expect(submitPolicy).toContain("worker-src 'self' blob:");
+  // The checking model's WebAssembly runtime (ADR 0019), on this route only.
+  expect(submitPolicy).toContain("'wasm-unsafe-eval'");
+  const checker = await request.get("/submission-checker/u2netp-309c846.onnx");
+  expect(checker.ok()).toBe(true);
+  expect(checker.headers()["cache-control"]).toContain("immutable");
   expect(submitPolicy).toContain(
     "https://inaturalist-open-data.s3.amazonaws.com",
   );

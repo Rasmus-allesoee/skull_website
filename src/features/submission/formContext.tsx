@@ -27,7 +27,14 @@ export type { PickerTaxon } from "@/domain/submissions/identification";
 export type PhotoSlotState =
   | { status: "empty" }
   | { status: "working"; fileName: string }
-  | { status: "ready"; previewUrl: string | null }
+  | {
+      status: "ready";
+      previewUrl: string | null;
+      /** The checker's cut-out preview, for a photo with a background. */
+      cutoutPreviewUrl: string | null;
+      /** Why the photo could not be checked for its background here. */
+      checkerProblem: string | null;
+    }
   | { status: "missing" }
   | { status: "refused"; fileName: string; message: string };
 
