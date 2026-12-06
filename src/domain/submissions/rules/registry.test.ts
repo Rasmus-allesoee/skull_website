@@ -59,6 +59,22 @@ const cutout = (
   },
 });
 
+/** Sets skull width and length, which the base lynx answers lack. */
+function widthAndLength(
+  answers: SubmissionAnswers,
+  width: number,
+  length: number,
+) {
+  answers.measurements!.values!.skull_width_mm = {
+    value: width,
+    method: "calipers",
+  };
+  answers.measurements!.values!.skull_length_mm = {
+    value: length,
+    method: "calipers",
+  };
+}
+
 const quality = (
   overrides: Partial<NonNullable<PhotoAnswer["quality"]>> = {},
 ): NonNullable<PhotoAnswer["quality"]> => ({
@@ -556,6 +572,66 @@ const cases: Record<string, Case[]> = {
           has_alpha: false,
           cutout: cutout("clean", []),
         })),
+      fires: false,
+    },
+  ],
+  "MEAS-PHOTO": [
+    {
+      name: "skull length and width swapped against the dorsal photo",
+      change: (a) => {
+        widthAndLength(a, 150, 85.5);
+        a.photos!.dorsal = photo("dorsal", {
+          subject: { width: 1140, height: 2000 },
+        });
+      },
+      fires: true,
+    },
+    {
+      name: "skull height far from the lateral photo's shape",
+      change: (a) => {
+        a.photos!.lateral = photo("lateral", {
+          orientation: "left",
+          subject: { width: 2000, height: 900 },
+        });
+        a.measurements!.values!.skull_height_mm = {
+          value: 150,
+          method: "calipers",
+        };
+      },
+      fires: true,
+    },
+    {
+      name: "an automatic cut-out that processing re-measured",
+      change: (a) => {
+        widthAndLength(a, 85.5, 150);
+        a.photos!.dorsal = photo("dorsal", {
+          has_alpha: false,
+          subject: { width: 600, height: 2000 },
+          quality: quality({ mask: "alpha" }),
+        });
+      },
+      fires: true,
+    },
+    {
+      name: "a dorsal photo with the same shape as the values",
+      change: (a) => {
+        widthAndLength(a, 85.5, 150);
+        a.photos!.dorsal = photo("dorsal", {
+          subject: { width: 1140, height: 2000 },
+        });
+      },
+      fires: false,
+    },
+    {
+      name: "a photo with a background, whose outline is only estimated",
+      change: (a) => {
+        widthAndLength(a, 85.5, 150);
+        a.photos!.dorsal = photo("dorsal", {
+          has_alpha: false,
+          subject: { width: 600, height: 2000 },
+          quality: quality({ mask: "estimated" }),
+        });
+      },
       fires: false,
     },
   ],

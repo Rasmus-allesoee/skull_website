@@ -688,14 +688,14 @@ System fields: `publication_status` published, `uploaded_on` and the new taxon's
 
 ### Rules and thresholds
 
-`content/submissions/rules-config.json` holds every tunable threshold: text limits, the earliest plausible year, the country buffer, photo type, size and duplicate distances, the automatic cut-out checks (`photos.cutout`), absolute measurement maxima per class, measurement relations and the plausibility tolerances. Its schema refuses a blocking relation that is not part–whole by definition; today that is only prepared skull mass ≤ body mass. The ruleset identifier, `rules-` plus a hash of the rules' IDs, revisions and severities and of this file, changes with any edit and is recorded with each submission.
+`content/submissions/rules-config.json` holds every tunable threshold: text limits, the earliest plausible year, the country buffer, photo type, size and duplicate distances, the automatic cut-out checks (`photos.cutout`), absolute measurement maxima per class, measurement relations, the photo-consistency bands and the plausibility tolerances. Its schema refuses a blocking relation that is not part–whole by definition; today that is only prepared skull mass ≤ body mass. The ruleset identifier, `rules-` plus a hash of the rules' IDs, revisions and severities and of this file, changes with any edit and is recorded with each submission.
 
 | Area | Block | Warn | Tip |
 |---|---|---|---|
 | Required answers | REQ-FIELD, IMG-LATERAL | — | — |
 | Identification | IDENT-UNKNOWN, IDENT-CLASS, IDENT-HUMAN (genus *Homo*, or a family-level hominid), IDENT-RANK, IDENT-ACCEPTED | IDENT-SYNONYM, IDENT-MATCH, IDENT-UNSURE | IDENT-UNMATCHED, IDENT-COLLECTION, IDENT-THREATENED |
 | Photos | IMG-TYPE, IMG-SIZE, IMG-DUP-SELF, IMG-DUP-PUBLISHED | IMG-SIMILAR-PUBLISHED, IMG-SUBJECT-RES, IMG-SHARP, IMG-EXPOSURE, IMG-FRAMING (these three need an exact outline; see below), IMG-CUTOUT (processing only) | IMG-CAST |
-| Measurements | MEAS-VALUE, MEAS-PROFILE, MEAS-BOUND, MEAS-PART | MEAS-RELATION, MEAS-UNIT (with a one-click conversion), MEAS-RANGE (for a Poor or Fragmentary skull, only values above the range) | MEAS-REMAINING (an incomplete skull without a condition description) |
+| Measurements | MEAS-VALUE, MEAS-PROFILE, MEAS-BOUND, MEAS-PART | MEAS-RELATION, MEAS-UNIT (with a one-click conversion), MEAS-RANGE (for a Poor or Fragmentary skull, only values above the range), MEAS-PHOTO (skull width or height ÷ length against the dorsal or lateral outline, on exact outlines) | MEAS-REMAINING (an incomplete skull without a condition description) |
 | Text | TEXT-LENGTH, TEXT-CONTROL | TEXT-CONTACT (not for the private note), TEXT-ADDRESS | — |
 | Dates and location | DATE-INVALID, DATE-FUTURE, LOC-COUNTRY, LOC-POINT | DATE-HISTORIC, LOC-OUTSIDE (a pin more than 25 km, or its precision radius, outside the chosen country; offers swapped coordinates or a lost minus sign when either lands inside) | — |
 | Biology and preparation | OBS-DESCRIPTION, TEETH-COUNT, PREP-CLEANED, PREP-METHODS, PREP-AMOUNT | — | — |

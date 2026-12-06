@@ -382,10 +382,11 @@ describe("ingest of the published collection", () => {
         },
       );
       expect(result.evaluation.blocking, original.specimen_id).toEqual([]);
-      // Every published point lies in or near its recorded country.
+      // Every published point lies in or near its recorded country, and
+      // every published skull's measurements match its photos' shape.
       expect(
-        result.evaluation.findings.filter(
-          (finding) => finding.rule === "LOC-OUTSIDE",
+        result.evaluation.findings.filter((finding) =>
+          ["LOC-OUTSIDE", "MEAS-PHOTO"].includes(finding.rule),
         ),
         original.specimen_id,
       ).toEqual([]);

@@ -103,6 +103,22 @@
         "severity": "warn"
       }
     ],
+    "photo_consistency": [
+      {
+        "view": "dorsal",
+        "measurement": "skull_width_mm",
+        "against": "skull_length_mm",
+        "min": 0.75,
+        "max": 1.25
+      },
+      {
+        "view": "lateral",
+        "measurement": "skull_height_mm",
+        "against": "skull_length_mm",
+        "min": 0.5,
+        "max": 1.25
+      }
+    ],
     "plausibility": {
       "min_specimens": 3,
       "tolerance": {

@@ -123,6 +123,20 @@ export const rulesConfigSchema = z.strictObject({
           ).size === relations.length,
         "Each relation may appear once",
       ),
+    /**
+     * MEAS-PHOTO: a ratio of two measurements against the same ratio of the
+     * skull's outline in one photo, as (measurement ÷ against) ÷ (short side
+     * ÷ long side). Outside [min, max] warns.
+     */
+    photo_consistency: z.array(
+      z.strictObject({
+        view: z.enum(["lateral", "dorsal"]),
+        measurement: measurementFieldSchema,
+        against: measurementFieldSchema,
+        min: z.number().positive(),
+        max: z.number().positive(),
+      }),
+    ),
     plausibility: z.strictObject({
       min_specimens: z.number().int().positive(),
       tolerance: z.strictObject({

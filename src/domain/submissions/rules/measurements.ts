@@ -190,6 +190,16 @@ export const measurementRules: RuleDefinition[] = [
         : [],
   },
   {
+    id: "MEAS-PHOTO",
+    revision: 1,
+    scope: "cross-field",
+    severity: "warn",
+    title: "Two measurements disagree with the skull's shape in a photo",
+    guide: { page: "methodology" },
+    runsIn: everywhere,
+    check: photoConsistencyFindings,
+  },
+  {
     id: "MEAS-UNIT",
     revision: 1,
     scope: "field",
@@ -216,6 +226,39 @@ export const measurementRules: RuleDefinition[] = [
         .map((entry) => entry.finding),
   },
 ];
+
+/**
+ * A ratio of two measurements against the skull's outline in a photo
+ * (plan section 5.3, item 4): skull width ÷ length against the dorsal view,
+ * skull height ÷ length against the lateral view. The photo and the values
+ * describe the same skull, so this holds for any species or age. Only an
+ * exact outline counts: a transparent cut-out, or a photo processing
+ * re-measured from its automatic cut-out.
+ */
+function photoConsistencyFindings(subject: RuleSubject): FindingDraft[] {
+  const values = subject.answers.measurements?.values ?? {};
+  return subject.context.config.measurements.photo_consistency.flatMap(
+    (check) => {
+      const measured = values[check.measurement]?.value;
+      const against = values[check.against]?.value;
+      const photo = subject.answers.photos?.[check.view];
+      const exact = photo?.has_alpha || photo?.quality?.mask === "alpha";
+      if (!measured || !against || !photo?.subject || !exact) return [];
+      const { width, height } = photo.subject;
+      const shape = Math.min(width, height) / Math.max(width, height);
+      const ratio = measured / against;
+      const agreement = ratio / shape;
+      if (agreement >= check.min && agreement <= check.max) return [];
+      const what = check.view === "dorsal" ? "wide" : "high";
+      return [
+        {
+          field: `measurements.values.${check.measurement}`,
+          message: `${label(check.measurement)} ÷ ${label(check.against).toLowerCase()} is ${ratio.toFixed(2)}, but in the ${check.view} photo the skull is ${shape.toFixed(2)} times as ${what} as it is long. Check both values: a swapped or mistyped value is the usual cause.`,
+        },
+      ];
+    },
+  );
+}
 
 function relationFindings(
   subject: RuleSubject,
