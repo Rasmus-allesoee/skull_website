@@ -2,7 +2,7 @@
 
 **Status:** Approved by the owner on 2026-12-01, with the recommended answer to every proposal in section 16 (P1–P12). Implementation proceeds gate by gate on `agent/specimen-submission-system`. Approval does not by itself authorize external accounts, secrets, pushing, merging or deploying (section 1).
 
-**Created:** 2026-11-30. **Last reviewed:** 2026-12-01.
+**Created:** 2026-11-30. **Last reviewed:** 2026-12-06.
 
 **Branch:** `agent/specimen-submission-system` (from `main` at `cc4f89d`).
 
@@ -133,14 +133,18 @@ sequenceDiagram
     participant R as Private review repository
     participant O as Owner
     participant P as Public repository
-    C->>V: Turnstile token + draft manifest (no images)
+    Note over C: Photo checks run in the browser while the form is filled in (Q6)
+    C->>V: Turnstile token + email ("Send code")
+    V-->>C: Six-digit code by email
+    C->>V: Code
+    V-->>C: Signed verified-email token (Q7)
+    C->>V: Turnstile token + verified-email token + draft manifest (no images)
     V-->>C: Submission ID + scoped upload tokens
     C->>B: Normalized photos, uploaded directly
     C->>V: Final manifest
     V->>V: Re-validate with shared rules, verify uploads
     V->>B: manifest.json (contains private contact data)
-    V-->>C: Status link; confirmation email sent
-    C->>V: Email confirmation link
+    V-->>C: Status link (also emailed)
     V->>R: repository_dispatch (submission ID only)
     R->>B: Fetch photos and manifest
     R->>R: Server checks, cut-outs, previews, proposal
@@ -221,7 +225,7 @@ The header gains a `Contribute` item. This replaces the deferred `/contribute` c
 - Six slots: lateral, oblique, frontal, dorsal, ventral, mandible-dorsal. Each shows a mammal or bird silhouette of the expected view and a one-line instruction. Phones open the camera or library from each slot. Several files can be dropped at once into a tray and then dragged or tapped into slots.
 - Each photo is checked in a Web Worker as soon as it is added (section 5.4). The slot shows ✓ Passed, ⚠ warnings, or ✕ Fix needed, with expandable reasons and the matching photo-guide section.
 - After the lateral photo: "Which way does the snout point?" with two mirrored silhouettes. This sets `orientation`.
-- A transparent cut-out is detected automatically and skips background checks. Otherwise the person sees "We will remove the background automatically" and, if the Gate 4 spike makes it feasible in the browser, a live preview of the cut-out.
+- A transparent cut-out is detected automatically and is checked against its own alpha. For a photo with a background, a small checking model in the photo worker finds the skull's outline in a few seconds (owner decision Q6, 2026-12-06; built in Gate 5). With that outline, the sharpness, exposure, framing, subject-size and colour rules and MEAS-PHOTO run before Submit. A preview warns about anything the automatic cut-out would keep with the skull (an object at the frame's edge, a reflection), so the person can retake the photo while still filling in the form. The published cut-out is still made after submission (section 6.1); the browser's outline is only for checks and is never published.
 - Photos are normalized in the browser before upload: orientation applied, metadata stripped, longest edge capped (4,096 px for ordinary photos, 3,200 px for cut-outs). The browser never reads or keeps EXIF GPS. **Measured (Gate 3):** a cut-out is stored as lossless PNG (median 2.6 MB, at most 5 MB at 3,200 px), a photo with a background as JPEG at quality 0.92 (median 1.2 MB at 4,096 px); section 17.
 
 **As built (Gate 3).** The steps follow this section with these choices:
@@ -269,7 +273,7 @@ The header gains a `Contribute` item. This replaces the deferred `/contribute` c
 **Step 7 — Credit and rights** (Required)
 
 - Public credit name (pseudonyms allowed). Photographer, if someone else, with a statement that they agreed.
-- Email (private), with "We use this only for this submission" and a link to the privacy notice.
+- Email (private), with "We use this only for this submission" and a link to the privacy notice. "Send code" emails a six-digit code, and typing it verifies the address before Submit (owner decision Q7, 2026-12-06). A browser that has verified an address remembers it, signed, so the owner and repeat contributors verify once.
 - Optional: your own label for the specimen (becomes `specimen_id_raw`), a private note to the curator.
 - Consents, each a separate checkbox: the photos are mine or I have permission; I grant the licence in Contributor Terms v1; I legally own or hold the specimen; it is not human; I have read the privacy notice.
 
@@ -340,8 +344,8 @@ Required answers: identification, certainty, lateral photo, snout direction, sku
 
 ### 4.7 After submission
 
-1. The success screen shows the submission ID and a status link (also emailed), and asks the person to confirm their email.
-2. Confirmation (P4) moves the submission into processing. Unconfirmed submissions expire after seven days.
+1. The success screen shows the submission ID and a status link (also emailed). Nothing more is asked of the person: the email was verified in the form (Q7), and the photo checks ran before Submit (Q6).
+2. Submission moves straight into processing. The confirmation P4 requires happens in the form, so no submission waits on a link or expires unconfirmed.
 3. The status page shows Received, Checking, In review, Changes requested, Approved, Published (with the URL) or Not accepted (with the reason).
 4. **Changes requested.** The owner's message appears on the status page and in an email. "Revise" loads the submission into the form; the person replaces a photo or edits answers and resubmits, creating revision 2 of the same submission.
 5. The person can withdraw a submission at any stage before publication.
@@ -414,7 +418,7 @@ Every warning names the problem, shows where it was found (a heat-map overlay fo
 
 **Calibrated 2026-12-02 (Gate 3).** `photo-metrics.ts` measures blur inside the subject (a no-reference re-blur metric, Crété-Roffet 2007, on the subject's crop at up to 2,048 px), the share of clipped subject pixels, the luma the brightest 2% of the subject reaches, the subject's mean CIELAB colour and the share of the frame's border the subject touches. Thresholds in `rules-config.json` were set so all 116 of the owner's cut-outs and all 104 published photographs pass while degraded copies warn (section 17): IMG-SHARP above blur 0.58, IMG-EXPOSURE above 5% clipped or below highlight level 150, IMG-FRAMING above 0.5% edge contact, and the IMG-CAST tip beyond 12 CIELAB units from the bone tone (a\* −2.5, b\* 9). `pnpm submissions:photo-report` re-runs the analysis on any folder for recalibration.
 
-**Only with an exact outline.** These statistics need the subject's outline. A cut-out's alpha gives it exactly; for a photo with a background, the outline estimated from the frame's border colour also took in stands, glass plates, paper and velvet folds on most of the owner's 76 unedited photos, so blur, exposure, colour and framing there mostly measured the background (a σ = 3 blur moved the median blur of those photos far less than a cut-out's). The rules therefore apply to cut-outs now and to other photos once Gate 4's automatic cut-out supplies the outline; the statistics are recorded for every photo, marked `alpha` or `estimated`. A small subject is covered by IMG-SUBJECT-RES, which measures what matters (pixels on the skull), so IMG-FRAMING checks only edge contact.
+**Only with an exact outline.** These statistics need the subject's outline. A cut-out's alpha gives it exactly; for a photo with a background, the outline estimated from the frame's border colour also took in stands, glass plates, paper and velvet folds on most of the owner's 76 unedited photos, so blur, exposure, colour and framing there mostly measured the background (a σ = 3 blur moved the median blur of those photos far less than a cut-out's). The rules therefore apply to cut-outs now and to other photos once Gate 4's automatic cut-out supplies the outline; the statistics are recorded for every photo, marked `alpha` or `estimated`. **Gate 5 (Q6):** the form's checking model gives photos with a background an outline before Submit. On the 28 benchmark pairs its statistics stayed within 0.02 blur of those from the owner's own cut-outs and changed no warning, so these rules will run in the browser on it too. Processing still re-measures every photo from its final cut-out. A small subject is covered by IMG-SUBJECT-RES, which measures what matters (pixels on the skull), so IMG-FRAMING checks only edge contact.
 
 **IMG-BACKGROUND is replaced by IMG-CUTOUT (Gate 4).** Whether a background is plain enough depends on the cut-out method. The owner's real backgrounds (texture 0.6–8.8, uniformity 0.27–1.0 in the frame band) overlap synthetic wood grain, plaid and clutter, so a fixed plainness threshold would warn on the owner's own photos or miss clutter. Instead, processing checks the cut-out itself (section 6.1) and IMG-CUTOUT reports the result. Processing also re-measures a photo with a background from its cut-out, so IMG-SHARP, IMG-EXPOSURE, IMG-FRAMING and IMG-CAST apply to it with an exact outline.
 
@@ -458,12 +462,13 @@ The site's look depends on transparent cut-outs on the charcoal stage. Most cont
   - *Checks* at 2,048 px: the mask touching the frame's edge (more than 0.5% of the border), a mirror image under lateral and oblique views (correlation 0.75 or more), the two models' masks overlapping less than 0.95, and the luminance of a ring 2–12 px outside the mask.
   - *Policy* (owner decision Q4): no signal → the cut-out as is; only disagreement, with a dark ring (40 of 255 or darker) → the rough edge, the union of both masks widened by 4 px; an edge, a reflection, nothing found, or disagreement on a light background → a new photo with a specific tip. The owner can still choose the cut-out as is, the rough edge, or a cut at the mirror line.
   - *Package mode:* `pnpm submissions:ingest` cuts out every photo with a background, writes a review sheet (original, as is, rough edge, reflection cut) to `.staging/submissions/<ID>/review.jpg`, re-measures each photo from its cut-out, and stops before writing anything when a cut-out needs a new photo, until the owner replaces it or chooses with `--cutout <view>=…`. IMG-CUTOUT reports the outcome. Planes are cached per photo, so a re-run does not run the models again.
+- **Proposed: trim to the skull (Gate 5, owner decision Q8 pending).** u2netp, the 4.6 MB checking model the form runs (section 4.3), outlines the skull itself and leaves out stands and reflections, but at 320 px it has no fine edge. Dynamic has the edge but keeps the extras. Processing would therefore cut both models' masks to within 16 px (at 2,048) of u2netp's outline at probability 0.1, then drop detached pieces that are less than 10% inside u2netp's outline at 0.5 (except the largest), and only then run the checks and the policy above. If the trim would remove more than 30% of the cut-out, u2netp has probably found the wrong object: nothing is trimmed and the owner decides. On the 28 benchmark pairs this removed no bone and no thin bone, and photos that need a new photo fell from 12 to 5 (section 17, 2026-12-06).
 
 ### 6.2 Gate 4 evidence spike
 
 - **Ground truth.** The owner's 104 published cut-outs. The owner supplied 76 original background photos on 2026-12-02 (`agent_context/photo_quality_checks/original_background/`); about 30 of them pair with a cut-out drawn on the same canvas (masked pixel difference at most 10 grey levels, at least 2.5 times better than the next candidate), which gives a real benchmark. Composites on typical backgrounds with shadows remain supplementary, weaker evidence.
 - **Measures.** Mask overlap (IoU), boundary accuracy at thin structures (zygomatic arches, nasal bones, bill tips, foramina and orbit openings), processing time on a GitHub Actions runner, and model download size.
-- **Browser preview.** A live in-browser cut-out is adopted only if a candidate is at most about 50 MB and finishes within about 15 seconds on a mid-range phone. Otherwise the cut-out appears on the status page after processing.
+- **Browser preview.** A live in-browser cut-out is adopted only if a candidate is at most about 50 MB and finishes within about 15 seconds on a mid-range phone. Otherwise the cut-out appears on the status page after processing. *Outcome (2026-12-06):* no publication-quality model is that small, so the published cut-out stays in processing. A small checking model, u2netp (4.6 MB, about 0.6 s per 320 px pass on one CPU thread), meets the limits for the checks instead (section 4.3, Q6).
 - **Decision record.** Section 17 receives the results, the chosen method and its settings. The owner approves visual quality on a sample before the method is used for publication.
 - **Started 2026-12-04.** The benchmark uses 28 pairs (29 originals met the pairing rule; two showed the same cut-out, and the closer one is kept), 18 of them aligned within 3 grey levels. Each method's probability map is scored at 2,048 px on the long edge against the cut-out's alpha. Following the owner's priorities (2026-12-04), the outline counts most: *outline F*, the share of boundary pixels within 2 px of the true outline, and *edge error*, the mean alpha difference within 6 px of it. Removed bone is the worst failure: *bone kept* and *thin kept* (bone that an opening of radius 8 px removes: arches, nasal bones, bill tips, rami). *Leak* is background kept, as a share of the skull's area, and *holes clear* the share of enclosed background (orbits, foramina) left transparent, which matters least because those areas are usually black like the canvas. The harness lives in ignored `.staging/cutout/` until a method is chosen. Results and the recommendation are in section 17 (2026-12-04 entries).
 - **When a cut-out fails** (owner direction, 2026-12-04): try everything to avoid it, then either ask for a new photo with tips, or fall back to a rough cut-out that may keep background but never removes bone. The owner chose the per-case policy on 2026-12-05 (section 16, Q4; section 6.1).
@@ -541,6 +546,8 @@ draft (browser only)
                                                             └─► withdrawn (any time before published)
 ```
 
+**Changes with Gate 5 (Q7, 2026-12-06).** The email is verified in the form before Submit, so `received` moves straight to `processing` and `expired` goes. `src/domain/submissions/state.ts` still has the Gate 2 transitions until Gate 5 changes them.
+
 One state-machine module defines the allowed transitions; route handlers and workflows call it. A disallowed transition is an error, not a silent overwrite. Every step is idempotent on the submission ID, so retries are safe.
 
 ### 8.2 The review workspace
@@ -593,7 +600,7 @@ The email channel is P3.
 
 ### 8.5 The owner's own specimens
 
-The owner uses the same form. The intake compares the confirmed email with the curator address in its production configuration; on a match, the review pull request starts with the `collection` label and record source `collection`. Email confirmation proves control of the inbox, and only the owner can merge, so this is a convenience default, not an authentication system. A browser that has confirmed an email can remember that confirmation, signed, so frequent contributors and the owner do not confirm every time.
+The owner uses the same form. The intake compares the verified email with the curator address in its production configuration; on a match, the review pull request starts with the `collection` label and record source `collection`. The emailed code proves control of the inbox, and only the owner can merge, so this is a convenience default, not an authentication system. A browser that has verified an email remembers that verification, signed, so frequent contributors and the owner do not verify every time.
 
 The 31 source specimens that Phase 6 deferred for lack of reviewed media are the natural first real batch for package mode (Gate 3) and the hosted beta (Gate 5).
 
@@ -613,7 +620,7 @@ The 31 source specimens that Phase 6 deferred for lack of reviewed media are the
 
 ### 9.2 Capacity and the circuit breaker
 
-Estimated per submission (**unmeasured**, confirmed in Gate 5): ten to fifteen advanced Blob operations (photo uploads, manifest writes and one bundled archive of final candidates rather than one object per photo); under 60 MB of originals for minutes; about 10 MB of final candidates until publication; and about five minutes of private Actions time, dominated by cut-outs.
+Estimated per submission (**unmeasured**, confirmed in Gate 5): ten to fifteen advanced Blob operations (photo uploads, manifest writes and one bundled archive of final candidates rather than one object per photo); under 60 MB of originals for minutes; about 10 MB of final candidates until publication; and about five minutes of private Actions time, dominated by cut-outs. *That time predates BiRefNet Dynamic:* on the owner's 4-core Mac Dynamic took 110–310 s a photo (section 17), and GitHub's private-repository runners have 2 vCPUs and 8 GB, so a six-photo submission may need 15–30 minutes (roughly 65–130 submissions a month). Gate 5 measures it before the circuit breaker's thresholds are set.
 
 That suggests room for roughly 130–200 submissions per month on the Blob operation budget and about 300 on the Actions budget. Storage stays far below 1 GB-month only if candidates are deleted at publication, as section 10.2 requires. The circuit breaker closes intake automatically at a configurable share of any monthly budget (initially 70%) and opens an issue for the owner. A manual kill switch (`SUBMISSIONS_OPEN=false`) pauses intake at once. Sustained demand beyond the free tiers is a cost decision for the owner, recorded as a review trigger in ADR 0016.
 
@@ -639,7 +646,7 @@ Three problems arrive with community growth:
 
 | Threat | Controls |
 | --- | --- |
-| Bots and spam | Turnstile on token issue and submit; email confirmation before review; per-IP and per-email rate limits (Vercel firewall rate limiting if available on Hobby, otherwise a keyed counter in the intake store; verify in Gate 5); at most five open submissions per email; the global circuit breaker |
+| Bots and spam | Turnstile on "Send code", token issue and submit; email verified by code before Submit; at most a few codes per address and IP an hour; per-IP and per-email rate limits (Vercel firewall rate limiting if available on Hobby, otherwise a keyed counter in the intake store; verify in Gate 5); at most five open submissions per email; the global circuit breaker |
 | Storage abuse | Upload tokens scoped to one submission path, allowed content types, maximum size and short validity; per-submission byte cap; unconfirmed submissions purged after seven days |
 | Malicious files | Re-decode and re-encode with Sharp under a pixel limit; reject anything that is not a single-frame image; never serve uploaded originals publicly |
 | Injection into review | Markdown/HTML escaping and mention neutralization in reports; proposals are JSON validated by schema |
@@ -777,7 +784,8 @@ Each gate ends with verified evidence and a local commit, following AGENTS.md §
 ### Gate 5 — Hosted intake, private beta
 
 - Owner actions: create the private Blob store, the private review repository, the GitHub App, the Turnstile widget and the email channel (P3); add secrets. The agent prepares exact instructions and never handles credentials itself.
-- Route handlers, upload tokens, server re-validation, confirmation, status page, revisions, withdrawal.
+- Route handlers, upload tokens, server re-validation, email verification by code in the form (Q7), status page, revisions, withdrawal.
+- The browser checking model in the form's photo worker (Q6): u2netp, its runtime, the route's CSP, the photo rules on its outline, and the cut-out preview. If the owner approves Q8, processing trims the cut-out to u2netp's skull.
 - Private `prepare`, `ingest`, `retention` and `capacity` workflows; public auto-merge and required checks.
 - Circuit breaker and kill switch; separate preview environment.
 - Security review of the whole intake against section 10.
@@ -870,6 +878,16 @@ The owner approved the plan as written on 2026-12-01, which confirms the recomme
 | Q4 | When an automatic cut-out is flagged, refuse the photo, always use a rough cut-out, or decide per case? | **Per case, as recommended** (section 6.1): an uncertain outline on a dark background gets the rough edge automatically; extra objects in the cut-out, or an uncertain outline on a light background, ask for a new photo with a specific tip, and the owner can still accept a cut-out. Nothing flagged is published without the owner seeing it |
 | Q5 | How should BiRefNet Dynamic, the owner's model for 3D masking, join the benchmark? | **Download it here.** Its pinned weights and a PyTorch environment were downloaded to ignored `.staging/` (section 17) |
 
+### Raised for Gate 5 (2026-12-06)
+
+The owner's feedback on 2026-12-06: photo problems surfaced only after submission, so a contributor might not act on them days later. Contributors should be able to fix every problem while filling in the form, submit, and have nothing more to do.
+
+| ID | Question | Decision |
+| --- | --- | --- |
+| Q6 | How should contributors learn about photo problems before they submit? Running Dynamic when a photo is added takes about 3–5 minutes a photo on GitHub's free 2-vCPU runners, stores photos before the person decides to submit, and spends the Actions budget on abandoned drafts | **A checking model in the browser** (decided 2026-12-06, as recommended). A small model finds the skull's outline in the form's photo worker, so every photo rule runs before Submit and photos stay on the device. The published cut-out stays in processing. The owner approved downloading u2netp (4.6 MB, Apache-2.0) for the benchmark (section 17) |
+| Q7 | The plan made contributors click a confirmation link after submitting, and an unconfirmed submission expired after seven days. Confirm inside the form instead? | **A code in the form** (decided 2026-12-06, as recommended). P4's confirmation before review stands; it moves before Submit, so Submit is final (sections 4.3 and 4.7) |
+| Q8 | Trim the automatic cut-out to the checking model's skull, so stands and reflections are removed without a new photo (section 6.1)? | **Pending** the owner's look at the before-and-after sample sheets |
+
 ## 17. Unmeasured assumptions and evidence log
 
 Assumptions to replace with measurements:
@@ -884,6 +902,14 @@ Assumptions to replace with measurements:
 - The Blob client-upload host name for CSP (Gate 5).
 
 Evidence log:
+
+- **2026-12-06, photo checks before Submit (Q6) and trimming (Q8).** Harness scripts in ignored `.staging/cutout/` (`lowres.ts`, `small.ts`, `combine*.ts`, `islands.ts`, `browser-check.ts`, `trim-sheet.ts`).
+  - *Options.* GitHub's runners for private repositories have 2 vCPUs and 8 GB (public: 4 and 16), so Dynamic at upload time would take about 3–5 minutes a photo. Vercel Hobby functions have 1 vCPU, 2 GB and 4 active CPU-hours a month. A paid GPU service would add a processor of unreviewed photos. A browser model avoids all three, if a small one is good enough.
+  - *A rough outline is enough.* Dynamic's own mask squeezed to 320 × 320 px and scaled back gave the same cut-out verdict on all 28 pairs, and the photo statistics stayed within 0.033 blur (median 0.012) with no warning changed. BiRefNet lite at full size, a different model, missed 3 of Dynamic's reflections. What decides is how a model sees stands and reflections, not resolution. The colour key missed 13 of 18 reasons.
+  - *u2netp.* With the owner's approval, `u2netp.onnx` was downloaded from rembg's GitHub release `v0.0.0` (4,574,861 bytes, SHA-256 `309c8469…f4ddd8`; weights Apache-2.0 from U-2-Net, whose licence was read). Run as the form would (the whole photo stretched to 320 × 320, then the subject's crop with a 22% margin): outline IoU against the owner's cut-outs median 0.984 (worst 0.825, a guillemot whose reflection it partly keeps); blur within 0.018 (median 0.007) and no quality warning changed; skull aspect for MEAS-PHOTO within 12% (median 0.4%). On the owner's cut-outs pasted on nine backgrounds the median IoU was 0.975–0.991; light backgrounds were recognised every time and dark never. One thread of this Mac's CPU (onnxruntime-node) took 0.6 s per pass (worst 1.2 s), so about 1–3 s a photo.
+  - *What it misses alone.* u2netp leaves out the stands and reflections Dynamic keeps, so its own outline flagged only 4 of the 12 photos that need attention. That turned into Q8: trim Dynamic to u2netp instead.
+  - *Trimming (Q8).* Dynamic cut to within 16 px of u2netp ≥ 0.1, then pieces less than 10% inside u2netp ≥ 0.5 dropped. On the 28 pairs it lost no bone and no thin bone on any photo (bone kept median 0.9994, worst 0.9727, both as before; thin kept median 0.943 as before). Photos with more than 5% background fell from 12 to 3, the median leak from 1.5% to 1.3% and the worst from 25% to 7.9%. The production checks then ask for a new photo on 5 photos instead of 12, all with remaining extras (a stand in the fox dorsal and hare frontal views, guillemot reflections, a thin reflection rim under the cat lateral). A tighter gate (u2netp ≥ 0.5 within 8 px) removed more background but cut 2.3% of a gull's bill, so the looser gate was chosen. Sample sheets of the 12 changed cut-outs: `.staging/cutout/out/trim-sheet-*.jpg`.
+  - *The browser check.* Edge and reflection checks on u2netp's broad outline (≥ 0.1, widened 8 px at 2,048) predict the trimmed production verdict on 27 of the 28 pairs (one extra warning, on a hare reflection that keeps 4.9% background) and on 33 of 36 more of the owner's photos with a cached Dynamic map. False warnings on the owner's cut-outs pasted on backgrounds: none of 29 on dark, grey, white, cream, vignette or gravel; 4 of 29 on wood grain, 3 on plaid and 3 on clutter, all patterned backgrounds the photo guide already discourages. On clutter, u2netp's worst outline (IoU 0.19) found the wrong object, which is why the trim has a 30% limit.
 
 - **2026-12-06, photo consistency (section 5.3, item 4).** On the 13 published mammals with the values, (skull width ÷ length) ÷ (the dorsal outline's short side ÷ long side) is 0.84–1.03, and the same for skull height against the lateral outline 0.64–0.95. The lateral band is wider because some lateral photos include the mandible, and skull height may not. Ventral outlines vary more (one hare ventral photo is nearly square), and birds have no skull width or height, so neither is checked. Simulated mistakes on those 13 against bands of 0.75–1.25 (dorsal) and 0.5–1.25 (lateral): swapped length and width 13 of 13 warn, swapped length and height 13 of 13, swapped width and height 11 of 13, width 50% too large or too small 13 of 13, reversed digits in width 11 of 13, height 50% too large 8 of 13, length 30% too large 6 of 13, and no published specimen warns. No other rule catches a swap: no relation joins length with width or height, and the class-level range is too wide. The signal is therefore reliable for gross mistakes only, which is what the warning is for.
 
@@ -973,6 +999,7 @@ Keep this plan current during implementation:
 - 2026-12-02 — Gate 3, second part: `/contribute/submit` in package mode, with its CSP and journeys. As-built choices in section 4.3; the country-border warning waits for approval to download public-domain border data.
 - 2026-12-04 — Gate 3 complete. The owner entered a real specimen (a harbour porpoise) and accepted the gate on its evaluation; a Playwright journey covers a bird identified to family. Owner feedback implemented: distinct question titles and separators, the chosen-animal card, skull thumbnails for collection taxa, aligned photo slots, letterboxed tall photos, tray thumbnails, "Where to measure" diagrams, the Neonate age class, the Standard map, a 100 km precision and cleaning times with units. LOC-OUTSIDE added with Natural Earth borders (section 5.6). The owner accepts the draft answer labels for now and will adjust them as weak points show. New taxon names from iNaturalist follow the collection's sentence case.
 - 2026-12-06 — Gate 4 complete: the owner accepted it.
+- 2026-12-06 — Owner feedback before Gate 5: contributors must be able to fix photo problems before they submit, with nothing to do afterwards. Decided: a checking model in the browser (Q6) and email verification by code in the form (Q7). Measured: u2netp (4.6 MB) gives an outline good enough for every photo rule, and trimming Dynamic to it removes stands and reflections without losing bone on the benchmark; the trim (Q8) waits for the owner's sign-off. The circuit breaker's Actions estimate is flagged as too low for Dynamic (section 9.2).
 - 2026-12-06 — Photo consistency evaluated and adopted as the warning MEAS-PHOTO (section 5.3, item 4): skull width ÷ length against the dorsal outline, skull height ÷ length against the lateral outline, on exact outlines only. Every Gate 4 work item is done.
 - 2026-12-05 — The owner signed off on the cut-out samples, chose the per-case failure policy and had BiRefNet Dynamic scored (Q3–Q5). Dynamic keeps far more thin bone for an equal outline and becomes the cut-out model, with lite as the second opinion; package-mode ingest now cuts out photos with a background, checks them, re-measures them from the cut-out and stops on a cut-out that needs a new photo ([ADR 0018](../decisions/0018-automatic-cutouts-python-worker.md)). IMG-CUTOUT replaces IMG-BACKGROUND.
 - 2026-12-04 — Gate 4 started. The owner's porpoise is the first specimen ingested from a package (`SPEC-0019`). The cut-out benchmark scored the classical baseline and, after the owner approved the downloads, BiRefNet lite, lite-2K and general and BEN2 Base (section 17). Metrics now weight the outline and bone loss most, as the owner asked. BiRefNet general leads; three failure signals and a safe fallback mask are measured; Dynamic, sign-off and the failure policy are next.
