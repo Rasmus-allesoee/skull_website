@@ -176,7 +176,7 @@ sequenceDiagram
 | Public, reviewed | Canonical records, processed media, credit names, published coordinates | Public repository, website, media host | — |
 | Private, non-personal | Unreviewed photos and previews, proposals, check reports, curator notes | Private Blob store, private review repository | Public repository, logs of public workflows |
 | Personal | Email address, private notes to the curator, confirmation state, IP-derived rate-limit keys | Private Blob store only, with retention limits (section 10.2) | Any Git repository, review pull requests, Actions logs, analytics |
-| Secrets | GitHub App key, Blob token, Turnstile secret, status-link signing key, mail credentials | Vercel production environment, private repository secrets | Code, logs, preview deployments |
+| Secrets | GitHub App keys, Turnstile secret, signing key, mail credentials (no Blob token: Vercel connects the store with short-lived credentials, and workflows reach it through the website with GitHub's OIDC tokens) | Vercel environment variables, private repository secrets; Preview gets its own signing key and only test keys otherwise | Code, logs, the chat with the agent |
 
 ## 4. Contributor experience
 
@@ -613,7 +613,7 @@ The 31 source specimens that Phase 6 deferred for lack of reviewed media are the
 | Form, API, status | Existing Vercel project | Hobby | Functions blocked for up to 30 days; the static site is unaffected |
 | Transient uploads and private manifests | A dedicated private Vercel Blob store | Hobby | Blob blocked for 30 days; intake pauses, package mode still works |
 | Review, processing, audit | Private GitHub repository + Actions | Free | Actions blocked until the next month; submissions wait, nothing is lost |
-| Repository automation | A GitHub App with minimal permissions on both repositories | Free | — |
+| Repository automation | Two GitHub Apps, each with minimal permissions: one lets the website start processing in the review repositories; one lets the review repository open pull requests on the public repository | Free | — |
 | Bot protection | Cloudflare Turnstile | Free | — |
 | Email | P3 | Free | Sending pauses; status pages still work |
 | Media delivery (Gate 6) | The existing Cloudflare static-asset host | Workers Free | Within the published per-file and per-deployment limits |
@@ -651,7 +651,7 @@ Three problems arrive with community growth:
 | Malicious files | Re-decode and re-encode with Sharp under a pixel limit; reject anything that is not a single-frame image; never serve uploaded originals publicly |
 | Injection into review | Markdown/HTML escaping and mention neutralization in reports; proposals are JSON validated by schema |
 | Forged state changes | Only the state-machine module changes state; status tokens are HMAC-signed with a versioned key; GitHub webhooks and dispatches are verified |
-| Secret leakage | Secrets only in Vercel production and private repository settings; least-privilege GitHub App; a documented rotation procedure |
+| Secret leakage | Secrets only in Vercel production and private repository settings; two least-privilege GitHub Apps, so a leaked key reaches only one side; no long-lived Blob token outside Vercel; a documented rotation procedure |
 | Copied photos | Hash comparison against published photos; consent attestation; human review; takedown process |
 | Illegal or unethical specimens | Human remains refused; legal-possession attestation; threatened-species flags; owner review |
 | Personal data exposure | Section 10.2 |
@@ -783,7 +783,7 @@ Each gate ends with verified evidence and a local commit, following AGENTS.md §
 
 ### Gate 5 — Hosted intake, private beta
 
-- Owner actions: create the private Blob store, the private review repository, the GitHub App, the Turnstile widget and the email channel (P3); add secrets. The agent prepares exact instructions and never handles credentials itself.
+- Owner actions: create the private Blob store, the private review repository, the GitHub App, the Turnstile widget and the email channel (P3); add secrets. The agent prepares exact instructions and never handles credentials itself. **Instructions ready (2026-12-06):** [owner setup](specimen-submission-setup.md). They use two Blob stores and two review repositories (production and preview, section 9.3) and two GitHub Apps with separate permissions (dispatch into the review repositories; pull requests into the public repository), so a leaked key reaches only one side. The workflows authenticate to the website with GitHub's short-lived OIDC tokens, so no Blob key is stored outside Vercel.
 - Route handlers, upload tokens, server re-validation, email verification by code in the form (Q7), status page, revisions, withdrawal.
 - The browser checking model in the form's photo worker (Q6): u2netp, its runtime (`onnxruntime-web`), the route's CSP, the photo rules on its outline, and the cut-out preview. Processing trims the cut-out to u2netp's skull (Q8) and records it in the cut-out method.
 - Private `prepare`, `ingest`, `retention` and `capacity` workflows; public auto-merge and required checks.
