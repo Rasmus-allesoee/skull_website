@@ -4,14 +4,16 @@
  * a disallowed transition throws instead of overwriting the state.
  *
  * ```text
- * received ──(email confirmed)──► processing ──► in_review ──► approved ──► ingesting ──► published
- *   └─► expired                     │  ▲             │   ▲                    │
- *                                   │  └─ revised ◄──┤   └ changes_requested  └─► failed (retry)
- *                                   └─► failed (retry) ├─► rejected
- *                                                      └─► withdrawn (any time before published)
+ * received ──► processing ──► in_review ──► approved ──► ingesting ──► published
+ *                │  ▲             │   ▲                    │
+ *                │  └─ revised ◄──┤   └ changes_requested  └─► failed (retry)
+ *                └─► failed (retry) ├─► rejected
+ *                                   └─► withdrawn (any time before published)
  * ```
  *
- * `draft` lives only in the browser and never reaches this module.
+ * `draft` lives only in the browser and never reaches this module. The
+ * email is verified in the form before Submit (owner decision Q7), so a
+ * received submission goes straight to processing and never expires.
  */
 
 export const submissionStates = [
@@ -24,7 +26,6 @@ export const submissionStates = [
   "published",
   "rejected",
   "withdrawn",
-  "expired",
   "failed",
 ] as const;
 export type SubmissionState = (typeof submissionStates)[number];
@@ -33,12 +34,10 @@ export const terminalStates: readonly SubmissionState[] = [
   "published",
   "rejected",
   "withdrawn",
-  "expired",
 ];
 
 export type SubmissionEvent =
-  | { type: "confirm_email" }
-  | { type: "expire" }
+  | { type: "start_processing" }
   | { type: "processing_succeeded" }
   | { type: "fail"; reason: string }
   | { type: "retry" }
@@ -90,10 +89,8 @@ function target(
 ): SubmissionState | null {
   const { state } = status;
   switch (event.type) {
-    case "confirm_email":
+    case "start_processing":
       return state === "received" ? "processing" : null;
-    case "expire":
-      return state === "received" ? "expired" : null;
     case "processing_succeeded":
       return state === "processing" ? "in_review" : null;
     case "fail":
@@ -193,8 +190,6 @@ export function publicStatusLabel(status: SubmissionStatus): string {
       return "Not accepted";
     case "withdrawn":
       return "Withdrawn";
-    case "expired":
-      return "Expired";
     case "failed":
       // An ingest failure never shows as a failure to the contributor.
       return status.failedFrom === "ingesting"

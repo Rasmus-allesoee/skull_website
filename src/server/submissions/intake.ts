@@ -1,0 +1,695 @@
+import { canonicalViews } from "@/domain/content/types";
+import type { CanonicalView } from "@/domain/content/types";
+import { generateSubmissionId } from "@/domain/submissions/ids";
+import { sha256Hex } from "@/domain/submissions/package";
+import {
+  evaluateSubmission,
+  findingKey,
+  rulesetIdentifier,
+} from "@/domain/submissions/rules/registry";
+import type { Finding, RuleContext } from "@/domain/submissions/rules/types";
+import {
+  acknowledgementSchema,
+  contributorTermsVersion,
+  submissionAnswersSchema,
+  submissionPayloadSchema,
+  submissionSchemaVersion,
+} from "@/domain/submissions/schema";
+import type { SubmissionPayload } from "@/domain/submissions/schema";
+import {
+  publicStatusLabel,
+  receivedStatus,
+  submissionStates,
+} from "@/domain/submissions/state";
+import type { SubmissionStatus } from "@/domain/submissions/state";
+import {
+  constantTimeEqual,
+  emailCode,
+  encodeBase64Url,
+  isEmailAddress,
+  normalizeEmail,
+  signToken,
+  verifyToken,
+} from "@/domain/submissions/tokens";
+import type { TokenClaimsFor, TokenKey } from "@/domain/submissions/tokens";
+import { z } from "zod";
+
+import { mayContribute } from "./environment";
+import type { IntakeEnvironment } from "./environment";
+import type { Dispatcher } from "./github";
+import { codeMail, receivedMail } from "./mail";
+import type { Mailer } from "./mail";
+import type { IntakeStore } from "./store";
+import type { TurnstileVerifier } from "./turnstile";
+
+/**
+ * Hosted intake (plan sections 3.2, 4.3, 4.7 and 10.1), independent of the
+ * web framework: route handlers parse requests, call these functions and
+ * turn the outcome into a response. Every dependency is passed in, so tests
+ * run the whole flow against fakes.
+ *
+ * 1. `requestCode`: Turnstile, then a six-digit code by email (shown on the
+ *    page outside production).
+ * 2. `verifyCode`: the code, for a signed verified-email token that the
+ *    browser keeps (Q7).
+ * 3. `startSubmission`: Turnstile, the verified email and the answers. The
+ *    server allocates the ID, re-checks everything with the shared rules and
+ *    returns the payload to finish with and an upload token.
+ * 4. The browser uploads each photo straight to the store.
+ * 5. `finishSubmission`: the same payload; the uploads are verified, the
+ *    payload and status are stored, a receipt is emailed and processing is
+ *    dispatched.
+ * 6. `readStatus`: the status link.
+ */
+
+export interface IntakeDependencies {
+  environment: IntakeEnvironment;
+  store: IntakeStore;
+  keys: () => Promise<TokenKey[]>;
+  turnstile: TurnstileVerifier;
+  mailer: Mailer | null;
+  dispatcher: Dispatcher | null;
+  ruleContext: (today: string, country?: string) => RuleContext;
+  /** The latest calendar date anywhere, for "in the future" checks. */
+  today: (now: Date) => string;
+  now: () => Date;
+  newSubmissionId?: () => string;
+  log?: (message: string, error?: unknown) => void;
+}
+
+export type IntakeError =
+  | "closed"
+  | "not-allowed"
+  | "bot-check"
+  | "invalid"
+  | "expired"
+  | "wrong-code"
+  | "verify-email"
+  | "blocked"
+  | "changed"
+  | "upload-missing"
+  | "not-found"
+  | "unavailable";
+
+export type Outcome<T> =
+  | { ok: true; value: T }
+  | {
+      ok: false;
+      status: number;
+      error: IntakeError;
+      message: string;
+      findings?: Pick<Finding, "rule" | "field" | "message" | "severity">[];
+      views?: CanonicalView[];
+    };
+
+const fail = (
+  status: number,
+  error: IntakeError,
+  message: string,
+  extra: Partial<Extract<Outcome<never>, { ok: false }>> = {},
+): Extract<Outcome<never>, { ok: false }> => ({
+  ok: false,
+  status,
+  error,
+  message,
+  ...extra,
+});
+
+export const codeMinutes = 10;
+const verifiedEmailDays = 180;
+const uploadHours = 2;
+const statusYears = 2;
+/** Per photo; the form normalizes photos to a few megabytes (plan section 17). */
+export const maximumPhotoBytes = 30 * 1024 * 1024;
+
+const seconds = (date: Date) => Math.floor(date.getTime() / 1000);
+
+const closed = () =>
+  fail(
+    503,
+    "closed",
+    "Online submissions are paused. Your draft stays in this browser; please try again later.",
+  );
+
+async function currentKey(deps: IntakeDependencies) {
+  const keys = await deps.keys();
+  return { keys, signing: keys[0]! };
+}
+
+export function availability(deps: IntakeDependencies) {
+  return {
+    access: deps.environment.access,
+    turnstile_site_key: deps.environment.turnstile.siteKey,
+    /** Outside production the code is shown on the page instead of emailed. */
+    code_on_page: deps.environment.stage !== "production",
+  };
+}
+
+export async function requestCode(
+  deps: IntakeDependencies,
+  input: { email: unknown; turnstile: unknown; remoteIp?: string | undefined },
+): Promise<Outcome<{ challenge: string; expires_at: string; code?: string }>> {
+  if (deps.environment.access === "closed") return closed();
+  if (typeof input.email !== "string" || typeof input.turnstile !== "string") {
+    return fail(400, "invalid", "Give an email address.");
+  }
+  const email = normalizeEmail(input.email);
+  if (!isEmailAddress(email)) {
+    return fail(400, "invalid", "That does not look like an email address.");
+  }
+  if (!mayContribute(deps.environment, email)) {
+    return fail(
+      403,
+      "not-allowed",
+      "Online submissions are open only to the curator for now. You can still save a package file and send it by email.",
+    );
+  }
+  if (
+    !(await deps.turnstile.verify({
+      token: input.turnstile,
+      action: "send-code",
+      remoteIp: input.remoteIp,
+    }))
+  ) {
+    return fail(403, "bot-check", "The bot check failed. Please try again.");
+  }
+
+  const { signing } = await currentKey(deps);
+  const now = deps.now();
+  const nonce = encodeBase64Url(crypto.getRandomValues(new Uint8Array(18)));
+  const code = await emailCode(signing, email, nonce);
+  const expires = new Date(now.getTime() + codeMinutes * 60_000);
+  const challenge = await signToken(
+    { purpose: "email-code", email, nonce, exp: seconds(expires) },
+    signing,
+  );
+  if (deps.mailer) {
+    try {
+      await deps.mailer.send(codeMail(email, code, codeMinutes));
+    } catch (error) {
+      deps.log?.("Sending a code failed", error);
+      return fail(
+        503,
+        "unavailable",
+        "The code could not be sent just now. Please try again in a few minutes.",
+      );
+    }
+  } else if (deps.environment.stage === "production") {
+    return closed();
+  }
+  return {
+    ok: true,
+    value: {
+      challenge,
+      expires_at: expires.toISOString(),
+      ...(deps.mailer ? {} : { code }),
+    },
+  };
+}
+
+export async function verifyCode(
+  deps: IntakeDependencies,
+  input: { challenge: unknown; code: unknown },
+): Promise<
+  Outcome<{ email: string; email_token: string; expires_at: string }>
+> {
+  if (typeof input.challenge !== "string" || typeof input.code !== "string") {
+    return fail(400, "invalid", "Type the six-digit code from the email.");
+  }
+  const { keys, signing } = await currentKey(deps);
+  const now = deps.now();
+  const claims = await verifyToken(input.challenge, keys, "email-code", now);
+  if (!claims) {
+    return fail(400, "expired", "This code has expired. Ask for a new one.");
+  }
+  const key = keys.find((candidate) => candidate.id === claims.keyId)!;
+  const expected = await emailCode(key, claims.email, claims.nonce);
+  if (!constantTimeEqual(input.code.replace(/\s+/g, ""), expected)) {
+    return fail(
+      400,
+      "wrong-code",
+      "That code is not right. Check the email and try again.",
+    );
+  }
+  const expires = new Date(now.getTime() + verifiedEmailDays * 86_400_000);
+  return {
+    ok: true,
+    value: {
+      email: claims.email,
+      email_token: await signToken(
+        { purpose: "email", email: claims.email, exp: seconds(expires) },
+        signing,
+      ),
+      expires_at: expires.toISOString(),
+    },
+  };
+}
+
+/** What the browser sends to start: its answers, never an ID or a contact field. */
+const startSchema = z.strictObject({
+  answers: submissionAnswersSchema,
+  acknowledgements: z.array(acknowledgementSchema).max(200),
+  terms_version: z.string().max(100).optional(),
+  curator_note: z.string().max(5000).optional(),
+});
+
+const extensions: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
+
+export function photoPathname(
+  submissionId: string,
+  revision: number,
+  view: CanonicalView,
+  mediaType: string,
+): string {
+  return `submissions/${submissionId}/r${revision}/photos/${view}.${extensions[mediaType] ?? "bin"}`;
+}
+
+/** JSON with sorted keys, so the same payload always hashes the same. */
+export function canonicalJson(value: unknown): string {
+  const sort = (entry: unknown): unknown =>
+    Array.isArray(entry)
+      ? entry.map(sort)
+      : entry !== null && typeof entry === "object"
+        ? Object.fromEntries(
+            Object.keys(entry)
+              .sort()
+              .filter(
+                (key) => (entry as Record<string, unknown>)[key] !== undefined,
+              )
+              .map((key) => [
+                key,
+                sort((entry as Record<string, unknown>)[key]),
+              ]),
+          )
+        : entry;
+  return JSON.stringify(sort(value));
+}
+
+const payloadHash = (payload: SubmissionPayload) =>
+  sha256Hex(new TextEncoder().encode(canonicalJson(payload)));
+
+export interface StartedSubmission {
+  submission_id: string;
+  payload: SubmissionPayload;
+  upload_token: string;
+  uploads: {
+    view: CanonicalView;
+    pathname: string;
+    media_type: string;
+    bytes: number;
+  }[];
+  upload_via: "blob" | "local";
+}
+
+export async function startSubmission(
+  deps: IntakeDependencies,
+  input: {
+    email_token: unknown;
+    turnstile: unknown;
+    submission: unknown;
+    remoteIp?: string | undefined;
+  },
+): Promise<Outcome<StartedSubmission>> {
+  if (deps.environment.access === "closed") return closed();
+  const { keys, signing } = await currentKey(deps);
+  const now = deps.now();
+  const verified =
+    typeof input.email_token === "string"
+      ? await verifyToken(input.email_token, keys, "email", now)
+      : null;
+  if (!verified) {
+    return fail(
+      401,
+      "verify-email",
+      "Confirm your email address with a code first.",
+    );
+  }
+  if (!mayContribute(deps.environment, verified.email)) {
+    return fail(
+      403,
+      "not-allowed",
+      "Online submissions are open only to the curator for now.",
+    );
+  }
+  const parsed = startSchema.safeParse(input.submission);
+  if (!parsed.success) {
+    return fail(
+      400,
+      "invalid",
+      "The submission could not be read. Reload the page and try again.",
+    );
+  }
+  if (
+    typeof input.turnstile !== "string" ||
+    !(await deps.turnstile.verify({
+      token: input.turnstile,
+      action: "submit",
+      remoteIp: input.remoteIp,
+    }))
+  ) {
+    return fail(403, "bot-check", "The bot check failed. Please try again.");
+  }
+
+  const submissionId = (deps.newSubmissionId ?? generateSubmissionId)();
+  const revision = 1;
+  const { answers, acknowledgements, terms_version, curator_note } =
+    parsed.data;
+  const photos = { ...(answers.photos ?? {}) } as Record<
+    string,
+    { file: string; media_type: string; bytes: number } | undefined
+  >;
+  const uploads: StartedSubmission["uploads"] = [];
+  for (const view of canonicalViews) {
+    const photo = photos[view];
+    if (!photo) continue;
+    const pathname = photoPathname(
+      submissionId,
+      revision,
+      view,
+      photo.media_type,
+    );
+    photos[view] = { ...photo, file: pathname };
+    uploads.push({
+      view,
+      pathname,
+      media_type: photo.media_type,
+      bytes: photo.bytes,
+    });
+  }
+  const today = deps.today(now);
+  const context = deps.ruleContext(today, answers.location?.country);
+  const termsVersion = answers.consents?.licence
+    ? contributorTermsVersion
+    : undefined;
+  if (
+    terms_version !== undefined &&
+    terms_version !== contributorTermsVersion
+  ) {
+    return fail(
+      409,
+      "changed",
+      "The contributor terms changed. Reload the page and review them.",
+    );
+  }
+  const checkedAnswers = {
+    ...answers,
+    ...(answers.photos ? { photos: photos as typeof answers.photos } : {}),
+  };
+  const evaluation = evaluateSubmission(
+    {
+      answers: checkedAnswers,
+      mode: "hosted",
+      termsVersion,
+      contactEmail: verified.email,
+      contactNote: curator_note,
+    },
+    context,
+    acknowledgements,
+  );
+  if (!evaluation.canSubmit) {
+    return fail(
+      422,
+      "blocked",
+      evaluation.blocking.length > 0
+        ? "Some answers need fixing before the submission can be sent."
+        : "Some answers need your confirmation under “Please check”.",
+      {
+        findings: [...evaluation.blocking, ...evaluation.unacknowledged].map(
+          ({ rule, field, message, severity }) => ({
+            rule,
+            ...(field ? { field } : {}),
+            message,
+            severity,
+          }),
+        ),
+      },
+    );
+  }
+  for (const upload of uploads) {
+    if (
+      !(upload.media_type in extensions) ||
+      upload.bytes > maximumPhotoBytes
+    ) {
+      return fail(
+        422,
+        "blocked",
+        `The ${upload.view} photo cannot be uploaded.`,
+      );
+    }
+  }
+
+  const firing = new Set(evaluation.warnings.map(findingKey));
+  const payload = submissionPayloadSchema.parse({
+    schema_version: submissionSchemaVersion,
+    submission_id: submissionId,
+    revision,
+    mode: "hosted",
+    submitted_on: now.toISOString().slice(0, 10),
+    ruleset: rulesetIdentifier(context.config),
+    ...(termsVersion ? { terms_version: termsVersion } : {}),
+    answers: checkedAnswers,
+    acknowledgements: acknowledgements.filter((entry) =>
+      firing.has(findingKey(entry)),
+    ),
+    contact: {
+      email: verified.email,
+      ...(curator_note?.trim() ? { curator_note } : {}),
+    },
+  });
+  const upload_token = await signToken(
+    {
+      purpose: "upload",
+      sub: submissionId,
+      rev: revision,
+      email: verified.email,
+      payload: await payloadHash(payload),
+      photos: uploads.map(({ view, pathname, bytes, media_type }) => ({
+        view,
+        pathname,
+        bytes,
+        media_type,
+      })),
+      exp: seconds(new Date(now.getTime() + uploadHours * 3_600_000)),
+    },
+    signing,
+  );
+  return {
+    ok: true,
+    value: {
+      submission_id: submissionId,
+      payload,
+      upload_token,
+      uploads,
+      upload_via: deps.store.kind,
+    },
+  };
+}
+
+/** The declared photo an upload token allows at `pathname`, or an error. */
+export async function authorizeUpload(
+  deps: IntakeDependencies,
+  input: { upload_token: unknown; pathname: string },
+): Promise<Outcome<TokenClaimsFor<"upload">["photos"][number]>> {
+  const { keys } = await currentKey(deps);
+  const claims =
+    typeof input.upload_token === "string"
+      ? await verifyToken(input.upload_token, keys, "upload", deps.now())
+      : null;
+  if (!claims) {
+    return fail(401, "expired", "The upload permission expired. Submit again.");
+  }
+  const photo = claims.photos.find(
+    (entry) => entry.pathname === input.pathname,
+  );
+  return photo
+    ? { ok: true, value: photo }
+    : fail(403, "invalid", "This photo was not part of the submission.");
+}
+
+export const statusPath = (submissionId: string) =>
+  `submissions/${submissionId}/status.json`;
+export const payloadPath = (submissionId: string, revision: number) =>
+  `submissions/${submissionId}/r${revision}/submission.json`;
+
+/** The stored status: the state machine's record and where the submission comes from. */
+export const storedStatusSchema = z.object({
+  submissionId: z.string(),
+  state: z.enum(submissionStates),
+  revision: z.number().int().positive(),
+  failedFrom: z.enum(["processing", "ingesting"]).nullable(),
+  message: z.string().nullable(),
+  publishedUrl: z.string().nullable(),
+  updatedAt: z.string(),
+  history: z.array(
+    z.object({
+      event: z.string(),
+      from: z.string(),
+      to: z.string(),
+      at: z.string(),
+    }),
+  ),
+  record_source: z.enum(["collection", "community"]),
+});
+export type StoredStatus = SubmissionStatus & {
+  record_source: "collection" | "community";
+};
+
+export async function finishSubmission(
+  deps: IntakeDependencies,
+  input: { upload_token: unknown; payload: unknown; origin: string },
+): Promise<
+  Outcome<{ submission_id: string; status_token: string; status_url: string }>
+> {
+  const { keys, signing } = await currentKey(deps);
+  const now = deps.now();
+  const claims =
+    typeof input.upload_token === "string"
+      ? await verifyToken(input.upload_token, keys, "upload", now)
+      : null;
+  if (!claims) {
+    return fail(401, "expired", "The upload permission expired. Submit again.");
+  }
+  const parsed = submissionPayloadSchema.safeParse(input.payload);
+  if (
+    !parsed.success ||
+    parsed.data.submission_id !== claims.sub ||
+    parsed.data.revision !== claims.rev ||
+    (await payloadHash(parsed.data)) !== claims.payload
+  ) {
+    return fail(
+      400,
+      "changed",
+      "The submission changed after it was checked. Submit again.",
+    );
+  }
+  const payload = parsed.data;
+  const statusToken = await signToken(
+    {
+      purpose: "status",
+      sub: claims.sub,
+      exp: seconds(new Date(now.getTime() + statusYears * 365 * 86_400_000)),
+    },
+    signing,
+  );
+  const statusUrl = `${input.origin}/contribute/status#${statusToken}`;
+  const result = {
+    submission_id: claims.sub,
+    status_token: statusToken,
+    status_url: statusUrl,
+  };
+
+  // Finishing twice (a retry after a lost response) is safe.
+  if ((await deps.store.readJson(statusPath(claims.sub))) !== null) {
+    return { ok: true, value: result };
+  }
+
+  const missing: CanonicalView[] = [];
+  for (const photo of claims.photos) {
+    const stored = await deps.store.stat(photo.pathname);
+    if (
+      !stored ||
+      stored.size !== photo.bytes ||
+      stored.contentType.split(";")[0]!.trim() !== photo.media_type
+    ) {
+      missing.push(photo.view);
+    }
+  }
+  if (missing.length > 0) {
+    return fail(
+      409,
+      "upload-missing",
+      "Some photos did not arrive. Try sending again.",
+      {
+        views: missing,
+      },
+    );
+  }
+
+  await deps.store.writeJson(payloadPath(claims.sub, claims.rev), payload, {
+    overwrite: false,
+  });
+  const status: StoredStatus = {
+    ...receivedStatus(claims.sub, now.toISOString()),
+    record_source:
+      deps.environment.curatorEmail !== null &&
+      claims.email === deps.environment.curatorEmail
+        ? "collection"
+        : "community",
+  };
+  if (
+    (await deps.store.writeJson(statusPath(claims.sub), status, {
+      overwrite: false,
+    })) === "exists"
+  ) {
+    return { ok: true, value: result };
+  }
+
+  if (deps.mailer) {
+    try {
+      await deps.mailer.send(receivedMail(claims.email, claims.sub, statusUrl));
+    } catch (error) {
+      // The status page works without the receipt.
+      deps.log?.(`The receipt for ${claims.sub} was not sent`, error);
+    }
+  }
+  if (deps.dispatcher) {
+    try {
+      await deps.dispatcher.dispatch(claims.sub, claims.rev);
+    } catch (error) {
+      // The submission is stored; processing picks up received submissions later.
+      deps.log?.(`Dispatching ${claims.sub} failed`, error);
+    }
+  }
+  return { ok: true, value: result };
+}
+
+export async function readStatus(
+  deps: IntakeDependencies,
+  input: { status_token: unknown },
+): Promise<
+  Outcome<{
+    submission_id: string;
+    state: SubmissionStatus["state"];
+    label: string;
+    revision: number;
+    message: string | null;
+    published_url: string | null;
+    updated_at: string;
+  }>
+> {
+  const { keys } = await currentKey(deps);
+  const claims =
+    typeof input.status_token === "string"
+      ? await verifyToken(input.status_token, keys, "status", deps.now())
+      : null;
+  if (!claims) {
+    return fail(
+      404,
+      "not-found",
+      "This status link is not valid. Check that the whole link was copied.",
+    );
+  }
+  const stored = storedStatusSchema.safeParse(
+    await deps.store.readJson(statusPath(claims.sub)),
+  );
+  if (!stored.success) {
+    return fail(404, "not-found", "This submission could not be found.");
+  }
+  const status = stored.data as StoredStatus;
+  return {
+    ok: true,
+    value: {
+      submission_id: status.submissionId,
+      state: status.state,
+      label: publicStatusLabel(status),
+      revision: status.revision,
+      message: status.message,
+      published_url: status.publishedUrl,
+      updated_at: status.updatedAt,
+    },
+  };
+}

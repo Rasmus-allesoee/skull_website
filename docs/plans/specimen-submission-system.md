@@ -546,7 +546,7 @@ draft (browser only)
                                                             └─► withdrawn (any time before published)
 ```
 
-**Changes with Gate 5 (Q7, 2026-12-06).** The email is verified in the form before Submit, so `received` moves straight to `processing` and `expired` goes. `src/domain/submissions/state.ts` still has the Gate 2 transitions until Gate 5 changes them.
+**Changes with Gate 5 (Q7, 2026-12-06).** The email is verified in the form before Submit, so `received` moves straight to `processing` (event `start_processing`) and `expired` goes. `src/domain/submissions/state.ts` has made this change since 2026-12-07.
 
 One state-machine module defines the allowed transitions; route handlers and workflows call it. A disallowed transition is an error, not a silent overwrite. Every step is idempotent on the submission ID, so retries are safe.
 
@@ -646,7 +646,7 @@ Three problems arrive with community growth:
 
 | Threat | Controls |
 | --- | --- |
-| Bots and spam | Turnstile on "Send code", token issue and submit; email verified by code before Submit; at most a few codes per address and IP an hour; per-IP and per-email rate limits (Vercel firewall rate limiting if available on Hobby, otherwise a keyed counter in the intake store; verify in Gate 5); at most five open submissions per email; the global circuit breaker |
+| Bots and spam | Turnstile on "Send code", token issue and submit; email verified by code before Submit (the code is derived from the signing key, the address and a nonce, expires after 10 minutes and needs no storage); at most a few codes per address and IP an hour; per-IP and per-email rate limits (Vercel firewall rate limiting if available on Hobby, otherwise a keyed counter in the intake store; verify in Gate 5); at most five open submissions per email; the global circuit breaker |
 | Storage abuse | Upload tokens scoped to one submission path, allowed content types, maximum size and short validity; per-submission byte cap; unconfirmed submissions purged after seven days |
 | Malicious files | Re-decode and re-encode with Sharp under a pixel limit; reject anything that is not a single-frame image; never serve uploaded originals publicly |
 | Injection into review | Markdown/HTML escaping and mention neutralization in reports; proposals are JSON validated by schema |
@@ -792,7 +792,7 @@ Each gate ends with verified evidence and a local commit, following AGENTS.md §
   - every environment variable and repository secret.
 
   The website generates its own signing key and keeps it in each store, so the owner had none to make. The workflows authenticate to the website with GitHub's short-lived OIDC tokens, so no Blob key exists outside Vercel. Auto-merge and the `main` ruleset wait for the publisher workflow; the agent sets them up with `gh`.
-- Route handlers, upload tokens, server re-validation, email verification by code in the form (Q7), status page, revisions, withdrawal.
+- Route handlers, upload tokens, server re-validation, email verification by code in the form (Q7), status page, revisions, withdrawal. **Server side built 2026-12-07** (architecture section 4): codes, verified-email tokens, start with re-validation, presigned uploads, finish with upload checks, receipt email, dispatch and the status endpoint. The form's hosted mode and the status page come next; revisions and withdrawal after them.
 - **Done 2026-12-06 ([ADR 0019](../decisions/0019-checking-model-in-the-form-and-trimmed-cutouts.md)):** the browser checking model in the form's photo worker (Q6): u2netp, its runtime (`onnxruntime-web`), the route's CSP, the photo rules on its outline, and the cut-out preview. Package-mode processing trims the cut-out to u2netp's skull (Q8) and records it in the cut-out method; the hosted `prepare` workflow reuses it.
 - Private `prepare`, `ingest`, `retention` and `capacity` workflows; public auto-merge and required checks.
 - Circuit breaker and kill switch; separate preview environment.

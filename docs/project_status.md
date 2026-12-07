@@ -8,6 +8,36 @@
 
 **Next action:** build Gate 5 of the approved [specimen submission plan](plans/specimen-submission-system.md) on `agent/specimen-submission-system`: the route handlers, upload tokens, email verification by code (Q7), the website's own signing key in the private store, the status page and the private workflows. The services they use were set up on 2026-12-07 (section 0.58, [setup record](plans/specimen-submission-setup.md)). Auto-merge and the `main` ruleset follow when the publisher workflow exists. A real-phone timing of the photo checker is still open (plan limit 15 s a photo). Still open outside the gates: real-phone GPU evidence for the 3D viewer (3D plan section 17.13), which needs the owner's phone. The documentation restructure stays queued until every submission gate is done (plans index). Nothing on the branch is pushed.
 
+## 0.59 Gate 5: the hosted intake's server side (2026-12-07)
+
+- **Routes** under `src/app/api/submissions/`, with framework-free logic in `src/server/submissions/intake.ts` (architecture section 4). In order:
+  - `code` sends a six-digit code after Turnstile;
+  - `verify` returns a signed verified-email token, kept 180 days (Q7);
+  - `start` allocates the `SUB-` ID, re-checks with `evaluateSubmission` and returns the payload and an upload token;
+  - `upload` gives presigned Blob links for exactly the declared photos;
+  - `finish` checks that every photo arrived with its declared size and type and that the payload is unchanged (SHA-256), then stores it, writes `status.json` (received, with `record_source`), emails the receipt and dispatches `submission-received`;
+  - `status` reads it.
+- **No stored codes or keys to configure.** The code is derived from the signing key, the address and a nonce. The website creates its signing key in its store on first use.
+- **Closed unless opened.** `SUBMISSIONS_OPEN` is `closed` by default, `owner` for the private beta (only `CURATOR_EMAIL`) or `open`. Production is closed whenever a required variable is missing.
+- **Local testing.** Outside Vercel the store is ignored `.staging/intake-local/`, Turnstile uses Cloudflare's test keys, the code shows on the page, and `upload-local` takes the photos.
+- **State machine (Q7).** `confirm_email`, `expire` and `expired` are gone; `start_processing` moves received to processing.
+- **New dependencies:**
+  - `@vercel/blob` 2.9.0 (Apache-2.0), Vercel's own SDK and the only way to presign uploads with OIDC;
+  - `nodemailer` 10.6.4 (MIT-0) for Gmail SMTP, with `@types/nodemailer` for development.
+- Committed locally; nothing was pushed or deployed.
+
+### Verification for 0.59
+
+- `src/server/submissions/intake.test.ts` (12 tests) runs the whole flow against an in-memory store:
+  - a code, the wrong code, an expired code and a failed bot check;
+  - the private beta and a closed intake;
+  - start, then finish before every photo arrived, then a changed payload, then a successful finish, a retried finish (no second dispatch) and the status;
+  - the curator's own submission becoming `collection`;
+  - missing verification, an unacknowledged warning and a blocking problem;
+  - production closing without a secret, and spaces removed from the app password;
+  - the key created once and shared, and the GitHub App JWT verified against its public key.
+- Token tests (8) and state tests (6) pass.
+
 ## 0.58 Gate 5: services, accounts and secrets set up (2026-12-07)
 
 - **Owner authorization.** The owner hit problems with the setup guide's Blob step. They asked the agent to do the whole setup itself, as long as it stays safe and free, and lifted the rule that the agent never sees a key. The agent still may not type a secret into a form or sign up for Google. So the owner pasted three secrets into Vercel, stored the publisher key with `gh secret set` from its file, and created the project mailbox.

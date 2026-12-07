@@ -86,6 +86,24 @@ Gate 2 added only the backend-independent part: the pure submission domain in `s
 
 Gate 4 adds automatic cut-outs to ingest ([ADR 0018](decisions/0018-automatic-cutouts-python-worker.md)). A pinned Python worker (`scripts/submissions/cutout/worker.py`) only runs the models and writes probability planes; the checks and the owner's failure policy are the pure `src/domain/submissions/cutout.ts`, and `scripts/lib/cutout.ts` builds the cut-out and a review sheet. The environment and models live in ignored `.staging/` and are prepared by `pnpm submissions:cutout-setup`. The build, `pnpm check` and CI never need them.
 
+Gate 5 adds the hosted intake's server side, closed by default (`SUBMISSIONS_OPEN` is `closed` unless the owner sets `owner` for the private beta or `open`):
+
+- **Routes.** Node route handlers under `src/app/api/submissions/` (`intake`, `code`, `verify`, `start`, `upload`, `upload-local`, `finish`, `status`) only parse requests. They accept JSON from the site's own origin and answer with `Cache-Control: no-store`.
+- **Logic.** The framework-free `src/server/submissions/intake.ts` takes every dependency as an argument, so its tests run the whole flow against fakes. It re-checks submissions with the same `evaluateSubmission`, built from the same generated data the form embeds; `next.config.ts` traces those files into the functions.
+- **Adapters** (`src/server/submissions/`):
+  - **Store:** the private Blob store through OIDC, or ignored `.staging/intake-local/` when no store is connected.
+  - **Turnstile.**
+  - **Mail:** Gmail SMTP through Nodemailer.
+  - **GitHub:** a dispatch app JWT, exchanged for an installation token limited to one repository and Contents.
+  - **Signing keys:** created in the store on first use.
+- **Tokens.** Everything a browser holds is a signed token from `src/domain/submissions/tokens.ts`:
+  - email codes are derived from the key, the address and a nonce, so they need no storage;
+  - a verified address lasts 180 days;
+  - an upload token lists each allowed photo path, size and type, and the SHA-256 of the checked payload;
+  - a status token sits in the link's fragment.
+- **Uploads.** Photos go from the browser straight to Blob through presigned links (`handleUploadPresigned` with `issueSignedToken`), so no Blob read-write token exists.
+- **Fails closed.** Production without a required variable reports intake closed. Outside production, Cloudflare's Turnstile test keys stand in, the email code is shown on the page, and dispatch is skipped without an app key.
+
 ## 5. Source-to-page pipeline
 
 ```text

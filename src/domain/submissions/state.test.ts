@@ -22,7 +22,7 @@ function run(...events: SubmissionEvent[]): SubmissionStatus {
 describe("submission state machine", () => {
   it("follows the happy path to publication", () => {
     const status = run(
-      { type: "confirm_email" },
+      { type: "start_processing" },
       { type: "processing_succeeded" },
       { type: "approve" },
       { type: "start_ingest" },
@@ -42,7 +42,7 @@ describe("submission state machine", () => {
 
   it("counts revisions after a change request", () => {
     const status = run(
-      { type: "confirm_email" },
+      { type: "start_processing" },
       { type: "processing_succeeded" },
       { type: "request_changes", message: "Please retake the lateral photo." },
     );
@@ -60,7 +60,7 @@ describe("submission state machine", () => {
 
   it("retries a failure in the state it happened", () => {
     const processingFailure = run(
-      { type: "confirm_email" },
+      { type: "start_processing" },
       { type: "fail", reason: "Actions quota" },
     );
     expect(publicStatusLabel(processingFailure)).toBe("Checking — delayed");
@@ -69,7 +69,7 @@ describe("submission state machine", () => {
     ).toBe("processing");
 
     const ingestFailure = run(
-      { type: "confirm_email" },
+      { type: "start_processing" },
       { type: "processing_succeeded" },
       { type: "approve" },
       { type: "start_ingest" },
@@ -82,8 +82,8 @@ describe("submission state machine", () => {
   });
 
   it("treats a repeated event as a no-op, so retried requests are safe", () => {
-    const confirmed = run({ type: "confirm_email" });
-    const again = transition(confirmed, { type: "confirm_email" }, at);
+    const confirmed = run({ type: "start_processing" });
+    const again = transition(confirmed, { type: "start_processing" }, at);
     expect(again.changed).toBe(false);
     expect(again.status).toBe(confirmed);
   });
@@ -94,7 +94,7 @@ describe("submission state machine", () => {
       TransitionError,
     );
     const published = run(
-      { type: "confirm_email" },
+      { type: "start_processing" },
       { type: "processing_succeeded" },
       { type: "approve" },
       { type: "start_ingest" },
@@ -108,25 +108,25 @@ describe("submission state machine", () => {
   it("allows withdrawal from every state before publication", () => {
     const reachable: Record<string, SubmissionEvent[]> = {
       received: [],
-      processing: [{ type: "confirm_email" }],
-      in_review: [{ type: "confirm_email" }, { type: "processing_succeeded" }],
+      processing: [{ type: "start_processing" }],
+      in_review: [{ type: "start_processing" }, { type: "processing_succeeded" }],
       changes_requested: [
-        { type: "confirm_email" },
+        { type: "start_processing" },
         { type: "processing_succeeded" },
         { type: "request_changes", message: "x" },
       ],
       approved: [
-        { type: "confirm_email" },
+        { type: "start_processing" },
         { type: "processing_succeeded" },
         { type: "approve" },
       ],
       ingesting: [
-        { type: "confirm_email" },
+        { type: "start_processing" },
         { type: "processing_succeeded" },
         { type: "approve" },
         { type: "start_ingest" },
       ],
-      failed: [{ type: "confirm_email" }, { type: "fail", reason: "x" }],
+      failed: [{ type: "start_processing" }, { type: "fail", reason: "x" }],
     };
     for (const state of submissionStates.filter(
       (entry) => !terminalStates.includes(entry),
@@ -137,8 +137,12 @@ describe("submission state machine", () => {
         "withdrawn",
       );
     }
-    const expired = transition(run(), { type: "expire" }, at).status;
-    expect(() => transition(expired, { type: "withdraw" }, at)).toThrow(
+    const rejected = run(
+      { type: "start_processing" },
+      { type: "processing_succeeded" },
+      { type: "reject", reason: "Not a skull" },
+    );
+    expect(() => transition(rejected, { type: "withdraw" }, at)).toThrow(
       TransitionError,
     );
   });

@@ -142,6 +142,19 @@ const nextConfig: NextConfig = {
     imageSizes: [64, 96, 128, 256, 384],
     qualities: [55, 70, 80, 90, 100],
   },
+  // Hosted intake re-checks submissions with the same generated data the
+  // form was built with (submission plan section 5.7); the route handlers
+  // read it from disk, so it is traced into their functions.
+  outputFileTracingIncludes: {
+    "/api/submissions/*": [
+      "./.generated/collection.json",
+      "./.generated/measurement-reference-v1.json",
+      "./.generated/submission-reference-ranges-v1.json",
+      "./.generated/submission-photo-fingerprints-v1.json",
+      "./content/submissions/rules-config.json",
+      "./content/submissions/country-borders.json",
+    ],
+  },
   poweredByHeader: false,
   reactStrictMode: true,
   async headers() {

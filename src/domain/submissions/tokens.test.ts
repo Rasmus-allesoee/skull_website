@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { signToken, verifyToken } from "./tokens";
+import {
+  constantTimeEqual,
+  emailCode,
+  isEmailAddress,
+  normalizeEmail,
+  signToken,
+  verifyToken,
+} from "./tokens";
 import type { TokenKey } from "./tokens";
 
 const key = (id: string, fill: number): TokenKey => ({
@@ -22,18 +29,16 @@ describe("status tokens", () => {
     expect(token).toMatch(/^v1\.k2\.[\w-]+\.[\w-]+$/);
     expect(
       await verifyToken(token, [current, previous], "status", now),
-    ).toEqual(claims);
+    ).toEqual({ ...claims, keyId: "k2" });
     const older = await signToken(claims, previous);
     expect(
       await verifyToken(older, [current, previous], "status", now),
-    ).toEqual(claims);
+    ).toEqual({ ...claims, keyId: "k1" });
   });
 
   it("rejects expired tokens and tokens for another purpose", async () => {
     const token = await signToken(claims, current);
-    expect(
-      await verifyToken(token, [current], "confirm-email", now),
-    ).toBeNull();
+    expect(await verifyToken(token, [current], "email", now)).toBeNull();
     expect(
       await verifyToken(
         token,
@@ -81,5 +86,83 @@ describe("status tokens", () => {
     await expect(
       signToken(claims, { id: "Key 1", secret: new Uint8Array(32) }),
     ).rejects.toThrow(/key IDs/);
+  });
+});
+
+describe("email codes", () => {
+  const exp = Math.floor(now.getTime() / 1000) + 900;
+
+  it("derives six stable digits from the key, the address and the nonce", async () => {
+    const nonce = "n0nce-0123456789abcdef";
+    const code = await emailCode(current, "jane@example.org", nonce);
+    expect(code).toMatch(/^\d{6}$/);
+    expect(await emailCode(current, "jane@example.org", nonce)).toBe(code);
+    const others = await Promise.all([
+      emailCode(previous, "jane@example.org", nonce),
+      emailCode(current, "john@example.org", nonce),
+      emailCode(current, "jane@example.org", "another-nonce-0123456"),
+    ]);
+    // A collision is possible in principle (1 in a million); these inputs have none.
+    expect(others).not.toContain(code);
+  });
+
+  it("keeps the code out of the challenge token", async () => {
+    const nonce = "n0nce-0123456789abcdef";
+    const code = await emailCode(current, "jane@example.org", nonce);
+    const token = await signToken(
+      { purpose: "email-code", email: "jane@example.org", nonce, exp },
+      current,
+    );
+    const body = atob(
+      token.split(".")[2]!.replace(/-/g, "+").replace(/_/g, "/"),
+    );
+    expect(body).not.toContain(code);
+    expect(
+      await verifyToken(token, [current], "email-code", now),
+    ).toMatchObject({ email: "jane@example.org", nonce });
+    // A challenge is not a verified address.
+    expect(await verifyToken(token, [current], "email", now)).toBeNull();
+  });
+
+  it("normalizes and checks addresses and compares codes safely", () => {
+    expect(normalizeEmail("  Jane.Doe@Example.ORG ")).toBe(
+      "jane.doe@example.org",
+    );
+    expect(isEmailAddress("jane@example.org")).toBe(true);
+    expect(isEmailAddress("jane@example")).toBe(false);
+    expect(isEmailAddress("jane doe@example.org")).toBe(false);
+    expect(constantTimeEqual("123456", "123456")).toBe(true);
+    expect(constantTimeEqual("123456", "123457")).toBe(false);
+    expect(constantTimeEqual("12345", "123456")).toBe(false);
+  });
+});
+
+describe("upload tokens", () => {
+  it("carry the declared photos and the checked payload's hash", async () => {
+    const claims = {
+      purpose: "upload" as const,
+      sub: "SUB-7K3Q9XM2A4",
+      rev: 1,
+      email: "jane@example.org",
+      payload: "a".repeat(64),
+      photos: [
+        {
+          view: "lateral" as const,
+          pathname: "submissions/SUB-7K3Q9XM2A4/r1/photos/lateral.jpg",
+          bytes: 1_200_000,
+          media_type: "image/jpeg",
+        },
+      ],
+      exp: Math.floor(now.getTime() / 1000) + 3600,
+    };
+    const token = await signToken(claims, current);
+    expect(await verifyToken(token, [current], "upload", now)).toEqual({
+      ...claims,
+      keyId: "k2",
+    });
+    expect(await verifyToken(token, [current], "status", now)).toBeNull();
+    await expect(
+      signToken({ ...claims, payload: "not a hash" }, current),
+    ).rejects.toThrow();
   });
 });
