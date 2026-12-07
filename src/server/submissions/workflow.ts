@@ -1,9 +1,9 @@
 import { canonicalViews } from "@/domain/content/types";
-import type { CanonicalView } from "@/domain/content/types";
+import type { CanonicalView, CompiledCollection } from "@/domain/content/types";
 import { submissionIdPattern } from "@/domain/content/vocabulary";
 import { submissionPayloadSchema } from "@/domain/submissions/schema";
 import type { SubmissionPayload } from "@/domain/submissions/schema";
-import { TransitionError } from "@/domain/submissions/state";
+import { terminalStates, TransitionError } from "@/domain/submissions/state";
 import { z } from "zod";
 
 import {
@@ -15,6 +15,7 @@ import {
   storedStatusSchema,
 } from "./intake";
 import type { IntakeDependencies, StoredStatus } from "./intake";
+import type { StoredFile } from "./store";
 import { changesRequestedMail, publishedMail, rejectedMail } from "./mail";
 
 /**
@@ -53,8 +54,20 @@ export interface ListedSubmission {
   state: StoredStatus["state"];
   revision: number;
   failed_from: StoredStatus["failedFrom"];
+  /** Failures since the current revision arrived, so sweeps stop retrying. */
+  failures: number;
   record_source: StoredStatus["record_source"];
   updated_at: string;
+}
+
+/** `fail` events since the current revision began. */
+export function failuresSinceRevision(status: StoredStatus): number {
+  let failures = 0;
+  for (const entry of [...status.history].reverse()) {
+    if (entry.event === "revise") break;
+    if (entry.event === "fail") failures += 1;
+  }
+  return failures;
 }
 
 /** Every submission's status, for sweeps, retention and capacity. */
@@ -76,6 +89,7 @@ export async function listSubmissions(
       state: status.data.state,
       revision: status.data.revision,
       failed_from: status.data.failedFrom,
+      failures: failuresSinceRevision(status.data as StoredStatus),
       record_source: status.data.record_source,
       updated_at: status.data.updatedAt,
     });
@@ -99,6 +113,13 @@ async function readPayload(
     await deps.store.readJson(payloadPath(submissionId, revision)),
   );
   return payload.success ? payload.data : null;
+}
+
+export interface WorkflowFile {
+  pathname: string;
+  size: number;
+  /** A short-lived download link, when the store can make one. */
+  url: string | null;
 }
 
 export interface WorkflowPhoto {
@@ -130,6 +151,8 @@ export async function getSubmission(
     payload: Omit<SubmissionPayload, "contact">;
     has_curator_note: boolean;
     photos: WorkflowPhoto[];
+    /** What processing kept from this and earlier revisions. */
+    candidates: WorkflowFile[];
   }>
 > {
   const id = submissionIdSchema.safeParse(input.submission_id);
@@ -168,6 +191,18 @@ export async function getSubmission(
           : null,
     });
   }
+  const candidates: WorkflowFile[] = [];
+  for (const file of await deps.store.list(`submissions/${id.data}/`)) {
+    const kept = /\/r(\d+)\/candidates\//.exec(file.pathname);
+    if (!kept || Number(kept[1]) > revision) continue;
+    candidates.push({
+      pathname: file.pathname,
+      size: file.size,
+      url: deps.store.downloadUrl
+        ? await deps.store.downloadUrl(file.pathname, 30 * 60_000)
+        : null,
+    });
+  }
   return {
     ok: true,
     value: {
@@ -176,6 +211,7 @@ export async function getSubmission(
       payload: withoutContact,
       has_curator_note: Boolean(contact?.curator_note),
       photos,
+      candidates,
     },
   };
 }
@@ -287,40 +323,19 @@ export async function workflowEvent(
 }
 
 /**
- * Deletes a submission's files (plan section 10.2). `originals` removes
- * the uploaded photos once processing has kept what it needs; `contents`
- * removes everything but the status, which holds no personal data; `all`
- * removes the status too.
+ * Deletes a revision's uploaded photos once processing has kept its
+ * candidates (plan section 10.2: originals go as soon as final candidates
+ * exist). Everything else is deleted on schedule by {@link applyRetention}.
  */
-export async function removeFiles(
+export async function removeOriginals(
   deps: IntakeDependencies,
-  input: { submission_id: unknown; scope: unknown },
+  input: { submission_id: unknown },
 ): Promise<WorkflowOutcome<{ removed: number }>> {
   const id = submissionIdSchema.safeParse(input.submission_id);
-  const scope = z.enum(["originals", "contents", "all"]).safeParse(input.scope);
-  if (!id.success || !scope.success) {
-    return refuse(400, "Give a submission ID and a scope.");
-  }
-  const status = await readStatus(deps, id.data);
-  if (scope.data !== "originals" && status) {
-    // Contact data may go only once nothing more will be sent to the person.
-    const settled = ["published", "rejected", "withdrawn"].includes(
-      status.state,
-    );
-    if (!settled) {
-      return refuse(409, `${id.data} is ${status.state}; it is not settled.`);
-    }
-  }
-  const files = (await deps.store.list(`submissions/${id.data}/`)).map(
-    (file) => file.pathname,
-  );
-  const doomed = files.filter((pathname) =>
-    scope.data === "originals"
-      ? /\/r\d+\/photos\//.test(pathname)
-      : scope.data === "contents"
-        ? pathname !== statusPath(id.data)
-        : true,
-  );
+  if (!id.success) return refuse(400, "Give a submission ID.");
+  const doomed = (await deps.store.list(`submissions/${id.data}/`))
+    .map((file) => file.pathname)
+    .filter((pathname) => /\/r\d+\/photos\//.test(pathname));
   await deps.store.remove(doomed);
   return { ok: true, value: { removed: doomed.length } };
 }
@@ -372,4 +387,181 @@ export async function storeUsage(deps: IntakeDependencies): Promise<
       paused: pause.success ? pause.data : null,
     },
   };
+}
+
+/**
+ * Marks submissions published once the deployment serving this request
+ * contains their specimen (plan section 8.3, step 7). The public
+ * repository's `published.yml` calls it when Vercel reports a production
+ * deployment, and the daily sweep calls it as a fallback. It acts only on
+ * what this deployment itself contains, so a caller cannot publish anything
+ * that is not live.
+ */
+export async function publishDeployed(
+  deps: IntakeDependencies,
+  collection: Pick<CompiledCollection, "specimens" | "taxa">,
+  origin: string,
+): Promise<
+  WorkflowOutcome<{ published: { submission_id: string; url: string }[] }>
+> {
+  const listed = await listSubmissions(deps);
+  if (!listed.ok) return listed;
+  const published: { submission_id: string; url: string }[] = [];
+  for (const submission of listed.value.submissions) {
+    if (submission.state !== "ingesting") continue;
+    const specimen = collection.specimens.find(
+      (entry) => entry.submissionId === submission.submission_id,
+    );
+    const taxon =
+      specimen &&
+      collection.taxa.find((entry) => entry.taxonId === specimen.taxonId);
+    if (!specimen || !taxon) continue;
+    const url = `${origin}/species/${taxon.slug}/specimens/${specimen.specimenId}`;
+    const result = await workflowEvent(deps, {
+      submission_id: submission.submission_id,
+      event: { type: "publish", url },
+      statusUrl: async () => origin,
+    });
+    if (result.ok && result.value.changed) {
+      published.push({ submission_id: submission.submission_id, url });
+    }
+  }
+  return { ok: true, value: { published } };
+}
+
+/** How long each kind of data is kept (plan section 10.2), in days. */
+export const retentionDays = {
+  /** Photos uploaded for a submission or revision that was never finished. */
+  unfinished: 2,
+  /** Photos and candidates after rejection or withdrawal. */
+  media: 7,
+  /** The private note to the curator after the decision. */
+  note: 30,
+  /** Contact data and the status after publication or rejection (P4). */
+  contact: 365,
+} as const;
+
+export interface RetentionAction {
+  submission_id: string;
+  action: "unfinished" | "media" | "note" | "contents" | "all";
+  files: number;
+}
+
+const mediaFile = /\/r\d+\/(?:photos|candidates|previews)\//;
+const payloadFile = /\/r\d+\/submission\.json$/;
+const retentionMarker = (submissionId: string) =>
+  `submissions/${submissionId}/retention.json`;
+
+/**
+ * Enforces the retention periods (plan section 10.2), for the scheduled
+ * retention workflow. One listing of the store decides everything, so a
+ * daily run costs one advanced Blob operation per thousand files.
+ *
+ * - Uploads of a submission or revision that was never finished go after
+ *   two days.
+ * - Photos and candidates go at publication, and seven days after rejection
+ *   or withdrawal.
+ * - A withdrawn submission's details go after seven days, as its status
+ *   page says.
+ * - The private note to the curator goes 30 days after the decision.
+ * - Contact data and the status itself go 12 months after the decision.
+ */
+export async function applyRetention(
+  deps: IntakeDependencies,
+): Promise<WorkflowOutcome<{ actions: RetentionAction[] }>> {
+  const now = deps.now().getTime();
+  const days = (from: number) => (now - from) / 86_400_000;
+  const bySubmission = new Map<string, StoredFile[]>();
+  for (const file of await deps.store.list("submissions/")) {
+    const id = /^submissions\/(SUB-[0-9A-Z]{10})\//.exec(file.pathname)?.[1];
+    if (!id) continue;
+    bySubmission.set(id, [...(bySubmission.get(id) ?? []), file]);
+  }
+
+  const actions: RetentionAction[] = [];
+  const removeAll = async (
+    submissionId: string,
+    action: RetentionAction["action"],
+    files: StoredFile[],
+  ) => {
+    if (files.length === 0) return;
+    await deps.store.remove(files.map((file) => file.pathname));
+    actions.push({ submission_id: submissionId, action, files: files.length });
+  };
+
+  for (const [id, files] of bySubmission) {
+    const hasStatus = files.some((file) => file.pathname === statusPath(id));
+    const status = hasStatus ? await readStatus(deps, id) : null;
+    if (!status) {
+      // Photos from a start that never finished.
+      if (
+        files.every(
+          (file) => days(file.uploadedAt.getTime()) >= retentionDays.unfinished,
+        )
+      ) {
+        await removeAll(id, "unfinished", files);
+      }
+      continue;
+    }
+    const unfinished = files.filter((file) => {
+      const revision = /\/r(\d+)\//.exec(file.pathname)?.[1];
+      return (
+        revision !== undefined &&
+        Number(revision) > status.revision &&
+        days(file.uploadedAt.getTime()) >= retentionDays.unfinished
+      );
+    });
+    await removeAll(id, "unfinished", unfinished);
+    const remaining = files.filter((file) => !unfinished.includes(file));
+
+    if (!terminalStates.includes(status.state)) continue;
+    const age = days(new Date(status.updatedAt).getTime());
+    if (age >= retentionDays.contact) {
+      await removeAll(id, "all", remaining);
+      continue;
+    }
+    const media = remaining.filter((file) => mediaFile.test(file.pathname));
+    if (status.state === "published" || age >= retentionDays.media) {
+      await removeAll(id, "media", media);
+    }
+    const payloads = remaining.filter((file) =>
+      payloadFile.test(file.pathname),
+    );
+    if (status.state === "withdrawn") {
+      if (age >= retentionDays.media) {
+        await removeAll(id, "contents", [
+          ...payloads,
+          ...remaining.filter((file) => file.pathname === retentionMarker(id)),
+        ]);
+      }
+      continue;
+    }
+    const noted = remaining.some(
+      (file) => file.pathname === retentionMarker(id),
+    );
+    if (age >= retentionDays.note && !noted) {
+      let redacted = 0;
+      for (const file of payloads) {
+        const payload = (await deps.store.readJson(file.pathname)) as {
+          contact?: { curator_note?: string };
+        } | null;
+        if (!payload?.contact?.curator_note) continue;
+        const contact = { ...payload.contact };
+        delete contact.curator_note;
+        await deps.store.writeJson(
+          file.pathname,
+          { ...payload, contact },
+          { overwrite: true },
+        );
+        redacted += 1;
+      }
+      await deps.store.writeJson(
+        retentionMarker(id),
+        { note_removed_at: deps.now().toISOString() },
+        { overwrite: true },
+      );
+      actions.push({ submission_id: id, action: "note", files: redacted });
+    }
+  }
+  return { ok: true, value: { actions } };
 }

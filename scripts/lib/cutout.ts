@@ -118,6 +118,11 @@ export interface PhotoCutout {
   method: string;
   /** The RGBA cut-out at master size (as is, while undecided). */
   png: Uint8Array;
+  /**
+   * Every way this photo can be cut out, while undecided, so a reviewer can
+   * pick one without the models running again. Empty once decided.
+   */
+  alternatives: { choice: CutoutChoice; method: string; png: Uint8Array }[];
 }
 
 export interface CutoutPhoto {
@@ -278,16 +283,25 @@ export async function cutOutPhotos(
     }
 
     const trimSummary = { status: trim.status, removed: trim.removed };
+    const trimmedBy = trim.status === "trimmed" ? options.checker : null;
+    const alternatives =
+      choice === null
+        ? await Promise.all(
+            [...variants].map(async ([variant, plane]) => ({
+              choice: variant,
+              method: methodFor(variant, trimmedBy),
+              png: await cutoutPng(rgb, plane),
+            })),
+          )
+        : [];
     results.push({
       view: photo.view,
       assessment,
       trim: trimSummary,
       choice,
-      method: methodFor(
-        choice ?? "as-is",
-        trim.status === "trimmed" ? options.checker : null,
-      ),
+      method: methodFor(choice ?? "as-is", trimmedBy),
       png: await cutoutPng(rgb, variants.get(choice ?? "as-is")!),
+      alternatives,
     });
     rows.push(
       await reviewRow(photo, rgb, variants, assessment, trimSummary, choice),

@@ -1,0 +1,29 @@
+# Synced from the public website repository
+# (scripts/submissions/intake-repository); edit it there.
+name: Set up automatic cut-outs
+description: >-
+  Python with the pinned cut-out worker requirements, and the pinned
+  BiRefNet models (checked against their SHA-256), cached between runs.
+runs:
+  using: composite
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v7
+      with:
+        python-version: "3.12"
+        cache: pip
+        cache-dependency-path: website/scripts/submissions/cutout/requirements.txt
+
+    - name: Restore the models
+      uses: actions/cache@v6
+      with:
+        path: website/.staging/cutout-models
+        key: cutout-models-${{ hashFiles('website/scripts/submissions/cutout/models.json') }}
+
+    - name: Install the worker and download missing models
+      shell: bash
+      working-directory: website
+      run: |
+        python="$(command -v python)"
+        echo "SKULL_CUTOUT_PYTHON=$python" >> "$GITHUB_ENV"
+        SKULL_CUTOUT_PYTHON="$python" pnpm submissions:cutout-setup --download

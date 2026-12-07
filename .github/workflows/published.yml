@@ -1,0 +1,65 @@
+name: Report published submissions
+
+# When an approved community submission reaches main, waits for Vercel's
+# production deployment of that commit and tells the website, which marks
+# the submission published and emails the contributor (submission plan
+# section 8.3, step 7). The website accepts only this workflow on main, and
+# publishes only specimens its own deployment contains. Public-repository
+# Actions minutes are free, so the waiting costs nothing.
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - content/specimens/**
+
+permissions:
+  contents: read
+  deployments: read
+  id-token: write
+
+concurrency:
+  group: published-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  report:
+    name: Tell the website what is live
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SITE_URL: ${{ vars.PUBLIC_SITE_URL || 'https://skullwebsite-xi.vercel.app' }}
+    steps:
+      - name: Wait for the production deployment
+        run: |
+          for attempt in $(seq 1 50); do
+            id=$(gh api "repos/$GITHUB_REPOSITORY/deployments?sha=$GITHUB_SHA&environment=Production&per_page=1" --jq '.[0].id // empty')
+            if [[ -n "$id" ]]; then
+              state=$(gh api "repos/$GITHUB_REPOSITORY/deployments/$id/statuses?per_page=1" --jq '.[0].state // empty')
+              echo "Deployment $id: ${state:-pending}"
+              case "$state" in
+                success) sleep 20; exit 0 ;;
+                failure|error) echo "::warning::The deployment failed; nothing to report."; exit 1 ;;
+              esac
+            fi
+            sleep 30
+          done
+          echo "::warning::No production deployment of $GITHUB_SHA within 25 minutes."
+          exit 1
+
+      - name: Tell the website
+        run: |
+          token=$(curl -sSf -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL" | jq -r .value)
+          echo "::add-mask::$token"
+          status=$(curl -sS -o "$RUNNER_TEMP/response.json" -w '%{http_code}' -X POST \
+            -H "Authorization: Bearer $token" -H "Content-Type: application/json" \
+            --data '{}' "$SITE_URL/api/submissions/published")
+          cat "$RUNNER_TEMP/response.json"; echo
+          if [[ "$status" == 404 ]]; then
+            echo "The site has no hosted intake yet; nothing to report."
+          elif [[ "$status" != 200 ]]; then
+            echo "::error::The site answered $status."
+            exit 1
+          fi

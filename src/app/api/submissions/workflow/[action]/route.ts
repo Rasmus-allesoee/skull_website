@@ -2,6 +2,8 @@ import { issueSignedToken } from "@vercel/blob";
 import { handleUploadPresigned } from "@vercel/blob/client";
 import type { HandleUploadPresignedBody } from "@vercel/blob/client";
 
+import { siteConfig } from "@/config/site";
+import { getCollection } from "@/data/collection";
 import { issueStatusUrl } from "@/server/submissions/intake";
 import {
   guarded,
@@ -11,10 +13,12 @@ import {
   siteOrigin,
 } from "@/server/submissions/runtime";
 import {
+  applyRetention,
   getSubmission,
   listSubmissions,
   maximumWorkflowUploadBytes,
-  removeFiles,
+  publishDeployed,
+  removeOriginals,
   setPause,
   storeUsage,
   workflowEvent,
@@ -87,12 +91,15 @@ export function POST(
           }),
         );
       }
-      case "remove":
+      case "remove-originals":
         return respond(
-          await removeFiles(deps, {
-            submission_id: body.submission_id,
-            scope: body.scope,
-          }),
+          await removeOriginals(deps, { submission_id: body.submission_id }),
+        );
+      case "retention":
+        return respond(await applyRetention(deps));
+      case "publish-deployed":
+        return respond(
+          await publishDeployed(deps, getCollection(), siteConfig.url),
         );
       case "pause":
         return respond(

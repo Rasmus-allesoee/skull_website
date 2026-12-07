@@ -78,6 +78,35 @@ describe("workflow tokens", () => {
     }
   });
 
+  it("can accept one workflow file only", async () => {
+    const published = (value: string) =>
+      verifyWorkflowToken(
+        value,
+        { repository, workflowFile: "published.yml" },
+        { now, fetchImpl: fetchJwks },
+      );
+    expect(
+      await published(
+        token({
+          job_workflow_ref: `${repository}/.github/workflows/published.yml@refs/heads/main`,
+        }),
+      ),
+    ).not.toBeNull();
+    for (const workflow of [
+      "prepare.yml",
+      "published.yml.bak",
+      "x/published.yml",
+    ]) {
+      expect(
+        await published(
+          token({
+            job_workflow_ref: `${repository}/.github/workflows/${workflow}@refs/heads/main`,
+          }),
+        ),
+      ).toBeNull();
+    }
+  });
+
   it("refuse a forged signature, another algorithm and garbage", async () => {
     const forged = token().replace(/\.[^.]+$/, ".AAAA");
     expect(await check(forged)).toBeNull();

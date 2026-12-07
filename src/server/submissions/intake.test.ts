@@ -8,7 +8,10 @@ import { collectionTaxaFromSources } from "@/domain/submissions/identification";
 import { buildReferenceRanges } from "@/domain/submissions/plausibility";
 import { evaluateSubmission } from "@/domain/submissions/rules/registry";
 import type { RuleContext } from "@/domain/submissions/rules/types";
-import type { SubmissionAnswers } from "@/domain/submissions/schema";
+import type {
+  SubmissionAnswers,
+  SubmissionPayload,
+} from "@/domain/submissions/schema";
 import { verifyToken } from "@/domain/submissions/tokens";
 import type { TokenKey } from "@/domain/submissions/tokens";
 
@@ -46,9 +49,11 @@ import { newKeyFile, signingKeys, signingKeysPath } from "./keys";
 import type { OutgoingMail } from "./mail";
 import { createMemoryStore } from "./store";
 import {
+  applyRetention,
   getSubmission,
   listSubmissions,
-  removeFiles,
+  publishDeployed,
+  removeOriginals,
   setPause,
   storeUsage,
   workflowEvent,
@@ -83,6 +88,7 @@ function setup(overrides: Partial<IntakeEnvironment> = {}) {
     turnstile: { siteKey: "site", secret: "secret" },
     smtp: { user: "sender@example.org", password: "x" },
     intakeRepository: "owner/intake",
+    publicRepository: "owner/website",
     dispatchApp: null,
     store: "blob",
     ...overrides,
@@ -458,13 +464,17 @@ describe("a submission from start to status", () => {
 async function sent(
   context: ReturnType<typeof setup>,
   email = "jane@example.org",
+  curatorNote?: string,
 ) {
   const { deps, store, mail } = context;
   const emailToken = await verifiedEmail(deps, mail, email);
   const started = await startSubmission(deps, {
     email_token: emailToken,
     turnstile: "pass-submit",
-    submission: submission(),
+    submission: {
+      ...submission(),
+      ...(curatorNote ? { curator_note: curatorNote } : {}),
+    },
   });
   if (!started.ok) throw new Error(started.message);
   for (const upload of started.value.uploads) {
@@ -801,41 +811,157 @@ describe("the workflow API", () => {
     ).toMatchObject({ ok: false, status: 400 });
   });
 
-  it("deletes originals at once, but contact data only once settled", async () => {
+  it("deletes originals at once and everything else on schedule", async () => {
     const context = setup();
-    await sent(context);
+    await sent(context, "jane@example.org", "Found with a friend.");
     const { deps, store } = context;
-    expect(
-      await removeFiles(deps, {
-        submission_id: "SUB-7K3Q9XM2A4",
-        scope: "contents",
-      }),
-    ).toMatchObject({ ok: false, status: 409 });
-    expect(
-      await removeFiles(deps, {
-        submission_id: "SUB-7K3Q9XM2A4",
-        scope: "originals",
-      }),
-    ).toMatchObject({ ok: true, value: { removed: 4 } });
-    const afterRemoval = await getSubmission(deps, {
-      submission_id: "SUB-7K3Q9XM2A4",
+    const id = "SUB-7K3Q9XM2A4";
+    expect(await removeOriginals(deps, { submission_id: id })).toMatchObject({
+      ok: true,
+      value: { removed: 4 },
     });
+    store.put(
+      `submissions/${id}/r1/candidates/lateral.as-is.webp`,
+      10,
+      "image/webp",
+    );
+    const afterRemoval = await getSubmission(deps, { submission_id: id });
     expect(
       afterRemoval.ok &&
         afterRemoval.value.photos.every((photo) => !photo.stored),
     ).toBe(true);
-
-    await applyEvent(store, "SUB-7K3Q9XM2A4", { type: "withdraw" }, "x");
     expect(
-      await removeFiles(deps, {
-        submission_id: "SUB-7K3Q9XM2A4",
-        scope: "contents",
-      }),
-    ).toMatchObject({ ok: true, value: { removed: 1 } });
-    expect(await store.readJson(payloadPath("SUB-7K3Q9XM2A4", 1))).toBeNull();
-    expect(await store.readJson(statusPath("SUB-7K3Q9XM2A4"))).not.toBeNull();
-    await removeFiles(deps, { submission_id: "SUB-7K3Q9XM2A4", scope: "all" });
+      afterRemoval.ok &&
+        afterRemoval.value.candidates.map((file) => file.pathname),
+    ).toEqual([`submissions/${id}/r1/candidates/lateral.as-is.webp`]);
+
+    // A start that never finished leaves photos without a status.
+    store.put(
+      "submissions/SUB-AAAAAAAAAA/r1/photos/lateral.png",
+      10,
+      "image/png",
+    );
+    // Nothing is due while the submission is open.
+    expect(await applyRetention(deps)).toEqual({
+      ok: true,
+      value: { actions: [] },
+    });
+
+    // Rejected: candidates after 7 days, the note after 30, everything after a year.
+    for (const event of [
+      { type: "start_processing" },
+      { type: "processing_succeeded" },
+      { type: "reject", reason: "Not a skull." },
+    ] as const) {
+      await applyEvent(store, id, event, deps.now().toISOString());
+    }
+    context.advance(3 * 86_400_000);
+    expect(
+      (await applyRetention(deps)).ok &&
+        (await store.list("submissions/SUB-AAAAAAAAAA/")),
+    ).toEqual([]);
+    context.advance(5 * 86_400_000);
+    expect(await applyRetention(deps)).toMatchObject({
+      value: { actions: [{ submission_id: id, action: "media", files: 1 }] },
+    });
+    context.advance(30 * 86_400_000);
+    expect(await applyRetention(deps)).toMatchObject({
+      value: { actions: [{ submission_id: id, action: "note", files: 1 }] },
+    });
+    const payload = (await store.readJson(
+      payloadPath(id, 1),
+    )) as SubmissionPayload;
+    expect(payload.contact).toEqual({ email: "jane@example.org" });
+    // The note is removed once; later runs leave the payload alone.
+    expect(await applyRetention(deps)).toEqual({
+      ok: true,
+      value: { actions: [] },
+    });
+    context.advance(365 * 86_400_000);
+    expect(await applyRetention(deps)).toMatchObject({
+      value: { actions: [{ submission_id: id, action: "all", files: 3 }] },
+    });
     expect(await store.list("submissions/")).toEqual([]);
+  });
+
+  it("marks a submission published only when this deployment holds its specimen", async () => {
+    const context = setup();
+    await sent(context);
+    const { deps, store, mail } = context;
+    const id = "SUB-7K3Q9XM2A4";
+    const collection = {
+      taxa: [{ taxonId: "TAX-0003", slug: "red-fox" }],
+      specimens: [
+        { specimenId: "SPEC-0042", taxonId: "TAX-0003", submissionId: id },
+      ],
+    } as unknown as Parameters<typeof publishDeployed>[1];
+    for (const type of [
+      "start_processing",
+      "processing_succeeded",
+      "approve",
+    ] as const) {
+      await applyEvent(store, id, { type }, deps.now().toISOString());
+    }
+    // Approved but not yet ingesting: nothing to publish.
+    expect(
+      await publishDeployed(deps, collection, "https://example.org"),
+    ).toEqual({ ok: true, value: { published: [] } });
+    await applyEvent(
+      store,
+      id,
+      { type: "start_ingest" },
+      deps.now().toISOString(),
+    );
+    expect(
+      await publishDeployed(
+        deps,
+        { ...collection, specimens: [] },
+        "https://example.org",
+      ),
+    ).toEqual({ ok: true, value: { published: [] } });
+    const before = mail.length;
+    expect(
+      await publishDeployed(deps, collection, "https://example.org"),
+    ).toEqual({
+      ok: true,
+      value: {
+        published: [
+          {
+            submission_id: id,
+            url: "https://example.org/species/red-fox/specimens/SPEC-0042",
+          },
+        ],
+      },
+    });
+    expect(mail.length).toBe(before + 1);
+    expect(mail.at(-1)!.text).toContain(
+      "https://example.org/species/red-fox/specimens/SPEC-0042",
+    );
+    // A second report changes nothing and sends nothing.
+    expect(
+      await publishDeployed(deps, collection, "https://example.org"),
+    ).toEqual({ ok: true, value: { published: [] } });
+    expect(mail.length).toBe(before + 1);
+  });
+
+  it("deletes a withdrawn submission's details after seven days", async () => {
+    const context = setup();
+    await sent(context);
+    const { deps, store } = context;
+    const id = "SUB-7K3Q9XM2A4";
+    await applyEvent(store, id, { type: "withdraw" }, deps.now().toISOString());
+    context.advance(7 * 86_400_000);
+    expect(await applyRetention(deps)).toMatchObject({
+      value: {
+        actions: [
+          { submission_id: id, action: "media", files: 4 },
+          { submission_id: id, action: "contents", files: 1 },
+        ],
+      },
+    });
+    expect(
+      (await store.list("submissions/")).map((file) => file.pathname),
+    ).toEqual([statusPath(id)]);
   });
 
   it("pauses intake for everyone and reports the store's size", async () => {

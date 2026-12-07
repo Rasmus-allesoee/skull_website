@@ -1,6 +1,6 @@
 # Specimen submission intake: service setup (Gate 5)
 
-**Status:** Done on 2026-12-07, except step 9 (auto-merge and the branch rule), which waits for the publisher workflow. Companion to the [specimen submission plan](specimen-submission-system.md), Gate 5 (section 13).
+**Status:** Done on 2026-12-07, including step 9 (auto-merge and the branch rule), which followed the publisher workflow the same day. Companion to the [specimen submission plan](specimen-submission-system.md), Gate 5 (section 13).
 
 **What this is:** a record of the accounts, stores, keys and settings that hosted intake uses, and how to replace each key. It began as a step-by-step guide for the owner. On 2026-12-07 the owner authorized the agent to do the setup itself and lifted the rule that the agent never sees a key. The agent then did everything except the steps it may not do: typing a secret into a form and signing up for Google. The owner pasted three secrets into Vercel, stored one GitHub secret from its file, and created the project mailbox.
 
@@ -42,6 +42,20 @@ A change takes effect at the next deployment. No deployed code reads these varia
 
 Google shows an app password in groups of four letters. The stored value may keep those spaces, so the mail code (built with the route handlers) removes all whitespace from `SMTP_PASSWORD` before signing in.
 
+## Vercel Deployment Protection: Trusted Sources
+
+Preview deployments sit behind Vercel Authentication. So that the test repository's workflows can reach the branch's preview, one **External Service** rule was added on 2026-12-07 in **Settings → Deployment Protection → Trusted Sources** (the API refused the same rule, so it was added in the dashboard):
+
+- provider GitHub Actions (`https://token.actions.githubusercontent.com`), audience `https://github.com/Rasmus-allesoee` (GitHub's default);
+- repository `Rasmus-allesoee/skull-collection-intake-test`, branch `main`;
+- environments: **Preview** only. Production needs no rule, because its domain is public.
+
+A workflow sends its OIDC token in `x-vercel-trusted-oidc-idp-token`; no secret is stored anywhere. The website still checks the same token itself, so the rule only lets the request reach the site.
+
+## Vercel Firewall: rate limit
+
+Hobby allows one WAF rate-limit rule. Added on 2026-12-07 in **Firewall → Rules** (the API refused the change) and published: **Submission intake: 30 requests a minute per IP**. It counts requests per IP in a fixed 60-second window to the ten contributor-facing endpoints (`/api/submissions/` `code`, `verify`, `start`, `upload`, `upload-local`, `finish`, `status`, `withdraw`, `revision`, `intake`) and answers 429 above 30. A whole submission needs about 15 requests. The workflow API and `/api/submissions/published` are left out: GitHub's runners share addresses, and those calls are token-checked. Hobby includes 1,000,000 counted requests a month.
+
 ## GitHub settings (`skull-collection-intake`)
 
 | Kind | Name | Value |
@@ -51,16 +65,28 @@ Google shows an app password in groups of four letters. The stored value may kee
 
 The test repository gets no publisher key.
 
+## Review workflows in the intake repositories
+
+The workflows are canonical in `scripts/submissions/intake-repository/` and installed with `pnpm submissions:sync-intake --target test|production`, which also allows Actions to open pull requests and sets these repository variables:
+
+| Variable | Production | Test |
+| --- | --- | --- |
+| `INTAKE_ENVIRONMENT` | `production` | `test` (never publishes, no scheduled runs) |
+| `INTAKE_SITE_URL` | `https://skullwebsite-xi.vercel.app` | The branch's preview while Gate 5 is tested |
+| `WEBSITE_REF` | `main` | `agent/specimen-submission-system` while Gate 5 is tested |
+
+The test repository received the workflows on 2026-12-07. The production repository gets them when the branch is merged, because production has no workflow API before that and its daily maintenance would fail.
+
 ## Changes from the first version of this guide
 
 - **No signing keys in Vercel (former step 6).** The website generates its own key for signing status links and email tokens. It makes 32 random bytes on first use and keeps them in its own private store under a key ID (`tokens.ts` already accepts several IDs). The owner has nothing to generate or paste. Production and Preview get different keys automatically, because they use different stores. The key sits beside the personal data it protects, so it adds no new place to leak from. This is built with the route handlers.
 - **Store connections choose their environments.** Vercel's create dialog connects a new store to Production and Preview with one variable prefix. That would have pointed both environments at one store. So each store was created unconnected, then connected with explicit environments.
 - **Development uses the preview store and the test repository**, so `vercel env pull` never reaches real submissions.
-- **Step 9 waits.** Nothing creates pull requests yet. The agent turns on auto-merge and adds the ruleset with `gh` when the publisher workflow exists. Nothing is needed from the owner.
+- **Step 9 followed the publisher workflow** on 2026-12-07. Nothing was needed from the owner.
 
-## Step 9, later: auto-merge and the main branch rule (`skull_website`)
+## Step 9: auto-merge and the main branch rule (`skull_website`)
 
-Approved specimens arrive as pull requests that merge themselves once CI passes (plan section 8.3). The agent will set up:
+Approved specimens arrive as pull requests that merge themselves once CI passes (plan section 8.3). Done by the agent with `gh` on 2026-12-07 (ruleset ID 28965113):
 
 - **Allow auto-merge** in the repository settings.
 - **A branch ruleset named `main`**, active on the default branch:

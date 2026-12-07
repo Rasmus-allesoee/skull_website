@@ -1,0 +1,170 @@
+# Synced from the public website repository
+# (scripts/submissions/intake-repository); edit it there.
+#
+# Publishes an approved submission (plan section 8.3): runs the website's
+# own ingest on the public repository's main, then opens a pull request
+# there that merges itself once CI passes. The public repository's
+# published.yml tells the website when the specimen is live, and the
+# website emails the contributor.
+#
+# The test repository (INTAKE_ENVIRONMENT=test) never publishes: it runs
+# ingest, shows what it would add, and marks the submission published.
+name: Publish an approved submission
+
+on:
+  workflow_dispatch:
+    inputs:
+      submission_id:
+        description: Submission ID, such as SUB-7K3Q9XM2A4
+        required: true
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+  id-token: write
+
+concurrency:
+  # One at a time, so two publications never take the same ID.
+  group: ingest
+  cancel-in-progress: false
+
+env:
+  SUBMISSION_ID: ${{ inputs.submission_id }}
+  INTAKE_SITE_URL: ${{ vars.INTAKE_SITE_URL }}
+  GH_TOKEN: ${{ github.token }}
+  PUBLIC_REPOSITORY: Rasmus-allesoee/skull_website
+  PUBLIC_SITE_URL: ${{ vars.PUBLIC_SITE_URL || 'https://skullwebsite-xi.vercel.app' }}
+
+jobs:
+  ingest:
+    name: Ingest and open the public pull request
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check the input
+        run: |
+          [[ "$SUBMISSION_ID" =~ ^SUB-[0-9A-Z]{10}$ ]] || { echo "::error::Not a submission ID"; exit 1; }
+
+      - name: Check out the review repository
+        uses: actions/checkout@v7
+        with:
+          path: review
+          persist-credentials: false
+
+      - name: Get a publisher token
+        id: publisher
+        if: vars.INTAKE_ENVIRONMENT == 'production'
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ vars.PUBLISHER_APP_ID }}
+          private-key: ${{ secrets.PUBLISHER_APP_KEY }}
+          owner: Rasmus-allesoee
+          repositories: skull_website
+
+      - name: Set up the website
+        uses: ./review/.github/actions/website
+        with:
+          ref: ${{ vars.INTAKE_ENVIRONMENT == 'production' && 'main' || vars.WEBSITE_REF || 'main' }}
+          token: ${{ steps.publisher.outputs.token }}
+
+      - name: Read the curator's labels and the IDs held by open publications
+        env:
+          PUBLISHER_TOKEN: ${{ steps.publisher.outputs.token }}
+        run: |
+          labels=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "submission/$SUBMISSION_ID" --state merged \
+            --json labels --jq '[.[0].labels[]?.name] | join(",")' | tr -cd 'A-Za-z0-9:,_-')
+          echo "LABELS=$labels" >> "$GITHUB_ENV"
+          reserved=""
+          if [[ -n "$PUBLISHER_TOKEN" ]]; then
+            reserved=$(GH_TOKEN="$PUBLISHER_TOKEN" gh pr list --repo "$PUBLIC_REPOSITORY" --state open \
+              --json body,headRefName \
+              --jq '[.[] | select(.headRefName | startswith("content/")) | .body | capture("Reserved IDs: (?<ids>[A-Z0-9 -]+)") | .ids] | join(" ")' \
+              | tr -cd 'A-Z0-9 -')
+          fi
+          echo "RESERVED=$reserved" >> "$GITHUB_ENV"
+
+      - name: Ingest
+        id: publish
+        working-directory: website
+        run: |
+          pnpm -s submissions:intake publish "$SUBMISSION_ID" \
+            --proposal "../review/submissions/$SUBMISSION_ID/proposal.json" \
+            --labels "$LABELS" --reserved "$RESERVED"
+
+      - name: Open the public pull request
+        if: vars.INTAKE_ENVIRONMENT == 'production'
+        working-directory: website
+        env:
+          GH_TOKEN: ${{ steps.publisher.outputs.token }}
+          SPECIMEN_ID: ${{ steps.publish.outputs.specimen_id }}
+          URL_PATH: ${{ steps.publish.outputs.url_path }}
+          RESERVED_IDS: ${{ steps.publish.outputs.reserved_ids }}
+          NAME: ${{ steps.publish.outputs.title_name }}
+          SOURCE: ${{ steps.publish.outputs.record_source }}
+        run: |
+          bot="skull-collection-publisher[bot]"
+          bot_id=$(gh api "users/$bot" --jq .id)
+          git config user.name "$bot"
+          git config user.email "$bot_id+$bot@users.noreply.github.com"
+          branch="content/$SUBMISSION_ID"
+          git switch -c "$branch"
+          git add content public/media
+          unexpected=$(git status --porcelain | grep -vE '^A  (content/|public/media/)' || true)
+          if [[ -n "$unexpected" ]]; then
+            echo "::error::Ingest changed files outside content/ and public/media/"
+            echo "$unexpected"
+            exit 1
+          fi
+          title="content: add $SPECIMEN_ID ($NAME, $SOURCE)"
+          git commit -m "$title" \
+            -m "What changed:
+          - Adds the approved submission $SUBMISSION_ID as $SPECIMEN_ID, with its media.
+
+          Why:
+          - The curator approved it in the private review repository."
+          git push origin "$branch"
+          gh pr create --repo "$PUBLIC_REPOSITORY" --base main --head "$branch" --title "$title" --body "Approved submission \`$SUBMISSION_ID\`, ingested by the private review repository's publish workflow. It merges itself once CI passes.
+
+          Reserved IDs: $RESERVED_IDS
+          Specimen URL: $PUBLIC_SITE_URL$URL_PATH"
+          gh pr merge "$branch" --repo "$PUBLIC_REPOSITORY" --auto --merge
+          echo "PUBLIC_PR=$(gh pr view "$branch" --repo "$PUBLIC_REPOSITORY" --json url --jq .url)" >> "$GITHUB_ENV"
+
+      - name: Show what would be published (test repository)
+        if: vars.INTAKE_ENVIRONMENT != 'production'
+        working-directory: website
+        env:
+          URL_PATH: ${{ steps.publish.outputs.url_path }}
+        run: |
+          git add --intent-to-add content public/media
+          git status --short
+          # Nothing is pushed; the submission completes as if it were live.
+          pnpm -s submissions:intake event "$SUBMISSION_ID" publish --url "$INTAKE_SITE_URL$URL_PATH"
+
+      - name: Tell the review pull request
+        if: always()
+        env:
+          OUTCOME: ${{ job.status }}
+          SPECIMEN_ID: ${{ steps.publish.outputs.specimen_id }}
+          TEST: ${{ vars.INTAKE_ENVIRONMENT != 'production' }}
+        run: |
+          number=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "submission/$SUBMISSION_ID" --state merged --json number --jq '.[0].number')
+          [[ -n "$number" ]] || exit 0
+          run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          if [[ "$OUTCOME" != success ]]; then
+            gh label create ingest-failed --color d73a4a --force > /dev/null
+            gh pr edit "$number" --repo "$GITHUB_REPOSITORY" --add-label ingest-failed
+            gh pr comment "$number" --repo "$GITHUB_REPOSITORY" --body "Publishing failed: see [the run]($run). Fix the cause, then run **Publish an approved submission** again for $SUBMISSION_ID. The contributor sees \"Approved — publishing\"."
+          elif [[ "$TEST" == true ]]; then
+            gh pr comment "$number" --repo "$GITHUB_REPOSITORY" --body "Test repository: ingest would add $SPECIMEN_ID ([run]($run)). Nothing was pushed; the submission is marked published."
+          else
+            gh pr comment "$number" --repo "$GITHUB_REPOSITORY" --body "Publishing $SPECIMEN_ID in $PUBLIC_PR. It merges itself once CI passes, and the contributor is emailed when the site has it."
+          fi
+
+      - name: Record the failure
+        if: failure()
+        working-directory: website
+        run: |
+          pnpm -s submissions:intake event "$SUBMISSION_ID" fail \
+            --text "Publishing failed in run $GITHUB_RUN_ID." --allow-conflict || true

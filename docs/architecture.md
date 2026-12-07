@@ -107,16 +107,35 @@ Gate 5 adds the hosted intake's server side, closed by default (`SUBMISSIONS_OPE
   - `withdraw` works while intake is paused, until publishing starts, and dispatches `submission-withdrawn`;
   - `revision` returns the latest answers once the curator has asked for changes;
   - `start` with a `revise_token` sends the next revision of the same ID, from the address that sent the first one. A photo whose SHA-256, size and type match the previous revision's keeps its earlier `file` and is neither uploaded nor processed again.
-- **Workflow API** (`/api/submissions/workflow/{list,get,event,remove,upload,usage,pause}`, `workflow.ts`). Only the intake repository's own workflows can use it, on `refs/heads/main`. Each job proves itself with GitHub's OIDC token, which `workflowAuth.ts` checks against GitHub's published keys: signature, issuer, audience `https://github.com/<owner>`, repository, branch and workflow file. No secret is shared.
-  - `get` returns a revision without its `contact` block, with short-lived presigned download links for the photos.
+- **Workflow API** (`/api/submissions/workflow/{list,get,event,upload,remove-originals,retention,publish-deployed,usage,pause}`, `workflow.ts`). Only the intake repository's own workflows can use it, on `refs/heads/main`. Each job proves itself with GitHub's OIDC token, which `workflowAuth.ts` checks against GitHub's published keys: signature, issuer, audience `https://github.com/<owner>`, repository, branch and workflow file. No secret is shared.
+  - `list` returns every status with its failures since the current revision, for the sweep and the capacity check.
+  - `get` returns a revision without its `contact` block, with short-lived presigned download links for the photos still stored and for every candidate processing kept.
   - `upload` presigns writes only under `r{n}/candidates/` and `r{n}/previews/`.
   - `event` applies state-machine events and emails the contributor when the curator asks for changes, rejects or publishes.
-  - `remove` deletes originals at any time. Contact data goes only once a submission is published, rejected or withdrawn.
+  - `remove-originals` deletes a submission's uploaded photos once processing has stored its candidates.
+  - `retention` applies every retention period in plan section 10.2 from one listing of the store (`applyRetention`).
+  - `publish-deployed` marks `ingesting` submissions published when this deployment's compiled collection contains their specimen.
   - `pause` is the circuit breaker: `control/intake.json` closes intake for everyone, and each instance reads it at most once a minute.
   - The contributor's private note never reaches a workflow: finishing emails it to the curator.
+- **Publication report** (`POST /api/submissions/published`). Only the public repository's own `published.yml`, on `main`, may call it (Vercel's system variables name that repository). It runs `publishDeployed` too, so it can publish only what the answering deployment contains.
 - **Fails closed.** Production without a required variable reports intake closed. Outside production, Cloudflare's Turnstile test keys stand in, the email code is shown on the page, and dispatch is skipped without an app key.
 - **Region.** `vercel.json` runs the functions in Frankfurt (`fra1`), beside both private Blob stores, instead of Vercel's default Washington (`iad1`). Every intake request reads or writes the store, and most contributors are in Europe. Static pages are served from the edge as before.
 - **The form.** The form asks `GET /api/submissions/intake` whether intake is open and switches to hosted mode; otherwise it stays in package mode. Photos upload with `@vercel/blob/client`'s `uploadPresigned`, loaded only at Submit, or through `upload-local`. `/contribute/status` is a static shell whose island posts the fragment's token to `status`.
+
+### Review repository workflows
+
+The private review repositories (production and test) run the processing, review and publication steps of plan sections 3.2 and 8. Their workflows are canonical in `scripts/submissions/intake-repository/` in this repository; `pnpm submissions:sync-intake --target test|production` installs them, with the repository's Actions settings and variables. Never edit them in a review repository.
+
+Each workflow checks out this website at `WEBSITE_REF` (production: `main`) and runs `pnpm submissions:intake`, which reaches the workflow API through `scripts/lib/intake-client.ts` with the job's OIDC token. The same token passes the preview's Deployment Protection through a Vercel Trusted Sources rule for the test repository's `main`.
+
+| Workflow | Trigger | What it does |
+| --- | --- | --- |
+| `prepare.yml` | `submission-received` dispatch, or by hand | Verifies the photos and cuts out those with a background with the code package-mode ingest uses (`scripts/lib/submission-processing.ts`); stores lossless WebP candidates and a candidate manifest; deletes the originals; writes `proposal.json`, `report.md` and previews of at most 1,600 px to the `submission/{ID}` branch and opens or updates the review pull request (`src/domain/submissions/review.ts` escapes every contributor text). A photo carried unchanged from an earlier revision reuses that revision's candidates |
+| `review.yml` | A review, a closed pull request, a withdrawal dispatch | Merge approves and starts `ingest.yml`; closing rejects; a "Request changes" review is handed to `main` with `workflow_dispatch` (reviews run on the pull request's ref) and relays only the text under "To contributor". A withdrawal closes the pull request |
+| `ingest.yml` | `workflow_dispatch` from `review.yml` | Applies the curator's labels (`photo-nonstandard:{view}`, `cutout:{view}:{choice}`), runs `ingestProposal` on the public `main`, and with the publisher app opens a pull request that auto-merges once CI passes. IDs held by open publication pull requests are reserved. The test repository runs it without pushing and marks the submission published |
+| `maintenance.yml` | Daily in production; by hand | Re-runs processing whose dispatch was missed or failed (three attempts a revision), `publish-deployed`, `retention`, and the capacity check against `content/submissions/capacity.json` |
+
+The public `published.yml` waits for Vercel's production deployment of a push to `main` that touches specimens, then reports it to `/api/submissions/published`. Public Actions minutes are free, so nothing waits in the private repository.
 
 ## 5. Source-to-page pipeline
 

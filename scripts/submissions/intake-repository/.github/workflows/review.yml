@@ -1,0 +1,178 @@
+# Synced from the public website repository
+# (scripts/submissions/intake-repository); edit it there.
+#
+# Turns the curator's GitHub actions on a review pull request into state
+# changes (plan section 8.2): merge approves, closing rejects, a "Request
+# changes" review asks the contributor for a revision. Only text under a
+# "To contributor" heading is sent to the contributor.
+#
+# The website accepts only workflows running on main, so a review (which
+# runs on the pull request's merge ref) hands itself to this workflow on
+# main with workflow_dispatch. Nothing here checks out pull request code.
+name: Review decisions
+
+on:
+  pull_request_review:
+    types: [submitted]
+  pull_request_target:
+    types: [closed]
+  repository_dispatch:
+    types: [submission-withdrawn]
+  workflow_dispatch:
+    inputs:
+      pull_request:
+        description: Review pull request number
+        required: true
+      decision:
+        description: Decision to apply
+        required: true
+        type: choice
+        options: [request_changes, approve, reject]
+      review_id:
+        description: The review with the message (request changes; empty for the latest)
+        required: false
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+  actions: write
+  id-token: write
+
+jobs:
+  relay:
+    name: Hand the review to main
+    if: >-
+      github.event_name == 'pull_request_review' &&
+      github.event.review.state == 'changes_requested' &&
+      startsWith(github.event.pull_request.head.ref, 'submission/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR: ${{ github.event.pull_request.number }}
+      REVIEW: ${{ github.event.review.id }}
+    steps:
+      - name: Start the decision on main
+        run: |
+          gh workflow run review.yml --repo "$GITHUB_REPOSITORY" --ref main \
+            -f pull_request="$PR" -f decision=request_changes -f review_id="$REVIEW"
+
+  decide:
+    name: Apply the curator's decision
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request_target' &&
+        startsWith(github.event.pull_request.head.ref, 'submission/'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: review-${{ github.event.pull_request.number || inputs.pull_request }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      INTAKE_SITE_URL: ${{ vars.INTAKE_SITE_URL }}
+      PR: ${{ github.event.pull_request.number || inputs.pull_request }}
+      DECISION: ${{ inputs.decision || (github.event.pull_request.merged && 'approve' || 'reject') }}
+      REVIEW_ID: ${{ inputs.review_id }}
+    steps:
+      - name: Find the submission
+        run: |
+          [[ "$PR" =~ ^[0-9]+$ ]] || { echo "::error::Not a pull request number"; exit 1; }
+          [[ -z "$REVIEW_ID" || "$REVIEW_ID" =~ ^[0-9]+$ ]] || { echo "::error::Not a review ID"; exit 1; }
+          branch=$(gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json headRefName --jq .headRefName)
+          [[ "$branch" =~ ^submission/(SUB-[0-9A-Z]{10})$ ]] || { echo "::error::Not a review pull request"; exit 1; }
+          echo "SUBMISSION_ID=${BASH_REMATCH[1]}" >> "$GITHUB_ENV"
+
+      - name: Check out the review repository
+        uses: actions/checkout@v7
+        with:
+          path: review
+          persist-credentials: false
+
+      - name: Set up the website
+        uses: ./review/.github/actions/website
+        with:
+          ref: ${{ vars.WEBSITE_REF || 'main' }}
+
+      - name: Find the message for the contributor
+        id: message
+        if: env.DECISION != 'approve'
+        working-directory: website
+        run: |
+          if [[ "$DECISION" == request_changes ]]; then
+            if [[ -z "$REVIEW_ID" ]]; then
+              gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews?per_page=100" \
+                --jq '[.[] | select(.state == "CHANGES_REQUESTED")] | last | .body // ""' > "$RUNNER_TEMP/decision.md"
+            else
+              gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews/$REVIEW_ID" --jq '.body // ""' > "$RUNNER_TEMP/decision.md"
+            fi
+          else
+            gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments?per_page=100" \
+              --jq '[.[] | select(.author_association == "OWNER" or .author_association == "COLLABORATOR" or .author_association == "MEMBER") | select(.body | test("to (the )?contributor"; "i"))] | last | .body // ""' \
+              > "$RUNNER_TEMP/decision.md"
+          fi
+          pnpm -s submissions:intake to-contributor "$RUNNER_TEMP/decision.md" --out "$RUNNER_TEMP/message.txt"
+
+      - name: Apply the decision
+        id: apply
+        working-directory: website
+        env:
+          FOUND: ${{ steps.message.outputs.found }}
+        run: |
+          message=()
+          if [[ "$FOUND" == true ]]; then message=(--text-file "$RUNNER_TEMP/message.txt"); fi
+          case "$DECISION" in
+            approve)
+              pnpm -s submissions:intake event "$SUBMISSION_ID" approve --allow-conflict ;;
+            reject)
+              pnpm -s submissions:intake event "$SUBMISSION_ID" reject "${message[@]}" --allow-conflict ;;
+            request_changes)
+              if [[ "$FOUND" != true ]]; then
+                echo "state=no-message" >> "$GITHUB_OUTPUT"
+              else
+                pnpm -s submissions:intake event "$SUBMISSION_ID" request_changes "${message[@]}" --allow-conflict
+              fi ;;
+          esac
+
+      - name: Tell the pull request
+        env:
+          STATE: ${{ steps.apply.outputs.state }}
+          FOUND: ${{ steps.message.outputs.found }}
+        run: |
+          case "$DECISION:$STATE" in
+            approve:approved)
+              gh workflow run ingest.yml --repo "$GITHUB_REPOSITORY" --ref main -f submission_id="$SUBMISSION_ID"
+              body="Approved. Publishing has started." ;;
+            reject:rejected)
+              if [[ "$FOUND" == true ]]; then
+                body="Rejected. The contributor was sent the text under \`To contributor\`."
+              else
+                body="Rejected. No \`To contributor\` text was found, so the contributor was told only that it could not be accepted."
+              fi ;;
+            request_changes:changes_requested)
+              body="Sent to the contributor. Their revision will update this pull request." ;;
+            request_changes:no-message)
+              body="Nothing was sent: the review has no \`To contributor\` heading. Submit a new review with one." ;;
+            *:conflict)
+              body="Nothing changed: $SUBMISSION_ID is not waiting for this decision (it may have been withdrawn, or it is still being processed). Run **Review decisions** by hand once it is." ;;
+            *)
+              body="Nothing changed ($SUBMISSION_ID is ${STATE:-unknown})." ;;
+          esac
+          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "$body"
+
+  withdrawn:
+    name: Close the review of a withdrawn submission
+    if: github.event_name == 'repository_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SUBMISSION_ID: ${{ github.event.client_payload.submission_id }}
+    steps:
+      - name: Close the pull request
+        run: |
+          [[ "$SUBMISSION_ID" =~ ^SUB-[0-9A-Z]{10}$ ]] || { echo "::error::Not a submission ID"; exit 1; }
+          number=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "submission/$SUBMISSION_ID" --state open --json number --jq '.[0].number')
+          if [[ -n "$number" ]]; then
+            gh pr close "$number" --repo "$GITHUB_REPOSITORY" --comment "The contributor withdrew $SUBMISSION_ID; there is nothing more to review."
+          fi

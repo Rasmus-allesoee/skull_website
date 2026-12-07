@@ -567,6 +567,7 @@ A private repository, `skull-collection-intake`, holds one pull request per subm
 | Approve | Merge the pull request | Ingest starts |
 | Approve with edits | Edit `proposal.json` in the browser (for example a refined genus or a corrected slug), then merge | Ingest uses the edited proposal; the edit is recorded |
 | Mark a photo non-standard | Add label `photo-nonstandard:{view}` | That media asset is published with the public note |
+| Choose a flagged cut-out | Add label `cutout:{view}:{choice}` (`as-is`, `rough-edge` or `reflection-cut`, as the report offers) | Ingest publishes that variant; without a choice, ingest stops and says so |
 | Request changes | Submit a "Request changes" review; text under a "To contributor" heading is relayed | Status page and email show the message; revision allowed |
 | Reject | Close with a comment; text under "To contributor" is relayed | Status "Not accepted" with the reason; files enter deletion |
 
@@ -578,9 +579,9 @@ GitHub notifies the owner of each new pull request by email and in the GitHub mo
 2. The workflow checks out the public repository's `main` and runs the pure ingest function from the public code base.
 3. **ID allocation** reads the highest `TAX-` and `SPEC-` IDs on `main` and on any open ingest branch, then takes the next ones. Within the concurrency group no two submissions can receive the same ID; IDs are never reused.
 4. It writes taxon and specimen files, the taxonomy snapshot, the media declaration and the media (to Git before Gate 6, to the media host after), runs `pnpm validate:content` and `pnpm validate:media`, and opens a pull request titled `content: add SPEC-0042 (Vulpes vulpes, community)`.
-5. Approvals that arrive within a short window are batched into one pull request, to limit CI runs and deployments.
+5. Approvals that arrive within a short window are batched into one pull request, to limit CI runs and deployments. *Not built yet (2026-12-07): each approval opens its own pull request, which is enough for the beta's volume.*
 6. The public repository's CI runs. Auto-merge, gated on the required checks, merges a green pull request with a merge commit. Vercel deploys `main`.
-7. After the production deployment reports success, the workflow marks the submission published and notifies the contributor with the URL.
+7. After the production deployment reports success, the submission is marked published and the contributor is notified with the URL. **As built (2026-12-07):** the public repository's `published.yml` runs on each push to `main` that touches specimens, waits for Vercel's production deployment of that commit, and calls the website's `/api/submissions/published` with its GitHub OIDC token. The website accepts only that workflow on `main`, and publishes only submissions whose specimen its own deployment contains, so the caller cannot publish anything that is not live. Waiting there costs nothing, because public repositories' Actions minutes are free; waiting in the private repository would have cost about 15 minutes a specimen. The daily maintenance run repeats the check in case a report is missed.
 8. A failure at any step labels the submission `ingest-failed`, notifies the owner through GitHub, and leaves the contributor's status at "Approved — publishing". Nothing is half-published, because the public pull request is the only write to `main`.
 
 Code that touches unreviewed data runs only in the private repository. The public repository's workflow logs are public, so they see approved content only.
@@ -623,7 +624,7 @@ The 31 source specimens that Phase 6 deferred for lack of reviewed media are the
 
 Estimated per submission (**unmeasured**, confirmed in Gate 5): ten to fifteen advanced Blob operations (photo uploads, manifest writes and one bundled archive of final candidates rather than one object per photo); under 60 MB of originals for minutes; about 10 MB of final candidates until publication; and about five minutes of private Actions time, dominated by cut-outs. *That time predates BiRefNet Dynamic:* on the owner's 4-core Mac Dynamic took 110–310 s a photo (section 17), and GitHub's private-repository runners have 2 vCPUs and 8 GB, so a six-photo submission may need 15–30 minutes (roughly 65–130 submissions a month). Gate 5 measures it before the circuit breaker's thresholds are set.
 
-That suggests room for roughly 130–200 submissions per month on the Blob operation budget and about 300 on the Actions budget. Storage stays far below 1 GB-month only if candidates are deleted at publication, as section 10.2 requires. The circuit breaker closes intake automatically at a configurable share of any monthly budget (initially 70%) and opens an issue for the owner. A manual kill switch (`SUBMISSIONS_OPEN=false`) pauses intake at once. Sustained demand beyond the free tiers is a cost decision for the owner, recorded as a review trigger in ADR 0016.
+That suggests room for roughly 130–200 submissions per month on the Blob operation budget and about 300 on the Actions budget. Storage stays far below 1 GB-month only if candidates are deleted at publication, as section 10.2 requires. The circuit breaker closes intake automatically at a configurable share of any monthly budget (initially 70%) and opens an issue for the owner. **As built (2026-12-07):** the budgets and the threshold live in `content/submissions/capacity.json`; the daily Maintenance workflow compares the review repository's own billable Actions minutes this month, the store's size and this month's submissions (standing in for Blob operations until measured) against them, pauses intake through the website's pause switch and opens an issue. It resumes intake itself once usage is back under the thresholds, and never lifts a pause someone set by hand. Its Actions count covers only that repository, although every private repository shares the account's minutes. A manual kill switch (`SUBMISSIONS_OPEN=false`) pauses intake at once. Sustained demand beyond the free tiers is a cost decision for the owner, recorded as a review trigger in ADR 0016.
 
 ### 9.3 Environments
 
@@ -671,7 +672,18 @@ The owner is in Denmark, so the GDPR applies to contributor contact data.
 | Manifest without contact data | Status page and audit | Same as the email row |
 | Review pull requests | Provenance and audit (no personal data) | Indefinitely |
 
-A scheduled retention workflow enforces these periods. `/privacy` is updated before launch to name the processors (Vercel, GitHub, Cloudflare Turnstile, the email provider), the browser's direct queries to GBIF, iNaturalist and the map tiles, the lawful basis, retention, and how to request access or erasure. Analytics remains page views only, with query strings and fragments removed.
+A scheduled retention workflow enforces these periods. **As built (2026-12-07):** the daily Maintenance workflow calls the website's `applyRetention` (`src/server/submissions/workflow.ts`), which decides everything from one listing of the store:
+
+- photos uploaded for a submission or revision that was never finished go after two days;
+- originals go as soon as processing has stored the candidates;
+- candidates go at publication, and seven days after rejection or withdrawal;
+- a withdrawn submission's details go after seven days, as its status page says;
+- the private note goes 30 days after the decision;
+- the payloads with contact data, and then the status itself, go 12 months after the decision.
+
+The review pull request keeps previews of at most 1,600 px (section 8.2), which are not personal data; the status page and the withdrawal question promise only the deletion of the full-size photos and contact details. A submission left in "changes requested" keeps its contact data until it is revised, withdrawn or decided; whether it should expire is open.
+
+`/privacy` is updated before launch to name the processors (Vercel, GitHub, Cloudflare Turnstile, the email provider), the browser's direct queries to GBIF, iNaturalist and the map tiles, the lawful basis, retention, and how to request access or erasure. Analytics remains page views only, with query strings and fragments removed.
 
 ### 10.3 Route isolation and CSP
 
@@ -792,13 +804,27 @@ Each gate ends with verified evidence and a local commit, following AGENTS.md §
   - the Gmail mailbox;
   - every environment variable and repository secret.
 
-  The website generates its own signing key and keeps it in each store, so the owner had none to make. The workflows authenticate to the website with GitHub's short-lived OIDC tokens, so no Blob key exists outside Vercel. Auto-merge and the `main` ruleset wait for the publisher workflow; the agent sets them up with `gh`.
+  The website generates its own signing key and keeps it in each store, so the owner had none to make. The workflows authenticate to the website with GitHub's short-lived OIDC tokens, so no Blob key exists outside Vercel. Auto-merge and the `main` ruleset followed the publisher workflow.
 - Route handlers, upload tokens, server re-validation, email verification by code in the form (Q7), status page, revisions, withdrawal. **Server side built 2026-12-07** (architecture section 4): codes, verified-email tokens, start with re-validation, presigned uploads, finish with upload checks, receipt email, dispatch and the status endpoint. **The form's hosted mode and `/contribute/status` built the same day** (design system, "Hosted mode"). **Revisions and withdrawal built the same day** (section 4.7). **On a Vercel preview the same day:** presigned uploads to the private store, the status page and the dispatch to the test repository all work (project status section 0.61). The private workflows come next.
 - **Done 2026-12-06 ([ADR 0019](../decisions/0019-checking-model-in-the-form-and-trimmed-cutouts.md)):** the browser checking model in the form's photo worker (Q6): u2netp, its runtime (`onnxruntime-web`), the route's CSP, the photo rules on its outline, and the cut-out preview. Package-mode processing trims the cut-out to u2netp's skull (Q8) and records it in the cut-out method; the hosted `prepare` workflow reuses it.
-- Private `prepare`, `ingest`, `retention` and `capacity` workflows; public auto-merge and required checks.
+- Private `prepare`, `ingest`, `retention` and `capacity` workflows; public auto-merge and required checks. **Built 2026-12-07; first runs on the preview next** (architecture section 4, "Review repository workflows"):
+  - The workflows are canonical in `scripts/submissions/intake-repository/` and installed into a review repository with `pnpm submissions:sync-intake`. They run the website's own code through `pnpm submissions:intake`.
+  - `prepare` shares photo verification and cut-outs with package-mode ingest (`scripts/lib/submission-processing.ts`).
+  - Review decisions come from GitHub's own actions (section 8.2).
+  - `ingest` opens a self-merging pull request on the public repository. The test repository runs it without pushing.
+  - Retention and the capacity check are one daily Maintenance workflow, which also re-runs missed processing.
+  - The public `published.yml` reports publication (section 8.3, step 7).
+
+  Auto-merge and the `main` ruleset are on (setup record, step 9).
+- **Rate limit (2026-12-07):** Vercel's WAF rate limiting is on Hobby with one rule, now 30 requests a minute per IP to the contributor-facing endpoints (setup record). A per-email limit beyond Turnstile and the code check is not built.
 - Circuit breaker and kill switch; separate preview environment.
 - Security review of the whole intake against section 10.
-- **Acceptance:** the owner submits at least three specimens end to end on production with intake restricted to the owner; one is revised after "changes requested" and one rejected; the capacity measurements replace the estimates in section 9.2.
+- **Acceptance (amended 2026-12-07, Q9):**
+  - The agent runs every path end to end on the preview against the test repository: submit, changes requested, revise, reject, approve and publish (without pushing).
+  - The capacity measurements replace the estimates in section 9.2.
+  - The owner then submits at most two specimens on production with intake restricted to the owner, to check what only production has: Gmail, Cloudflare's real bot check, the production repository and a real publication.
+
+  The first version asked the owner for at least three production submissions, one revised and one rejected.
 
 ### Gate 6 — Media delivery at scale (P6)
 
@@ -896,6 +922,12 @@ The owner's feedback on 2026-12-06: photo problems surfaced only after submissio
 | Q6 | How should contributors learn about photo problems before they submit? Running Dynamic when a photo is added takes about 3–5 minutes a photo on GitHub's free 2-vCPU runners, stores photos before the person decides to submit, and spends the Actions budget on abandoned drafts | **A checking model in the browser** (decided 2026-12-06, as recommended). A small model finds the skull's outline in the form's photo worker, so every photo rule runs before Submit and photos stay on the device. The published cut-out stays in processing. The owner approved downloading u2netp (4.6 MB, Apache-2.0) for the benchmark (section 17) |
 | Q7 | The plan made contributors click a confirmation link after submitting, and an unconfirmed submission expired after seven days. Confirm inside the form instead? | **A code in the form** (decided 2026-12-06, as recommended). P4's confirmation before review stands; it moves before Submit, so Submit is final (sections 4.3 and 4.7) |
 | Q8 | Trim the automatic cut-out to the checking model's skull, so stands and reflections are removed without a new photo (section 6.1)? | **Yes, trim** (2026-12-06). The owner left the choice to the agent and asked for as much automation as possible. The trim is adopted because it lost no bone or thin bone on any benchmark photo and cut the photos that need a new one from 12 to 5. The owner also approved adding `onnxruntime-web` (MIT) to run the checking model in the browser |
+
+### Raised in Gate 5 (decided 2026-12-07)
+
+| ID | Question | Decision |
+| --- | --- | --- |
+| Q9 | Gate 5's acceptance asked the owner to submit at least three specimens on production, one revised and one rejected. | **The agent tests instead, the owner at most twice.** The owner will submit at most two specimens on production, and prefers the agent to test every path, because the agent can fix what it finds. The agent therefore runs each path on the preview against the test repository; the owner's production submissions check only what the preview cannot (Gate 5 acceptance) |
 
 ## 17. Unmeasured assumptions and evidence log
 
@@ -1020,6 +1052,7 @@ Keep this plan current during implementation:
   - Store connections name their environments explicitly, with Development on the preview store and test repository.
 
   Auto-merge and the ruleset are deferred until the publisher workflow exists.
+- 2026-12-07 — Gate 5: the review repository's workflows, built (section 13, Gate 5). Publication is reported by the public repository, where waiting for a deployment is free (section 8.3, step 7). Retention is enforced by the website in one daily call (section 10.2). A Vercel Trusted Sources rule lets the test repository's `main` workflows reach Preview deployments. Owner decision Q9: the agent tests the beta on the preview, and the owner submits at most two specimens on production.
 - 2026-12-07 — Gate 5: the branch builds a Vercel preview with intake open for that branch only. Uploads to the private store, the status page and the dispatch work there. Builds type-check without tests, and functions run in Frankfurt beside the stores. Revisions and withdrawal built; withdrawal ends when publishing starts (section 4.7), and unchanged photos carry into the next revision.
 
 ## 20. Research references

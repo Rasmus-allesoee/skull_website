@@ -22,6 +22,11 @@ export interface IntakeEnvironment {
   turnstile: { siteKey: string; secret: string };
   smtp: { user: string; password: string } | null;
   intakeRepository: string | null;
+  /**
+   * The public repository this deployment was built from (Vercel's system
+   * variables), whose `published.yml` reports production deployments.
+   */
+  publicRepository: string | null;
   dispatchApp: { id: string; privateKey: string } | null;
   /** Vercel Blob when a store is connected; a local folder otherwise. */
   store: "blob" | "local";
@@ -109,6 +114,10 @@ export function readIntakeEnvironment(
         ? { user: smtpUser, password: smtpPassword }
         : null,
     intakeRepository,
+    publicRepository:
+      value("VERCEL_GIT_REPO_OWNER") && value("VERCEL_GIT_REPO_SLUG")
+        ? `${value("VERCEL_GIT_REPO_OWNER")}/${value("VERCEL_GIT_REPO_SLUG")}`
+        : null,
     dispatchApp: appId && appKey ? { id: appId, privateKey: appKey } : null,
     store: storeConnected ? "blob" : "local",
   };

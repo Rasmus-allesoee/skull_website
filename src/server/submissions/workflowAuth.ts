@@ -61,7 +61,11 @@ const parse = (segment: string) =>
  */
 export async function verifyWorkflowToken(
   token: string | null,
-  expected: { repository: string },
+  expected: {
+    repository: string;
+    /** One workflow file only, such as `published.yml`. */
+    workflowFile?: string;
+  },
   options: { now?: number; fetchImpl?: typeof fetch } = {},
 ): Promise<WorkflowIdentity | null> {
   if (!token || token.length > 8192) return null;
@@ -99,8 +103,13 @@ export async function verifyWorkflowToken(
       (typeof claims.nbf === "number" && claims.nbf > seconds + 60) ||
       claims.repository !== expected.repository ||
       claims.ref !== "refs/heads/main" ||
-      !workflowRef.startsWith(`${expected.repository}/.github/workflows/`) ||
-      !workflowRef.endsWith("@refs/heads/main")
+      !workflowRef.startsWith(
+        `${expected.repository}/.github/workflows/${expected.workflowFile ?? ""}`,
+      ) ||
+      !workflowRef.endsWith("@refs/heads/main") ||
+      (expected.workflowFile !== undefined &&
+        workflowRef !==
+          `${expected.repository}/.github/workflows/${expected.workflowFile}@refs/heads/main`)
     ) {
       return null;
     }
