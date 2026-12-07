@@ -9,7 +9,8 @@ import { submissionIdPattern } from "@/domain/content/vocabulary";
  * signing key rotate while older links keep working until they expire.
  *
  * Uses Web Crypto, so the same code runs in route handlers, workflows and
- * tests. Secrets live only in the server's environment (Gate 5).
+ * tests. The website generates the key and keeps it in its private Blob
+ * store, one per environment (Gate 5 setup record).
  */
 
 export const tokenPurposes = ["status", "confirm-email"] as const;

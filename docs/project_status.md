@@ -1,12 +1,50 @@
 # Project status
 
-**Snapshot date:** 2026-12-06 (v1.2.0 released; specimen submission system in implementation, Gates 0–4 complete)
+**Snapshot date:** 2026-12-07 (v1.2.0 released; specimen submission system in implementation, Gates 0–4 complete, Gate 5 services set up)
 
 **Current phase:** v1.2.0 is released from `main`. It adds the specimen 3D viewer, the `/3d` catalog and five published scans, the compact live filter panel, in-place photograph zoom, the catalog refinements, the Dependabot updates and the WCAG 2.5.3 label-in-name fixes.
 
 **Overall state:** The released baseline is [v1.2.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.2.0) at `6d986d5b1003c78fc112afb39c9bd6c5f7165eed` (merge of #43). #37 (`4457c4a`) brought in the dependency updates. Model files are served from `https://skull-collection-models.skull-collection.workers.dev`. Local verification uses Node 24.18.0 and pnpm 11.21.0.
 
-**Next action:** Gate 5 (hosted intake, private beta) of the approved [specimen submission plan](plans/specimen-submission-system.md) on `agent/specimen-submission-system`. Q6–Q8 are decided and built: every photo check runs in the form before Submit, and processing trims cut-outs to the checker's skull (sections 0.56 and 0.57). Gate 5 starts with owner actions, now written up step by step in the [owner setup guide](plans/specimen-submission-setup.md) (Blob stores, review repositories, two GitHub Apps, Turnstile, the project mailbox, signing keys and environment variables); the agent never handles the credentials. Once the owner reports which steps are done, the agent builds the route handlers, email verification by code (Q7) and the private workflows against them. A real-phone timing of the photo checker is still open (plan limit 15 s a photo). The documentation restructure stays queued until every submission gate is done (plans index). Still open outside the gates: real-phone GPU evidence for the 3D viewer (3D plan section 17.13), which needs the owner's phone. Nothing on the branch is pushed.
+**Next action:** build Gate 5 of the approved [specimen submission plan](plans/specimen-submission-system.md) on `agent/specimen-submission-system`: the route handlers, upload tokens, email verification by code (Q7), the website's own signing key in the private store, the status page and the private workflows. The services they use were set up on 2026-12-07 (section 0.58, [setup record](plans/specimen-submission-setup.md)). Auto-merge and the `main` ruleset follow when the publisher workflow exists. A real-phone timing of the photo checker is still open (plan limit 15 s a photo). Still open outside the gates: real-phone GPU evidence for the 3D viewer (3D plan section 17.13), which needs the owner's phone. The documentation restructure stays queued until every submission gate is done (plans index). Nothing on the branch is pushed.
+
+## 0.58 Gate 5: services, accounts and secrets set up (2026-12-07)
+
+- **Owner authorization.** The owner hit problems with the setup guide's Blob step. They asked the agent to do the whole setup itself, as long as it stays safe and free, and lifted the rule that the agent never sees a key. The agent still may not type a secret into a form or sign up for Google. So the owner pasted three secrets into Vercel, stored the publisher key with `gh secret set` from its file, and created the project mailbox.
+- **Created** (the [setup record](plans/specimen-submission-setup.md) lists IDs and settings):
+  - two private Blob stores in Frankfurt: production, and preview with development;
+  - two private repositories: `skull-collection-intake` and `skull-collection-intake-test`;
+  - the dispatch app (App ID 6100762), with contents access to the two intake repositories only;
+  - the publisher app (App ID 6100770), with contents and pull-request access to `skull_website` only;
+  - the Turnstile widget "Skull Collection submissions";
+  - the project mailbox `skull.submissions@gmail.com`.
+- **Changed from the guide:**
+  - Each store was connected with explicit environments, because Vercel's create dialog would have pointed Production and Preview at one store.
+  - The website generates its own signing key and keeps it in each private store, so `SUBMISSION_SIGNING_KEY` is gone. This is built with the route handlers.
+  - Auto-merge and the `main` ruleset wait for the publisher workflow.
+- **Housekeeping:** the two downloaded `.pem` files went to the macOS Trash once both keys were stored. The browser pane's viewport is reset.
+- **Documentation:**
+  - the setup guide is now the setup record, with how to replace each key;
+  - plan sections 1, 3.4, 9.3, 10.1 and 13 and the change log;
+  - AGENTS.md's Gate 5 boundary;
+  - the plans index;
+  - the comment in `tokens.ts`.
+- **No deployment needed:** no deployed code reads these variables yet.
+- Committed locally; nothing was pushed.
+
+### Verification for 0.58
+
+- Vercel API (`filter_project_envs` on `skull_website`), every name with the intended environments:
+  - `BLOB_STORE_ID` and `BLOB_WEBHOOK_PUBLIC_KEY`: the production store on Production; the preview store on Preview and Development;
+  - `INTAKE_REPOSITORY`: the intake repository on Production; the test repository on Preview and Development;
+  - `INTAKE_DISPATCH_APP_ID`: all three environments;
+  - `INTAKE_DISPATCH_APP_KEY`: Production and Preview, Secret;
+  - Production only: `CURATOR_EMAIL`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` (Secret), `SMTP_USER` and `SMTP_PASSWORD` (Secret).
+- `gh secret list` and `gh variable list` on `skull-collection-intake` show `PUBLISHER_APP_KEY` and `PUBLISHER_APP_ID` = 6100770.
+- Each app's installation page showed only its intended repositories.
+- The Vercel store API shows the production store connected to Production only and the preview store to Preview and Development. Private access and `fra1` were confirmed when the stores were created.
+- The Cloudflare API shows the Turnstile widget in managed mode, without pre-clearance, for the one hostname.
+- Not yet exercised: nothing signs in with these credentials until the route handlers and workflows exist. The mail code removes spaces from `SMTP_PASSWORD`, because Google shows the app password in groups of four.
 
 ## 0.57 Gate 5: every photo check before Submit (2026-12-06)
 

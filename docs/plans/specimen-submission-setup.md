@@ -1,153 +1,83 @@
-# Specimen submission intake: owner setup (Gate 5)
+# Specimen submission intake: service setup (Gate 5)
 
-**Status:** Ready for the owner, 2026-12-06. Companion to the [specimen submission plan](specimen-submission-system.md), Gate 5 (section 13).
+**Status:** Done on 2026-12-07, except step 9 (auto-merge and the branch rule), which waits for the publisher workflow. Companion to the [specimen submission plan](specimen-submission-system.md), Gate 5 (section 13).
 
-**Purpose:** create the accounts and keys that hosted intake needs. Only the owner does these steps; the agent never sees a key or password (plan sections 1 and 13). Nothing here opens intake: it stays closed until the owner asks for the private beta.
+**What this is:** a record of the accounts, stores, keys and settings that hosted intake uses, and how to replace each key. It began as a step-by-step guide for the owner. On 2026-12-07 the owner authorized the agent to do the setup itself and lifted the rule that the agent never sees a key. The agent then did everything except the steps it may not do: typing a secret into a form and signing up for Google. The owner pasted three secrets into Vercel, stored one GitHub secret from its file, and created the project mailbox.
 
-**Time:** about an hour. No step needs a payment method.
+Nothing here opens intake. It stays closed until the owner asks for the private beta. Every service is on a free plan with no payment method, and Vercel Hobby pauses a store at its limit instead of charging.
 
-## Ground rules
+## What exists
 
-- Paste every key and password straight into Vercel or GitHub, never into the chat, an issue or a file in the repository.
-- Generate keys in your own Terminal app, not in the Terminal panel beside the agent's chat, so the agent cannot see them.
-- Where Vercel offers **Sensitive** for a variable, tick it.
-- When you finish, tell the agent which step numbers are done. If a screen differs from this guide, say what you see; the agent will adjust the guide.
-- The production site is `https://skullwebsite-xi.vercel.app`. GitHub repositories live under your account `Rasmus-allesoee`.
+| What | Name | Details |
+| --- | --- | --- |
+| Private Blob store, production | `skull-collection-intake` | `store_oKZnIwOL8JCdBW2f`, Frankfurt (`fra1`), connected to Production only |
+| Private Blob store, preview | `skull-collection-intake-preview` | `store_p9jP1Xipd4gTyNgl`, Frankfurt (`fra1`), connected to Preview and Development |
+| Private review repository | `Rasmus-allesoee/skull-collection-intake` | Production deployments dispatch to it. It holds the publisher key |
+| Private test repository | `Rasmus-allesoee/skull-collection-intake-test` | Preview deployments and local hosted-mode tests dispatch to it. It never publishes |
+| GitHub App, dispatch | Skull Collection intake dispatch (`skull-collection-intake-dispatch`) | App ID 6100762. **Contents: read and write.** Installed on the two intake repositories only. No webhook |
+| GitHub App, publisher | Skull Collection publisher (`skull-collection-publisher`) | App ID 6100770. **Contents** and **Pull requests: read and write.** Installed on `skull_website` only. No webhook |
+| Turnstile widget | Skull Collection submissions | Managed mode, no pre-clearance, hostname `skullwebsite-xi.vercel.app` |
+| Project mailbox | `skull.submissions@gmail.com` | 2-Step Verification on. An app password named "Skull Collection website" |
 
-## What you will create
+Frankfurt is the closest Blob region to the owner and most likely contributors. No Blob read-write token exists: deployments sign in with short-lived OIDC credentials, and the processing workflows reach the store only through the website with GitHub's OIDC tokens (plan section 3.4).
 
-| Step | What | Where | Keys it produces | Where they go |
-| --- | --- | --- | --- | --- |
-| 1 | Two private Blob stores | Vercel | None (the site signs in with short-lived credentials automatically) | — |
-| 2 | Two private repositories | GitHub | — | — |
-| 3 | Two GitHub Apps | GitHub | An app ID and a private key each | Vercel (dispatch app), intake repository (publisher app) |
-| 4 | A Turnstile widget | Cloudflare | A site key and a secret key | Vercel |
-| 5 | A project mailbox | Gmail | An app password | Vercel |
-| 6 | Two signing keys | Your Terminal | Two random keys | Vercel |
-| 7 | Environment variables | Vercel | — | — |
-| 8 | A repository secret | GitHub | — | — |
-| 9 | Auto-merge and a branch rule | GitHub (`skull_website`) | — | — |
+Development shares the preview store and the test repository, so local tests that use `vercel env pull` never touch production intake.
 
-## 1. Private Blob stores (Vercel)
+## Vercel environment variables (`skull_website`)
 
-Uploaded photos and private contact details wait here until review. A separate store keeps preview tests away from real submissions.
+A change takes effect at the next deployment. No deployed code reads these variables yet, so nothing needed redeploying. The first deployment that contains the intake code picks them up.
 
-1. Open the Vercel dashboard, choose the `skull_website` project, then the **Storage** tab.
-2. **Create Database** (or **Create**) → **Blob**. Name: `skull-collection-intake`. Access: **Private**. Create it.
-3. When Vercel asks which environments to connect, choose **Production** only. If it connects all of them, open the store's **Projects** settings and remove Preview and Development.
-4. Repeat for a second store named `skull-collection-intake-preview`, connected to **Preview** only.
-
-Connecting adds `BLOB_STORE_ID` to each environment by itself. Do not create or copy a Blob read-write token; nothing needs one.
-
-## 2. Private repositories (GitHub)
-
-Review pull requests and processing run here, away from the public repository (plan section 8.2).
-
-1. Create a new repository named `skull-collection-intake`, visibility **Private**, with a README.
-2. Create a second one named `skull-collection-intake-test`, also **Private** with a README. Preview deployments use it, so tests never reach real reviews.
-
-## 3. GitHub Apps
-
-Two small apps, each allowed only what it needs: if one key leaked, it could not reach the other side.
-
-### 3a. Dispatch app (the website starts processing)
-
-1. Open `https://github.com/settings/apps/new`.
-2. **GitHub App name:** `Skull Collection intake dispatch` (add your username if the name is taken).
-3. **Homepage URL:** `https://skullwebsite-xi.vercel.app`.
-4. **Webhook:** untick **Active**.
-5. **Repository permissions:** **Contents: Read and write**. Leave everything else at No access (Metadata becomes Read-only by itself).
-6. **Where can this GitHub App be installed?** Only on this account. **Create GitHub App.**
-7. On the app's page, note the **App ID** (a number).
-8. Under **Private keys**, click **Generate a private key**. Your browser downloads a `.pem` file.
-9. In the left menu, open **Install App** → **Install** → **Only select repositories** → choose `skull-collection-intake` and `skull-collection-intake-test` → **Install**.
-
-### 3b. Publisher app (approved specimens become pull requests)
-
-1. Open `https://github.com/settings/apps/new` again.
-2. **GitHub App name:** `Skull Collection publisher`.
-3. **Homepage URL:** `https://skullwebsite-xi.vercel.app`. **Webhook:** untick **Active**.
-4. **Repository permissions:** **Contents: Read and write** and **Pull requests: Read and write**.
-5. Only on this account. Create it, note its **App ID**, and generate a private key.
-6. **Install App** → **Only select repositories** → choose `skull_website` only.
-
-Keep both `.pem` files until steps 7 and 8 are done, then delete them. GitHub can generate a new key at any time.
-
-## 4. Turnstile widget (Cloudflare)
-
-Bot protection on "Send code" and Submit (plan section 10.1).
-
-1. In the Cloudflare dashboard you already use for the 3D models, open **Turnstile** → **Add widget**.
-2. **Widget name:** `Skull Collection submissions`.
-3. **Hostname:** `skullwebsite-xi.vercel.app`.
-4. **Widget mode:** Managed. Pre-clearance: No. **Create**.
-5. Keep the page open: it shows the **Site Key** and the **Secret Key** for step 7.
-
-Preview deployments and local tests use Cloudflare's published test keys, so they need nothing from you.
-
-## 5. Project mailbox (Gmail)
-
-Sends the six-digit codes, status links and "Published" emails (plan P3 and Q7). Contributors see this address as the sender, so use a project address, not your personal one.
-
-1. Create a new Google account for the project, for example `skullcollection.submissions@gmail.com` (any free address works).
-2. In that account, open `https://myaccount.google.com/security` and turn on **2-Step Verification**.
-3. Open `https://myaccount.google.com/apppasswords`, create an app password named `Skull Collection website`, and keep the 16-character password for step 7.
-
-If Google offers no app passwords for the account, stop here and tell the agent; it will propose another sender.
-
-## 6. Signing keys (your Terminal)
-
-The website signs status links and verified-email tokens with these. Production and Preview get different keys.
-
-1. In your own Terminal app, run:
-
-   ```bash
-   openssl rand -base64 32
-   ```
-
-2. Copy the output into step 7 as the Production key. Run the command again for the Preview key.
-
-## 7. Environment variables (Vercel)
-
-In the `skull_website` project: **Settings** → **Environment Variables**. Add each row for the environments shown. A change takes effect at the next deployment; nothing needs deploying now.
-
-| Name | Production | Preview | Value |
+| Name | Production | Preview and Development | Kind |
 | --- | --- | --- | --- |
-| `SUBMISSION_SIGNING_KEY` | Yes | Yes, a different key | Step 6. Sensitive |
-| `CURATOR_EMAIL` | Yes | No | Your own email address, so your submissions count as the collection's (plan section 8.5) |
-| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Yes | No | Step 4, Site Key |
-| `TURNSTILE_SECRET_KEY` | Yes | No | Step 4, Secret Key. Sensitive |
-| `SMTP_USER` | Yes | No | Step 5, the project mailbox's full address |
-| `SMTP_PASSWORD` | Yes | No | Step 5, the app password. Sensitive |
-| `INTAKE_DISPATCH_APP_ID` | Yes | Yes | Step 3a, App ID |
-| `INTAKE_DISPATCH_APP_KEY` | Yes | Yes | Step 3a, the whole `.pem` file's text, from `-----BEGIN` to the last `-----`. Sensitive |
-| `INTAKE_REPOSITORY` | `Rasmus-allesoee/skull-collection-intake` | `Rasmus-allesoee/skull-collection-intake-test` | As shown |
+| `BLOB_STORE_ID`, `BLOB_WEBHOOK_PUBLIC_KEY` | Production store | Preview store | Added by the store connections |
+| `INTAKE_REPOSITORY` | `Rasmus-allesoee/skull-collection-intake` | `Rasmus-allesoee/skull-collection-intake-test` | Encrypted |
+| `INTAKE_DISPATCH_APP_ID` | 6100762 | 6100762 | Encrypted |
+| `INTAKE_DISPATCH_APP_KEY` | The dispatch app's private key | Same key (Preview only; Vercel does not allow Secret variables in Development) | Secret |
+| `CURATOR_EMAIL` | The owner's own address (plan section 8.5) | — | Encrypted |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | The widget's site key | — (Cloudflare's published test keys) | Plain, public |
+| `TURNSTILE_SECRET_KEY` | The widget's secret key | — (test keys) | Secret |
+| `SMTP_USER` | `skull.submissions@gmail.com` | — (preview shows the code on the page) | Encrypted |
+| `SMTP_PASSWORD` | The app password | — | Secret |
 
-Preview deployments send no email: they show the code on the page so you can test without a mailbox.
+Google shows an app password in groups of four letters. The stored value may keep those spaces, so the mail code (built with the route handlers) removes all whitespace from `SMTP_PASSWORD` before signing in.
 
-## 8. Repository secret (GitHub)
-
-In `skull-collection-intake` (not the test repository): **Settings** → **Secrets and variables** → **Actions**.
+## GitHub settings (`skull-collection-intake`)
 
 | Kind | Name | Value |
 | --- | --- | --- |
-| Variable | `PUBLISHER_APP_ID` | Step 3b, App ID |
-| Secret | `PUBLISHER_APP_KEY` | Step 3b, the whole `.pem` file's text |
+| Actions variable | `PUBLISHER_APP_ID` | 6100770 |
+| Actions secret | `PUBLISHER_APP_KEY` | The publisher app's private key |
 
-The test repository never publishes, so it gets no publisher key. The processing workflows need no Blob key: they prove who they are to the website with GitHub's own short-lived tokens.
+The test repository gets no publisher key.
 
-## 9. Auto-merge and the main branch rule (`skull_website`)
+## Changes from the first version of this guide
 
-Approved specimens arrive as pull requests that merge themselves once CI passes (plan section 8.3). This step can wait until the agent asks for it.
+- **No signing keys in Vercel (former step 6).** The website generates its own key for signing status links and email tokens. It makes 32 random bytes on first use and keeps them in its own private store under a key ID (`tokens.ts` already accepts several IDs). The owner has nothing to generate or paste. Production and Preview get different keys automatically, because they use different stores. The key sits beside the personal data it protects, so it adds no new place to leak from. This is built with the route handlers.
+- **Store connections choose their environments.** Vercel's create dialog connects a new store to Production and Preview with one variable prefix. That would have pointed both environments at one store. So each store was created unconnected, then connected with explicit environments.
+- **Development uses the preview store and the test repository**, so `vercel env pull` never reaches real submissions.
+- **Step 9 waits.** Nothing creates pull requests yet. The agent turns on auto-merge and adds the ruleset with `gh` when the publisher workflow exists. Nothing is needed from the owner.
 
-1. **Settings** → **General** → **Pull Requests**: tick **Allow auto-merge**.
-2. **Settings** → **Rules** → **Rulesets** → **New ruleset** → **New branch ruleset**.
-   - **Name:** `main`. **Enforcement status:** Active.
-   - **Bypass list:** add **Repository admin**, so you can still merge as you do today.
-   - **Target branches:** **Include default branch**.
-   - Tick **Require a pull request before merging** (required approvals: 0), **Require status checks to pass** with the check `Quality, build, and browser smoke`, and **Block force pushes**.
-   - **Create**.
+## Step 9, later: auto-merge and the main branch rule (`skull_website`)
 
-## Afterwards
+Approved specimens arrive as pull requests that merge themselves once CI passes (plan section 8.3). The agent will set up:
 
-Tell the agent which steps are done. It then builds the route handlers and workflows against these names. The private beta opens only when you ask, first for your own submissions (plan section 13, Gate 5 acceptance).
+- **Allow auto-merge** in the repository settings.
+- **A branch ruleset named `main`**, active on the default branch:
+  - it requires a pull request with 0 approvals;
+  - it requires the status check `Quality, build, and browser smoke`;
+  - it blocks force pushes;
+  - Repository admin is on the bypass list, so the owner can still merge as today.
+
+## Replacing a key
+
+Replace a key whenever it may have leaked. After changing a Vercel variable, redeploy for the change to take effect.
+
+| Key | How |
+| --- | --- |
+| Dispatch app key | In GitHub: **Settings → Developer settings → GitHub Apps → Skull Collection intake dispatch → Private keys**, generate a new key. Replace `INTAKE_DISPATCH_APP_KEY` in Vercel for Production and Preview, redeploy, then delete the old key on GitHub |
+| Publisher app key | Generate a new key the same way on Skull Collection publisher. Run `gh secret set PUBLISHER_APP_KEY --repo Rasmus-allesoee/skull-collection-intake < <file>.pem`, then delete the old key on GitHub and the file |
+| Turnstile secret | In Cloudflare: **Turnstile → Skull Collection submissions → Rotate secret key**. Replace `TURNSTILE_SECRET_KEY` and redeploy |
+| Mail password | At `https://myaccount.google.com/apppasswords` (signed in as the project mailbox), create a new app password, replace `SMTP_PASSWORD`, redeploy, then remove the old one |
+| Signing key | The website adds a new key ID beside the old one, so existing status links keep working until they expire. The command comes with the route handlers |
+
+Paste keys straight into Vercel or GitHub, and delete downloaded `.pem` files once they are stored. The setup's two key files went to the macOS Trash on 2026-12-07.

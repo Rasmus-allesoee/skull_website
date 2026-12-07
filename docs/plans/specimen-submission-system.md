@@ -1,8 +1,8 @@
 # Specimen submission system implementation plan
 
-**Status:** Approved by the owner on 2026-12-01, with the recommended answer to every proposal in section 16 (P1–P12). Implementation proceeds gate by gate on `agent/specimen-submission-system`. Approval does not by itself authorize external accounts, secrets, pushing, merging or deploying (section 1).
+**Status:** Approved by the owner on 2026-12-01, with the recommended answer to every proposal in section 16 (P1–P12). Implementation proceeds gate by gate on `agent/specimen-submission-system`. Approval does not by itself authorize external accounts, secrets, pushing, merging or deploying (section 1); the owner authorized the Gate 5 service setup on 2026-12-07.
 
-**Created:** 2026-11-30. **Last reviewed:** 2026-12-06.
+**Created:** 2026-11-30. **Last reviewed:** 2026-12-07.
 
 **Branch:** `agent/specimen-submission-system` (from `main` at `cc4f89d`).
 
@@ -16,7 +16,7 @@ Replace the owner's spreadsheet workflow with one guided submission system that 
 
 This is the largest change to the site's boundaries since v1. Today the site has no backend, no uploads, no accounts and no runtime writes ([architecture §4](../architecture.md), [ADR 0001](../decisions/0001-static-first-nextjs.md)). The [implementation plan's deferred backlog](../implementation_plan.md) already lists what direct contributions require: object storage, signed uploads, submission state, a structured consent and rights grant, file sanitising, moderation, notifications, abuse controls, data retention and deletion, a privacy notice, and secure administration. This plan answers each of those.
 
-Approval of this plan authorizes only the gates it lists, in order. It does not by itself authorize creating external accounts, connecting storage, adding secrets, opening the public form, pushing, merging, or deploying. Each of those remains an explicit owner action recorded in [project status](../project_status.md).
+Approval of this plan authorizes only the gates it lists, in order. It does not by itself authorize creating external accounts, connecting storage, adding secrets, opening the public form, pushing, merging, or deploying. Each of those remains an explicit owner action recorded in [project status](../project_status.md). On 2026-12-07 the owner authorized the agent to create Gate 5's accounts, stores and secrets itself, and lifted the rule that the agent never sees a key ([setup record](specimen-submission-setup.md)). Opening the form, pushing, merging and deploying still need the owner's explicit request.
 
 ### 1.1 Owner direction and how the design answers it
 
@@ -176,7 +176,7 @@ sequenceDiagram
 | Public, reviewed | Canonical records, processed media, credit names, published coordinates | Public repository, website, media host | — |
 | Private, non-personal | Unreviewed photos and previews, proposals, check reports, curator notes | Private Blob store, private review repository | Public repository, logs of public workflows |
 | Personal | Email address, private notes to the curator, confirmation state, IP-derived rate-limit keys | Private Blob store only, with retention limits (section 10.2) | Any Git repository, review pull requests, Actions logs, analytics |
-| Secrets | GitHub App keys, Turnstile secret, signing key, mail credentials (no Blob token: Vercel connects the store with short-lived credentials, and workflows reach it through the website with GitHub's OIDC tokens) | Vercel environment variables, private repository secrets; Preview gets its own signing key and only test keys otherwise | Code, logs, the chat with the agent |
+| Secrets | GitHub App keys, Turnstile secret, signing key, mail credentials (no Blob token: Vercel connects the store with short-lived credentials, and workflows reach it through the website with GitHub's OIDC tokens) | Vercel environment variables and private repository secrets. The website generates its own signing key and keeps it in each private Blob store, so Preview gets its own; Preview otherwise uses only test keys | Code, logs, any Git repository |
 
 ## 4. Contributor experience
 
@@ -627,7 +627,7 @@ That suggests room for roughly 130–200 submissions per month on the Blob opera
 ### 9.3 Environments
 
 - **Local:** package mode; hosted mode against a local fake of storage and GitHub for tests.
-- **Preview deployments:** a separate test Blob store and a separate test review repository. Preview never writes to production intake. Secrets are scoped per environment.
+- **Preview deployments:** a separate test Blob store and a separate test review repository. Preview never writes to production intake. Secrets are scoped per environment. Development (`vercel env pull`) uses the same store and repository as Preview ([setup record](specimen-submission-setup.md)).
 - **Production:** intake opens only from `main`, behind the kill switch, first for the owner alone (private beta), then invited contributors, then the public.
 
 ### 9.4 Media delivery at scale (P6)
@@ -651,7 +651,7 @@ Three problems arrive with community growth:
 | Malicious files | Re-decode and re-encode with Sharp under a pixel limit; reject anything that is not a single-frame image; never serve uploaded originals publicly |
 | Injection into review | Markdown/HTML escaping and mention neutralization in reports; proposals are JSON validated by schema |
 | Forged state changes | Only the state-machine module changes state; status tokens are HMAC-signed with a versioned key; GitHub webhooks and dispatches are verified |
-| Secret leakage | Secrets only in Vercel production and private repository settings; two least-privilege GitHub Apps, so a leaked key reaches only one side; no long-lived Blob token outside Vercel; a documented rotation procedure |
+| Secret leakage | Secrets only in Vercel and private repository settings, and the signing key only in the private store; two least-privilege GitHub Apps, so a leaked key reaches only one side; no long-lived Blob token anywhere; a documented rotation procedure ([setup record](specimen-submission-setup.md)) |
 | Copied photos | Hash comparison against published photos; consent attestation; human review; takedown process |
 | Illegal or unethical specimens | Human remains refused; legal-possession attestation; threatened-species flags; owner review |
 | Personal data exposure | Section 10.2 |
@@ -783,7 +783,15 @@ Each gate ends with verified evidence and a local commit, following AGENTS.md §
 
 ### Gate 5 — Hosted intake, private beta
 
-- Owner actions: create the private Blob store, the private review repository, the GitHub App, the Turnstile widget and the email channel (P3); add secrets. The agent prepares exact instructions and never handles credentials itself. **Instructions ready (2026-12-06):** [owner setup](specimen-submission-setup.md). They use two Blob stores and two review repositories (production and preview, section 9.3) and two GitHub Apps with separate permissions (dispatch into the review repositories; pull requests into the public repository), so a leaked key reaches only one side. The workflows authenticate to the website with GitHub's short-lived OIDC tokens, so no Blob key is stored outside Vercel.
+- ~~Services, accounts and secrets.~~ **Done 2026-12-07** ([setup record](specimen-submission-setup.md)). The owner authorized the agent to do the setup. The owner pasted the secrets the agent may not type and created the project mailbox. In place:
+  - two private Blob stores in Frankfurt: production, and preview with development;
+  - two private review repositories: production and test (section 9.3);
+  - two GitHub Apps with separate permissions: one dispatches into the review repositories, one opens pull requests on the public repository, so a leaked key reaches only one side;
+  - the Turnstile widget;
+  - the Gmail mailbox;
+  - every environment variable and repository secret.
+
+  The website generates its own signing key and keeps it in each store, so the owner had none to make. The workflows authenticate to the website with GitHub's short-lived OIDC tokens, so no Blob key exists outside Vercel. Auto-merge and the `main` ruleset wait for the publisher workflow; the agent sets them up with `gh`.
 - Route handlers, upload tokens, server re-validation, email verification by code in the form (Q7), status page, revisions, withdrawal.
 - **Done 2026-12-06 ([ADR 0019](../decisions/0019-checking-model-in-the-form-and-trimmed-cutouts.md)):** the browser checking model in the form's photo worker (Q6): u2netp, its runtime (`onnxruntime-web`), the route's CSP, the photo rules on its outline, and the cut-out preview. Package-mode processing trims the cut-out to u2netp's skull (Q8) and records it in the cut-out method; the hosted `prepare` workflow reuses it.
 - Private `prepare`, `ingest`, `retention` and `capacity` workflows; public auto-merge and required checks.
@@ -1005,6 +1013,11 @@ Keep this plan current during implementation:
 - 2026-12-06 — Photo consistency evaluated and adopted as the warning MEAS-PHOTO (section 5.3, item 4): skull width ÷ length against the dorsal outline, skull height ÷ length against the lateral outline, on exact outlines only. Every Gate 4 work item is done.
 - 2026-12-05 — The owner signed off on the cut-out samples, chose the per-case failure policy and had BiRefNet Dynamic scored (Q3–Q5). Dynamic keeps far more thin bone for an equal outline and becomes the cut-out model, with lite as the second opinion; package-mode ingest now cuts out photos with a background, checks them, re-measures them from the cut-out and stops on a cut-out that needs a new photo ([ADR 0018](../decisions/0018-automatic-cutouts-python-worker.md)). IMG-CUTOUT replaces IMG-BACKGROUND.
 - 2026-12-04 — Gate 4 started. The owner's porpoise is the first specimen ingested from a package (`SPEC-0019`). The cut-out benchmark scored the classical baseline and, after the owner approved the downloads, BiRefNet lite, lite-2K and general and BEN2 Base (section 17). Metrics now weight the outline and bone loss most, as the owner asked. BiRefNet general leads; three failure signals and a safe fallback mask are measured; Dynamic, sign-off and the failure policy are next.
+- 2026-12-07 — Gate 5 services set up by the agent with the owner's authorization ([setup record](specimen-submission-setup.md)). Two changes from the first guide:
+  - The website generates and stores its own signing key, so the owner has none to make.
+  - Store connections name their environments explicitly, with Development on the preview store and test repository.
+
+  Auto-merge and the ruleset are deferred until the publisher workflow exists.
 
 ## 20. Research references
 
