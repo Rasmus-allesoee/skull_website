@@ -27,6 +27,7 @@ import type { IntakeEnvironment } from "./environment";
 import { appJwt } from "./github";
 import {
   applyEvent,
+  availability,
   authorizeUpload,
   canonicalJson,
   finishSubmission,
@@ -44,6 +45,15 @@ import type { IntakeDependencies } from "./intake";
 import { newKeyFile, signingKeys, signingKeysPath } from "./keys";
 import type { OutgoingMail } from "./mail";
 import { createMemoryStore } from "./store";
+import {
+  getSubmission,
+  listSubmissions,
+  removeFiles,
+  setPause,
+  storeUsage,
+  workflowEvent,
+  workflowUploadAllowed,
+} from "./workflow";
 
 let context: RuleContext;
 beforeAll(() => {
@@ -330,11 +340,17 @@ describe("a submission from start to status", () => {
       state: "received",
       record_source: "community",
     });
-    expect(mail.at(-1)).toMatchObject({
+    expect(mail.at(-2)).toMatchObject({
       to: "jane@example.org",
       subject: "We received your skull (SUB-7K3Q9XM2A4)",
     });
-    expect(mail.at(-1)!.text).toContain(finished.value.status_url);
+    expect(mail.at(-2)!.text).toContain(finished.value.status_url);
+    // The private note reaches the curator by email, never the review repository.
+    expect(mail.at(-1)).toMatchObject({
+      to: "curator@example.org",
+      subject: "Private note with SUB-7K3Q9XM2A4 (revision 1)",
+    });
+    expect(mail.at(-1)!.text).toContain("Found with a friend.");
     expect(dispatched).toEqual([["submission-received", "SUB-7K3Q9XM2A4", 1]]);
 
     // A retried finish is answered the same way and changes nothing.
@@ -675,6 +691,195 @@ describe("withdrawal and revisions", () => {
       changed: true,
       status: { state: "processing", message: "from the other writer" },
     });
+  });
+});
+
+describe("the workflow API", () => {
+  const statusUrl = async (id: string) =>
+    `https://example.org/contribute/status#token-for-${id}`;
+
+  it("lists submissions and gives a revision without contact data", async () => {
+    const context = setup();
+    await sent(context);
+    expect(await listSubmissions(context.deps)).toMatchObject({
+      ok: true,
+      value: {
+        submissions: [
+          {
+            submission_id: "SUB-7K3Q9XM2A4",
+            state: "received",
+            revision: 1,
+            record_source: "community",
+          },
+        ],
+      },
+    });
+    const got = await getSubmission(context.deps, {
+      submission_id: "SUB-7K3Q9XM2A4",
+    });
+    expect(got.ok).toBe(true);
+    if (!got.ok) return;
+    expect(JSON.stringify(got.value)).not.toContain("jane@example.org");
+    expect(got.value.payload).not.toHaveProperty("contact");
+    expect(got.value.photos.map((photo) => photo.view)).toEqual([
+      "lateral",
+      "frontal",
+      "dorsal",
+      "mandible-dorsal",
+    ]);
+    expect(got.value.photos[0]).toMatchObject({
+      pathname: "submissions/SUB-7K3Q9XM2A4/r1/photos/lateral.png",
+      from_revision: 1,
+      stored: true,
+    });
+    expect(
+      await getSubmission(context.deps, { submission_id: "nonsense" }),
+    ).toMatchObject({ ok: false, status: 400 });
+  });
+
+  it("moves a submission through review and emails the contributor on decisions only", async () => {
+    const context = setup();
+    await sent(context);
+    const { deps, mail } = context;
+    const before = mail.length;
+    for (const event of [
+      { type: "start_processing" },
+      { type: "processing_succeeded" },
+    ]) {
+      expect(
+        await workflowEvent(deps, {
+          submission_id: "SUB-7K3Q9XM2A4",
+          event,
+          statusUrl,
+        }),
+      ).toMatchObject({ ok: true, value: { changed: true } });
+    }
+    expect(mail).toHaveLength(before);
+    expect(
+      await workflowEvent(deps, {
+        submission_id: "SUB-7K3Q9XM2A4",
+        revision: 1,
+        event: {
+          type: "request_changes",
+          message: "Retake the lateral photo.",
+        },
+        statusUrl,
+      }),
+    ).toMatchObject({
+      ok: true,
+      value: { status: { state: "changes_requested" }, changed: true },
+    });
+    expect(mail.at(-1)).toMatchObject({
+      to: "jane@example.org",
+      subject: "Please change your submission (SUB-7K3Q9XM2A4)",
+    });
+    expect(mail.at(-1)!.text).toContain("Retake the lateral photo.");
+    expect(mail.at(-1)!.text).toContain("token-for-SUB-7K3Q9XM2A4");
+
+    // A stale revision, a disallowed event and a contributor's event are refused.
+    expect(
+      await workflowEvent(deps, {
+        submission_id: "SUB-7K3Q9XM2A4",
+        revision: 2,
+        event: { type: "reject", reason: "No." },
+        statusUrl,
+      }),
+    ).toMatchObject({ ok: false, status: 409 });
+    expect(
+      await workflowEvent(deps, {
+        submission_id: "SUB-7K3Q9XM2A4",
+        event: { type: "approve" },
+        statusUrl,
+      }),
+    ).toMatchObject({ ok: false, status: 409 });
+    expect(
+      await workflowEvent(deps, {
+        submission_id: "SUB-7K3Q9XM2A4",
+        event: { type: "withdraw" },
+        statusUrl,
+      }),
+    ).toMatchObject({ ok: false, status: 400 });
+  });
+
+  it("deletes originals at once, but contact data only once settled", async () => {
+    const context = setup();
+    await sent(context);
+    const { deps, store } = context;
+    expect(
+      await removeFiles(deps, {
+        submission_id: "SUB-7K3Q9XM2A4",
+        scope: "contents",
+      }),
+    ).toMatchObject({ ok: false, status: 409 });
+    expect(
+      await removeFiles(deps, {
+        submission_id: "SUB-7K3Q9XM2A4",
+        scope: "originals",
+      }),
+    ).toMatchObject({ ok: true, value: { removed: 4 } });
+    const afterRemoval = await getSubmission(deps, {
+      submission_id: "SUB-7K3Q9XM2A4",
+    });
+    expect(
+      afterRemoval.ok &&
+        afterRemoval.value.photos.every((photo) => !photo.stored),
+    ).toBe(true);
+
+    await applyEvent(store, "SUB-7K3Q9XM2A4", { type: "withdraw" }, "x");
+    expect(
+      await removeFiles(deps, {
+        submission_id: "SUB-7K3Q9XM2A4",
+        scope: "contents",
+      }),
+    ).toMatchObject({ ok: true, value: { removed: 1 } });
+    expect(await store.readJson(payloadPath("SUB-7K3Q9XM2A4", 1))).toBeNull();
+    expect(await store.readJson(statusPath("SUB-7K3Q9XM2A4"))).not.toBeNull();
+    await removeFiles(deps, { submission_id: "SUB-7K3Q9XM2A4", scope: "all" });
+    expect(await store.list("submissions/")).toEqual([]);
+  });
+
+  it("pauses intake for everyone and reports the store's size", async () => {
+    const context = setup();
+    await sent(context);
+    const { deps } = context;
+    expect(await storeUsage(deps)).toMatchObject({
+      ok: true,
+      value: { photos: { files: 4 }, paused: null },
+    });
+    await setPause(deps, { paused: true, reason: "Blob operations at 70%" });
+    // The pause is read at most once a minute per instance.
+    context.advance(61_000);
+    expect((await availability(deps)).access).toBe("closed");
+    expect(
+      await requestCode(deps, {
+        email: "jane@example.org",
+        turnstile: "pass-send-code",
+      }),
+    ).toMatchObject({ ok: false, error: "closed" });
+    await setPause(deps, { paused: false, reason: "Resumed" });
+    context.advance(61_000);
+    expect((await availability(deps)).access).toBe("open");
+  });
+
+  it("lets processing write only its own outputs", () => {
+    expect(
+      workflowUploadAllowed(
+        "submissions/SUB-7K3Q9XM2A4/r2/candidates/lateral.webp",
+      ),
+    ).toBe(true);
+    expect(
+      workflowUploadAllowed("submissions/SUB-7K3Q9XM2A4/r1/previews/sheet.jpg"),
+    ).toBe(true);
+    for (const pathname of [
+      "submissions/SUB-7K3Q9XM2A4/status.json",
+      "submissions/SUB-7K3Q9XM2A4/r1/submission.json",
+      "submissions/SUB-7K3Q9XM2A4/r1/photos/lateral.png",
+      "submissions/SUB-7K3Q9XM2A4/r1/candidates/../status.json",
+      "keys/signing.json",
+      "control/intake.json",
+    ]) {
+      expect(workflowUploadAllowed(pathname)).toBe(false);
+    }
   });
 });
 

@@ -107,6 +107,13 @@ Gate 5 adds the hosted intake's server side, closed by default (`SUBMISSIONS_OPE
   - `withdraw` works while intake is paused, until publishing starts, and dispatches `submission-withdrawn`;
   - `revision` returns the latest answers once the curator has asked for changes;
   - `start` with a `revise_token` sends the next revision of the same ID, from the address that sent the first one. A photo whose SHA-256, size and type match the previous revision's keeps its earlier `file` and is neither uploaded nor processed again.
+- **Workflow API** (`/api/submissions/workflow/{list,get,event,remove,upload,usage,pause}`, `workflow.ts`). Only the intake repository's own workflows can use it, on `refs/heads/main`. Each job proves itself with GitHub's OIDC token, which `workflowAuth.ts` checks against GitHub's published keys: signature, issuer, audience `https://github.com/<owner>`, repository, branch and workflow file. No secret is shared.
+  - `get` returns a revision without its `contact` block, with short-lived presigned download links for the photos.
+  - `upload` presigns writes only under `r{n}/candidates/` and `r{n}/previews/`.
+  - `event` applies state-machine events and emails the contributor when the curator asks for changes, rejects or publishes.
+  - `remove` deletes originals at any time. Contact data goes only once a submission is published, rejected or withdrawn.
+  - `pause` is the circuit breaker: `control/intake.json` closes intake for everyone, and each instance reads it at most once a minute.
+  - The contributor's private note never reaches a workflow: finishing emails it to the curator.
 - **Fails closed.** Production without a required variable reports intake closed. Outside production, Cloudflare's Turnstile test keys stand in, the email code is shown on the page, and dispatch is skipped without an app key.
 - **Region.** `vercel.json` runs the functions in Frankfurt (`fra1`), beside both private Blob stores, instead of Vercel's default Washington (`iad1`). Every intake request reads or writes the store, and most contributors are in Europe. Static pages are served from the edge as before.
 - **The form.** The form asks `GET /api/submissions/intake` whether intake is open and switches to hosted mode; otherwise it stays in package mode. Photos upload with `@vercel/blob/client`'s `uploadPresigned`, loaded only at Submit, or through `upload-local`. `/contribute/status` is a static shell whose island posts the fragment's token to `status`.

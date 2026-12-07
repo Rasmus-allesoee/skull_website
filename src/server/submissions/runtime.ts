@@ -58,8 +58,9 @@ const maximumBodyBytes = 1024 * 1024;
  */
 export async function readJsonRequest(
   request: Request,
+  { sameSiteOnly = true }: { sameSiteOnly?: boolean } = {},
 ): Promise<{ body: Record<string, unknown> } | { response: Response }> {
-  if (!isSameSite(request)) {
+  if (sameSiteOnly && !isSameSite(request)) {
     return {
       response: errorResponse(403, "This request came from another site."),
     };

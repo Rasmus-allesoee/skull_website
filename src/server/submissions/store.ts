@@ -15,7 +15,9 @@ import {
   del,
   get,
   head,
+  issueSignedToken,
   list,
+  presignUrl,
   put,
 } from "@vercel/blob";
 
@@ -68,6 +70,8 @@ export interface IntakeStore {
   list(prefix: string): Promise<StoredFile[]>;
   /** Deletes files; missing ones are ignored. */
   remove(pathnames: string[]): Promise<void>;
+  /** A short-lived link to download one file, when the store can make one. */
+  downloadUrl?(pathname: string, validMs: number): Promise<string>;
 }
 
 /** A store path: no empty, dot or traversal segments. */
@@ -161,6 +165,21 @@ export function createBlobStore(): IntakeStore {
         cursor = page.hasMore ? page.cursor : undefined;
       } while (cursor);
       return files;
+    },
+    async downloadUrl(pathname, validMs) {
+      const validUntil = Date.now() + validMs;
+      const token = await issueSignedToken({
+        pathname,
+        operations: ["get"],
+        validUntil,
+      });
+      const { presignedUrl } = await presignUrl(token, {
+        operation: "get",
+        pathname,
+        access: "private",
+        validUntil,
+      });
+      return presignedUrl;
     },
     async remove(pathnames) {
       // One call deletes many files; Blob counts it as one operation.

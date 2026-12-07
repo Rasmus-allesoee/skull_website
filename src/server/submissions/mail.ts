@@ -101,3 +101,83 @@ export function revisedMail(
     ].join("\n"),
   };
 }
+
+export function changesRequestedMail(
+  to: string,
+  submissionId: string,
+  message: string,
+  statusUrl: string,
+): OutgoingMail {
+  return {
+    to,
+    subject: `Please change your submission (${submissionId})`,
+    text: [
+      `The curator looked at ${submissionId} and asks for a change:`,
+      "",
+      message,
+      "",
+      "Open the status link and choose “Revise the submission”:",
+      statusUrl,
+      "",
+      "Skull Collection",
+    ].join("\n"),
+  };
+}
+
+export function rejectedMail(
+  to: string,
+  submissionId: string,
+  reason: string,
+): OutgoingMail {
+  return {
+    to,
+    subject: `About your submission (${submissionId})`,
+    text: [
+      `Thank you for sending ${submissionId}. The curator could not accept it:`,
+      "",
+      reason,
+      "",
+      "Its photos and details are deleted within seven days.",
+      "",
+      "Skull Collection",
+    ].join("\n"),
+  };
+}
+
+export function publishedMail(
+  to: string,
+  submissionId: string,
+  url: string,
+): OutgoingMail {
+  return {
+    to,
+    subject: `Your skull is in the collection (${submissionId})`,
+    text: [
+      `Thank you. ${submissionId} is now published:`,
+      url,
+      "",
+      "If something on the page is wrong, reply to this email.",
+      "",
+      "Skull Collection",
+    ].join("\n"),
+  };
+}
+
+export function curatorNoteMail(
+  to: string,
+  submissionId: string,
+  revision: number,
+  note: string,
+): OutgoingMail {
+  return {
+    to,
+    subject: `Private note with ${submissionId} (revision ${revision})`,
+    text: [
+      `The contributor of ${submissionId} left this private note for you. It is not in the review pull request.`,
+      "",
+      note,
+      "",
+      "Skull Collection",
+    ].join("\n"),
+  };
+}

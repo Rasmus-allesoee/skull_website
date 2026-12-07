@@ -42,7 +42,7 @@ import { z } from "zod";
 import { mayContribute } from "./environment";
 import type { IntakeEnvironment } from "./environment";
 import type { Dispatcher } from "./github";
-import { codeMail, receivedMail, revisedMail } from "./mail";
+import { codeMail, curatorNoteMail, receivedMail, revisedMail } from "./mail";
 import type { Mailer } from "./mail";
 import type { IntakeStore } from "./store";
 import type { TurnstileVerifier } from "./turnstile";
@@ -147,9 +147,41 @@ async function currentKey(deps: IntakeDependencies) {
   return { keys, signing: keys[0]! };
 }
 
-export function availability(deps: IntakeDependencies) {
+/** Where the capacity workflow's circuit breaker records a pause. */
+export const pausePath = "control/intake.json";
+const pauseCache = new WeakMap<IntakeStore, { at: number; paused: boolean }>();
+
+/**
+ * Whether the circuit breaker has paused intake (plan section 9.2). Read at
+ * most once a minute per instance, so the check costs almost nothing.
+ */
+export async function intakePaused(deps: IntakeDependencies) {
+  const now = deps.now().getTime();
+  const cached = pauseCache.get(deps.store);
+  if (cached && now - cached.at < 60_000) return cached.paused;
+  let paused = false;
+  try {
+    const value = (await deps.store.readJson(pausePath)) as {
+      paused?: unknown;
+    } | null;
+    paused = value?.paused === true;
+  } catch (error) {
+    deps.log?.("Reading the intake pause failed", error);
+  }
+  pauseCache.set(deps.store, { at: now, paused });
+  return paused;
+}
+
+/** The access that applies now: the configured one, unless paused. */
+async function currentAccess(deps: IntakeDependencies) {
+  return deps.environment.access !== "closed" && (await intakePaused(deps))
+    ? "closed"
+    : deps.environment.access;
+}
+
+export async function availability(deps: IntakeDependencies) {
   return {
-    access: deps.environment.access,
+    access: await currentAccess(deps),
     turnstile_site_key: deps.environment.turnstile.siteKey,
     /** Without a mailbox (outside production) the code is shown on the page. */
     code_on_page: deps.mailer === null,
@@ -160,7 +192,7 @@ export async function requestCode(
   deps: IntakeDependencies,
   input: { email: unknown; turnstile: unknown; remoteIp?: string | undefined },
 ): Promise<Outcome<{ challenge: string; expires_at: string; code?: string }>> {
-  if (deps.environment.access === "closed") return closed();
+  if ((await currentAccess(deps)) === "closed") return closed();
   if (typeof input.email !== "string" || typeof input.turnstile !== "string") {
     return fail(400, "invalid", "Give an email address.");
   }
@@ -327,7 +359,7 @@ export async function startSubmission(
     remoteIp?: string | undefined;
   },
 ): Promise<Outcome<StartedSubmission>> {
-  if (deps.environment.access === "closed") return closed();
+  if ((await currentAccess(deps)) === "closed") return closed();
   const { keys, signing } = await currentKey(deps);
   const now = deps.now();
   const verified =
@@ -719,6 +751,23 @@ export async function finishSubmission(
       // The status page works without the receipt.
       deps.log?.(`The receipt for ${claims.sub} was not sent`, error);
     }
+    // Personal data stays out of the review repository (plan section 3.4),
+    // so the private note goes to the curator by email.
+    const note = payload.contact?.curator_note?.trim();
+    if (note && deps.environment.curatorEmail) {
+      try {
+        await deps.mailer.send(
+          curatorNoteMail(
+            deps.environment.curatorEmail,
+            claims.sub,
+            claims.rev,
+            note,
+          ),
+        );
+      } catch (error) {
+        deps.log?.(`The note for ${claims.sub} was not sent`, error);
+      }
+    }
   }
   await dispatch(deps, "submission-received", claims.sub, claims.rev);
   return { ok: true, value: result };
@@ -884,6 +933,25 @@ async function revisionTarget(
     return fail(404, "not-found", "This submission could not be found.");
   }
   return { ok: true, value: { status, payload: payload.data } };
+}
+
+/** A fresh status link, for emails sent after the receipt. */
+export async function issueStatusUrl(
+  deps: IntakeDependencies,
+  submissionId: string,
+  origin: string,
+) {
+  const { signing } = await currentKey(deps);
+  const now = deps.now();
+  const token = await signToken(
+    {
+      purpose: "status",
+      sub: submissionId,
+      exp: seconds(new Date(now.getTime() + statusYears * 365 * 86_400_000)),
+    },
+    signing,
+  );
+  return `${origin}/contribute/status#${token}`;
 }
 
 /**
