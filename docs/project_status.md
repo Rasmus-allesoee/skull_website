@@ -6,7 +6,7 @@
 
 **Overall state:** The released baseline is [v1.2.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.2.0) at `6d986d5b1003c78fc112afb39c9bd6c5f7165eed` (merge of #43). #37 (`4457c4a`) brought in the dependency updates. Model files are served from `https://skull-collection-models.skull-collection.workers.dev`. Local verification uses Node 24.18.0 and pnpm 11.21.0.
 
-**Next action:** Gate 5 of the [specimen submission plan](plans/specimen-submission-system.md) on `agent/specimen-submission-system`, which is pushed (owner's request, 2026-12-07). The review repository's workflows are built (section 0.62) and installed in the test repository; next, run every path on the branch's preview against the test repository (owner decision Q9: the agent tests, the owner submits at most two specimens on production), measure a cut-out run's Actions minutes for the circuit breaker, then the security review against plan section 10. Still open: real-phone timing of the photo checker (plan limit 15 s a photo), P7's 10 km generalization for threatened community specimens (ingest still refuses them), and real-phone GPU evidence for the 3D viewer (3D plan section 17.13). The production repository gets the workflows at merge. The documentation restructure stays queued until every submission gate is done.
+**Next action:** Gate 5 of the [specimen submission plan](plans/specimen-submission-system.md) on `agent/specimen-submission-system`, which is pushed (owner's request, 2026-12-07). Every path now runs on the branch's preview against the test repository (section 0.62): submit, cut-out, reject, changes requested, revision, approve, publish, withdrawal and maintenance. Next: the security review of the whole intake against plan section 10, then P7's 10 km generalization for threatened community specimens (ingest still refuses them). After that, the owner's production check (owner decision Q9: at most two submissions) needs the owner's request to merge and deploy, `pnpm submissions:sync-intake --target production`, and `SUBMISSIONS_OPEN=owner` in Production. Still open: real-phone timing of the photo checker (plan limit 15 s a photo) and real-phone GPU evidence for the 3D viewer (3D plan section 17.13). The documentation restructure stays queued until every submission gate is done.
 
 ## 0.62 Gate 5: the review repository's workflows (2026-12-07)
 
@@ -31,6 +31,30 @@
 - Unit tests: retention (unfinished uploads, media, note, contents, everything after a year, withdrawn after seven days), publish-on-deploy, one-workflow tokens, report escaping, "To contributor" extraction and label parsing. `pnpm typecheck`, `pnpm lint`, `pnpm format:check` and `pnpm test` (520 tests) pass.
 - `pnpm test:e2e`: 123 of 126 passed, including every submission and release journey (package ingest runs on the refactored library). The three failures (two map popups, the articulated jaw) passed on a re-run; they are slow under the full run's load and untouched by this change.
 - Committed locally and pushed to the branch, so the preview has the new workflow API; nothing is merged or deployed to production.
+
+### Every path on the preview (2026-12-07, owner decision Q9)
+
+The workflows ran in the private test repository against the branch's preview, signed in only with their GitHub OIDC tokens through the Trusted Sources rule:
+
+| Path | Submission | Result |
+| --- | --- | --- |
+| Missed dispatch | `SUB-9TFXZKC05C`, `SUB-SA4VVZCJ2A` (earlier probe tests) | The maintenance sweep found both and started processing |
+| Retry after a failure | both | Processing failed after deleting the originals (fixed); the retry reused the stored candidates and opened review pull requests #1 and #2 |
+| Reject | #1 | Closing with a "To contributor" comment rejected it and relayed only that text |
+| Approve and publish | #2 | Merging approved it; ingest wrote `SPEC-0020` with its media and masters (not pushed: test repository) and marked it published |
+| Cut-out, changes requested, revision | `SUB-7XQK66P2MF`, #3 | A photo with a background was cut out; a "Request changes" review relayed its "To contributor" text; the contributor revised from a browser without the draft (photos re-added and recognised: no uploads); revision 2 reused the cut-out, updated #3, was merged and published; the status page showed Published with the specimen link |
+| Withdrawal in review | `SUB-3JATV8PM3K`, #4 | Withdrawing on the status page closed #4 |
+| Maintenance | — | Sweep, publish-deployed, retention (candidates of both published submissions deleted) and capacity (7.6 MB, 4 submissions) ran |
+
+- **Measured on GitHub's free runner:** BiRefNet Dynamic 182 s for one 3,200 px photo and lite 19 s; setting up the website about 1 minute and Python with the cached models about 50 seconds. A submission with six photos that need cut-outs therefore costs about 22 Actions minutes to prepare, plus about 2 minutes each for the decision and the publication; one with the contributor's own cut-outs about 5 minutes in all. The test repository used 41 minutes for all of this.
+- **Found and fixed on the preview:**
+  - status changes failed with "kept changing" once a status grew: a compressed Blob response carries a weak ETag that never matches `ifMatch` (`a0561e0`);
+  - a retry refused once processing had deleted the originals (`16e99c9`);
+  - a review branch made from an older `main` counted as a workflow change that the Actions token may not push (`f1d69e4`);
+  - the runs' timing API reports no billable minutes, so the capacity check now sums job times (`f4abce0`);
+  - two `gh` calls lacked `--repo`, and a labels file without a trailing newline stopped a step.
+- **Noted, not changed:** a revision from a browser without the draft asks for the photos again (by design, since the originals are deleted) and also for the lateral photo's snout direction again.
+- **Still only on production:** Gmail sending, Cloudflare's real bot check, the production review repository and a real public pull request. These are what the owner's at most two production submissions check.
 
 ## 0.61 Gate 5: on a Vercel preview, revisions and withdrawal (2026-12-07)
 
