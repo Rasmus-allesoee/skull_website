@@ -103,6 +103,7 @@ Gate 5 adds the hosted intake's server side, closed by default (`SUBMISSIONS_OPE
   - a status token sits in the link's fragment.
 - **Uploads.** Photos go from the browser straight to Blob through presigned links (`handleUploadPresigned` with `issueSignedToken`), so no Blob read-write token exists.
 - **Fails closed.** Production without a required variable reports intake closed. Outside production, Cloudflare's Turnstile test keys stand in, the email code is shown on the page, and dispatch is skipped without an app key.
+- **Region.** `vercel.json` runs the functions in Frankfurt (`fra1`), beside both private Blob stores, instead of Vercel's default Washington (`iad1`). Every intake request reads or writes the store, and most contributors are in Europe. Static pages are served from the edge as before.
 - **The form.** The form asks `GET /api/submissions/intake` whether intake is open and switches to hosted mode; otherwise it stays in package mode. Photos upload with `@vercel/blob/client`'s `uploadPresigned`, loaded only at Submit, or through `upload-local`. `/contribute/status` is a static shell whose island posts the fragment's token to `status`.
 
 ## 5. Source-to-page pipeline

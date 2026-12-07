@@ -19,7 +19,7 @@ Nothing here opens intake. It stays closed until the owner asks for the private 
 | Turnstile widget | Skull Collection submissions | Managed mode, no pre-clearance, hostname `skullwebsite-xi.vercel.app` |
 | Project mailbox | `skull.submissions@gmail.com` | 2-Step Verification on. An app password named "Skull Collection website" |
 
-Frankfurt is the closest Blob region to the owner and most likely contributors. No Blob read-write token exists: deployments sign in with short-lived OIDC credentials, and the processing workflows reach the store only through the website with GitHub's OIDC tokens (plan section 3.4).
+Frankfurt is the closest Blob region to the owner and most likely contributors. The website's functions run there too (`vercel.json`), so each store call stays in one region. No Blob read-write token exists: deployments sign in with short-lived OIDC credentials, and the processing workflows reach the store only through the website with GitHub's OIDC tokens (plan section 3.4).
 
 Development shares the preview store and the test repository, so local tests that use `vercel env pull` never touch production intake.
 
@@ -38,6 +38,7 @@ A change takes effect at the next deployment. No deployed code reads these varia
 | `TURNSTILE_SECRET_KEY` | The widget's secret key | — (test keys) | Secret |
 | `SMTP_USER` | `skull.submissions@gmail.com` | — (preview shows the code on the page) | Encrypted |
 | `SMTP_PASSWORD` | The app password | — | Secret |
+| `SUBMISSIONS_OPEN` | Not set, so intake is closed | `open` on Preview for the branch `agent/specimen-submission-system` only, set on 2026-12-07 for testing. Previews sit behind Vercel Authentication | Plain |
 
 Google shows an app password in groups of four letters. The stored value may keep those spaces, so the mail code (built with the route handlers) removes all whitespace from `SMTP_PASSWORD` before signing in.
 

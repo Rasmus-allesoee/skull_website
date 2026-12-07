@@ -140,8 +140,8 @@ export function availability(deps: IntakeDependencies) {
   return {
     access: deps.environment.access,
     turnstile_site_key: deps.environment.turnstile.siteKey,
-    /** Outside production the code is shown on the page instead of emailed. */
-    code_on_page: deps.environment.stage !== "production",
+    /** Without a mailbox (outside production) the code is shown on the page. */
+    code_on_page: deps.mailer === null,
   };
 }
 

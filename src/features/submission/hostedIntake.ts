@@ -18,7 +18,7 @@ import { getPhoto } from "./draftStore";
 export interface IntakeAvailability {
   access: "closed" | "owner" | "open";
   turnstile_site_key: string;
-  /** Outside production the code is shown on the page instead of emailed. */
+  /** Without a mailbox (outside production) the code is shown on the page. */
   code_on_page: boolean;
 }
 
