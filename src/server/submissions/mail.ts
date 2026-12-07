@@ -137,7 +137,7 @@ export function rejectedMail(
       "",
       reason,
       "",
-      "Its photos and details are deleted within seven days.",
+      "Its full-size photos are deleted within seven days. Your email address is kept for 12 months in case you ask about the decision, then deleted.",
       "",
       "Skull Collection",
     ].join("\n"),

@@ -24,7 +24,7 @@ const explanations: Record<string, string> = {
   published: "Published in the collection.",
   rejected: "The curator could not accept this submission.",
   withdrawn:
-    "You withdrew this submission. Its photos and details are deleted within seven days.",
+    "You withdrew this submission. Its full-size photos and your contact details are deleted within seven days.",
   failed: "Checking is delayed. Nothing is lost; it continues automatically.",
 };
 
@@ -181,8 +181,8 @@ function StatusDetails({
             <div role="group" aria-labelledby="withdraw-question">
               <p id="withdraw-question">
                 Withdraw {status.submission_id}? The curator will not review it,
-                and its photos and details are deleted within seven days. This
-                cannot be undone.
+                and its full-size photos and your contact details are deleted
+                within seven days. This cannot be undone.
               </p>
               <div className="form-actions">
                 <button
