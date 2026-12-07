@@ -75,7 +75,10 @@ jobs:
             git fetch origin "$branch"
             git switch -c "$branch" "origin/$branch"
           else
-            git switch -c "$branch"
+            # From main as it is now: a branch made from an older main would
+            # look like a workflow change, which this token may not push.
+            git fetch origin main
+            git switch -c "$branch" origin/main
           fi
 
       - name: Process the submission
