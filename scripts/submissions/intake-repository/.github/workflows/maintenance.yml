@@ -117,7 +117,7 @@ jobs:
         env:
           REASON: ${{ steps.capacity.outputs.reason }}
         run: |
-          gh label create capacity --color fbca04 --force > /dev/null
+          gh label create capacity --repo "$GITHUB_REPOSITORY" --color fbca04 --force > /dev/null
           gh issue create --repo "$GITHUB_REPOSITORY" --label capacity \
             --title "Intake paused: a free monthly budget is nearly used" \
             --body "The capacity check paused hosted intake: $REASON. Contributors see that intake is paused and can still save a package. It resumes on its own once usage falls below the thresholds (normally at the start of next month), or run the **Maintenance** workflow with the task \`resume\`. Thresholds live in \`content/submissions/capacity.json\` in the website repository."

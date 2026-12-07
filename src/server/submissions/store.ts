@@ -74,6 +74,14 @@ export interface IntakeStore {
   downloadUrl?(pathname: string, validMs: number): Promise<string>;
 }
 
+/**
+ * The ETag as `ifMatch` expects it. A CDN may weaken a compressed
+ * response's tag (`W/"…"`); the blob's version is the quoted value.
+ */
+export function strongEtag(etag: string): string {
+  return etag.replace(/^W\//, "");
+}
+
 /** A store path: no empty, dot or traversal segments. */
 export const safePathname = /^[A-Za-z0-9][\w.-]*(?:\/[A-Za-z0-9][\w.-]*)*$/;
 
@@ -92,11 +100,14 @@ export function createBlobStore(): IntakeStore {
       const result = await get(pathname, {
         access: "private",
         useCache: false,
+        // Uncompressed, so the response carries the blob's own strong ETag:
+        // a compressed response's weak ETag never satisfies `ifMatch`.
+        headers: { "accept-encoding": "identity" },
       });
       if (!result || result.statusCode !== 200) return null;
       return {
         value: JSON.parse(await new Response(result.stream).text()),
-        version: result.blob.etag,
+        version: strongEtag(result.blob.etag),
       };
     },
     async writeJson(pathname, value, { overwrite, ifVersion }) {

@@ -124,7 +124,7 @@ jobs:
       - name: Close the review if the submission was withdrawn meanwhile
         if: steps.ready.outputs.state == 'conflict'
         run: |
-          gh pr close "$PULL_REQUEST" --comment "$SUBMISSION_ID is no longer waiting for review (the contributor may have withdrawn it while it was processed)."
+          gh pr close "$PULL_REQUEST" --repo "$GITHUB_REPOSITORY" --comment "$SUBMISSION_ID is no longer waiting for review (the contributor may have withdrawn it while it was processed)."
 
       - name: Record the failure
         if: failure()

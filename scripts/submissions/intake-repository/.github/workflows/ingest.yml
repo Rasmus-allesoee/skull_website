@@ -153,7 +153,7 @@ jobs:
           [[ -n "$number" ]] || exit 0
           run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           if [[ "$OUTCOME" != success ]]; then
-            gh label create ingest-failed --color d73a4a --force > /dev/null
+            gh label create ingest-failed --repo "$GITHUB_REPOSITORY" --color d73a4a --force > /dev/null
             gh pr edit "$number" --repo "$GITHUB_REPOSITORY" --add-label ingest-failed
             gh pr comment "$number" --repo "$GITHUB_REPOSITORY" --body "Publishing failed: see [the run]($run). Fix the cause, then run **Publish an approved submission** again for $SUBMISSION_ID. The contributor sees \"Approved — publishing\"."
           elif [[ "$TEST" == true ]]; then
