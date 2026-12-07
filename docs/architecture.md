@@ -88,7 +88,7 @@ Gate 4 adds automatic cut-outs to ingest ([ADR 0018](decisions/0018-automatic-cu
 
 Gate 5 adds the hosted intake's server side, closed by default (`SUBMISSIONS_OPEN` is `closed` unless the owner sets `owner` for the private beta or `open`):
 
-- **Routes.** Node route handlers under `src/app/api/submissions/` (`intake`, `code`, `verify`, `start`, `upload`, `upload-local`, `finish`, `status`) only parse requests. They accept JSON from the site's own origin and answer with `Cache-Control: no-store`.
+- **Routes.** Node route handlers under `src/app/api/submissions/` (`intake`, `code`, `verify`, `start`, `upload`, `upload-local`, `finish`, `status`, `withdraw`, `revision`) only parse requests. They accept JSON from the site's own origin and answer with `Cache-Control: no-store`.
 - **Logic.** The framework-free `src/server/submissions/intake.ts` takes every dependency as an argument, so its tests run the whole flow against fakes. It re-checks submissions with the same `evaluateSubmission`, built from the same generated data the form embeds; `next.config.ts` traces those files into the functions.
 - **Adapters** (`src/server/submissions/`):
   - **Store:** the private Blob store through OIDC, or ignored `.staging/intake-local/` when no store is connected.
@@ -102,6 +102,11 @@ Gate 5 adds the hosted intake's server side, closed by default (`SUBMISSIONS_OPE
   - an upload token lists each allowed photo path, size and type, and the SHA-256 of the checked payload;
   - a status token sits in the link's fragment.
 - **Uploads.** Photos go from the browser straight to Blob through presigned links (`handleUploadPresigned` with `issueSignedToken`), so no Blob read-write token exists.
+- **Status changes** go through `updateStatus`, which rewrites `status.json` only if it has not changed since it was read (Blob's `ifMatch`), and otherwise reads again. So a contributor's withdrawal and a workflow's move cannot overwrite each other. Every change is a state-machine event.
+- **Revisions and withdrawal.** The status token authorizes both:
+  - `withdraw` works while intake is paused, until publishing starts, and dispatches `submission-withdrawn`;
+  - `revision` returns the latest answers once the curator has asked for changes;
+  - `start` with a `revise_token` sends the next revision of the same ID, from the address that sent the first one. A photo whose SHA-256, size and type match the previous revision's keeps its earlier `file` and is neither uploaded nor processed again.
 - **Fails closed.** Production without a required variable reports intake closed. Outside production, Cloudflare's Turnstile test keys stand in, the email code is shown on the page, and dispatch is skipped without an app key.
 - **Region.** `vercel.json` runs the functions in Frankfurt (`fra1`), beside both private Blob stores, instead of Vercel's default Washington (`iad1`). Every intake request reads or writes the store, and most contributors are in Europe. Static pages are served from the edge as before.
 - **The form.** The form asks `GET /api/submissions/intake` whether intake is open and switches to hosted mode; otherwise it stays in package mode. Photos upload with `@vercel/blob/client`'s `uploadPresigned`, loaded only at Submit, or through `upload-local`. `/contribute/status` is a static shell whose island posts the fragment's token to `status`.

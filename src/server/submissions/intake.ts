@@ -20,8 +20,13 @@ import {
   publicStatusLabel,
   receivedStatus,
   submissionStates,
+  transition,
+  TransitionError,
 } from "@/domain/submissions/state";
-import type { SubmissionStatus } from "@/domain/submissions/state";
+import type {
+  SubmissionEvent,
+  SubmissionStatus,
+} from "@/domain/submissions/state";
 import {
   constantTimeEqual,
   emailCode,
@@ -37,7 +42,7 @@ import { z } from "zod";
 import { mayContribute } from "./environment";
 import type { IntakeEnvironment } from "./environment";
 import type { Dispatcher } from "./github";
-import { codeMail, receivedMail } from "./mail";
+import { codeMail, receivedMail, revisedMail } from "./mail";
 import type { Mailer } from "./mail";
 import type { IntakeStore } from "./store";
 import type { TurnstileVerifier } from "./turnstile";
@@ -60,6 +65,11 @@ import type { TurnstileVerifier } from "./turnstile";
  *    payload and status are stored, a receipt is emailed and processing is
  *    dispatched.
  * 6. `readStatus`: the status link.
+ *
+ * With the status link a contributor can also withdraw (`withdrawSubmission`)
+ * or, after the curator asks for changes, load the submission back into the
+ * form (`loadRevision`) and send it again as the next revision through the
+ * same start and finish steps.
  */
 
 export interface IntakeDependencies {
@@ -89,6 +99,7 @@ export type IntakeError =
   | "changed"
   | "upload-missing"
   | "not-found"
+  | "too-late"
   | "unavailable";
 
 export type Outcome<T> =
@@ -311,6 +322,8 @@ export async function startSubmission(
     email_token: unknown;
     turnstile: unknown;
     submission: unknown;
+    /** A status token: send the answers as the next revision of that submission. */
+    revise_token?: unknown;
     remoteIp?: string | undefined;
   },
 ): Promise<Outcome<StartedSubmission>> {
@@ -354,18 +367,49 @@ export async function startSubmission(
     return fail(403, "bot-check", "The bot check failed. Please try again.");
   }
 
-  const submissionId = (deps.newSubmissionId ?? generateSubmissionId)();
-  const revision = 1;
+  let submissionId: string;
+  let revision: number;
+  let previous: SubmissionPayload | null = null;
+  if (input.revise_token !== undefined) {
+    const target = await revisionTarget(deps, keys, input.revise_token);
+    if (!target.ok) return target;
+    if (target.value.payload.contact?.email !== verified.email) {
+      return fail(
+        403,
+        "verify-email",
+        "Confirm the email address you used for this submission first.",
+      );
+    }
+    submissionId = target.value.status.submissionId;
+    revision = target.value.status.revision + 1;
+    previous = target.value.payload;
+  } else {
+    submissionId = (deps.newSubmissionId ?? generateSubmissionId)();
+    revision = 1;
+  }
   const { answers, acknowledgements, terms_version, curator_note } =
     parsed.data;
   const photos = { ...(answers.photos ?? {}) } as Record<
     string,
-    { file: string; media_type: string; bytes: number } | undefined
+    | { file: string; media_type: string; bytes: number; sha256: string }
+    | undefined
   >;
   const uploads: StartedSubmission["uploads"] = [];
   for (const view of canonicalViews) {
     const photo = photos[view];
     if (!photo) continue;
+    // An unchanged photo is carried from the earlier revision: it is not
+    // uploaded again, and processing reuses what it made from it.
+    const earlier = previous?.answers.photos?.[view];
+    if (
+      earlier &&
+      earlier.sha256 === photo.sha256 &&
+      earlier.bytes === photo.bytes &&
+      earlier.media_type === photo.media_type
+    ) {
+      photos[view] = { ...photo, file: earlier.file };
+      continue;
+    }
     const pathname = photoPathname(
       submissionId,
       revision,
@@ -583,8 +627,25 @@ export async function finishSubmission(
   };
 
   // Finishing twice (a retry after a lost response) is safe.
-  if ((await deps.store.readJson(statusPath(claims.sub))) !== null) {
-    return { ok: true, value: result };
+  const existing = storedStatusSchema.safeParse(
+    await deps.store.readJson(statusPath(claims.sub)),
+  );
+  if (existing.success) {
+    if (existing.data.revision >= claims.rev) {
+      return { ok: true, value: result };
+    }
+    if (
+      existing.data.state !== "changes_requested" ||
+      existing.data.revision !== claims.rev - 1
+    ) {
+      return fail(
+        409,
+        "changed",
+        "This submission is no longer waiting for changes.",
+      );
+    }
+  } else if (claims.rev !== 1) {
+    return fail(404, "not-found", "This submission could not be found.");
   }
 
   const missing: CanonicalView[] = [];
@@ -612,84 +673,308 @@ export async function finishSubmission(
   await deps.store.writeJson(payloadPath(claims.sub, claims.rev), payload, {
     overwrite: false,
   });
-  const status: StoredStatus = {
-    ...receivedStatus(claims.sub, now.toISOString()),
-    record_source:
-      deps.environment.curatorEmail !== null &&
-      claims.email === deps.environment.curatorEmail
-        ? "collection"
-        : "community",
-  };
-  if (
-    (await deps.store.writeJson(statusPath(claims.sub), status, {
-      overwrite: false,
-    })) === "exists"
-  ) {
-    return { ok: true, value: result };
+  if (claims.rev === 1) {
+    const status: StoredStatus = {
+      ...receivedStatus(claims.sub, now.toISOString()),
+      record_source:
+        deps.environment.curatorEmail !== null &&
+        claims.email === deps.environment.curatorEmail
+          ? "collection"
+          : "community",
+    };
+    if (
+      (await deps.store.writeJson(statusPath(claims.sub), status, {
+        overwrite: false,
+      })) === "exists"
+    ) {
+      return { ok: true, value: result };
+    }
+  } else {
+    try {
+      const revised = await applyEvent(
+        deps.store,
+        claims.sub,
+        { type: "revise" },
+        now.toISOString(),
+      );
+      if (!revised?.changed) return { ok: true, value: result };
+    } catch (error) {
+      if (!(error instanceof TransitionError)) throw error;
+      return fail(
+        409,
+        "changed",
+        "This submission is no longer waiting for changes.",
+      );
+    }
   }
 
   if (deps.mailer) {
     try {
-      await deps.mailer.send(receivedMail(claims.email, claims.sub, statusUrl));
+      await deps.mailer.send(
+        claims.rev === 1
+          ? receivedMail(claims.email, claims.sub, statusUrl)
+          : revisedMail(claims.email, claims.sub, claims.rev, statusUrl),
+      );
     } catch (error) {
       // The status page works without the receipt.
       deps.log?.(`The receipt for ${claims.sub} was not sent`, error);
     }
   }
-  if (deps.dispatcher) {
-    try {
-      await deps.dispatcher.dispatch(claims.sub, claims.rev);
-    } catch (error) {
-      // The submission is stored; processing picks up received submissions later.
-      deps.log?.(`Dispatching ${claims.sub} failed`, error);
-    }
-  }
+  await dispatch(deps, "submission-received", claims.sub, claims.rev);
   return { ok: true, value: result };
 }
 
-export async function readStatus(
+async function dispatch(
+  deps: IntakeDependencies,
+  event: Parameters<Dispatcher["dispatch"]>[0],
+  submissionId: string,
+  revision: number,
+) {
+  if (!deps.dispatcher) return;
+  try {
+    await deps.dispatcher.dispatch(event, submissionId, revision);
+  } catch (error) {
+    // The store is the record; the review repository's sweep catches up.
+    deps.log?.(`Dispatching ${event} for ${submissionId} failed`, error);
+  }
+}
+
+/**
+ * Changes a stored status without losing a concurrent change: the write
+ * succeeds only if nobody wrote in between, otherwise it reads and tries
+ * again. `change` returns its argument to leave the status as it is, and may
+ * throw (for example a {@link TransitionError}). Null when there is no status.
+ */
+export async function updateStatus(
+  store: IntakeStore,
+  submissionId: string,
+  change: (current: StoredStatus) => StoredStatus,
+): Promise<{ status: StoredStatus; changed: boolean } | null> {
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const read = await store.readVersioned(statusPath(submissionId));
+    if (!read) return null;
+    const current = storedStatusSchema.parse(read.value) as StoredStatus;
+    const next = change(current);
+    if (next === current) return { status: current, changed: false };
+    const written = await store.writeJson(statusPath(submissionId), next, {
+      overwrite: true,
+      ifVersion: read.version,
+    });
+    if (written === "written") return { status: next, changed: true };
+  }
+  throw new Error(`The status of ${submissionId} kept changing`);
+}
+
+/** Applies a state-machine event to a stored status (see {@link updateStatus}). */
+export function applyEvent(
+  store: IntakeStore,
+  submissionId: string,
+  event: SubmissionEvent,
+  at: string,
+  guard?: (current: StoredStatus) => void,
+) {
+  return updateStatus(store, submissionId, (current) => {
+    guard?.(current);
+    const result = transition(current, event, at);
+    return result.changed
+      ? { ...result.status, record_source: current.record_source }
+      : current;
+  });
+}
+
+/**
+ * Whether the contributor may still withdraw. Once publishing has started
+ * (`ingesting`, or an ingest that failed) the public pull request may
+ * already be merging, so removal then goes through the takedown process.
+ */
+export function canWithdraw(status: SubmissionStatus): boolean {
+  switch (status.state) {
+    case "received":
+    case "processing":
+    case "in_review":
+    case "changes_requested":
+    case "approved":
+      return true;
+    case "failed":
+      return status.failedFrom === "processing";
+    default:
+      return false;
+  }
+}
+
+/** What the status page shows. */
+export interface StatusView {
+  submission_id: string;
+  state: SubmissionStatus["state"];
+  label: string;
+  revision: number;
+  message: string | null;
+  published_url: string | null;
+  updated_at: string;
+  can_withdraw: boolean;
+  can_revise: boolean;
+}
+
+export function statusView(status: SubmissionStatus): StatusView {
+  return {
+    submission_id: status.submissionId,
+    state: status.state,
+    label: publicStatusLabel(status),
+    revision: status.revision,
+    message: status.message,
+    published_url: status.publishedUrl,
+    updated_at: status.updatedAt,
+    can_withdraw: canWithdraw(status),
+    can_revise: status.state === "changes_requested",
+  };
+}
+
+async function statusClaims(
+  deps: IntakeDependencies,
+  keys: TokenKey[],
+  token: unknown,
+) {
+  return typeof token === "string"
+    ? await verifyToken(token, keys, "status", deps.now())
+    : null;
+}
+
+const invalidLink = () =>
+  fail(
+    404,
+    "not-found",
+    "This status link is not valid. Check that the whole link was copied.",
+  );
+
+async function readStoredStatus(
+  deps: IntakeDependencies,
+  submissionId: string,
+) {
+  const stored = storedStatusSchema.safeParse(
+    await deps.store.readJson(statusPath(submissionId)),
+  );
+  return stored.success ? (stored.data as StoredStatus) : null;
+}
+
+/** The submission a revision continues, with its latest payload. */
+async function revisionTarget(
+  deps: IntakeDependencies,
+  keys: TokenKey[],
+  token: unknown,
+): Promise<Outcome<{ status: StoredStatus; payload: SubmissionPayload }>> {
+  const claims = await statusClaims(deps, keys, token);
+  if (!claims) return invalidLink();
+  const status = await readStoredStatus(deps, claims.sub);
+  if (!status) {
+    return fail(404, "not-found", "This submission could not be found.");
+  }
+  if (status.state !== "changes_requested") {
+    return fail(
+      409,
+      "too-late",
+      "This submission is not waiting for changes. Open its status link to see where it is.",
+    );
+  }
+  const payload = submissionPayloadSchema.safeParse(
+    await deps.store.readJson(
+      payloadPath(status.submissionId, status.revision),
+    ),
+  );
+  if (!payload.success) {
+    return fail(404, "not-found", "This submission could not be found.");
+  }
+  return { ok: true, value: { status, payload: payload.data } };
+}
+
+/**
+ * The latest revision's answers, so the form can open them for changes.
+ * The contact address is left out; the form asks for a confirmed one.
+ */
+export async function loadRevision(
   deps: IntakeDependencies,
   input: { status_token: unknown },
 ): Promise<
   Outcome<{
     submission_id: string;
-    state: SubmissionStatus["state"];
-    label: string;
     revision: number;
     message: string | null;
-    published_url: string | null;
-    updated_at: string;
+    answers: SubmissionPayload["answers"];
+    acknowledgements: SubmissionPayload["acknowledgements"];
+    curator_note: string | null;
   }>
 > {
   const { keys } = await currentKey(deps);
-  const claims =
-    typeof input.status_token === "string"
-      ? await verifyToken(input.status_token, keys, "status", deps.now())
-      : null;
-  if (!claims) {
-    return fail(
-      404,
-      "not-found",
-      "This status link is not valid. Check that the whole link was copied.",
-    );
-  }
-  const stored = storedStatusSchema.safeParse(
-    await deps.store.readJson(statusPath(claims.sub)),
-  );
-  if (!stored.success) {
-    return fail(404, "not-found", "This submission could not be found.");
-  }
-  const status = stored.data as StoredStatus;
+  const target = await revisionTarget(deps, keys, input.status_token);
+  if (!target.ok) return target;
+  const { status, payload } = target.value;
   return {
     ok: true,
     value: {
       submission_id: status.submissionId,
-      state: status.state,
-      label: publicStatusLabel(status),
-      revision: status.revision,
+      revision: status.revision + 1,
       message: status.message,
-      published_url: status.publishedUrl,
-      updated_at: status.updatedAt,
+      answers: payload.answers,
+      acknowledgements: payload.acknowledgements,
+      curator_note: payload.contact?.curator_note ?? null,
     },
   };
+}
+
+/** Withdraws a submission with its status link (plan section 4.7). */
+export async function withdrawSubmission(
+  deps: IntakeDependencies,
+  input: { status_token: unknown },
+): Promise<Outcome<StatusView>> {
+  const { keys } = await currentKey(deps);
+  const claims = await statusClaims(deps, keys, input.status_token);
+  if (!claims) return invalidLink();
+  let result;
+  try {
+    result = await applyEvent(
+      deps.store,
+      claims.sub,
+      { type: "withdraw" },
+      deps.now().toISOString(),
+      (current) => {
+        if (current.state !== "withdrawn" && !canWithdraw(current)) {
+          throw new TransitionError(current.state, "withdraw");
+        }
+      },
+    );
+  } catch (error) {
+    if (!(error instanceof TransitionError)) throw error;
+    return fail(
+      409,
+      "too-late",
+      error.from === "published" || error.from === "ingesting"
+        ? "This specimen is already being published. Write to us to have it removed."
+        : "This submission can no longer be withdrawn.",
+    );
+  }
+  if (!result) {
+    return fail(404, "not-found", "This submission could not be found.");
+  }
+  if (result.changed) {
+    await dispatch(
+      deps,
+      "submission-withdrawn",
+      claims.sub,
+      result.status.revision,
+    );
+  }
+  return { ok: true, value: statusView(result.status) };
+}
+
+export async function readStatus(
+  deps: IntakeDependencies,
+  input: { status_token: unknown },
+): Promise<Outcome<StatusView>> {
+  const { keys } = await currentKey(deps);
+  const claims = await statusClaims(deps, keys, input.status_token);
+  if (!claims) return invalidLink();
+  const status = await readStoredStatus(deps, claims.sub);
+  if (!status) {
+    return fail(404, "not-found", "This submission could not be found.");
+  }
+  return { ok: true, value: statusView(status) };
 }

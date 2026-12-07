@@ -248,12 +248,15 @@ export async function sendSubmission(input: {
   curatorNote: string | undefined;
   emailToken: string;
   turnstile: string;
+  /** The status token of the submission this draft revises. */
+  reviseToken?: string | undefined;
   onProgress: (progress: SendProgress) => void;
 }): Promise<SentSubmission> {
   input.onProgress({ stage: "checking", loaded: 0, total: 0 });
   const started = await post<Started>("start", {
     email_token: input.emailToken,
     turnstile: input.turnstile,
+    ...(input.reviseToken ? { revise_token: input.reviseToken } : {}),
     submission: {
       answers: input.answers,
       acknowledgements: input.acknowledgements,
@@ -322,4 +325,41 @@ export async function sendSubmission(input: {
     submissionId: finished.submission_id,
     statusUrl: finished.status_url,
   };
+}
+
+// ---------------------------------------------------------------------------
+// After sending: the status link's actions.
+
+export interface SubmissionStatusView {
+  submission_id: string;
+  state: string;
+  label: string;
+  revision: number;
+  message: string | null;
+  published_url: string | null;
+  updated_at: string;
+  can_withdraw: boolean;
+  can_revise: boolean;
+}
+
+export function readSubmissionStatus(statusToken: string) {
+  return post<SubmissionStatusView>("status", { status_token: statusToken });
+}
+
+export function withdrawSubmission(statusToken: string) {
+  return post<SubmissionStatusView>("withdraw", { status_token: statusToken });
+}
+
+export interface RevisionToLoad {
+  submission_id: string;
+  revision: number;
+  message: string | null;
+  answers: SubmissionAnswers;
+  acknowledgements: Acknowledgement[];
+  curator_note: string | null;
+}
+
+/** The answers of a submission the curator asked to change. */
+export function loadRevision(statusToken: string) {
+  return post<RevisionToLoad>("revision", { status_token: statusToken });
 }

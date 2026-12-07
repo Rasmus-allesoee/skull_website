@@ -51,6 +51,16 @@ export interface Draft {
   curatorNote?: string;
   /** Hosted mode: set once the server stored the submission. */
   submitted?: { id: string; statusUrl: string; at: string };
+  /**
+   * Hosted mode: the curator asked for changes, and the draft is being
+   * prepared as the next revision of a sent submission.
+   */
+  revising?: {
+    id: string;
+    statusToken: string;
+    revision: number;
+    message: string | null;
+  };
 }
 
 export function newDraft(now: Date, id = generateSubmissionId()): Draft {
@@ -108,6 +118,21 @@ export function parseDraft(value: unknown): Draft | null {
             id: draft.submitted.id,
             statusUrl: draft.submitted.statusUrl,
             at: draft.submitted.at,
+          },
+        }
+      : {}),
+    ...(draft.revising &&
+    typeof draft.revising.id === "string" &&
+    typeof draft.revising.statusToken === "string" &&
+    Number.isInteger(draft.revising.revision) &&
+    (typeof draft.revising.message === "string" ||
+      draft.revising.message === null)
+      ? {
+          revising: {
+            id: draft.revising.id,
+            statusToken: draft.revising.statusToken,
+            revision: draft.revising.revision,
+            message: draft.revising.message,
           },
         }
       : {}),

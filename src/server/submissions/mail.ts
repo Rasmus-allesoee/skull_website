@@ -81,3 +81,23 @@ export function receivedMail(
     ].join("\n"),
   };
 }
+
+export function revisedMail(
+  to: string,
+  submissionId: string,
+  revision: number,
+  statusUrl: string,
+): OutgoingMail {
+  return {
+    to,
+    subject: `We received your changes (${submissionId})`,
+    text: [
+      `Thank you. Revision ${revision} of ${submissionId} has arrived and is being checked.`,
+      "",
+      "Follow its progress here:",
+      statusUrl,
+      "",
+      "Skull Collection",
+    ].join("\n"),
+  };
+}

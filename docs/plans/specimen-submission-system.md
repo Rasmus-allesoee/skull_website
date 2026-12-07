@@ -348,7 +348,8 @@ Required answers: identification, certainty, lateral photo, snout direction, sku
 2. Submission moves straight into processing. The confirmation P4 requires happens in the form, so no submission waits on a link or expires unconfirmed.
 3. The status page shows Received, Checking, In review, Changes requested, Approved, Published (with the URL) or Not accepted (with the reason).
 4. **Changes requested.** The owner's message appears on the status page and in an email. "Revise" loads the submission into the form; the person replaces a photo or edits answers and resubmits, creating revision 2 of the same submission.
-5. The person can withdraw a submission at any stage before publication.
+5. The person can withdraw a submission until publishing starts. **Changed 2026-12-07:** once ingest has begun, the public pull request may already be merging, so removal then goes through the takedown process.
+6. **Built 2026-12-07.** A photo whose SHA-256, size and type match the previous revision's is carried: its earlier file is kept, it is not uploaded again, and processing reuses what it made from it. In another browser the form rebuilds the draft from the server's answers, and the person adds the photos again; identical photos are still recognized.
 
 The status link carries a signed token in the URL fragment, so it never reaches server logs or analytics. Without the token, a submission ID reveals nothing.
 
@@ -792,7 +793,7 @@ Each gate ends with verified evidence and a local commit, following AGENTS.md §
   - every environment variable and repository secret.
 
   The website generates its own signing key and keeps it in each store, so the owner had none to make. The workflows authenticate to the website with GitHub's short-lived OIDC tokens, so no Blob key exists outside Vercel. Auto-merge and the `main` ruleset wait for the publisher workflow; the agent sets them up with `gh`.
-- Route handlers, upload tokens, server re-validation, email verification by code in the form (Q7), status page, revisions, withdrawal. **Server side built 2026-12-07** (architecture section 4): codes, verified-email tokens, start with re-validation, presigned uploads, finish with upload checks, receipt email, dispatch and the status endpoint. **The form's hosted mode and `/contribute/status` built the same day** (design system, "Hosted mode"). Revisions and withdrawal come next, then the private workflows.
+- Route handlers, upload tokens, server re-validation, email verification by code in the form (Q7), status page, revisions, withdrawal. **Server side built 2026-12-07** (architecture section 4): codes, verified-email tokens, start with re-validation, presigned uploads, finish with upload checks, receipt email, dispatch and the status endpoint. **The form's hosted mode and `/contribute/status` built the same day** (design system, "Hosted mode"). **Revisions and withdrawal built the same day** (section 4.7). **On a Vercel preview the same day:** presigned uploads to the private store, the status page and the dispatch to the test repository all work (project status section 0.61). The private workflows come next.
 - **Done 2026-12-06 ([ADR 0019](../decisions/0019-checking-model-in-the-form-and-trimmed-cutouts.md)):** the browser checking model in the form's photo worker (Q6): u2netp, its runtime (`onnxruntime-web`), the route's CSP, the photo rules on its outline, and the cut-out preview. Package-mode processing trims the cut-out to u2netp's skull (Q8) and records it in the cut-out method; the hosted `prepare` workflow reuses it.
 - Private `prepare`, `ingest`, `retention` and `capacity` workflows; public auto-merge and required checks.
 - Circuit breaker and kill switch; separate preview environment.
@@ -1019,6 +1020,7 @@ Keep this plan current during implementation:
   - Store connections name their environments explicitly, with Development on the preview store and test repository.
 
   Auto-merge and the ruleset are deferred until the publisher workflow exists.
+- 2026-12-07 — Gate 5: the branch builds a Vercel preview with intake open for that branch only. Uploads to the private store, the status page and the dispatch work there. Builds type-check without tests, and functions run in Frankfurt beside the stores. Revisions and withdrawal built; withdrawal ends when publishing starts (section 4.7), and unchanged photos carry into the next revision.
 
 ## 20. Research references
 

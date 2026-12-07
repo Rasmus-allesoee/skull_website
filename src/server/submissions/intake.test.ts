@@ -26,20 +26,24 @@ import { readIntakeEnvironment } from "./environment";
 import type { IntakeEnvironment } from "./environment";
 import { appJwt } from "./github";
 import {
+  applyEvent,
   authorizeUpload,
   canonicalJson,
   finishSubmission,
+  loadRevision,
   payloadPath,
   readStatus,
   requestCode,
   startSubmission,
   statusPath,
+  updateStatus,
   verifyCode,
+  withdrawSubmission,
 } from "./intake";
 import type { IntakeDependencies } from "./intake";
 import { newKeyFile, signingKeys, signingKeysPath } from "./keys";
 import type { OutgoingMail } from "./mail";
-import type { IntakeStore } from "./store";
+import { createMemoryStore } from "./store";
 
 let context: RuleContext;
 beforeAll(() => {
@@ -52,40 +56,7 @@ beforeAll(() => {
   };
 });
 
-function memoryStore() {
-  const files = new Map<
-    string,
-    { body: string; size?: number; type?: string }
-  >();
-  const store: IntakeStore & {
-    files: typeof files;
-    upload: (pathname: string, size: number, type: string) => void;
-  } = {
-    kind: "blob",
-    files,
-    upload: (pathname, size, type) =>
-      files.set(pathname, { body: "", size, type }),
-    async readJson(pathname) {
-      const file = files.get(pathname);
-      return file ? JSON.parse(file.body) : null;
-    },
-    async writeJson(pathname, value, { overwrite }) {
-      if (!overwrite && files.has(pathname)) return "exists";
-      files.set(pathname, { body: JSON.stringify(value) });
-      return "written";
-    },
-    async stat(pathname) {
-      const file = files.get(pathname);
-      return file
-        ? {
-            size: file.size ?? file.body.length,
-            contentType: file.type ?? "application/json",
-          }
-        : null;
-    },
-  };
-  return store;
-}
+const memoryStore = createMemoryStore;
 
 const key: TokenKey = { id: "k1", secret: new Uint8Array(32).fill(9) };
 const now = new Date("2026-12-07T12:00:00Z");
@@ -93,7 +64,7 @@ const now = new Date("2026-12-07T12:00:00Z");
 function setup(overrides: Partial<IntakeEnvironment> = {}) {
   const store = memoryStore();
   const mail: OutgoingMail[] = [];
-  const dispatched: [string, number][] = [];
+  const dispatched: [string, string, number][] = [];
   const environment: IntakeEnvironment = {
     stage: "production",
     access: "open",
@@ -119,7 +90,8 @@ function setup(overrides: Partial<IntakeEnvironment> = {}) {
         ? { send: async (message) => void mail.push(message) }
         : null,
     dispatcher: {
-      dispatch: async (id, revision) => void dispatched.push([id, revision]),
+      dispatch: async (event, id, revision) =>
+        void dispatched.push([event, id, revision]),
     },
     ruleContext: (today) => ({ ...context, today }),
     today: () => "2026-12-07",
@@ -313,7 +285,7 @@ describe("a submission from start to status", () => {
     ).toMatchObject({ ok: false, status: 403 });
 
     // Finishing before every photo arrived names the missing ones.
-    store.upload(uploads[0]!.pathname, uploads[0]!.bytes, "image/png");
+    store.put(uploads[0]!.pathname, uploads[0]!.bytes, "image/png");
     const early = await finishSubmission(deps, {
       upload_token,
       payload,
@@ -326,7 +298,7 @@ describe("a submission from start to status", () => {
     });
 
     for (const upload of uploads) {
-      store.upload(upload.pathname, upload.bytes, upload.media_type);
+      store.put(upload.pathname, upload.bytes, upload.media_type);
     }
     // A payload changed after the check is refused.
     const tampered = structuredClone(payload);
@@ -363,7 +335,7 @@ describe("a submission from start to status", () => {
       subject: "We received your skull (SUB-7K3Q9XM2A4)",
     });
     expect(mail.at(-1)!.text).toContain(finished.value.status_url);
-    expect(dispatched).toEqual([["SUB-7K3Q9XM2A4", 1]]);
+    expect(dispatched).toEqual([["submission-received", "SUB-7K3Q9XM2A4", 1]]);
 
     // A retried finish is answered the same way and changes nothing.
     const again = await finishSubmission(deps, {
@@ -402,7 +374,7 @@ describe("a submission from start to status", () => {
     });
     if (!started.ok) throw new Error(started.message);
     for (const upload of started.value.uploads) {
-      store.upload(upload.pathname, upload.bytes, upload.media_type);
+      store.put(upload.pathname, upload.bytes, upload.media_type);
     }
     await finishSubmission(deps, {
       upload_token: started.value.upload_token,
@@ -466,6 +438,246 @@ describe("a submission from start to status", () => {
   });
 });
 
+/** Sends the fox through start and finish; returns the status token. */
+async function sent(
+  context: ReturnType<typeof setup>,
+  email = "jane@example.org",
+) {
+  const { deps, store, mail } = context;
+  const emailToken = await verifiedEmail(deps, mail, email);
+  const started = await startSubmission(deps, {
+    email_token: emailToken,
+    turnstile: "pass-submit",
+    submission: submission(),
+  });
+  if (!started.ok) throw new Error(started.message);
+  for (const upload of started.value.uploads) {
+    store.put(upload.pathname, upload.bytes, upload.media_type);
+  }
+  const finished = await finishSubmission(deps, {
+    upload_token: started.value.upload_token,
+    payload: started.value.payload,
+    origin: "https://example.org",
+  });
+  if (!finished.ok) throw new Error(finished.message);
+  return { emailToken, statusToken: finished.value.status_token };
+}
+
+/** The review workflow's moves, as the website's workflow API makes them. */
+async function requestChanges(
+  deps: IntakeDependencies,
+  message = "Please retake the lateral photo.",
+) {
+  const at = deps.now().toISOString();
+  await applyEvent(
+    deps.store,
+    "SUB-7K3Q9XM2A4",
+    { type: "start_processing" },
+    at,
+  );
+  await applyEvent(
+    deps.store,
+    "SUB-7K3Q9XM2A4",
+    { type: "processing_succeeded" },
+    at,
+  );
+  await applyEvent(
+    deps.store,
+    "SUB-7K3Q9XM2A4",
+    { type: "request_changes", message },
+    at,
+  );
+}
+
+describe("withdrawal and revisions", () => {
+  it("withdraws with the status link, once, and tells the review repository", async () => {
+    const context = setup();
+    const { statusToken } = await sent(context);
+    const withdrawn = await withdrawSubmission(context.deps, {
+      status_token: statusToken,
+    });
+    expect(withdrawn).toMatchObject({
+      ok: true,
+      value: { state: "withdrawn", label: "Withdrawn", can_withdraw: false },
+    });
+    expect(context.dispatched.at(-1)).toEqual([
+      "submission-withdrawn",
+      "SUB-7K3Q9XM2A4",
+      1,
+    ]);
+    // Asking again changes nothing and dispatches nothing more.
+    expect(
+      await withdrawSubmission(context.deps, { status_token: statusToken }),
+    ).toMatchObject({ ok: true, value: { state: "withdrawn" } });
+    expect(context.dispatched).toHaveLength(2);
+    expect(
+      await withdrawSubmission(context.deps, { status_token: "v1.k1.x.y" }),
+    ).toMatchObject({ ok: false, error: "not-found" });
+  });
+
+  it("refuses to withdraw once publishing has started", async () => {
+    const context = setup();
+    const { statusToken } = await sent(context);
+    const at = context.deps.now().toISOString();
+    for (const type of [
+      "start_processing",
+      "processing_succeeded",
+      "approve",
+      "start_ingest",
+    ] as const) {
+      await applyEvent(context.store, "SUB-7K3Q9XM2A4", { type }, at);
+    }
+    expect(
+      await withdrawSubmission(context.deps, { status_token: statusToken }),
+    ).toMatchObject({ ok: false, status: 409, error: "too-late" });
+    expect(
+      await readStatus(context.deps, { status_token: statusToken }),
+    ).toMatchObject({ ok: true, value: { state: "ingesting" } });
+  });
+
+  it("sends the answers back for changes and stores the next revision, carrying unchanged photos", async () => {
+    const context = setup();
+    const { deps, store, mail, dispatched } = context;
+    const { emailToken, statusToken } = await sent(context);
+
+    // Not waiting for changes yet.
+    expect(
+      await loadRevision(deps, { status_token: statusToken }),
+    ).toMatchObject({ ok: false, error: "too-late" });
+
+    await requestChanges(deps);
+    expect(await readStatus(deps, { status_token: statusToken })).toMatchObject(
+      {
+        ok: true,
+        value: {
+          state: "changes_requested",
+          message: "Please retake the lateral photo.",
+          can_revise: true,
+        },
+      },
+    );
+    const loaded = await loadRevision(deps, { status_token: statusToken });
+    expect(loaded).toMatchObject({
+      ok: true,
+      value: {
+        submission_id: "SUB-7K3Q9XM2A4",
+        revision: 2,
+        message: "Please retake the lateral photo.",
+      },
+    });
+    if (!loaded.ok) return;
+    expect(JSON.stringify(loaded.value)).not.toContain("jane@example.org");
+
+    // A new lateral photo; the other three are unchanged.
+    const answers = structuredClone(loaded.value.answers);
+    answers.photos!.lateral = {
+      ...answers.photos!.lateral!,
+      sha256: "f".repeat(64),
+      bytes: answers.photos!.lateral!.bytes + 1,
+    };
+    const revised = submission(answers);
+    expect(
+      await startSubmission(deps, {
+        email_token: await verifiedEmail(deps, mail, "other@example.org"),
+        turnstile: "pass-submit",
+        submission: revised,
+        revise_token: statusToken,
+      }),
+    ).toMatchObject({ ok: false, error: "verify-email" });
+    const started = await startSubmission(deps, {
+      email_token: emailToken,
+      turnstile: "pass-submit",
+      submission: revised,
+      revise_token: statusToken,
+    });
+    if (!started.ok) throw new Error(started.message);
+    expect(started.value.submission_id).toBe("SUB-7K3Q9XM2A4");
+    expect(started.value.payload.revision).toBe(2);
+    expect(started.value.uploads.map((upload) => upload.pathname)).toEqual([
+      "submissions/SUB-7K3Q9XM2A4/r2/photos/lateral.png",
+    ]);
+    expect(started.value.payload.answers.photos?.dorsal?.file).toBe(
+      "submissions/SUB-7K3Q9XM2A4/r1/photos/dorsal.png",
+    );
+
+    store.put(
+      started.value.uploads[0]!.pathname,
+      started.value.uploads[0]!.bytes,
+      "image/png",
+    );
+    const finished = await finishSubmission(deps, {
+      upload_token: started.value.upload_token,
+      payload: started.value.payload,
+      origin: "https://example.org",
+    });
+    expect(finished.ok).toBe(true);
+    expect(await store.readJson(statusPath("SUB-7K3Q9XM2A4"))).toMatchObject({
+      state: "processing",
+      revision: 2,
+      message: null,
+      record_source: "community",
+    });
+    expect(
+      await store.readJson(payloadPath("SUB-7K3Q9XM2A4", 2)),
+    ).toMatchObject({ revision: 2 });
+    expect(mail.at(-1)).toMatchObject({
+      subject: "We received your changes (SUB-7K3Q9XM2A4)",
+    });
+    expect(dispatched.at(-1)).toEqual([
+      "submission-received",
+      "SUB-7K3Q9XM2A4",
+      2,
+    ]);
+
+    // A retried finish is safe, and a second revision cannot start now.
+    expect(
+      (
+        await finishSubmission(deps, {
+          upload_token: started.value.upload_token,
+          payload: started.value.payload,
+          origin: "https://example.org",
+        })
+      ).ok,
+    ).toBe(true);
+    expect(dispatched.filter(([, , revision]) => revision === 2)).toHaveLength(
+      1,
+    );
+    expect(
+      await startSubmission(deps, {
+        email_token: emailToken,
+        turnstile: "pass-submit",
+        submission: revised,
+        revise_token: statusToken,
+      }),
+    ).toMatchObject({ ok: false, error: "too-late" });
+  });
+
+  it("keeps both of two concurrent status changes", async () => {
+    const context = setup();
+    await sent(context);
+    const { store } = context;
+    // Another writer changes the status between this read and write.
+    let interfered = false;
+    const result = await updateStatus(store, "SUB-7K3Q9XM2A4", (current) => {
+      if (!interfered) {
+        interfered = true;
+        store.put(
+          statusPath("SUB-7K3Q9XM2A4"),
+          new TextEncoder().encode(
+            JSON.stringify({ ...current, message: "from the other writer" }),
+          ),
+          "application/json",
+        );
+      }
+      return { ...current, state: "processing" };
+    });
+    expect(result).toMatchObject({
+      changed: true,
+      status: { state: "processing", message: "from the other writer" },
+    });
+  });
+});
+
 describe("configuration and helpers", () => {
   it("closes production intake when a secret is missing", () => {
     const environment = readIntakeEnvironment({
@@ -521,7 +733,7 @@ describe("configuration and helpers", () => {
     const stored = await store.readJson(signingKeysPath);
     // Another instance reads the same key instead of making its own.
     const other = memoryStore();
-    other.files.set(signingKeysPath, { body: JSON.stringify(stored) });
+    await other.writeJson(signingKeysPath, stored, { overwrite: true });
     expect((await signingKeys(other))[0]!.secret).toEqual(first[0]!.secret);
     expect(newKeyFile(now).keys[0]!.secret).not.toBe(
       (stored as ReturnType<typeof newKeyFile>).keys[0]!.secret,

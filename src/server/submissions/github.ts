@@ -9,8 +9,18 @@ import { encodeBase64Url } from "@/domain/submissions/tokens";
  * nothing else; the workflow fetches the rest from the store.
  */
 
+/**
+ * `submission-received` starts processing of a revision;
+ * `submission-withdrawn` closes the review and deletes the files.
+ */
+export type DispatchEvent = "submission-received" | "submission-withdrawn";
+
 export interface Dispatcher {
-  dispatch(submissionId: string, revision: number): Promise<void>;
+  dispatch(
+    event: DispatchEvent,
+    submissionId: string,
+    revision: number,
+  ): Promise<void>;
 }
 
 const api = "https://api.github.com";
@@ -96,13 +106,13 @@ export function createGitHubDispatcher(
   };
 
   return {
-    async dispatch(submissionId, revision) {
+    async dispatch(event, submissionId, revision) {
       await request(`/repos/${repository}/dispatches`, {
         method: "POST",
         token: await installationToken(),
         scheme: "token",
         body: JSON.stringify({
-          event_type: "submission-received",
+          event_type: event,
           client_payload: { submission_id: submissionId, revision },
         }),
       });

@@ -68,6 +68,7 @@ import {
   fetchIntakeAvailability,
   forgetVerifiedEmail,
   IntakeRequestError,
+  loadRevision,
   readVerifiedEmail,
   sendSubmission,
   subscribeVerifiedEmail,
@@ -175,24 +176,91 @@ export function SubmissionForm(props: SubmissionFormProps) {
   }, []);
   const mode = intake ? "hosted" : props.mode;
 
+  // A status link's "Revise" opens the submission for changes (plan section
+  // 4.7): the draft it was sent from when this browser still has it,
+  // otherwise its answers from the server, whose photos are added again.
+  const [revisionProblem, setRevisionProblem] = useState<string | null>(null);
+  useEffect(() => {
+    const match = /^#revise=(.+)$/.exec(window.location.hash);
+    if (!match) return;
+    const token = decodeURIComponent(match[1]!);
+    let cancelled = false;
+    void loadRevision(token).then(
+      (loaded) => {
+        if (cancelled) return;
+        // Keep the private token out of the address bar and history.
+        window.history.replaceState(
+          null,
+          "",
+          `${window.location.pathname}${window.location.search}`,
+        );
+        const local = listDrafts()
+          .map((summary) => loadDraft(summary.id))
+          .find(
+            (candidate) =>
+              candidate?.submitted?.id === loaded.submission_id ||
+              candidate?.revising?.id === loaded.submission_id,
+          );
+        const now = new Date();
+        const base: Draft = local ?? {
+          ...newDraft(now),
+          answers: loaded.answers,
+          acknowledgements: loaded.acknowledgements,
+          ...(loaded.curator_note ? { curatorNote: loaded.curator_note } : {}),
+        };
+        setDraft({
+          ...base,
+          step: reviewStep,
+          reviewed: true,
+          updatedAt: now.toISOString(),
+          revising: {
+            id: loaded.submission_id,
+            statusToken: token,
+            revision: loaded.revision,
+            message: loaded.message,
+          },
+        });
+      },
+      (error: unknown) => {
+        if (!cancelled) {
+          setRevisionProblem(
+            error instanceof Error
+              ? error.message
+              : "The submission could not be opened for changes.",
+          );
+        }
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   // Nothing before hydration: without JavaScript the page's <noscript>
   // message stands alone, and with it the form appears at once.
   if (!ready) return null;
   if (!draft) {
     return (
-      <DraftChooser
-        drafts={drafts}
-        onStart={() => setDraft(newDraft(new Date()))}
-        onResume={(id) => {
-          const loaded = loadDraft(id);
-          if (loaded) setDraft(loaded);
-          else void deleteDraft(id).then(refreshDrafts);
-        }}
-        onDelete={async (id) => {
-          await deleteDraft(id);
-          refreshDrafts();
-        }}
-      />
+      <>
+        {revisionProblem ? (
+          <p role="alert" className="finding finding-block">
+            {revisionProblem}
+          </p>
+        ) : null}
+        <DraftChooser
+          drafts={drafts}
+          onStart={() => setDraft(newDraft(new Date()))}
+          onResume={(id) => {
+            const loaded = loadDraft(id);
+            if (loaded) setDraft(loaded);
+            else void deleteDraft(id).then(refreshDrafts);
+          }}
+          onDelete={async (id) => {
+            await deleteDraft(id);
+            refreshDrafts();
+          }}
+        />
+      </>
     );
   }
   return (
@@ -722,16 +790,21 @@ function DraftEditor({
           curatorNote: draft.curatorNote,
           emailToken: verifiedEmail.token,
           turnstile,
+          reviseToken: draft.revising?.statusToken,
           onProgress,
         });
-        change((current) => ({
-          ...current,
-          submitted: {
-            id: sent.submissionId,
-            statusUrl: sent.statusUrl,
-            at: new Date().toISOString(),
-          },
-        }));
+        change((current) => {
+          const next: Draft = {
+            ...current,
+            submitted: {
+              id: sent.submissionId,
+              statusUrl: sent.statusUrl,
+              at: new Date().toISOString(),
+            },
+          };
+          delete next.revising;
+          return next;
+        });
         return sent;
       } catch (error) {
         if (
@@ -850,6 +923,18 @@ function DraftEditor({
         </nav>
 
         <section className="submission-step" aria-labelledby="step-heading">
+          {draft.revising ? (
+            <div className="revision-banner" role="note">
+              <p>
+                <strong>Changes requested for {draft.revising.id}.</strong>{" "}
+                Change what the curator asks, then send revision{" "}
+                {draft.revising.revision} from Review.
+              </p>
+              {draft.revising.message ? (
+                <blockquote>{draft.revising.message}</blockquote>
+              ) : null}
+            </div>
+          ) : null}
           <p className="step-progress">
             Step {draft.step} of {shownSteps.length}
           </p>

@@ -1,12 +1,42 @@
 # Project status
 
-**Snapshot date:** 2026-12-07 (v1.2.0 released; specimen submission system in implementation, Gates 0–4 complete, Gate 5 services set up)
+**Snapshot date:** 2026-12-07 (v1.2.0 released; specimen submission system in implementation, Gates 0–4 complete, Gate 5 hosted intake on a preview)
 
 **Current phase:** v1.2.0 is released from `main`. It adds the specimen 3D viewer, the `/3d` catalog and five published scans, the compact live filter panel, in-place photograph zoom, the catalog refinements, the Dependabot updates and the WCAG 2.5.3 label-in-name fixes.
 
 **Overall state:** The released baseline is [v1.2.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.2.0) at `6d986d5b1003c78fc112afb39c9bd6c5f7165eed` (merge of #43). #37 (`4457c4a`) brought in the dependency updates. Model files are served from `https://skull-collection-models.skull-collection.workers.dev`. Local verification uses Node 24.18.0 and pnpm 11.21.0.
 
-**Next action:** Gate 5 of the [specimen submission plan](plans/specimen-submission-system.md) on `agent/specimen-submission-system`. Hosted intake works locally end to end (sections 0.59 and 0.60). It has not yet run on Vercel with the real store, mailbox, Turnstile widget and dispatch app, because that needs a preview deployment, and pushing needs the owner's request. Still to build: revisions and withdrawal, the private `prepare`, `ingest`, `retention` and `capacity` workflows in the intake repository, the circuit breaker, a Vercel firewall rate limit if Hobby offers one, and then auto-merge and the `main` ruleset. A real-phone timing of the photo checker is still open (plan limit 15 s a photo). Still open outside the gates: real-phone GPU evidence for the 3D viewer (3D plan section 17.13). The documentation restructure stays queued until every submission gate is done. Nothing on the branch is pushed.
+**Next action:** Gate 5 of the [specimen submission plan](plans/specimen-submission-system.md) on `agent/specimen-submission-system`, which is pushed (owner's request, 2026-12-07). Hosted intake runs on the branch's Vercel preview (section 0.61); Gmail and real Turnstile verification need production keys, so they are checked in the owner's private beta. Revisions and withdrawal are built. Still to build: the private `prepare`, `ingest`, `retention` and `capacity` workflows in the intake repository (with the website's workflow API), the circuit breaker, a Vercel firewall rate limit if Hobby offers one, and then auto-merge and the `main` ruleset. A real-phone timing of the photo checker is still open (plan limit 15 s a photo). Still open outside the gates: real-phone GPU evidence for the 3D viewer (3D plan section 17.13). The documentation restructure stays queued until every submission gate is done.
+
+## 0.61 Gate 5: on a Vercel preview, revisions and withdrawal (2026-12-07)
+
+- **Pushed and previewed.** At the owner's request the branch is pushed and builds a Vercel preview. `SUBMISSIONS_OPEN=open` is set for Preview on this branch only, and previews sit behind Vercel Authentication. Production is unchanged and closed.
+- **Fixes the preview needed:**
+  - The first preview build failed: `next build` type-checked unit tests whose fixtures `.vercelignore` leaves out. Builds now use `tsconfig.build.json` without tests; `pnpm check` still type-checks them (`f2854ea`).
+  - Functions ran in Washington while both stores are in Frankfurt. `vercel.json` now runs them in `fra1` (`ea85294`).
+  - `code_on_page` followed the stage rather than the mailer.
+- **Revisions.** When the curator asks for changes, the status page offers "Revise the submission". The form opens the draft it was sent from, or rebuilds it from the server's answers (`revision` route) and asks for the photos again. Review sends revision 2 of the same ID. A photo with the same SHA-256, size and type as before keeps its earlier file, so it is neither uploaded nor processed again. Only the address that sent the submission can revise it.
+- **Withdrawal.** "Withdraw this submission" on the status page asks first, then withdraws (`withdraw` route) and dispatches `submission-withdrawn`. It works while intake is paused. Once publishing starts it is refused, because the public pull request may already be merging; removal then goes through takedown.
+- **Status writes are race-safe.** `updateStatus` writes only if the status has not changed since it was read (Blob `ifMatch`), and otherwise reads and tries again. The store also gained listing, byte reads and deletion for the workflows.
+- **A dispatch probe** in the private test repository (`.github/workflows/probe.yml`) logs each dispatch until the processing workflows replace it.
+- Committed locally and pushed to the branch; nothing is merged or deployed to production.
+
+### Verification for 0.61
+
+- **On the preview** (`skullwebsite-git-agent-specimen-submissi-5933eb-rasmus-allesoee.vercel.app`, `fra1`), the hosted journey ran in Playwright through a share link, with Cloudflare's real test widget:
+  - code request, confirmation, `start`, two presigned uploads to `https://vercel.com/api/blob` (200), `finish` and the status page, all 200;
+  - two submissions, `SUB-9TFXZKC05C` and `SUB-SA4VVZCJ2A`, took 8.1 s and 7.1 s from Send to "Sent";
+  - the test repository's probe ran for `submission-received`, `SUB-SA4VVZCJ2A`, revision 1, proving the dispatch app's token exchange and dispatch;
+  - the only console errors came from Vercel's preview toolbar script, which the CSP blocks, as on every preview.
+- **Not verified on Vercel:** Gmail sending and real Turnstile siteverify. Their keys are Production-only by design, so they are verified in the owner's private beta.
+- **Hosted journey** (`tests/e2e/submission-hosted.spec.ts`, 19 s), extended: after the status page, the curator's "changes requested" is written to the local store. The status page shows the message, Revise opens the same draft on Review with the banner and no token in the address bar, and "Send the changes" stores `r2` with the unchanged lateral photo still pointing at `r1` and the status at processing, revision 2. Withdrawing asks first, "Keep it" returns focus, and Withdraw leaves the status at withdrawn. axe is clean at each stage.
+- **Unit tests:** 4 new intake tests:
+  - withdrawal once, with its dispatch;
+  - refusal while ingesting;
+  - a full revision with a carried photo, a wrong address refused and a safe retry;
+  - two concurrent status writers.
+
+  The draft test keeps an open revision and drops a damaged one. `pnpm check` passes: 505 tests in 68 files.
 
 ## 0.60 Gate 5: the form sends submissions (2026-12-07)
 

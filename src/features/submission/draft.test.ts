@@ -80,6 +80,28 @@ describe("submission drafts", () => {
     expect(parseDraft({ ...draft, step: 99 })?.step).toBe(1);
   });
 
+  it("keep a sent draft's receipt and an open revision, and drop damaged ones", () => {
+    const draft = newDraft(now, "SUB-7K3Q9XM2A4");
+    draft.submitted = {
+      id: "SUB-9TFXZKC05C",
+      statusUrl: "https://example.org/contribute/status#token",
+      at: now.toISOString(),
+    };
+    draft.revising = {
+      id: "SUB-9TFXZKC05C",
+      statusToken: "token",
+      revision: 2,
+      message: "Please retake the lateral photo.",
+    };
+    expect(parseDraft(JSON.parse(JSON.stringify(draft)))).toEqual(draft);
+    const damaged = parseDraft({
+      ...draft,
+      revising: { ...draft.revising, revision: "2" },
+    });
+    expect(damaged?.revising).toBeUndefined();
+    expect(damaged?.submitted).toEqual(draft.submitted);
+  });
+
   it("read cleaning times saved before durations had units", () => {
     const draft = newDraft(now, "SUB-7K3Q9XM2A4");
     const stored = {

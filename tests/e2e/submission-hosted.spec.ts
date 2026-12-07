@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
 
@@ -42,7 +42,7 @@ test.beforeAll(async () => {
   });
 });
 
-test("a hosted submission confirms the email, uploads its photos and links to its status", async ({
+test("a hosted submission confirms the email, uploads its photos, links to its status, and can be revised and withdrawn", async ({
   page,
 }) => {
   test.setTimeout(120_000);
@@ -134,6 +134,95 @@ test("a hosted submission confirms the email, uploads its photos and links to it
   await expect(
     page.getByRole("heading", { level: 2, name: `${id}: Received` }),
   ).toBeVisible();
+  await expectNoAxeViolations(page);
+
+  const statusUrl = page.url();
+
+  // The curator asks for changes (the review workflow's move, made here on
+  // the local store), and the status page offers the revision.
+  const statusFile = path.join(root, "status.json");
+  const stored = JSON.parse(readFileSync(statusFile, "utf8"));
+  writeFileSync(
+    statusFile,
+    JSON.stringify({
+      ...stored,
+      state: "changes_requested",
+      message: "Please give the photographer's full name.",
+      history: [
+        ...stored.history,
+        {
+          event: "request_changes",
+          from: "in_review",
+          to: "changes_requested",
+          at: new Date().toISOString(),
+        },
+      ],
+    }),
+  );
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { level: 2, name: `${id}: Changes requested` }),
+  ).toBeVisible();
+  await expect(page.locator(".submission-status-message")).toHaveText(
+    "Please give the photographer's full name.",
+  );
+  await expectNoAxeViolations(page);
+  await page.getByRole("link", { name: "Revise the submission" }).click();
+
+  // The form opens the same draft on Review, with the message, and keeps
+  // the token out of the address bar.
+  await expect(page.locator(".revision-banner")).toContainText(
+    `Changes requested for ${id}.`,
+  );
+  await expect(page.locator(".revision-banner blockquote")).toHaveText(
+    "Please give the photographer's full name.",
+  );
+  expect(new URL(page.url()).hash).toBe("");
+  await expect(
+    page.getByRole("heading", { level: 3, name: "Send the changes" }),
+  ).toBeVisible();
+  await expectNoAxeViolations(page);
+  await page.getByRole("button", { name: "Send the changes" }).click();
+  await expect(page.getByRole("heading", { name: "Sent" })).toBeVisible({
+    timeout: 30_000,
+  });
+
+  // Revision 2 is stored; the unchanged photos were not uploaded again.
+  const revised = JSON.parse(
+    readFileSync(path.join(root, "r2", "submission.json"), "utf8"),
+  );
+  expect(revised).toMatchObject({ submission_id: id, revision: 2 });
+  expect(revised.answers.photos.lateral.file).toBe(
+    `submissions/${id}/r1/photos/lateral.png`,
+  );
+  expect(JSON.parse(readFileSync(statusFile, "utf8"))).toMatchObject({
+    state: "processing",
+    revision: 2,
+    message: null,
+  });
+
+  // Withdrawing asks first, then the status says so.
+  await page.goto(statusUrl);
+  await expect(
+    page.getByRole("heading", { level: 2, name: `${id}: Checking` }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Withdraw this submission" }).click();
+  await expect(page.getByRole("button", { name: "Withdraw" })).toBeFocused();
+  await page.getByRole("button", { name: "Keep it" }).click();
+  await expect(
+    page.getByRole("button", { name: "Withdraw this submission" }),
+  ).toBeFocused();
+  await page.getByRole("button", { name: "Withdraw this submission" }).click();
+  await page.getByRole("button", { name: "Withdraw", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { level: 2, name: `${id}: Withdrawn` }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Withdraw this submission" }),
+  ).toHaveCount(0);
+  expect(JSON.parse(readFileSync(statusFile, "utf8"))).toMatchObject({
+    state: "withdrawn",
+  });
   await expectNoAxeViolations(page);
 
   // A damaged link says so without revealing anything.

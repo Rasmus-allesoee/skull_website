@@ -34,7 +34,7 @@ export function SendPanel({
 
   if (!intake) return null;
 
-  if (draft.submitted) {
+  if (draft.submitted && !draft.revising) {
     return (
       <section className="package-panel" aria-labelledby="sent-title">
         <h3 id="sent-title">Sent</h3>
@@ -74,11 +74,20 @@ export function SendPanel({
 
   return (
     <section className="package-panel" aria-labelledby="send-title">
-      <h3 id="send-title">Send the submission</h3>
-      <p>
-        Your answers and photos go to the curator for review. You will get an
-        email with a link to follow the submission.
-      </p>
+      <h3 id="send-title">
+        {draft.revising ? "Send the changes" : "Send the submission"}
+      </h3>
+      {draft.revising ? (
+        <p>
+          This sends revision {draft.revising.revision} of {draft.revising.id}.
+          Photos you did not change are not uploaded or processed again.
+        </p>
+      ) : (
+        <p>
+          Your answers and photos go to the curator for review. You will get an
+          email with a link to follow the submission.
+        </p>
+      )}
       {locked ? (
         <p className="package-locked" id="send-locked">
           {lockReason}
@@ -115,7 +124,11 @@ export function SendPanel({
             }
           }}
         >
-          {sending ? "Sending…" : "Send the submission"}
+          {sending
+            ? "Sending…"
+            : draft.revising
+              ? "Send the changes"
+              : "Send the submission"}
         </button>
         <button
           type="button"
