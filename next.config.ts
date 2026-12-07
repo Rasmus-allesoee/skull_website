@@ -266,6 +266,12 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: projectRoot,
   },
+  // The build checks application code only. Tests import fixtures under
+  // tests/, which deployments leave out (.vercelignore); `pnpm check`
+  // type-checks them with the full tsconfig.json.
+  typescript: {
+    tsconfigPath: "tsconfig.build.json",
+  },
 };
 
 export default nextConfig;

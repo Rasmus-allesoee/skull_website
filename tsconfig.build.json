@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "exclude": [
+    "node_modules",
+    ".staging",
+    ".generated",
+    "public/model-decoders",
+    "tests",
+    "**/*.test.ts",
+    "**/*.test.tsx"
+  ]
+}
