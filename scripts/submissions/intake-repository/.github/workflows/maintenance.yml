@@ -91,13 +91,16 @@ jobs:
       - name: Count this month's Actions minutes
         if: env.TASK == 'all' || env.TASK == 'capacity'
         run: |
+          # GitHub bills each job's run time rounded up to a whole minute.
+          # (The runs' timing API reports no billable time on this plan.)
           since=$(date -u +%Y-%m-01)
           minutes=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs?created=%3E%3D$since&per_page=100" \
               --jq '.workflow_runs[].id' \
             | while read -r run; do
-                gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/timing" --jq '.billable.UBUNTU.total_ms // 0'
+                gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?per_page=100" \
+                  --jq '.jobs[] | select(.started_at != null and .completed_at != null) | (((.completed_at | fromdateiso8601) - (.started_at | fromdateiso8601)) / 60 | ceil)'
               done \
-            | awk '{ total += $1 } END { print int(total / 60000) }')
+            | awk '{ total += $1 } END { print total + 0 }')
           echo "Billable minutes this month in $GITHUB_REPOSITORY: $minutes"
           echo "MINUTES=$minutes" >> "$GITHUB_ENV"
 
