@@ -94,7 +94,7 @@ jobs:
           git add "submissions/$SUBMISSION_ID"
           git commit -m "$SUBMISSION_ID: revision $DONE for review" || echo "Nothing changed."
           git push origin "$branch"
-          IFS=, read -ra labels < "$FILES/labels.txt"
+          IFS=, read -ra labels < "$FILES/labels.txt" || true
           for label in "${labels[@]}"; do
             gh label create "$label" --color ededed --force > /dev/null
           done

@@ -281,12 +281,13 @@ async function prepare() {
   );
   await mkdir(work, { recursive: true });
 
-  // Photos carried unchanged from an earlier revision reuse its processing.
+  // Photos carried unchanged from an earlier revision reuse its processing,
+  // and so does a retry of this revision once its originals are deleted.
   const carried = new Map<CanonicalView, ManifestPhoto>();
   const photos = new Map<string, Uint8Array>();
   const earlierManifests = new Map<number, CandidateManifest | null>();
   for (const photo of submission.photos) {
-    if (photo.from_revision < revision) {
+    if (photo.from_revision < revision || !photo.stored) {
       if (!earlierManifests.has(photo.from_revision)) {
         earlierManifests.set(
           photo.from_revision,
@@ -377,7 +378,9 @@ async function prepare() {
       reviewPhotos.push({
         view,
         preview: `r${revision}/${view}.webp`,
-        carriedFrom: reused.from_revision,
+        ...(reused.from_revision < revision && {
+          carriedFrom: reused.from_revision,
+        }),
         ...(reused.cutout && {
           cutout: {
             ...reused.cutout,
@@ -992,12 +995,10 @@ async function main() {
     case "needs-cutout": {
       const intake = await client();
       const submission = await intake.get(submissionId());
+      // Photos whose originals are gone reuse stored candidates.
       const carried = new Set(
         submission.photos
-          .filter(
-            (photo) =>
-              photo.from_revision < submission.status.revision && !photo.stored,
-          )
+          .filter((photo) => !photo.stored)
           .map((photo) => photo.view),
       );
       const needed = needsCutout(submission.payload, carried);
