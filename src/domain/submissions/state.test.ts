@@ -109,7 +109,10 @@ describe("submission state machine", () => {
     const reachable: Record<string, SubmissionEvent[]> = {
       received: [],
       processing: [{ type: "start_processing" }],
-      in_review: [{ type: "start_processing" }, { type: "processing_succeeded" }],
+      in_review: [
+        { type: "start_processing" },
+        { type: "processing_succeeded" },
+      ],
       changes_requested: [
         { type: "start_processing" },
         { type: "processing_succeeded" },

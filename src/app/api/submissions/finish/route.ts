@@ -4,6 +4,7 @@ import {
   intakeDependencies,
   outcomeResponse,
   readJsonRequest,
+  siteOrigin,
 } from "@/server/submissions/runtime";
 
 /** Verifies the uploads, stores the submission and starts processing. */
@@ -15,7 +16,7 @@ export function POST(request: Request) {
       await finishSubmission(intakeDependencies(), {
         upload_token: read.body.upload_token,
         payload: read.body.payload,
-        origin: new URL(request.url).origin,
+        origin: siteOrigin(request),
       }),
     );
   });

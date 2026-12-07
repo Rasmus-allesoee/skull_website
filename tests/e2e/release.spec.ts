@@ -45,7 +45,14 @@ test("public pages expose release security headers and route-scoped CSP", async 
   expect(submit.ok()).toBe(true);
   const submitPolicy = submit.headers()["content-security-policy"];
   expect(submitPolicy).toContain(
-    "connect-src 'self' https://api.inaturalist.org https://api.gbif.org https://tiles.openfreemap.org",
+    "connect-src 'self' https://api.inaturalist.org https://api.gbif.org https://tiles.openfreemap.org https://vercel.com",
+  );
+  // Hosted intake (Gate 5): Turnstile and presigned Blob uploads, here only.
+  expect(submitPolicy).toContain(
+    "frame-src 'self' https://challenges.cloudflare.com",
+  );
+  expect(home.headers()["content-security-policy"]).not.toContain(
+    "challenges.cloudflare.com",
   );
   expect(submitPolicy).toContain("worker-src 'self' blob:");
   // The checking model's WebAssembly runtime (ADR 0019), on this route only.

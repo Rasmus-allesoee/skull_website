@@ -6,7 +6,37 @@
 
 **Overall state:** The released baseline is [v1.2.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.2.0) at `6d986d5b1003c78fc112afb39c9bd6c5f7165eed` (merge of #43). #37 (`4457c4a`) brought in the dependency updates. Model files are served from `https://skull-collection-models.skull-collection.workers.dev`. Local verification uses Node 24.18.0 and pnpm 11.21.0.
 
-**Next action:** build Gate 5 of the approved [specimen submission plan](plans/specimen-submission-system.md) on `agent/specimen-submission-system`: the route handlers, upload tokens, email verification by code (Q7), the website's own signing key in the private store, the status page and the private workflows. The services they use were set up on 2026-12-07 (section 0.58, [setup record](plans/specimen-submission-setup.md)). Auto-merge and the `main` ruleset follow when the publisher workflow exists. A real-phone timing of the photo checker is still open (plan limit 15 s a photo). Still open outside the gates: real-phone GPU evidence for the 3D viewer (3D plan section 17.13), which needs the owner's phone. The documentation restructure stays queued until every submission gate is done (plans index). Nothing on the branch is pushed.
+**Next action:** Gate 5 of the [specimen submission plan](plans/specimen-submission-system.md) on `agent/specimen-submission-system`. Hosted intake works locally end to end (sections 0.59 and 0.60). It has not yet run on Vercel with the real store, mailbox, Turnstile widget and dispatch app, because that needs a preview deployment, and pushing needs the owner's request. Still to build: revisions and withdrawal, the private `prepare`, `ingest`, `retention` and `capacity` workflows in the intake repository, the circuit breaker, a Vercel firewall rate limit if Hobby offers one, and then auto-merge and the `main` ruleset. A real-phone timing of the photo checker is still open (plan limit 15 s a photo). Still open outside the gates: real-phone GPU evidence for the 3D viewer (3D plan section 17.13). The documentation restructure stays queued until every submission gate is done. Nothing on the branch is pushed.
+
+## 0.60 Gate 5: the form sends submissions (2026-12-07)
+
+- **Hosted mode.** The form asks `/api/submissions/intake` whether intake is open. If it is, the last step becomes "Review and send"; otherwise package mode stays as it was.
+- **Step 7.** The email is confirmed with a six-digit code behind Turnstile. The confirmed address is remembered in this browser for every draft (Q7). A private note to the curator is optional.
+- **Review.** "Send the submission" waits for a confirmed address and a passing check, shows upload progress, and lists server findings as links to their answers. A photo that did not arrive is re-sent once. Afterwards the draft shows "Sent" with the ID and its status link, so it is never sent twice. "Save a package file instead" stays available.
+- **`/contribute/status`** is a static, `noindex` shell. It reads the token from the link's fragment and shows the status in plain words, with the curator's message and the published link when there are any.
+- **CSP.** The submit route adds Turnstile (`script-src`, `frame-src`) and `https://vercel.com` (`connect-src`) for presigned uploads, on that route only.
+- **Fixes found while testing:**
+  - The same-site check now compares `Origin` with the request's host, because Next named the host `localhost` while the browser used `127.0.0.1`. Status links use that checked origin.
+  - Email inputs had no styles, so the box was invisible.
+- **Tests.** The package-mode journeys' shared steps moved to `tests/e2e/support/submission-form.ts`. Playwright starts a second server, with intake open, on `PLAYWRIGHT_PORT + 100`.
+- Committed locally; nothing was pushed or deployed.
+
+### Verification for 0.60
+
+- **Hosted journey** (`tests/e2e/submission-hosted.spec.ts`, 16 s), with a Turnstile stand-in:
+  - Review stays locked until the address is confirmed;
+  - a wrong code is refused, the right one confirms the address;
+  - the submission is sent and stored in `.staging/intake-local/` with its contact data, both photos at their declared sizes and `status.json` received/community;
+  - the status link opens "SUB-…: Received", and a damaged link is refused;
+  - axe is clean at step 7, after sending and on the status page.
+- **Other journeys:** all 13 package-mode journeys and both release tests pass. The release test now expects Turnstile and `vercel.com` on the submit route only.
+- **In the browser pane** against `next start` with `SUBMISSIONS_OPEN=open`:
+  - Cloudflare's real test widget loaded under the new policy and passed;
+  - the code was shown and confirmed;
+  - the address showed as confirmed;
+  - the only console errors came from deliberate bad requests made while probing the API.
+- **Unit tests:** 14 server tests (12 intake plus 2 for request checks); `tsc`, ESLint and Prettier are clean.
+- **Not yet verified:** a real upload to Vercel Blob, Gmail sending, real Turnstile siteverify and the GitHub dispatch. These need a preview or production deployment.
 
 ## 0.59 Gate 5: the hosted intake's server side (2026-12-07)
 

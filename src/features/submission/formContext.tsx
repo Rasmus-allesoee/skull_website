@@ -21,6 +21,12 @@ import type {
 } from "@/domain/submissions/schema";
 
 import type { Draft, FormStep } from "./draft";
+import type {
+  IntakeAvailability,
+  SendProgress,
+  SentSubmission,
+  VerifiedEmail,
+} from "./hostedIntake";
 
 export type { PickerTaxon } from "@/domain/submissions/identification";
 
@@ -65,6 +71,16 @@ export interface SubmissionFormApi {
   photoSlots: Record<CanonicalView, PhotoSlotState>;
   addPhoto: (view: CanonicalView, file: File) => void;
   removePhoto: (view: CanonicalView) => void;
+  /** Hosted intake's settings, once known; null in package mode. */
+  intake: IntakeAvailability | null;
+  /** The address this browser verified with a code (Q7). */
+  verifiedEmail: VerifiedEmail | null;
+  setCuratorNote: (note: string | undefined) => void;
+  /** Sends the draft (hosted mode) and records it as sent. */
+  send: (
+    turnstile: string,
+    onProgress: (progress: SendProgress) => void,
+  ) => Promise<SentSubmission>;
 }
 
 export const SubmissionFormContext = createContext<SubmissionFormApi | null>(

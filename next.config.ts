@@ -54,23 +54,25 @@ const mapContentSecurityPolicy = [
 // runs in a same-origin worker. iNaturalist reference photos come from two
 // hosts. The checking model runs on onnxruntime-web's WebAssembly build
 // (ADR 0019), so this route alone also allows compiling WebAssembly, as the
-// 3D viewer's decoders do. Every other route keeps its own policy.
+// 3D viewer's decoders do. Hosted intake (Gate 5) adds Cloudflare Turnstile's
+// script and frame, and the Vercel Blob API that presigned photo uploads go
+// to. Every other route keeps its own policy.
 const submissionContentSecurityPolicy = [
   "default-src 'self'",
   "base-uri 'self'",
   "object-src 'none'",
   "frame-ancestors 'none'",
   "form-action 'self'",
-  "frame-src 'self'",
+  "frame-src 'self' https://challenges.cloudflare.com",
   "img-src 'self' data: blob: https://inaturalist-open-data.s3.amazonaws.com https://static.inaturalist.org",
   "font-src 'self' data: https://tiles.openfreemap.org",
   "style-src 'self' 'unsafe-inline'",
   [
-    "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
+    "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://challenges.cloudflare.com",
     ...developmentScriptSources,
   ].join(" "),
   "worker-src 'self' blob:",
-  "connect-src 'self' https://api.inaturalist.org https://api.gbif.org https://tiles.openfreemap.org",
+  "connect-src 'self' https://api.inaturalist.org https://api.gbif.org https://tiles.openfreemap.org https://vercel.com",
 ].join("; ");
 // The photo worker (`photo.worker.ts`, named "photo-analysis") gets its own
 // policy from its script's response: the default one, plus compiling

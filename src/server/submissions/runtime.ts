@@ -59,8 +59,7 @@ const maximumBodyBytes = 1024 * 1024;
 export async function readJsonRequest(
   request: Request,
 ): Promise<{ body: Record<string, unknown> } | { response: Response }> {
-  const origin = request.headers.get("origin");
-  if (origin !== null && origin !== new URL(request.url).origin) {
+  if (!isSameSite(request)) {
     return {
       response: errorResponse(403, "This request came from another site."),
     };
@@ -81,6 +80,33 @@ export async function readJsonRequest(
   } catch {
     return { response: errorResponse(400, "The request is not valid JSON.") };
   }
+}
+
+/**
+ * Whether a request comes from this site's own pages: a browser's `Origin`
+ * must name the host the request was sent to. Requests without an `Origin`
+ * (not from a browser page) are left to the JSON and token checks.
+ */
+export function isSameSite(request: Request): boolean {
+  const origin = request.headers.get("origin");
+  if (origin === null) return true;
+  let host: string;
+  try {
+    host = new URL(origin).host;
+  } catch {
+    return false;
+  }
+  return [
+    request.headers.get("x-forwarded-host"),
+    request.headers.get("host"),
+    new URL(request.url).host,
+  ].includes(host);
+}
+
+/** The site's own origin, as the browser used it, for links in emails. */
+export function siteOrigin(request: Request): string {
+  const origin = request.headers.get("origin");
+  return origin && isSameSite(request) ? origin : new URL(request.url).origin;
 }
 
 export function remoteIp(request: Request): string | undefined {

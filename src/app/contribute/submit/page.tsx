@@ -15,11 +15,10 @@ export const metadata: Metadata = {
   ...createPageMetadata({
     title: "Submit a specimen",
     description:
-      "Describe a mammal or bird skull, check it against the collection's rules, and save a submission package for the curator.",
+      "Describe a mammal or bird skull, check it against the collection's rules, and send it to the curator for review.",
     path: "/contribute/submit",
   }),
-  // Package mode is a preview for the curator; the public form opens with
-  // hosted intake (submission plan, Gates 5 and 8).
+  // Unlisted until the public launch (submission plan, Gates 7 and 8).
   robots: { index: false, follow: false },
 };
 
@@ -43,13 +42,13 @@ export default function SubmitSpecimenPage() {
         </ol>
       </nav>
       <header className="submission-intro">
-        <p className="eyebrow">Preview · saves a package file</p>
+        <p className="eyebrow">Contribute</p>
         <h1>Submit a specimen.</h1>
         <p>
           Describe one skull: the animal, photos, measurements, condition, where
           it was found and how it was cleaned. Answers are checked as you go and
-          saved in this browser. Online submission is not open yet: this preview
-          saves a package file for the curator instead.
+          saved in this browser until you send them. When online submission is
+          paused, the form saves a package file for the curator instead.
         </p>
       </header>
       <noscript>

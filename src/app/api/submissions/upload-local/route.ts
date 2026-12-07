@@ -5,6 +5,7 @@ import {
 import {
   guarded,
   intakeDependencies,
+  isSameSite,
   noStore,
 } from "@/server/submissions/runtime";
 import { writeLocalUpload } from "@/server/submissions/store";
@@ -25,8 +26,7 @@ export function PUT(request: Request) {
     if (deps.store.kind !== "local" || deps.environment.stage !== "local") {
       return refuse(404, "Not available.");
     }
-    const origin = request.headers.get("origin");
-    if (origin !== null && origin !== new URL(request.url).origin) {
+    if (!isSameSite(request)) {
       return refuse(403, "This request came from another site.");
     }
     const url = new URL(request.url);

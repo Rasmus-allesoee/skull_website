@@ -64,6 +64,15 @@ import type {
   SubmissionFormApi,
 } from "./formContext";
 import { FindingList } from "./FormControls";
+import {
+  fetchIntakeAvailability,
+  forgetVerifiedEmail,
+  IntakeRequestError,
+  readVerifiedEmail,
+  sendSubmission,
+  subscribeVerifiedEmail,
+} from "./hostedIntake";
+import type { IntakeAvailability } from "./hostedIntake";
 import { analysePhoto } from "./photoAnalysis";
 import { BiologyStep } from "./steps/BiologyStep";
 import { CreditStep } from "./steps/CreditStep";
@@ -76,9 +85,10 @@ import { ReviewStep } from "./steps/ReviewStep";
 
 /**
  * The submission form (submission plan section 4): one client island with
- * seven question steps and Review, saved locally after every change. In
- * package mode (Gate 3) Review saves a `.zip` for `pnpm submissions:ingest`;
- * hosted intake (Gate 5) will submit instead.
+ * seven question steps and Review, saved locally after every change. When
+ * hosted intake is open here (Gate 5), the form verifies the email with a
+ * code and Review sends the submission; otherwise Review saves a `.zip`
+ * package for `pnpm submissions:ingest`.
  */
 
 export interface SubmissionFormProps {
@@ -153,6 +163,17 @@ export function SubmissionForm(props: SubmissionFormProps) {
   );
   const refreshDrafts = () => setDraftsVersion((version) => version + 1);
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [intake, setIntake] = useState<IntakeAvailability | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    void fetchIntakeAvailability().then((result) => {
+      if (!cancelled && result && result.access !== "closed") setIntake(result);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  const mode = intake ? "hosted" : props.mode;
 
   // Nothing before hydration: without JavaScript the page's <noscript>
   // message stands alone, and with it the form appears at once.
@@ -179,6 +200,8 @@ export function SubmissionForm(props: SubmissionFormProps) {
       key={draft.id}
       initial={draft}
       {...props}
+      mode={mode}
+      intake={intake}
       onSwitch={(next) => setDraft(next)}
       onClose={() => {
         refreshDrafts();
@@ -275,7 +298,9 @@ function DraftEditor({
   methodologyDiagrams,
   onSwitch,
   onClose,
+  intake,
 }: SubmissionFormProps & {
+  intake: IntakeAvailability | null;
   initial: Draft;
   onSwitch: (draft: Draft) => void;
   onClose: () => void;
@@ -403,14 +428,34 @@ function DraftEditor({
     }),
     [config, today, pickerTaxa, ranges, publishedPhotos, country, border],
   );
+  const verifiedEmail = useSyncExternalStore(
+    subscribeVerifiedEmail,
+    readVerifiedEmail,
+    () => null,
+  );
+  const contactEmail = mode === "hosted" ? verifiedEmail?.email : undefined;
   const evaluation = useMemo(
     () =>
       evaluateSubmission(
-        { answers: draft.answers, mode, termsVersion },
+        {
+          answers: draft.answers,
+          mode,
+          termsVersion,
+          contactEmail,
+          contactNote: mode === "hosted" ? draft.curatorNote : undefined,
+        },
         context,
         draft.acknowledgements,
       ),
-    [draft.answers, draft.acknowledgements, mode, termsVersion, context],
+    [
+      draft.answers,
+      draft.acknowledgements,
+      draft.curatorNote,
+      mode,
+      termsVersion,
+      contactEmail,
+      context,
+    ],
   );
   const identification = useMemo(
     () =>
@@ -648,6 +693,56 @@ function DraftEditor({
     photoSlots: slots,
     addPhoto,
     removePhoto,
+    intake,
+    verifiedEmail,
+    setCuratorNote: (note) =>
+      change((current) => {
+        const next = { ...current };
+        if (note?.trim()) next.curatorNote = note;
+        else delete next.curatorNote;
+        return next;
+      }),
+    send: async (turnstile, onProgress) => {
+      if (!verifiedEmail) {
+        throw new IntakeRequestError(
+          "Confirm your email address with a code first.",
+          401,
+          "verify-email",
+        );
+      }
+      const firing = new Set(evaluation.warnings.map(findingKey));
+      try {
+        const sent = await sendSubmission({
+          draftId: draft.id,
+          answers: draft.answers,
+          acknowledgements: draft.acknowledgements.filter((entry) =>
+            firing.has(findingKey(entry)),
+          ),
+          termsVersion,
+          curatorNote: draft.curatorNote,
+          emailToken: verifiedEmail.token,
+          turnstile,
+          onProgress,
+        });
+        change((current) => ({
+          ...current,
+          submitted: {
+            id: sent.submissionId,
+            statusUrl: sent.statusUrl,
+            at: new Date().toISOString(),
+          },
+        }));
+        return sent;
+      } catch (error) {
+        if (
+          error instanceof IntakeRequestError &&
+          error.code === "verify-email"
+        ) {
+          forgetVerifiedEmail();
+        }
+        throw error;
+      }
+    },
   };
 
   const buildPackage = async () => {
@@ -689,7 +784,15 @@ function DraftEditor({
     mode,
     profile: identification?.profile ?? null,
   });
-  const current = steps.find((entry) => entry.step === draft.step)!;
+  const shownSteps =
+    mode === "hosted"
+      ? steps.map((entry) =>
+          entry.step === reviewStep
+            ? { ...entry, title: "Review and send" }
+            : entry,
+        )
+      : steps;
+  const current = shownSteps.find((entry) => entry.step === draft.step)!;
   const blockingByStep = new Map<number, number>();
   for (const finding of evaluation.blocking) {
     const step = stepForField(finding.field);
@@ -701,7 +804,7 @@ function DraftEditor({
       <div className="submission-form">
         <nav className="step-rail" aria-label="Submission steps">
           <ol>
-            {steps.map((entry) => {
+            {shownSteps.map((entry) => {
               const counts = completeness.steps.find(
                 (step) => step.step === entry.step,
               );
@@ -748,7 +851,7 @@ function DraftEditor({
 
         <section className="submission-step" aria-labelledby="step-heading">
           <p className="step-progress">
-            Step {draft.step} of {steps.length}
+            Step {draft.step} of {shownSteps.length}
           </p>
           <h2 id="step-heading" ref={headingRef} tabIndex={-1}>
             {current.title}

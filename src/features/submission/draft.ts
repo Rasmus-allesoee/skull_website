@@ -47,6 +47,10 @@ export interface Draft {
   touched: string[];
   /** Set once the person has opened Review: every finding is shown. */
   reviewed: boolean;
+  /** Hosted mode: a private note to the curator, sent with the submission. */
+  curatorNote?: string;
+  /** Hosted mode: set once the server stored the submission. */
+  submitted?: { id: string; statusUrl: string; at: string };
 }
 
 export function newDraft(now: Date, id = generateSubmissionId()): Draft {
@@ -92,6 +96,21 @@ export function parseDraft(value: unknown): Draft | null {
       ? draft.touched.filter((entry) => typeof entry === "string")
       : [],
     reviewed: draft.reviewed === true,
+    ...(typeof draft.curatorNote === "string"
+      ? { curatorNote: draft.curatorNote }
+      : {}),
+    ...(draft.submitted &&
+    typeof draft.submitted.id === "string" &&
+    typeof draft.submitted.statusUrl === "string" &&
+    typeof draft.submitted.at === "string"
+      ? {
+          submitted: {
+            id: draft.submitted.id,
+            statusUrl: draft.submitted.statusUrl,
+            at: draft.submitted.at,
+          },
+        }
+      : {}),
   };
 }
 

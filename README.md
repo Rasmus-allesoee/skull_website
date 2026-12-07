@@ -4,7 +4,7 @@ Skull Collection is a visual-first online natural-history museum for animal skul
 
 **Current milestone:** v1.1.0 is released at <https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.1.0> and deployed at <https://skullwebsite-xi.vercel.app>. It adds the standalone `/compare` workbench and the owner-approved preparation-guide refinement; the exact tag target and verification evidence are recorded in [docs/project_status.md](docs/project_status.md).
 
-Start at `/`, browse the catalog at `/species`, compare calibrated skull views at `/compare`, explore public specimen locations at `/map`, inspect the measurement reference at `/methodology`, open the full beginner preparation guide at `/guides/skull-preparation`, or follow the static taxonomy from `/taxonomy/class/mammals` or `/taxonomy/class/birds`. The specimen submission form previews at `/contribute/submit` (package mode: it saves a `.zip` for `pnpm submissions:ingest`; not linked from navigation). Published taxon displays include `/species/raccoon-dog` and `/species/razorbill`; exact physical records use nested URLs such as `/species/harbour-seal/specimens/SPEC-0013`.
+Start at `/`, browse the catalog at `/species`, compare calibrated skull views at `/compare`, explore public specimen locations at `/map`, inspect the measurement reference at `/methodology`, open the full beginner preparation guide at `/guides/skull-preparation`, or follow the static taxonomy from `/taxonomy/class/mammals` or `/taxonomy/class/birds`. The specimen submission form is at `/contribute/submit` (not linked from navigation). While hosted intake is closed (`SUBMISSIONS_OPEN` unset or `closed`) it saves a `.zip` for `pnpm submissions:ingest`. With `SUBMISSIONS_OPEN=open` or `owner` it confirms the email with a code and sends the submission, and `/contribute/status` shows its progress. Locally, intake uses ignored `.staging/intake-local/`, Cloudflare's Turnstile test keys and a code shown on the page. Published taxon displays include `/species/raccoon-dog` and `/species/razorbill`; exact physical records use nested URLs such as `/species/harbour-seal/specimens/SPEC-0013`.
 
 ## Project principles
 
@@ -114,7 +114,7 @@ On macOS, find the computer's active LAN IPv4 address (commonly with `ipconfig g
 | `pnpm format:check` | Verify formatting without modifying files |
 | `pnpm test` | Run unit and component tests once |
 | `pnpm test:watch` | Run Vitest in watch mode |
-| `pnpm test:e2e` | Run static-route, gallery, responsive, no-JS, performance, and accessibility journeys |
+| `pnpm test:e2e` | Run static-route, gallery, responsive, no-JS, performance, and accessibility journeys. A second server on `PLAYWRIGHT_PORT + 100` runs with hosted intake open for the hosted submission journey |
 | `pnpm check` | Run the local non-browser CI checks |
 
 `pnpm build` currently requests Next.js's supported webpack compiler explicitly. The Phase 2 Turbopack production build did not terminate reliably in the pinned local environment; the deterministic webpack build passed locally and is the CI contract until a focused toolchain update proves that workaround unnecessary.

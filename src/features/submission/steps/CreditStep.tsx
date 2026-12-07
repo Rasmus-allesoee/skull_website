@@ -15,6 +15,7 @@ import {
   TextInput,
 } from "../FormControls";
 import { useSubmissionForm } from "../formContext";
+import { EmailVerification } from "./EmailVerification";
 
 type Credit = NonNullable<SubmissionAnswers["credit"]>;
 type Consents = NonNullable<SubmissionAnswers["consents"]>;
@@ -199,7 +200,9 @@ export function CreditStep() {
           />
         )}
       </Field>
-      {mode === "hosted" ? null : (
+      {mode === "hosted" ? (
+        <EmailVerification />
+      ) : (
         <p className="step-note">
           This form saves a package file instead of sending anything. No email
           address is needed.

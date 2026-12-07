@@ -406,6 +406,7 @@
 
 .submission-page input[type="text"],
 .submission-page input[type="search"],
+.submission-page input[type="email"],
 .submission-page select,
 .submission-page textarea {
   width: 100%;
@@ -1475,4 +1476,79 @@
   .finding {
     border-left-width: 4px;
   }
+}
+
+/* Hosted intake (Gate 5): the email code, the bot check, sending, status. */
+
+.email-verification,
+.email-code {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 32rem;
+}
+
+.email-code {
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+}
+
+.email-code input {
+  max-width: 10rem;
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.2em;
+}
+
+.email-code label {
+  font-weight: 600;
+}
+
+.email-verification > button,
+.email-code > button {
+  justify-self: start;
+}
+
+.email-status:empty {
+  display: none;
+}
+
+.email-verified {
+  margin: 0;
+}
+
+.turnstile {
+  min-height: 4.1rem;
+}
+
+.send-progress {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 32rem;
+}
+
+.send-progress progress {
+  width: 100%;
+  accent-color: var(--color-accent);
+}
+
+.submission-status {
+  display: grid;
+  gap: 1rem;
+  max-width: 44rem;
+}
+
+.submission-status h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+  font-weight: 500;
+}
+
+.submission-status-message {
+  padding: 1rem 1.25rem;
+  margin: 0;
+  border-left: 0.25rem solid var(--color-accent);
+  background: var(--color-surface);
+  white-space: pre-wrap;
 }

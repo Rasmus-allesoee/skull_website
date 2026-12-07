@@ -28,6 +28,7 @@ import {
 } from "@/domain/vocabulary/criteria";
 
 import { fieldDomId, stepForField } from "../draft";
+import { SendPanel } from "./SendPanel";
 import type { FormStep } from "../draft";
 import { useSubmissionForm } from "../formContext";
 import { countryOptions } from "./LocationStep";
@@ -464,70 +465,74 @@ export function ReviewStep({
         ))}
       </div>
 
-      <section className="package-panel" aria-labelledby="package-title">
-        <h3 id="package-title">Save the submission</h3>
-        <p>
-          Submissions are not sent online yet. Save a package file with your
-          answers and photos, and send it to the curator. The curator adds it to
-          the collection with <code>pnpm submissions:ingest</code>.
-        </p>
-        {!evaluation.canSubmit ? (
-          <p className="package-locked" id="package-locked">
-            {blocking.length > 0
-              ? "Fix the problems listed above first."
-              : "Confirm each answer under “Please check” first."}
+      {mode === "hosted" ? (
+        <SendPanel onDownload={onDownload} onNext={onNext} onNew={onNew} />
+      ) : (
+        <section className="package-panel" aria-labelledby="package-title">
+          <h3 id="package-title">Save the submission</h3>
+          <p>
+            Submissions are not sent online yet. Save a package file with your
+            answers and photos, and send it to the curator. The curator adds it
+            to the collection with <code>pnpm submissions:ingest</code>.
           </p>
-        ) : null}
-        <div className="form-actions">
-          <button
-            type="button"
-            className="primary-button"
-            disabled={!evaluation.canSubmit || saving}
-            aria-describedby={
-              !evaluation.canSubmit ? "package-locked" : undefined
-            }
-            onClick={async () => {
-              setSaving(true);
-              setProblem(null);
-              try {
-                await onDownload();
-                setSaved(true);
-              } catch (error) {
-                setProblem(
-                  error instanceof Error
-                    ? error.message
-                    : "The package could not be saved.",
-                );
-              } finally {
-                setSaving(false);
-              }
-            }}
-          >
-            {saving ? "Saving the package…" : "Save the package"}
-          </button>
-        </div>
-        {problem ? (
-          <p className="finding finding-block" role="alert">
-            {problem}
-          </p>
-        ) : null}
-        {saved ? (
-          <div className="package-saved" role="status">
-            <p>
-              Saved <code>{draft.id}.zip</code>. The draft stays in this browser
-              until you delete it.
+          {!evaluation.canSubmit ? (
+            <p className="package-locked" id="package-locked">
+              {blocking.length > 0
+                ? "Fix the problems listed above first."
+                : "Confirm each answer under “Please check” first."}
             </p>
-            <div className="form-actions">
-              <button type="button" onClick={onNext}>
-                Start the next specimen from this one
-              </button>
-              <button type="button" className="text-button" onClick={onNew}>
-                Start an empty submission
-              </button>
-            </div>
+          ) : null}
+          <div className="form-actions">
+            <button
+              type="button"
+              className="primary-button"
+              disabled={!evaluation.canSubmit || saving}
+              aria-describedby={
+                !evaluation.canSubmit ? "package-locked" : undefined
+              }
+              onClick={async () => {
+                setSaving(true);
+                setProblem(null);
+                try {
+                  await onDownload();
+                  setSaved(true);
+                } catch (error) {
+                  setProblem(
+                    error instanceof Error
+                      ? error.message
+                      : "The package could not be saved.",
+                  );
+                } finally {
+                  setSaving(false);
+                }
+              }}
+            >
+              {saving ? "Saving the package…" : "Save the package"}
+            </button>
           </div>
-        ) : null}
-      </section>
+          {problem ? (
+            <p className="finding finding-block" role="alert">
+              {problem}
+            </p>
+          ) : null}
+          {saved ? (
+            <div className="package-saved" role="status">
+              <p>
+                Saved <code>{draft.id}.zip</code>. The draft stays in this
+                browser until you delete it.
+              </p>
+              <div className="form-actions">
+                <button type="button" onClick={onNext}>
+                  Start the next specimen from this one
+                </button>
+                <button type="button" className="text-button" onClick={onNew}>
+                  Start an empty submission
+                </button>
+              </div>
+            </div>
+          ) : null}
+        </section>
+      )}
     </>
   );
 }
