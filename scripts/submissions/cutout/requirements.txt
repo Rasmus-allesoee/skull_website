@@ -6,9 +6,9 @@
 # takes them from PyPI. 2.2.2 is the last PyTorch with Intel Mac wheels, so
 # NumPy stays below 2 and transformers at 4.49 (5.x needs PyTorch 2.6).
 --extra-index-url https://download.pytorch.org/whl/cpu
-torch==2.2.2 ; sys_platform == "darwin"
+torch==2.12.1+cpu ; sys_platform == "darwin"
 torchvision==0.17.2 ; sys_platform == "darwin"
-torch==2.7.1+cpu ; sys_platform != "darwin"
+torch==2.12.1+cpu ; sys_platform != "darwin"
 torchvision==0.22.1+cpu ; sys_platform != "darwin"
 numpy==1.26.4
 pillow==13.0.0
