@@ -1,3 +1,5 @@
+import { resolveSiteUrl } from "@/config/site";
+
 import { latestToday, serverRuleContext } from "./context";
 import { readIntakeEnvironment } from "./environment";
 import { createGitHubDispatcher } from "./github";
@@ -104,8 +106,16 @@ export function isSameSite(request: Request): boolean {
   ].includes(host);
 }
 
-/** The site's own origin, as the browser used it, for links in emails. */
-export function siteOrigin(request: Request): string {
+/**
+ * The site's own origin, for links in emails. Production always uses its
+ * configured address, so no request header can point a link elsewhere; a
+ * preview or local server uses the origin the browser used.
+ */
+export function siteOrigin(
+  request: Request,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): string {
+  if (env.VERCEL_ENV === "production") return resolveSiteUrl(env);
   const origin = request.headers.get("origin");
   return origin && isSameSite(request) ? origin : new URL(request.url).origin;
 }

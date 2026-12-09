@@ -85,6 +85,13 @@ export function readIntakeEnvironment(
     for (const [name, present] of required) {
       if (!present) misconfigured.push(`${name} is not set`);
     }
+    // Cloudflare's test secret passes every token without a check.
+    if (
+      siteKey === turnstileTestKeys.siteKey ||
+      secret === turnstileTestKeys.secret
+    ) {
+      misconfigured.push("Turnstile's test keys are not allowed in production");
+    }
   }
   if (
     intakeRepository &&

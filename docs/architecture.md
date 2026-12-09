@@ -92,16 +92,17 @@ Gate 5 adds the hosted intake's server side, closed by default (`SUBMISSIONS_OPE
 - **Logic.** The framework-free `src/server/submissions/intake.ts` takes every dependency as an argument, so its tests run the whole flow against fakes. It re-checks submissions with the same `evaluateSubmission`, built from the same generated data the form embeds; `next.config.ts` traces those files into the functions.
 - **Adapters** (`src/server/submissions/`):
   - **Store:** the private Blob store through OIDC, or ignored `.staging/intake-local/` when no store is connected.
-  - **Turnstile.**
+  - **Turnstile:** a token counts only for the action its widget was rendered for ("Send code" or Submit), and production refuses Cloudflare's test keys.
   - **Mail:** Gmail SMTP through Nodemailer.
   - **GitHub:** a dispatch app JWT, exchanged for an installation token limited to one repository and Contents.
   - **Signing keys:** created in the store on first use.
 - **Tokens.** Everything a browser holds is a signed token from `src/domain/submissions/tokens.ts`:
-  - email codes are derived from the key, the address and a nonce, so they need no storage;
+  - email codes are derived from the key, the address and a nonce, so they need no storage. An address must be one plain mailbox (`isEmailAddress`): display names, lists, quoting and comments are refused, so the mailer reads exactly one recipient;
   - a verified address lasts 180 days;
   - an upload token lists each allowed photo path, size and type, and the SHA-256 of the checked payload;
   - a status token sits in the link's fragment.
-- **Uploads.** Photos go from the browser straight to Blob through presigned links (`handleUploadPresigned` with `issueSignedToken`), so no Blob read-write token exists.
+- **Uploads.** Photos go from the browser straight to Blob through presigned links (`handleUploadPresigned` with `issueSignedToken`), so no Blob read-write token exists. A link can be reused while it is valid, so processing compares every photo's bytes with the SHA-256 and size the checked payload names and refuses a photo that changed.
+- **Links in emails** use the configured site address in production (`siteOrigin`), never one taken from request headers; previews and local servers use the origin the browser used.
 - **Status changes** go through `updateStatus`, which rewrites `status.json` only if it has not changed since it was read (Blob's `ifMatch`), and otherwise reads again. So a contributor's withdrawal and a workflow's move cannot overwrite each other. Every change is a state-machine event.
 - **Revisions and withdrawal.** The status token authorizes both:
   - `withdraw` works while intake is paused, until publishing starts, and dispatches `submission-withdrawn`;

@@ -34,6 +34,18 @@ describe("intake requests", () => {
     ).toBe("http://127.0.0.1:3000");
   });
 
+  it("links production emails to the configured address, whatever the headers say", () => {
+    expect(
+      siteOrigin(
+        request({ origin: "https://evil.example", host: "evil.example" }),
+        {
+          VERCEL_ENV: "production",
+          VERCEL_PROJECT_PRODUCTION_URL: "skullwebsite-xi.vercel.app",
+        },
+      ),
+    ).toBe("https://skullwebsite-xi.vercel.app");
+  });
+
   it("refuses other sites, other content types and bad JSON", async () => {
     const other = request({
       origin: "https://example.org",

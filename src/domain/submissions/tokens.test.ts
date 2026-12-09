@@ -131,6 +131,20 @@ describe("email codes", () => {
     expect(isEmailAddress("jane@example.org")).toBe(true);
     expect(isEmailAddress("jane@example")).toBe(false);
     expect(isEmailAddress("jane doe@example.org")).toBe(false);
+    expect(isEmailAddress("jens.æble+skulls@kranie-samling.dk")).toBe(true);
+    expect(isEmailAddress("o'brien@example.co.uk")).toBe(true);
+    for (const address of [
+      "jane@example.org,eve@example.org",
+      "jane<eve@example.org>",
+      '"jane"@example.org',
+      "jane@example.org>",
+      "jane(comment)@example.org",
+      "jane@exa_mple.org",
+      ".jane@example.org",
+      "jane@-example.org",
+    ]) {
+      expect(isEmailAddress(address), address).toBe(false);
+    }
     expect(constantTimeEqual("123456", "123456")).toBe(true);
     expect(constantTimeEqual("123456", "123457")).toBe(false);
     expect(constantTimeEqual("12345", "123456")).toBe(false);

@@ -26,6 +26,7 @@ import {
   rulesConfig,
 } from "../../../tests/fixtures/submissions/repository";
 import { readIntakeEnvironment } from "./environment";
+import { createTurnstileVerifier } from "./turnstile";
 import type { IntakeEnvironment } from "./environment";
 import { appJwt } from "./github";
 import {
@@ -77,7 +78,8 @@ const key: TokenKey = { id: "k1", secret: new Uint8Array(32).fill(9) };
 const now = new Date("2026-12-07T12:00:00Z");
 
 function setup(overrides: Partial<IntakeEnvironment> = {}) {
-  const store = memoryStore();
+  let clock = now;
+  const store = memoryStore(() => clock);
   const mail: OutgoingMail[] = [];
   const dispatched: [string, string, number][] = [];
   const environment: IntakeEnvironment = {
@@ -93,7 +95,6 @@ function setup(overrides: Partial<IntakeEnvironment> = {}) {
     store: "blob",
     ...overrides,
   };
-  let clock = now;
   const deps: IntakeDependencies = {
     environment,
     store,
@@ -1027,6 +1028,36 @@ describe("configuration and helpers", () => {
       "INTAKE_DISPATCH_APP_KEY is not set",
     ]);
     expect(environment.smtp?.password).toBe("abcdefghijklmnop");
+  });
+
+  it("refuses Turnstile's test keys in production", () => {
+    const environment = readIntakeEnvironment({
+      VERCEL_ENV: "production",
+      SUBMISSIONS_OPEN: "open",
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: "1x00000000000000000000AA",
+      TURNSTILE_SECRET_KEY: "1x0000000000000000000000000000000AA",
+      SMTP_USER: "sender@example.org",
+      SMTP_PASSWORD: "abcdefghijklmnop",
+      INTAKE_REPOSITORY: "owner/intake",
+      INTAKE_DISPATCH_APP_ID: "1",
+      INTAKE_DISPATCH_APP_KEY: "key",
+      BLOB_STORE_ID: "store_1",
+    });
+    expect(environment.access).toBe("closed");
+    expect(environment.misconfigured).toEqual([
+      "Turnstile's test keys are not allowed in production",
+    ]);
+  });
+
+  it("accepts a real Turnstile token only for the action it was made for", async () => {
+    const answer = (body: object) =>
+      createTurnstileVerifier("real-secret", async () => Response.json(body));
+    const check = (body: object) =>
+      answer(body).verify({ token: "token", action: "submit" });
+    expect(await check({ success: true, action: "submit" })).toBe(true);
+    expect(await check({ success: true, action: "send-code" })).toBe(false);
+    expect(await check({ success: true })).toBe(false);
+    expect(await check({ success: false, action: "submit" })).toBe(false);
   });
 
   it("uses test keys and the local store outside Vercel, and stays closed by default", () => {

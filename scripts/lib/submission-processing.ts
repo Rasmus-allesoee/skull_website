@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import path from "node:path";
 
 import sharp from "sharp";
@@ -31,8 +32,9 @@ const mediaTypes: Record<string, string> = {
 
 /**
  * Replaces what the payload says about each photo with what its bytes say.
- * A mismatch in type, size or transparency means the photo was altered or
- * the client is faulty, so it is refused. The fingerprint, subject size and
+ * A mismatch in hash, byte size, type, dimensions or transparency means the
+ * photo was altered after it was checked (an upload link can be reused while
+ * it is valid) or the client is faulty, so it is refused. The fingerprint, subject size and
  * quality statistics are always recomputed, because rules never trust
  * client-reported results. Views in `skip` (photos carried from an earlier
  * revision, whose originals are gone) keep their earlier verified answers.
@@ -51,6 +53,14 @@ export async function verifyPhotos(
     if (!photo || skip.has(view)) continue;
     const bytes = photos.get(photo.file);
     if (!bytes) throw new PackageError(`${photo.file} is missing.`);
+    if (
+      bytes.length !== photo.bytes ||
+      createHash("sha256").update(bytes).digest("hex") !== photo.sha256
+    ) {
+      throw new PackageError(
+        `${photo.file} is not the photo that was checked: its size or SHA-256 differs from the submission.`,
+      );
+    }
     const metadata = await sharp(bytes, {
       failOn: "error",
       limitInputPixels: Math.round(maxMegapixels * 1_000_000),

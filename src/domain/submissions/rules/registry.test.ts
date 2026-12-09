@@ -1171,6 +1171,19 @@ const cases: Record<string, Case[]> = {
       input: { mode: "hosted", contactEmail: "jane at example" },
       fires: true,
     },
+    {
+      name: "a display name with a second address",
+      input: {
+        mode: "hosted",
+        contactEmail: "jane<x@example.org>@example.org",
+      },
+      fires: true,
+    },
+    {
+      name: "a valid address with capitals and spaces around it",
+      input: { mode: "hosted", contactEmail: " Jane.Doe@Example.org " },
+      fires: false,
+    },
   ],
   "TERMS-VERSION": [
     {

@@ -192,9 +192,18 @@ export function normalizeEmail(value: string): string {
   return value.trim().toLowerCase();
 }
 
-/** A plausible address, as the form's CONTACT rule checks it. */
+/**
+ * A plausible address, as the form's CONTACT rule checks it. The local part
+ * allows RFC 5322's unquoted characters and letters in any script; the
+ * domain allows letters, digits and hyphens in dot-separated labels. Display
+ * names, lists, comments and quoting (`<>`, `,`, `;`, `()`, `"`) are refused,
+ * so the mailer can only ever read one recipient from it.
+ */
+const emailPattern =
+  /^[\p{L}\p{N}!#$%&'*+/=?^_`{|}~-]+(?:\.[\p{L}\p{N}!#$%&'*+/=?^_`{|}~-]+)*@(?:[\p{L}\p{N}](?:[\p{L}\p{N}-]{0,61}[\p{L}\p{N}])?\.)+[\p{L}]{2,63}$/u;
+
 export function isEmailAddress(value: string): boolean {
-  return value.length <= 320 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value);
+  return value.length <= 320 && emailPattern.test(value);
 }
 
 function assertKey(key: TokenKey) {

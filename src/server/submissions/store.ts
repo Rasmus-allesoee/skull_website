@@ -336,9 +336,12 @@ export async function writeLocalUpload(pathname: string, bytes: Uint8Array) {
 
 /**
  * An in-memory store for tests and scripts. `put` stands in for a browser
- * upload or a workflow writing a file.
+ * upload or a workflow writing a file; `clock` dates each write, so a test
+ * with its own clock sees consistent upload times.
  */
-export function createMemoryStore(): IntakeStore & {
+export function createMemoryStore(
+  clock: () => Date = () => new Date(),
+): IntakeStore & {
   files: Map<string, { bytes: Uint8Array; contentType: string; at: Date }>;
   put(pathname: string, bytes: Uint8Array | number, contentType: string): void;
 } {
@@ -355,7 +358,7 @@ export function createMemoryStore(): IntakeStore & {
     files.set(pathname, {
       bytes: new TextEncoder().encode(JSON.stringify(value)),
       contentType: "application/json",
-      at: new Date(),
+      at: clock(),
     });
     versions.set(pathname, (versions.get(pathname) ?? 0) + 1);
   };
@@ -366,7 +369,7 @@ export function createMemoryStore(): IntakeStore & {
       files.set(pathname, {
         bytes: typeof bytes === "number" ? new Uint8Array(bytes) : bytes,
         contentType,
-        at: new Date(),
+        at: clock(),
       });
       versions.set(pathname, (versions.get(pathname) ?? 0) + 1);
     },

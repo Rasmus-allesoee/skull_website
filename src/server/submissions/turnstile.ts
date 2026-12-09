@@ -39,11 +39,9 @@ export function createTurnstileVerifier(
           success?: boolean;
           action?: string;
         };
-        // Test keys answer with an empty action; real widgets echo it.
-        return (
-          result.success === true &&
-          (result.action === action || !result.action)
-        );
+        // The widget echoes its action, so a "Send code" token cannot be
+        // spent on Submit. (Test keys never reach this point.)
+        return result.success === true && result.action === action;
       } catch {
         return false;
       }

@@ -10,6 +10,7 @@ import { formatCoordinates, roundCoordinate } from "../coordinates";
 
 import { applicableFields } from "../fields";
 import type { SubmissionAnswers } from "../schema";
+import { isEmailAddress, normalizeEmail } from "../tokens";
 import { decimalPlaces } from "./measurements";
 import type { FindingDraft, RuleDefinition, RuleSubject } from "./types";
 
@@ -711,7 +712,7 @@ export const recordRules: RuleDefinition[] = [
   },
   {
     id: "CONTACT-EMAIL",
-    revision: 1,
+    revision: 2,
     scope: "field",
     severity: "block",
     title: "The email address is not valid",
@@ -720,7 +721,7 @@ export const recordRules: RuleDefinition[] = [
       mode === "hosted" &&
       contactEmail !== undefined &&
       contactEmail.trim() !== "" &&
-      !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contactEmail.trim())
+      !isEmailAddress(normalizeEmail(contactEmail))
         ? [
             {
               field: "contact.email",
