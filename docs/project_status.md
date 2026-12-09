@@ -1,12 +1,31 @@
 # Project status
 
-**Snapshot date:** 2026-11-30 (v1.2.0 released with interactive 3D models)
+**Snapshot date:** 2026-12-09 (v1.2.0 released with interactive 3D models; Dependabot alerts fixed on a local branch)
 
 **Current phase:** v1.2.0 is released from `main`. It adds the specimen 3D viewer, the `/3d` catalog and five published scans, the compact live filter panel, in-place photograph zoom, the catalog refinements, the Dependabot updates and the WCAG 2.5.3 label-in-name fixes.
 
 **Overall state:** The released baseline is [v1.2.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.2.0) at `6d986d5b1003c78fc112afb39c9bd6c5f7165eed` (merge of #43). #37 (`4457c4a`) brought in the dependency updates. Model files are served from `https://skull-collection-models.skull-collection.workers.dev`. Local verification uses Node 24.18.0 and pnpm 11.21.0.
 
-**Next action:** Review and merge the second Dependabot batch on `agent/dependabot-batch-2` (section 0.41). Collect real-phone GPU evidence for the 3D viewer (plan section 17.13). Add future models with `pnpm models:publish`.
+**Next action:** Push and merge `agent/dependabot-alerts` (section 0.42) when the owner asks; then merge `main` into `agent/specimen-submission-system`. Collect real-phone GPU evidence for the 3D viewer (plan section 17.13). Add future models with `pnpm models:publish`.
+
+## 0.42 Dependabot security alerts (2026-12-09)
+
+GitHub reported 10 open Dependabot alerts on `main` (2 high, 7 moderate, 1 low), all in transitive dependencies. Each is fixed by a patched version on `agent/dependabot-alerts`, without `overrides`:
+
+| Alerts | Package and scope | Fix |
+| --- | --- | --- |
+| #33–#38 (one high, four moderate, one low) | vite 8.2.1, development: Vitest's dev server and `launch-editor` | vite pinned as a direct dev dependency at 8.2.6. It is Vitest's peer dependency, so refreshing the lockfile could not move it |
+| #25 (high) | source-map-js 1.2.1, used by the build's CSS tooling | 1.3.0, within its range |
+| #23, #24 (moderate) | brace-expansion 1.1.18 and 5.0.9, development (ESLint) | 1.1.22 and 5.1.4, within their ranges |
+| #52 (moderate) | minimatch 10.2.6, development (typescript-eslint) | typescript-eslint and its packages move to 8.75.0 within `eslint-config-next`'s range; it depends on minimatch 11.0.12, the patched major |
+
+None of these reached a page the site serves: the site is static, and the vulnerable tools run only in development, tests and the build.
+
+### Verification for 0.42
+
+- `pnpm install --frozen-lockfile`, `pnpm check` (178 tests, every validation and fixture) and `pnpm build` pass.
+- `PLAYWRIGHT_PORT=3200 pnpm test:e2e`: 114 of 114 passed.
+- Committed locally; not pushed or merged.
 
 ## 0.41 Second Dependabot batch (2026-11-30)
 
