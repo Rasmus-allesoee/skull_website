@@ -20,6 +20,17 @@ export type IdentificationQualifier = (typeof identificationQualifiers)[number];
 export const recordSources = ["collection", "community"] as const;
 export type RecordSource = (typeof recordSources)[number];
 
+/**
+ * Why a published point is coarser than the one recorded: a community
+ * specimen of a threatened species is published at about 10 km (owner
+ * proposal P7). The reason is shown wherever the location is.
+ */
+export const coordinateGeneralizations = ["threatened_species"] as const;
+export type CoordinateGeneralization =
+  (typeof coordinateGeneralizations)[number];
+/** The smallest uncertainty radius of a generalized point, in metres. */
+export const generalizedUncertaintyM = 10_000;
+
 export const identificationConfidences = [
   "high",
   "medium",

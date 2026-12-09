@@ -34,6 +34,7 @@ const schema7TaxonHeaders = [
   ...taxonHeaders.slice(5),
 ];
 const schema8SpecimenFields = new Set([
+  "coordinate_generalization",
   "record_source",
   "submission_id",
   "identification_confidence",

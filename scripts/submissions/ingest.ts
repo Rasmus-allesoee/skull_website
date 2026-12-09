@@ -26,6 +26,7 @@ import { validatePublicMedia } from "../lib/media";
 import { fromRepositoryRoot } from "../lib/paths";
 import { loadCanonicalRecords } from "../lib/records";
 import { writeSpecimenMaster } from "../lib/specimen-derivatives";
+import { checkTaxonWithGbif } from "../../src/server/submissions/gbifCheck";
 import { cutOutSubmission, verifyPhotos } from "../lib/submission-processing";
 import {
   loadCountryBorders,
@@ -92,7 +93,7 @@ try {
   });
   const { taxonSources, specimenSources } = await loadCanonicalRecords();
 
-  const proposal = toProposal(payload, {
+  const unchecked = toProposal(payload, {
     record_source: source,
     ...(cutouts.size > 0 && {
       cutouts: Object.fromEntries(
@@ -100,6 +101,19 @@ try {
       ),
     }),
   });
+  // A community package's identification and Red List status come from
+  // GBIF itself, as in hosted publication (P7). The owner's own packages
+  // keep the form's match.
+  let proposal = unchecked;
+  if (source === "community") {
+    const checked = await checkTaxonWithGbif(
+      unchecked,
+      [...taxonSources.values()],
+      { today },
+    );
+    for (const note of checked.notes) console.warn(`Note: ${note}`);
+    proposal = checked.proposal;
+  }
   const result = ingestProposal(proposal, {
     today,
     config,

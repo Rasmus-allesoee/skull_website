@@ -470,6 +470,17 @@ export const proposalSchema = z.strictObject({
     cutouts: z
       .partialRecord(z.enum(canonicalViews), cutoutMethodSchema)
       .optional(),
+    /**
+     * The identification's IUCN Red List category as GBIF reports it, null
+     * when GBIF has none. Processing and publication look it up themselves
+     * (`src/server/submissions/gbifCheck.ts`) instead of trusting the browser, and
+     * ingest generalizes a threatened community location from it (P7).
+     */
+    iucn_category: z
+      .string()
+      .regex(/^[A-Z]{2}$/)
+      .nullable()
+      .optional(),
   }),
 });
 

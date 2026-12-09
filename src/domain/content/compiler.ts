@@ -26,7 +26,7 @@ import {
   resolveMeasurementProfile,
   ValidationError,
 } from "./types";
-import { submissionIdPattern } from "./vocabulary";
+import { generalizedUncertaintyM, submissionIdPattern } from "./vocabulary";
 
 export interface CompilationInput {
   taxa: ParsedRow<RawTaxon>[];
@@ -969,6 +969,7 @@ function transformSpecimen(
       longitude,
       precision: raw.coordinate_precision,
       uncertaintyM,
+      generalization: raw.coordinate_generalization || null,
     },
     collectorCredit: nullable(raw.collector_credit),
     contributorCredit: nullable(raw.contributor_credit),
@@ -1534,6 +1535,23 @@ function validateCoordinates(
       field: "coordinate_precision",
       rule: "Exact or approximate precision requires a coordinate pair",
       suggestion: "Provide reviewed coordinates or use unknown.",
+    });
+  }
+  if (
+    raw.coordinate_generalization &&
+    (!hasCoordinates ||
+      raw.coordinate_precision !== "approximate" ||
+      (uncertaintyM ?? 0) < generalizedUncertaintyM)
+  ) {
+    diagnostics.push({
+      source: row.source,
+      row: row.row,
+      key: raw.specimen_id,
+      field: "coordinate_generalization",
+      value: raw.coordinate_generalization,
+      rule: `A generalized point must be approximate, with an uncertainty radius of at least ${generalizedUncertaintyM} m`,
+      suggestion:
+        "Keep the generalized point that ingest wrote, or remove the generalization.",
     });
   }
 }

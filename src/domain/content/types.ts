@@ -1,5 +1,6 @@
 import type {
   AcquisitionSource,
+  CoordinateGeneralization,
   CutoutSource,
   IdentificationConfidence,
   IdentificationQualifier,
@@ -330,6 +331,8 @@ export interface SpecimenLocation {
   longitude: number | null;
   precision: "exact" | "approximate" | "unknown";
   uncertaintyM: number | null;
+  /** Why the published point is coarser than the recorded one (P7), if it is. */
+  generalization: CoordinateGeneralization | null;
 }
 
 export interface PreparationStep {

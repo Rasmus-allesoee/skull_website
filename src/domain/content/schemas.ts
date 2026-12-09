@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import {
   acquisitionSources,
+  coordinateGeneralizations,
   cutoutSources,
   identificationConfidences,
   identificationQualifiers,
@@ -77,6 +78,7 @@ export const specimenHeaders = [
   "longitude",
   "coordinate_precision",
   "coordinate_uncertainty_m",
+  "coordinate_generalization",
   "collector_credit",
   "contributor_credit",
   "owner_credit",
@@ -229,6 +231,10 @@ export const rawSpecimenSchema = z.strictObject({
   longitude: cell,
   coordinate_precision: z.enum(["exact", "approximate", "unknown"]),
   coordinate_uncertainty_m: cell,
+  coordinate_generalization: z.union([
+    z.literal(""),
+    z.enum(coordinateGeneralizations),
+  ]),
   collector_credit: cell,
   contributor_credit: cell,
   owner_credit: cell,

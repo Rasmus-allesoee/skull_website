@@ -1,4 +1,5 @@
 import type { Measurement, PartialDate, TaxonRecord } from "./types";
+import type { CoordinateGeneralization } from "./vocabulary";
 
 const months = [
   "January",
@@ -80,4 +81,15 @@ export function formatCoordinate(
   const suffix =
     axis === "latitude" ? (value >= 0 ? "N" : "S") : value >= 0 ? "E" : "W";
   return `${Math.abs(value).toFixed(4)}° ${suffix}`;
+}
+
+const generalizationLabels: Record<CoordinateGeneralization, string> = {
+  threatened_species: "Generalized to about 10 km to protect the species",
+};
+
+/** The public reason a point is coarser than the recorded one (P7). */
+export function coordinateGeneralizationLabel(
+  generalization: CoordinateGeneralization,
+): string {
+  return generalizationLabels[generalization];
 }

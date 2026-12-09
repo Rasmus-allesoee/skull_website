@@ -42,6 +42,9 @@ export function buildMapProjection(
           hasCoordinates && specimen.location.precision === "approximate"
             ? specimen.location.uncertaintyM
             : null,
+        coordinateGeneralization: hasCoordinates
+          ? specimen.location.generalization
+          : null,
         locationLabel: specimen.location.label,
         acquisitionDate: specimen.acquisitionDate,
         sex: specimen.sex,

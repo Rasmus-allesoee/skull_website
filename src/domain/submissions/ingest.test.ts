@@ -71,6 +71,16 @@ const goldenCases: Record<string, () => Proposal> = {
     proposal(collectionFoxAnswers(), { record_source: "collection" }),
   "community-mammal-new-species": () => proposal(communityLynxAnswers()),
   "community-bird-new-genus": () => proposal(communityCrowAnswers()),
+  // P7: an exact pin for a threatened species, published generalized.
+  "community-mammal-threatened": () => {
+    const answers = communityLynxAnswers();
+    answers.location!.point = {
+      latitude: 63.2457,
+      longitude: 14.6312,
+      precision: "exact",
+    };
+    return proposal(answers, { iucn_category: "EN" });
+  },
   "community-bird-family": () =>
     proposal(communityGullAnswers(), {
       identified_by_curator: true,
@@ -216,6 +226,61 @@ describe("ingest golden cases", () => {
   });
 });
 
+describe("threatened species (P7)", () => {
+  const specimenOf = (value: Proposal) =>
+    JSON.parse(
+      ingestProposal(value, context).files.find((file) =>
+        file.path.startsWith("content/specimens/"),
+      )!.contents,
+    );
+
+  it("publishes a community location at about 10 km, labelled", () => {
+    const answers = communityLynxAnswers();
+    answers.location!.point = {
+      latitude: 63.2457,
+      longitude: 14.6312,
+      precision: "exact",
+    };
+    const specimen = specimenOf(proposal(answers, { iucn_category: "EN" }));
+    expect(specimen).toMatchObject({
+      latitude: 63.25,
+      coordinate_precision: "approximate",
+      coordinate_uncertainty_m: 10000,
+      coordinate_generalization: "threatened_species",
+    });
+    expect(specimen.longitude).not.toBe(14.6312);
+    // A coarser radius the contributor chose stays.
+    answers.location!.point.precision = "100km";
+    expect(
+      specimenOf(proposal(answers, { iucn_category: "VU" })),
+    ).toMatchObject({
+      coordinate_uncertainty_m: 100000,
+      coordinate_generalization: "threatened_species",
+    });
+  });
+
+  it("trusts GBIF's answer to the server, not the browser's", () => {
+    const answers = communityLynxAnswers();
+    answers.identification!.taxon = {
+      ...lynxMatch,
+      match: { ...lynxMatch.match, iucn_category: "EN" },
+    };
+    const specimen = specimenOf(proposal(answers, { iucn_category: "LC" }));
+    expect(specimen.latitude).toBe(63.2);
+    expect(specimen.coordinate_generalization).toBeUndefined();
+  });
+
+  it("leaves the owner's own specimens as recorded", () => {
+    const specimen = specimenOf(
+      proposal(collectionFoxAnswers(), {
+        record_source: "collection",
+        iucn_category: "EN",
+      }),
+    );
+    expect(specimen.coordinate_generalization).toBeUndefined();
+  });
+});
+
 describe("ingest refusals", () => {
   const refuses = (
     proposalValue: Proposal,
@@ -281,16 +346,11 @@ describe("ingest refusals", () => {
     );
   });
 
-  it("refuses a fine community location for a threatened species (P7)", () => {
-    const answers = communityLynxAnswers();
-    answers.identification!.taxon = {
-      ...lynxMatch,
-      match: { ...lynxMatch.match, iucn_category: "EN" },
-    };
-    answers.location!.point!.precision = "1km";
-    refuses(proposal(answers), /threatened species/);
-    answers.location!.point!.precision = "10km";
-    expect(() => ingestProposal(proposal(answers), context)).not.toThrow();
+  it("refuses a community location whose Red List status GBIF has not checked (P7)", () => {
+    refuses(
+      proposal(communityLynxAnswers(), { iucn_category: undefined }),
+      /has not been checked with GBIF/,
+    );
   });
 
   it("refuses a reviewed slug that is already used", () => {

@@ -143,8 +143,11 @@ export interface ReviewSummary {
   identification: {
     kind: "collection" | "gbif" | "unmatched" | null;
     detail: string | null;
-    iucnCategory: string | null;
+    /** GBIF's category as the server looked it up; undefined when it could not. */
+    iucnCategory: string | null | undefined;
     threatened: boolean;
+    /** What the server's GBIF check found that the curator should know. */
+    notes: string[];
   };
   ruleset: string;
   findings: ReviewFinding[];
@@ -294,9 +297,20 @@ export function renderReviewReport(summary: ReviewSummary): string {
   );
   if (id.iucnCategory) {
     push(
-      `- IUCN Red List: ${escapeMarkdown(id.iucnCategory)}${id.threatened ? " (threatened: a community location is published at about 10 km)" : ""}`,
+      `- IUCN Red List (checked with GBIF): ${escapeMarkdown(id.iucnCategory)}${
+        id.threatened
+          ? summary.recordSource === "community"
+            ? " — threatened, so the location is published generalized to about 10 km. Check that the place name and the story do not say more."
+            : " — threatened; the collection's own location is published as recorded."
+          : ""
+      }`,
+    );
+  } else if (id.iucnCategory === undefined && id.kind !== "unmatched") {
+    push(
+      "- IUCN Red List: not checked yet; publication checks it with GBIF before anything is published.",
     );
   }
+  for (const note of id.notes) push(`- ${escapeMarkdown(note)}`);
   push("");
 
   push("## Location", "");

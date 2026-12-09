@@ -24,6 +24,7 @@ const summary = (overrides: Partial<ReviewSummary> = {}): ReviewSummary => ({
     detail: null,
     iucnCategory: null,
     threatened: false,
+    notes: [],
   },
   ruleset: "rules-v1",
   findings: [
@@ -120,6 +121,37 @@ describe("the review pull request", () => {
         summary({ ingest: { ok: false, message: "x" }, photos: [] }),
       ),
     ).toContain("needs-attention");
+  });
+
+  it("reports the server's Red List check and its notes", () => {
+    const threatened = renderReviewReport(
+      summary({
+        identification: {
+          kind: "gbif",
+          detail: null,
+          iucnCategory: "EN",
+          threatened: true,
+          notes: ["GBIF matches @x to Lynx lynx (2435240)."],
+        },
+      }),
+    );
+    expect(threatened).toContain(
+      "IUCN Red List (checked with GBIF): EN — threatened, so the location is published generalized to about 10 km.",
+    );
+    expect(threatened).not.toContain("@x");
+    expect(
+      renderReviewReport(
+        summary({
+          identification: {
+            kind: "gbif",
+            detail: null,
+            iucnCategory: undefined,
+            threatened: false,
+            notes: [],
+          },
+        }),
+      ),
+    ).toContain("IUCN Red List: not checked yet");
   });
 
   it("relays only the text under a To contributor heading", () => {

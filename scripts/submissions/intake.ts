@@ -54,6 +54,10 @@ import type {
 import { buildContent } from "../lib/content";
 import { cutoutPython } from "../lib/cutout";
 import {
+  checkTaxonWithGbif,
+  GbifCheckError,
+} from "../../src/server/submissions/gbifCheck";
+import {
   httpIntakeClient,
   IntakeApiError,
   localIntakeClient,
@@ -472,15 +476,31 @@ async function prepare() {
       ),
     }),
   });
+  // The identification and its Red List status, as GBIF tells the server
+  // (P7). Publication checks again, so GBIF being down only delays that.
+  let checked = proposal;
+  let gbifNotes: string[] = [];
+  try {
+    const { taxonSources } = await loadCanonicalRecords();
+    ({ proposal: checked, notes: gbifNotes } = await checkTaxonWithGbif(
+      proposal,
+      [...taxonSources.values()],
+      { today },
+    ));
+  } catch (error) {
+    if (!(error instanceof GbifCheckError)) throw error;
+    gbifNotes = [`${error.message} Publication checks GBIF again.`];
+  }
   const summary = await summarize(
-    proposal,
+    checked,
     submission.has_curator_note,
     reviewPhotos,
     cut.sheet ? `r${revision}/cutouts.jpg` : null,
+    gbifNotes,
   );
   await writeFile(
     path.join(reviewDirectory, "proposal.json"),
-    `${JSON.stringify(proposal, null, 2)}\n`,
+    `${JSON.stringify(checked, null, 2)}\n`,
   );
   await writeFile(
     path.join(reviewDirectory, "report.md"),
@@ -529,6 +549,7 @@ async function summarize(
   hasCuratorNote: boolean,
   photos: ReviewPhoto[],
   sheet: string | null,
+  gbifNotes: string[] = [],
 ): Promise<ReviewSummary> {
   const context = await ingestContext();
   let ingest: ReviewSummary["ingest"];
@@ -592,7 +613,7 @@ async function summarize(
     };
   });
   const answers = proposal.answers;
-  const choice = answers.identification?.taxon;
+  const choice = proposal.review.taxon ?? answers.identification?.taxon;
   const resolved = resolveIdentification(
     choice,
     collectionTaxaFromSources(context.taxa, context.specimens),
@@ -616,8 +637,10 @@ async function summarize(
         choice?.kind === "gbif"
           ? `match ${choice.match.match_type}, ${choice.match.status}, confidence ${choice.match.confidence}${choice.entered_name ? `; entered as ${choice.entered_name}` : ""}`
           : null,
-      iucnCategory: resolved?.iucnCategory ?? null,
-      threatened: isThreatened(resolved?.iucnCategory ?? null),
+      // Only the server's own GBIF check counts (P7).
+      iucnCategory: proposal.review.iucn_category,
+      threatened: isThreatened(proposal.review.iucn_category ?? null),
+      notes: gbifNotes,
     },
     ruleset: evaluation.ruleset,
     findings,
@@ -743,7 +766,11 @@ async function publish() {
     .split(/[\s,]+/)
     .filter((value) => /^(?:TAX|SPEC)-\d{4,}$/.test(value));
   const context = await ingestContext(reserved);
-  const result = ingestProposal(chosen, context);
+  // GBIF is asked again here, so a taxon the curator changed in review is
+  // checked too, and nothing is published unchecked (P7).
+  const checked = await checkTaxonWithGbif(chosen, context.taxa, { today });
+  for (const note of checked.notes) console.log(`::warning::${note}`);
+  const result = ingestProposal(checked.proposal, context);
   const written: string[] = [];
   try {
     for (const file of result.files) {

@@ -171,6 +171,7 @@ Condition records preservation/completeness, while pathology and trauma record s
 | `longitude` | decimal | Conditional | WGS84, range -180 to 180; paired with latitude |
 | `coordinate_precision` | enum | Conditional | `exact` or `approximate`; required with coordinates; omitted means `unknown` |
 | `coordinate_uncertainty_m` | non-negative number | No | Optional uncertainty radius |
+| `coordinate_generalization` | enum | No | Why the published point is coarser than the recorded one: `threatened_species` (owner proposal P7). Only ingest writes it; it requires `approximate` coordinates with a radius of at least 10,000 m, and every page and map popup that shows the location says "Generalized to about 10 km to protect the species". Omitted means not generalized |
 | `collector_credit` | public string | No | Person/source credit approved for display |
 | `contributor_credit` | public string | Conditional | Required for `community` records and forbidden for `collection` records: the public credit name the contributor chose |
 | `owner_credit` | public string | Yes | Current public owner/collection credit |
@@ -533,7 +534,7 @@ The owner approved exact public coordinates when known. Therefore:
 - `unknown` means no point is generated;
 - precision is never downgraded silently as privacy theatre, and never upgraded through geocoding;
 - a submitted map pin is published where the person placed it, and the chosen precision is the uncertainty radius around it; the form says so before submission and never moves the pin (owner decision Q2, 2026-12-02, in the [submission plan](plans/specimen-submission-system.md) section 16);
-- sensitive-species or contributor requests may later require an explicit policy/record exception before publication; and
+- a community specimen of a threatened species (IUCN VU, EN or CR, as GBIF reports it to the server) is published at the centre of a grid cell about 11 km across, with a radius of at least 10 km and `coordinate_generalization: threatened_species`, which is shown wherever the location is (owner proposal P7). This is the one deliberate downgrade, and it is always labelled; the owner's own specimens keep their recorded point. Contributor requests may later need a similar explicit exception; and
 - locality text and coordinate display are reviewed together for accidental private-address disclosure.
 
 ## 15. Validation rules
@@ -660,7 +661,7 @@ The [specimen submission plan](plans/specimen-submission-system.md) adds one way
 
 - **Submission ID:** `SUB-` plus ten Crockford base-32 characters (50 random bits), for example `SUB-7K3Q9XM2A4`. It names a submission in links, the review repository and the published record's `submission_id`; it grants no access by itself. Typed IDs are normalized for case and the look-alikes I, L and O.
 - **Payload** (`submissionPayloadSchema`, schema version 1): what the form saves. `answers` hold the person's answers in the form's own terms (a measurement method rather than a status, a precision chip rather than an uncertainty radius). Every answer is optional in the schema, so drafts parse; completeness is decided by the field registry and the rules. The payload also carries the submission ID, revision, mode (`hosted` or `package`), date, the ruleset identifier, the accepted terms version, acknowledged warnings and, in hosted mode only, `contact` (email and a private note).
-- **Proposal** (`proposalSchema`): the payload without `contact`, plus the curator's `review` block: record source, an optional taxon override, confirmed identification, reference status, non-standard views, the new taxon's slug and names, and automatic cut-out methods. Proposals hold no personal data.
+- **Proposal** (`proposalSchema`): the payload without `contact`, plus the curator's `review` block: record source, an optional taxon override, confirmed identification, reference status, non-standard views, the new taxon's slug and names, automatic cut-out methods, and `iucn_category`, the Red List category GBIF gave the server (null when GBIF lists none). The server's GBIF check also replaces a browser's GBIF match that differs from GBIF's own answer, through the taxon override. Proposals hold no personal data.
 
 ### From answers to a record
 
@@ -674,7 +675,7 @@ The [specimen submission plan](plans/specimen-submission-system.md) adds one way
 | Measurement + method | `{ value, status }`: calipers → `measured`, ruler or tape → `approximate`. A Poor or Fragmentary skull records the greatest length of what remains as its skull length, so its lateral photo keeps a calibration (owner decision Q1) |
 | Observation Yes / No / Not assessed | `yes`, `no`, or omitted |
 | How obtained "Unknown"; country "Unknown" | Omitted |
-| Map point + precision chip | The pin as placed, kept to seven decimals and never snapped (owner decision Q2); Exact → `exact` without a radius; about 100 m, 1 km, 10 km, 25 km or 100 km → `approximate` with that radius |
+| Map point + precision chip | The pin as placed, kept to seven decimals and never snapped (owner decision Q2); Exact → `exact` without a radius; about 100 m, 1 km, 10 km, 25 km or 100 km → `approximate` with that radius. A threatened species' community point is generalized instead (section 14, P7): the centre of its grid cell, `approximate`, the larger of 10,000 m and the chosen radius, and `coordinate_generalization: threatened_species` |
 | Already cleaned | No preparation fields |
 | Cleaning time + unit | Defleshing and degreasing in days, whitening in hours. Days, weeks and hours convert exactly and keep their status; months convert at the average month (30.44 days), rounded to whole days and always `approximate`. Drafts and packages saved before 2026-12-04 used `defleshing_days`, `degreasing_days` and `whitening_hours`; they still read, as durations in that unit |
 | Credit name; photographer | `owner_credit`, `specimen_credit` and, for community records, `contributor_credit`; `media_credit` is the photographer when named |
@@ -684,7 +685,7 @@ The [specimen submission plan](plans/specimen-submission-system.md) adds one way
 
 Photos with a background are cut out automatically before the rules run ([ADR 0018](decisions/0018-automatic-cutouts-python-worker.md)). The checking model (u2netp, [ADR 0019](decisions/0019-checking-model-in-the-form-and-trimmed-cutouts.md)) then trims both cut-out models' masks to the skull it finds, which removes the stands and reflections BiRefNet keeps; a trim that would remove more than 30% of the cut-out is not applied and the reason `subject` asks for a person's decision. Processing fills in the photo's `cutout`: `method`, `outcome` (`clean`, `rough-edge` or `retake`), `reasons` (`empty`, `edge`, `reflection`, `disagreement`, `light-background`, `subject`) and `signals` (edge contact, the two models' agreement, the mirror correlation under lateral and oblique views, the luminance just outside the mask, and the foreground share), all measured after the trim. It also re-measures `fingerprint`, `subject` and `quality` from the cut-out, so `quality.mask` becomes `alpha`. A package's own values are never trusted. The media declaration's `cutout_method` is `birefnet-dynamic@2803060` for a cut-out used as is, `birefnet-dynamic-rough@2803060` for the rough edge, and `birefnet-dynamic-reflection-cut@2803060` when the owner cut at a reflection's mirror line. A trimmed cut-out names the checker too: `birefnet-dynamic-u2netp@2803060.309c846`, `birefnet-dynamic-u2netp-rough@2803060.309c846` and `birefnet-dynamic-u2netp-reflection-cut@2803060.309c846`.
 
-System fields: `publication_status` published, `uploaded_on` and the new taxon's `published_on` and `updated_on` are the ingest date. Ingest refuses, with a reason: an unresolved name; a photo without transparency and without an automatic cut-out; a community location finer than 10 km for a threatened species (P7, implemented with hosted intake); a link to an unpublished taxon.
+System fields: `publication_status` published, `uploaded_on` and the new taxon's `published_on` and `updated_on` are the ingest date. Ingest refuses, with a reason: an unresolved name; a photo without transparency and without an automatic cut-out; a community location whose Red List category GBIF has not given the server (`review.iucn_category`, set by `src/server/submissions/gbifCheck.ts` in processing, publication and community package ingest); a link to an unpublished taxon.
 
 ### Rules and thresholds
 

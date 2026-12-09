@@ -224,7 +224,7 @@ export const identificationRules: RuleDefinition[] = [
         ? [
             {
               field: "location.point",
-              message: `This species is listed as threatened (IUCN ${identification.iucnCategory}). Its public location will be shown at about 10 km precision.`,
+              message: `This species is listed as threatened (IUCN ${identification.iucnCategory}). Its public location will be shown generalized to about 10 km, so keep the place name and your story general too, such as the nearest town.`,
             },
           ]
         : [],

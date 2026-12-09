@@ -1,4 +1,5 @@
 import type { CompiledCollection, PartialDate } from "@/domain/content/types";
+import type { CoordinateGeneralization } from "@/domain/content/vocabulary";
 
 export const mapProjectionVersion = 2 as const;
 
@@ -28,6 +29,7 @@ export interface MapRecord {
   plotLongitude: number | null;
   coordinatePrecision: CoordinatePrecision;
   coordinateUncertaintyM: number | null;
+  coordinateGeneralization: CoordinateGeneralization | null;
   locationLabel: string | null;
   acquisitionDate: PartialDate;
   sex: string;

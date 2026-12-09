@@ -10,6 +10,7 @@ import {
 } from "./types";
 import {
   acquisitionSources,
+  coordinateGeneralizations,
   identificationConfidences,
   identificationQualifiers,
   identifiers,
@@ -291,6 +292,7 @@ export const specimenSourceSchema = z.strictObject({
   longitude: z.number().optional(),
   coordinate_precision: z.enum(["exact", "approximate"]).optional(),
   coordinate_uncertainty_m: z.number().optional(),
+  coordinate_generalization: z.enum(coordinateGeneralizations).optional(),
   collector_credit: text.optional(),
   contributor_credit: text.optional(),
   owner_credit: text,
@@ -395,6 +397,7 @@ export function specimenSourceToRaw(
     longitude: numberCell(source.longitude),
     coordinate_precision: source.coordinate_precision ?? "unknown",
     coordinate_uncertainty_m: numberCell(source.coordinate_uncertainty_m),
+    coordinate_generalization: source.coordinate_generalization ?? "",
     collector_credit: source.collector_credit ?? "",
     contributor_credit: source.contributor_credit ?? "",
     owner_credit: source.owner_credit,
@@ -536,6 +539,7 @@ export function rawSpecimenToSource(
       longitude: numberValue(raw.longitude),
       coordinate_precision: notDefault(raw.coordinate_precision, "unknown"),
       coordinate_uncertainty_m: numberValue(raw.coordinate_uncertainty_m),
+      coordinate_generalization: raw.coordinate_generalization,
       collector_credit: raw.collector_credit,
       contributor_credit: raw.contributor_credit,
       owner_credit: raw.owner_credit,

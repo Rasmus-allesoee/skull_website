@@ -104,6 +104,41 @@ export function roundCoordinate(value: number): number {
   return Math.round(value * 1e7) / 1e7;
 }
 
+/** Height of a generalization cell in degrees of latitude, about 11.1 km. */
+const cellDegrees = 0.1;
+
+/**
+ * Generalizes a point for a threatened species (owner proposal P7): the
+ * centre of a grid cell about 11 km on each side. Cells are 0.1° of
+ * latitude high, and as wide in kilometres at their own latitude, so the
+ * centre reveals no more than about 10 km in either direction and is never
+ * more than about 7.9 km from the real point (half the cell's diagonal),
+ * inside a 10 km uncertainty radius. The same point always gives the same
+ * centre, so republishing never reveals more.
+ */
+export function generalizePoint({
+  latitude,
+  longitude,
+}: Coordinates): Coordinates {
+  const row = Math.min(
+    Math.floor((latitude + 90) / cellDegrees),
+    180 / cellDegrees - 1,
+  );
+  const centreLatitude = -90 + (row + 0.5) * cellDegrees;
+  const width = Math.min(
+    360,
+    cellDegrees / Math.cos((centreLatitude * Math.PI) / 180),
+  );
+  const column = Math.floor((longitude + 180) / width);
+  const start = -180 + column * width;
+  // The last cell before the antimeridian may be narrower than the rest.
+  const centreLongitude = (start + Math.min(start + width, 180)) / 2;
+  return {
+    latitude: Math.round(centreLatitude * 1e4) / 1e4,
+    longitude: Math.round(centreLongitude * 1e4) / 1e4,
+  };
+}
+
 /** A plain `55.3400000, 8.4500000`-style label without trailing zeros. */
 export function formatCoordinates({ latitude, longitude }: Coordinates) {
   const format = (value: number) =>

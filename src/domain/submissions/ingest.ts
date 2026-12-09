@@ -19,6 +19,7 @@ import type {
 } from "@/domain/content/sources";
 import { canonicalViews } from "@/domain/content/types";
 import type { CanonicalView } from "@/domain/content/types";
+import { generalizedUncertaintyM } from "@/domain/content/vocabulary";
 import type { TaxonRank } from "@/domain/content/vocabulary";
 import { formatScientificIdentification } from "@/domain/content/display";
 import { pointPrecisionChoices } from "@/domain/vocabulary/choices";
@@ -26,6 +27,7 @@ import { collectionCommonName } from "@/domain/taxonomy/common-names";
 import { gbifMatchEndpoint } from "@/domain/taxonomy/gbif";
 
 import type { CountryBorders } from "./borders";
+import { generalizePoint } from "./coordinates";
 import type { RulesConfig } from "./config";
 import {
   collectionTaxaFromSources,
@@ -174,19 +176,20 @@ export function ingestProposal(
       `${proposal.submission_id}: "${choice.scientific_name}" was not found. Resolve it by setting review.taxon to a collection taxon or a GBIF match.`,
     );
   }
+  // A threatened species' community location is published at about 10 km
+  // (P7), judged from the Red List category GBIF gave the server, never the
+  // browser's (`src/server/submissions/gbifCheck.ts`).
   const community = review.record_source === "community";
   const point = answers.location?.point;
-  if (
-    community &&
-    point &&
-    isThreatened(identification.iucnCategory) &&
-    (pointPrecisionChoices.find((choice) => choice.value === point.precision)
-      ?.uncertaintyM ?? 0) < 10000
-  ) {
+  if (community && point && review.iucn_category === undefined) {
     throw new IngestError(
-      `${proposal.submission_id}: a threatened species (IUCN ${identification.iucnCategory}) needs a community location of about 10 km or coarser (owner proposal P7). Generalization is implemented with hosted intake (Gate 5); until then, set the point precision to 10 km or coarser in the proposal.`,
+      `${proposal.submission_id}: the species' IUCN Red List category has not been checked with GBIF, so its community location cannot be published yet. Publication checks it; in package mode, ingest checks it.`,
     );
   }
+  const generalize =
+    community &&
+    point !== undefined &&
+    isThreatened(review.iucn_category ?? null);
 
   const usedIds = [
     ...context.taxa.map((taxon) => taxon.taxon_id),
@@ -247,6 +250,7 @@ export function ingestProposal(
     taxon,
     identification,
     context,
+    generalize,
   );
   files.push({
     path: `content/specimens/${specimenId}.json`,
@@ -503,6 +507,8 @@ function buildSpecimen(
   >,
   identification: ResolvedIdentification,
   context: IngestContext,
+  /** Publish the point generalized to about 10 km (P7). */
+  generalize: boolean,
 ): SpecimenSource {
   const { review } = proposal;
   const community = review.record_source === "community";
@@ -515,6 +521,7 @@ function buildSpecimen(
   const precision = point
     ? pointPrecisionChoices.find((choice) => choice.value === point.precision)!
     : null;
+  const shown = point && generalize ? generalizePoint(point) : point;
 
   const measurements = Object.fromEntries(
     Object.entries(answers.measurements?.values ?? {})
@@ -575,10 +582,13 @@ function buildSpecimen(
         location.country && location.country !== "unknown"
           ? location.country
           : undefined,
-      latitude: point ? roundCoordinate(point.latitude) : undefined,
-      longitude: point ? roundCoordinate(point.longitude) : undefined,
-      coordinate_precision: precision?.precision,
-      coordinate_uncertainty_m: precision?.uncertaintyM ?? undefined,
+      latitude: shown ? roundCoordinate(shown.latitude) : undefined,
+      longitude: shown ? roundCoordinate(shown.longitude) : undefined,
+      coordinate_precision: generalize ? "approximate" : precision?.precision,
+      coordinate_uncertainty_m: generalize
+        ? Math.max(precision?.uncertaintyM ?? 0, generalizedUncertaintyM)
+        : (precision?.uncertaintyM ?? undefined),
+      coordinate_generalization: generalize ? "threatened_species" : undefined,
       collector_credit: clean(location.found_by),
       contributor_credit: community ? credit : undefined,
       owner_credit: credit,

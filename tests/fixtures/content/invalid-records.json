@@ -60,5 +60,17 @@
       "A family-level taxon's scientific name must equal its family name",
       "A family-level taxon uses the slug {family_slug}-indet"
     ]
+  },
+  {
+    "name": "generalized location that is not approximate to 10 km",
+    "taxon_mutations": {},
+    "specimen_mutations": {
+      "coordinate_generalization": "threatened_species",
+      "coordinate_precision": "exact",
+      "coordinate_uncertainty_m": ""
+    },
+    "expected_rules": [
+      "A generalized point must be approximate, with an uncertainty radius of at least 10000 m"
+    ]
   }
 ]

@@ -262,6 +262,30 @@ describe("exhibit components", () => {
     );
   });
 
+  it("labels a location generalized to protect a threatened species (P7)", () => {
+    render(
+      <CollectionRecord
+        specimen={{
+          ...exhibit.specimen,
+          location: {
+            ...exhibit.specimen.location,
+            latitude: 63.25,
+            longitude: 14.7352,
+            precision: "approximate",
+            uncertaintyM: 10_000,
+            generalization: "threatened_species",
+          },
+        }}
+        measurementProfile="mammal"
+      />,
+    );
+    expect(
+      screen.getByText("Coordinates", { selector: "dt" }).nextElementSibling,
+    ).toHaveTextContent(
+      "Approximate location · generalized to about 10 km to protect the species · uncertainty radius 10,000 m",
+    );
+  });
+
   it("renders the bird measurement profile without mammal-only rows", async () => {
     const user = userEvent.setup();
     const notApplicable = {

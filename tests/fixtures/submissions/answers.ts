@@ -332,6 +332,7 @@ export function proposal(
     terms_version: termsVersion,
     answers,
     acknowledgements: [],
-    review: { record_source: "community", ...review },
+    // Processing has checked the Red List category with GBIF: none listed.
+    review: { record_source: "community", iucn_category: null, ...review },
   };
 }
