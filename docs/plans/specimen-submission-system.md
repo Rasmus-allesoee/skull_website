@@ -2,7 +2,7 @@
 
 **Status:** Approved by the owner on 2026-12-01, with the recommended answer to every proposal in section 16 (P1–P12). Implementation proceeds gate by gate on `agent/specimen-submission-system`. Approval does not by itself authorize external accounts, secrets, pushing, merging or deploying (section 1); the owner authorized the Gate 5 service setup on 2026-12-07.
 
-**Created:** 2026-11-30. **Last reviewed:** 2026-12-07.
+**Created:** 2026-11-30. **Last reviewed:** 2026-12-09.
 
 **Branch:** `agent/specimen-submission-system` (from `main` at `cc4f89d`).
 
@@ -438,7 +438,7 @@ Every warning names the problem, shows where it was found (a heat-map overlay fo
   - **Implemented 2026-12-04 (Gate 3) as LOC-OUTSIDE.** The owner approved the download of Natural Earth's 1:50m admin-0 countries (version 5.1.1, 0.8 MB, public domain). `pnpm submissions:borders <zip>` simplifies them (Douglas–Peucker at 3 km, two decimals) into the reviewed `content/submissions/country-borders.json` (237 countries, 39k vertices, 0.5 MB). The content build writes one file per code to `public/generated/country-borders/`, and the form fetches only the chosen country (Denmark: 1.5 KB). Ingest loads them all.
   - The buffer is `location.country_buffer_km` (25), widened to the chosen precision's radius, because a pin may lie anywhere within its stated uncertainty. Beyond it the rule warns with the distance ("far" beyond 1,000 km, where the local projection is only approximate). It tries, in order, swapping latitude and longitude, and a lost minus sign for west or south; the first reading that lands in the country becomes a one-click fix that keeps the precision.
   - Territories that Natural Earth draws inside another country (French Guiana, Réunion, Guadeloupe, Martinique and Mayotte in France; Svalbard in Norway; Bonaire in the Netherlands; Cocos and Christmas Islands in Australia) use that shape. Somaliland and Northern Cyprus join Somalia and Cyprus. Bouvet Island, Tokelau, the US Minor Outlying Islands and Gibraltar have no shape of their own, so they are not checked.
-- Threatened species (IUCN Vulnerable, Endangered or Critically Endangered from the GBIF match): tip to the contributor about public precision; the owner sees the status; the publication policy is P7.
+- Threatened species (IUCN Vulnerable, Endangered or Critically Endangered from the GBIF match): tip to the contributor about public precision; the owner sees the status; the publication policy is P7. The tip uses the browser's match; processing and publication ask GBIF again, and only that answer decides (section 10.5).
 - Legal possession and "not human" are attested by consent; human remains are refused by the identification rule regardless.
 - The photo's capture date may prefill "date photographed" with visible confirmation. Location is never taken from photo metadata: photos of cleaned skulls are usually taken at home, so EXIF GPS would reveal the contributor's address.
 
@@ -702,6 +702,30 @@ Every other page keeps its current policy. The intake API accepts only same-orig
 
 Accepted: mammal and bird skulls that the contributor legally holds and photographed (or has permission to use). Not accepted: human remains; specimens the contributor cannot lawfully possess; photos taken from the internet; living or freshly killed animals; anything obtained by harming an animal for this purpose. Hunting and roadkill remain acceptable sources, as in the collection. The owner may decline any submission without giving more than a short reason.
 
+### 10.5 Security review of the whole intake (2026-12-09)
+
+The agent reviewed every route handler, the tokens, the store, the workflow API and its GitHub token check, the review repositories' workflows, the review report, processing and ingest against section 10.1, and the Vercel and GitHub settings in the [setup record](specimen-submission-setup.md).
+
+**Found and fixed:**
+
+| Finding | Fix |
+| --- | --- |
+| The IUCN category and the whole GBIF match came from the contributor's browser, so they could be forged or stale, and a taxon already in the collection was never checked at all. P7 and every new taxon depended on them | Processing, publication and community package ingest ask GBIF themselves (`src/server/submissions/gbifCheck.ts`). GBIF's answer replaces a differing browser match, and its category is stored as `review.iucn_category`, from which ingest generalizes (P7, section 16) |
+| A presigned upload link can be reused while it is valid, so a photo could be replaced after the browser checked it | Processing compares each photo's SHA-256 and byte size with the checked payload and refuses a changed photo |
+| The email syntax allowed display names and lists (`jane<eve@example.org>`), which the mailer reads as another recipient | `isEmailAddress` accepts one plain mailbox only; CONTACT-EMAIL (revision 2) uses it |
+| A real Turnstile answer without an action passed, and production would have run with Cloudflare's always-passing test keys | The action must match; production with test keys reports intake closed |
+| Links in emails took their origin from request headers | Production uses the configured site address |
+| The dispatch app's private key was readable by every preview deployment, including Dependabot's branches, and it can write to both review repositories | The Preview copy is limited to `agent/specimen-submission-system` (setup record) |
+
+**Checked and sound:** HMAC-signed, purpose-bound tokens with strict claims and expiry, and a constant-time code comparison; the status token in the link's fragment only; same-origin JSON with a 1 MB limit and `no-store`; upload tokens bound to the checked payload's hash, with sizes and types checked again at finishing; Sharp re-decoding under a pixel limit, the single-frame rule, originals never served; GitHub's OIDC token checked for signature, issuer, audience, repository, branch and workflow file, with no shared secret; workflows given no contact data and limited write paths; Markdown, HTML and mention escaping in reports and titles; workflow inputs passed as environment variables and IDs checked by pattern; the test repository never pushes; secrets only in Vercel and GitHub, with no Blob token anywhere.
+
+**Accepted risks for the private beta**, to revisit before launch (Gate 8):
+
+- **Code guessing.** A code challenge accepts guesses for its 10 minutes, and the firewall allows 30 requests a minute per IP, so one address has about a 0.03% chance per code. A large botnet could do better. A guessed code lets someone submit under another person's address, which that person then hears about by email; it opens no existing submission, and the curator reviews everything. If verified addresses ever grant more, count attempts per challenge or require Turnstile on Confirm.
+- **Exhausting the free Blob quota.** A valid upload link can be reused for an hour, and a status link can be polled within the rate limit. On Hobby that pauses the store rather than charging, so intake stops until the month ends while the public site is unaffected; the daily capacity check reports it.
+- **Per-email limits** (a few codes an hour, at most five open submissions) are not built. Turnstile, the rate limit and review cover the beta.
+- **Changes requested without an answer** keep the contact address until the contributor revises or withdraws (section 10.2).
+
 ## 11. Public presentation of community specimens
 
 - **Specimen page:** a provenance line, "Community specimen · contributed by Jane D.", with an ⓘ: "Measurements and provenance are as reported by the contributor and reviewed for plausibility. The curator has not examined the physical specimen." Identification shows its certainty and who identified it.
@@ -818,13 +842,14 @@ Each gate ends with verified evidence and a local commit, following AGENTS.md §
   Auto-merge and the `main` ruleset are on (setup record, step 9).
 - **Rate limit (2026-12-07):** Vercel's WAF rate limiting is on Hobby with one rule, now 30 requests a minute per IP to the contributor-facing endpoints (setup record). A per-email limit beyond Turnstile and the code check is not built.
 - Circuit breaker and kill switch; separate preview environment.
-- Security review of the whole intake against section 10.
+- ~~Security review of the whole intake against section 10.~~ **Done 2026-12-09** (section 10.5): six findings fixed, four risks accepted for the beta.
+- ~~P7, threatened species.~~ **Done 2026-12-09:** ingest publishes a threatened species' community point at the centre of a grid cell about 11 km across, with a radius of at least 10 km and the new field `coordinate_generalization` (content data model sections 3 and 14); the specimen page and map say "Generalized to about 10 km to protect the species". The Red List category is GBIF's answer to the server, never the browser's.
 - **Acceptance (amended 2026-12-07, Q9):**
   - The agent runs every path end to end on the preview against the test repository: submit, changes requested, revise, reject, approve and publish (without pushing).
   - The capacity measurements replace the estimates in section 9.2.
-  - The owner then submits at most two specimens on production with intake restricted to the owner, to check what only production has: Gmail, Cloudflare's real bot check, the production repository and a real publication.
+  - The owner then submits **one** specimen on production with intake restricted to the owner, to check what only production has: Gmail, Cloudflare's real bot check, the production repository and a real publication. The steps are in the [setup record](specimen-submission-setup.md), "Production check".
 
-  The first version asked the owner for at least three production submissions, one revised and one rejected.
+  The first version asked the owner for at least three production submissions, one revised and one rejected; Q9 lowered it to at most two, and the owner then chose one (2026-12-09).
 
 ### Gate 6 — Media delivery at scale (P6)
 
@@ -927,7 +952,7 @@ The owner's feedback on 2026-12-06: photo problems surfaced only after submissio
 
 | ID | Question | Decision |
 | --- | --- | --- |
-| Q9 | Gate 5's acceptance asked the owner to submit at least three specimens on production, one revised and one rejected. | **The agent tests instead, the owner at most twice.** The owner will submit at most two specimens on production, and prefers the agent to test every path, because the agent can fix what it finds. The agent therefore runs each path on the preview against the test repository; the owner's production submissions check only what the preview cannot (Gate 5 acceptance) |
+| Q9 | Gate 5's acceptance asked the owner to submit at least three specimens on production, one revised and one rejected. | **The agent tests instead, the owner once.** The owner prefers the agent to test every path, because the agent can fix what it finds, so the agent runs each path on the preview against the test repository. On 2026-12-07 the owner allowed at most two production submissions; on 2026-12-09 they settled on **one**, because a single real submission covers everything only production has (Gmail, the real bot check, the production repository and a real publication), and the preview already covered reject, changes requested, revision and withdrawal (Gate 5 acceptance) |
 
 ## 17. Unmeasured assumptions and evidence log
 
@@ -1054,6 +1079,7 @@ Keep this plan current during implementation:
   Auto-merge and the ruleset are deferred until the publisher workflow exists.
 - 2026-12-07 — Gate 5: the review repository's workflows, built (section 13, Gate 5). Publication is reported by the public repository, where waiting for a deployment is free (section 8.3, step 7). Retention is enforced by the website in one daily call (section 10.2). A Vercel Trusted Sources rule lets the test repository's `main` workflows reach Preview deployments. Owner decision Q9: the agent tests the beta on the preview, and the owner submits at most two specimens on production.
 - 2026-12-07 — Gate 5: the branch builds a Vercel preview with intake open for that branch only. Uploads to the private store, the status page and the dispatch work there. Builds type-check without tests, and functions run in Frankfurt beside the stores. Revisions and withdrawal built; withdrawal ends when publishing starts (section 4.7), and unchanged photos carry into the next revision.
+- 2026-12-09 — Gate 5: the security review of the whole intake (section 10.5) and P7's generalization. The server now asks GBIF for the identification and its Red List category instead of trusting the browser; ingest generalizes a threatened species' community point instead of refusing it. Owner decision Q9 amended: one production submission.
 
 ## 20. Research references
 

@@ -1,6 +1,6 @@
 # Specimen submission intake: service setup (Gate 5)
 
-**Status:** Done on 2026-12-07, including step 9 (auto-merge and the branch rule), which followed the publisher workflow the same day. Companion to the [specimen submission plan](specimen-submission-system.md), Gate 5 (section 13).
+**Status:** Done on 2026-12-07, including step 9 (auto-merge and the branch rule), which followed the publisher workflow the same day. The security review narrowed the Preview dispatch key on 2026-12-09. The owner's production check (one specimen) is below. Companion to the [specimen submission plan](specimen-submission-system.md), Gate 5 (section 13).
 
 **What this is:** a record of the accounts, stores, keys and settings that hosted intake uses, and how to replace each key. It began as a step-by-step guide for the owner. On 2026-12-07 the owner authorized the agent to do the setup itself and lifted the rule that the agent never sees a key. The agent then did everything except the steps it may not do: typing a secret into a form and signing up for Google. The owner pasted three secrets into Vercel, stored one GitHub secret from its file, and created the project mailbox.
 
@@ -32,7 +32,7 @@ A change takes effect at the next deployment. No deployed code reads these varia
 | `BLOB_STORE_ID`, `BLOB_WEBHOOK_PUBLIC_KEY` | Production store | Preview store | Added by the store connections |
 | `INTAKE_REPOSITORY` | `Rasmus-allesoee/skull-collection-intake` | `Rasmus-allesoee/skull-collection-intake-test` | Encrypted |
 | `INTAKE_DISPATCH_APP_ID` | 6100762 | 6100762 | Encrypted |
-| `INTAKE_DISPATCH_APP_KEY` | The dispatch app's private key | Same key (Preview only; Vercel does not allow Secret variables in Development) | Secret |
+| `INTAKE_DISPATCH_APP_KEY` | The dispatch app's private key | Same key, Preview for the branch `agent/specimen-submission-system` only (narrowed on 2026-12-09 by the security review, so no other branch's build, such as a Dependabot update, can read it; Vercel does not allow Secret variables in Development). Other previews skip the dispatch | Secret |
 | `CURATOR_EMAIL` | The owner's own address (plan section 8.5) | — | Encrypted |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | The widget's site key | — (Cloudflare's published test keys) | Plain, public |
 | `TURNSTILE_SECRET_KEY` | The widget's secret key | — (test keys) | Secret |
@@ -94,6 +94,29 @@ Approved specimens arrive as pull requests that merge themselves once CI passes 
   - it requires the status check `Quality, build, and browser smoke`;
   - it blocks force pushes;
   - Repository admin is on the bypass list, so the owner can still merge as today.
+
+## Production check (owner, one specimen)
+
+Owner decision Q9 (plan section 16): the agent tested every path on the preview, and the owner sends **one** real specimen on production to check what only production has: Gmail, Cloudflare's real bot check, the production review repository and a real publication.
+
+**First, by the agent, once the owner asks for the merge and deployment:**
+
+1. Set `SUBMISSIONS_OPEN` to `owner` in Production, so only the address in `CURATOR_EMAIL` can submit.
+2. Open the pull request from `agent/specimen-submission-system` to `main`, let CI pass, and merge it with a merge commit. Vercel deploys production from `main`, with the setting from step 1.
+3. Run `pnpm submissions:sync-intake --target production`, which installs the workflows and variables in `skull-collection-intake`.
+4. Check that `/api/submissions/intake` reports `owner` and the real Turnstile site key.
+
+**Then the owner:**
+
+1. Pick a skull from the collection that is not on the site yet, with its photos. Photos with a background are fine; the automatic cut-out takes about three minutes a photo.
+2. Open `https://skullwebsite-xi.vercel.app/contribute/submit` (not linked from the menu yet) and fill in the form.
+3. Under "Credit and rights", enter the owner's own address (the one in `CURATOR_EMAIL`), pass the bot check and press **Send code**. The code comes from `skull.submissions@gmail.com` within a minute; look in spam if it does not. Type it and press **Confirm**.
+4. Press **Send the submission**. The page says "Sent", and an email "We received your skull" brings the status link.
+5. Within about half an hour a pull request opens in `Rasmus-allesoee/skull-collection-intake`, and GitHub emails about it. Read the report and the previews. If it has the label `cutout-choice-needed`, add the label the report names, such as `cutout:lateral:as-is`.
+6. Approve by merging the pull request. A submission from the owner's address is the collection's own, so it is published as the owner's, all rights reserved.
+7. The publish workflow opens a pull request on `skull_website` that merges itself once CI passes (about 10 minutes). After Vercel deploys it, the email "Your skull is in the collection" arrives and the status page shows the specimen's link.
+
+The agent watches every run and fixes what fails. Intake stays restricted to the owner afterwards; opening it to everyone is Gate 8.
 
 ## Replacing a key
 
