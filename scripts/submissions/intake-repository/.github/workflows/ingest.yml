@@ -136,9 +136,11 @@ jobs:
         working-directory: website
         env:
           URL_PATH: ${{ steps.publish.outputs.url_path }}
+          SPECIMEN_ID: ${{ steps.publish.outputs.specimen_id }}
         run: |
           git add --intent-to-add content public/media
           git status --short
+          cat "content/specimens/$SPECIMEN_ID.json"
           # Nothing is pushed; the submission completes as if it were live.
           pnpm -s submissions:intake event "$SUBMISSION_ID" publish --url "$INTAKE_SITE_URL$URL_PATH"
 
