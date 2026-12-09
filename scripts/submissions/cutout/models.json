@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "models": {
+    "birefnet-dynamic": {
+      "version": "2803060",
+      "runtime": "torch",
+      "licence": "MIT",
+      "source": "https://huggingface.co/ZhengPeng7/BiRefNet_dynamic/tree/280306042f57b7a33854319da62fd86aaa89ec4c",
+      "path": "birefnet-dynamic",
+      "files": [
+        {
+          "name": "config.json",
+          "url": "https://huggingface.co/ZhengPeng7/BiRefNet_dynamic/resolve/280306042f57b7a33854319da62fd86aaa89ec4c/config.json",
+          "bytes": 413,
+          "sha256": "557f461de22ede5b0a2ff60967e579180194ded47587f6e30a3a09ad08ae248b"
+        },
+        {
+          "name": "BiRefNet_config.py",
+          "url": "https://huggingface.co/ZhengPeng7/BiRefNet_dynamic/resolve/280306042f57b7a33854319da62fd86aaa89ec4c/BiRefNet_config.py",
+          "bytes": 298,
+          "sha256": "e7b8c2a74f6cea6a59553d517f71d47f2c1d90e670a13416af17c25fe2f3dc52"
+        },
+        {
+          "name": "birefnet.py",
+          "url": "https://huggingface.co/ZhengPeng7/BiRefNet_dynamic/resolve/280306042f57b7a33854319da62fd86aaa89ec4c/birefnet.py",
+          "bytes": 92134,
+          "sha256": "2a45b4e0ece72d7c4212bca1a988e7d7e52bfe9f98ec59c58b8809c8a8b7a831"
+        },
+        {
+          "name": "model.safetensors",
+          "url": "https://huggingface.co/ZhengPeng7/BiRefNet_dynamic/resolve/280306042f57b7a33854319da62fd86aaa89ec4c/model.safetensors",
+          "bytes": 444473596,
+          "sha256": "e3d2e4884e51ff30f0cd630edc6b1e41b06b7f23a0a2a5169f7b7cb33a711c2d"
+        }
+      ]
+    },
+    "birefnet-general": {
+      "version": "epoch-244",
+      "runtime": "onnx",
+      "licence": "MIT",
+      "source": "https://github.com/ZhengPeng7/BiRefNet/releases/tag/v1",
+      "path": "BiRefNet-general-epoch_244.onnx",
+      "files": [
+        {
+          "name": "BiRefNet-general-epoch_244.onnx",
+          "url": "https://github.com/ZhengPeng7/BiRefNet/releases/download/v1/BiRefNet-general-epoch_244.onnx",
+          "bytes": 972666916,
+          "sha256": "58f621f00f5d756097615970a88a791584600dcf7c45b18a0a6267535a1ebd3c"
+        }
+      ]
+    },
+    "birefnet-lite": {
+      "version": "epoch-232",
+      "runtime": "onnx",
+      "licence": "MIT",
+      "source": "https://github.com/ZhengPeng7/BiRefNet/releases/tag/v1",
+      "path": "BiRefNet-general-bb_swin_v1_tiny-epoch_232.onnx",
+      "files": [
+        {
+          "name": "BiRefNet-general-bb_swin_v1_tiny-epoch_232.onnx",
+          "url": "https://github.com/ZhengPeng7/BiRefNet/releases/download/v1/BiRefNet-general-bb_swin_v1_tiny-epoch_232.onnx",
+          "bytes": 224005088,
+          "sha256": "5600024376f572a557870a5eb0afb1e5961636bef4e1e22132025467d0f03333"
+        }
+      ]
+    }
+  }
+}

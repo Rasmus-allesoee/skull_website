@@ -8,14 +8,14 @@ describe("comparison data", () => {
     const specimens = records.filter((record) => record.kind === "specimen");
     const references = records.filter((record) => record.kind === "reference");
 
-    expect(specimens).toHaveLength(18);
+    expect(specimens).toHaveLength(19);
     expect(references).toHaveLength(1);
-    expect(records.flatMap((record) => record.views)).toHaveLength(87);
+    expect(records.flatMap((record) => record.views)).toHaveLength(91);
     expect(
       specimens.filter((record) =>
         record.views.some((view) => view.view === "frontal"),
       ),
-    ).toHaveLength(14);
+    ).toHaveLength(15);
     expect(
       records.every(
         (record) =>

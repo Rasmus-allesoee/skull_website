@@ -39,6 +39,40 @@ test("public pages expose release security headers and route-scoped CSP", async 
     "connect-src 'self' https://tiles.openfreemap.org",
   );
 
+  // The submission form's own policy: name services, map tiles and the
+  // photo worker, on that route only (submission plan section 10.3).
+  const submit = await request.get("/contribute/submit");
+  expect(submit.ok()).toBe(true);
+  const submitPolicy = submit.headers()["content-security-policy"];
+  expect(submitPolicy).toContain(
+    "connect-src 'self' https://api.inaturalist.org https://api.gbif.org https://tiles.openfreemap.org https://vercel.com",
+  );
+  // Hosted intake (Gate 5): Turnstile and presigned Blob uploads, here only.
+  expect(submitPolicy).toContain(
+    "frame-src 'self' https://challenges.cloudflare.com",
+  );
+  expect(home.headers()["content-security-policy"]).not.toContain(
+    "challenges.cloudflare.com",
+  );
+  expect(submitPolicy).toContain("worker-src 'self' blob:");
+  // The checking model's WebAssembly runtime (ADR 0019), on this route only.
+  expect(submitPolicy).toContain("'wasm-unsafe-eval'");
+  const checker = await request.get("/submission-checker/u2netp-309c846.onnx");
+  expect(checker.ok()).toBe(true);
+  expect(checker.headers()["cache-control"]).toContain("immutable");
+  expect(submitPolicy).toContain(
+    "https://inaturalist-open-data.s3.amazonaws.com",
+  );
+  expect(home.headers()["content-security-policy"]).not.toContain(
+    "api.inaturalist.org",
+  );
+  expect(map.headers()["content-security-policy"]).not.toContain(
+    "api.gbif.org",
+  );
+  expect(await submit.text()).toContain(
+    '<meta name="robots" content="noindex, nofollow"/>',
+  );
+
   const privacy = await request.get("/privacy");
   expect(privacy.ok()).toBe(true);
 });

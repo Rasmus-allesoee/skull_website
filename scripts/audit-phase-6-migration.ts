@@ -6,6 +6,7 @@ import { parse } from "csv-parse/sync";
 import { z } from "zod";
 
 import { fromRepositoryRoot } from "./lib/paths";
+import { loadCanonicalRecords } from "./lib/records";
 
 const sourceSchema = z.strictObject({
   path: z.string().min(1),
@@ -168,14 +169,11 @@ const [rawTaxa, rawSpecimens, rawBirdMeasurements] = await Promise.all([
   readVerifiedCsv(config.sources.bird_measurements),
 ]);
 
-const canonicalTaxa = parse(
-  await readFile(fromRepositoryRoot("content/taxa/taxa.csv"), "utf8"),
-  { bom: true, columns: true, skip_empty_lines: true, trim: true },
-) as CsvRow[];
-const canonicalSpecimens = parse(
-  await readFile(fromRepositoryRoot("content/specimens/specimens.csv"), "utf8"),
-  { bom: true, columns: true, skip_empty_lines: true, trim: true },
-) as CsvRow[];
+// Since schema 8 the canonical records are per-record JSON files; the audit
+// reads their flat field maps through the same loader as the build.
+const canonicalRecords = await loadCanonicalRecords();
+const canonicalTaxa = canonicalRecords.taxa.map((row) => row.data);
+const canonicalSpecimens = canonicalRecords.specimens.map((row) => row.data);
 
 const declaredTaxa = [
   ...config.taxa.published.map((entry) => entry.scientific_name),

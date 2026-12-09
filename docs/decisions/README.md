@@ -16,7 +16,7 @@ Each ADR contains context, decision, consequences, considered alternatives, and 
 ## Index
 
 - [0001 — Static-first Next.js App Router](0001-static-first-nextjs.md)
-- [0002 — CSV and MDX content compilation](0002-csv-mdx-content-compilation.md)
+- [0002 — CSV and MDX content compilation](0002-csv-mdx-content-compilation.md) — source format superseded by ADR 0017.
 - [0003 — Curated web media in Git](0003-curated-web-media-in-git.md)
 - [0004 — Build-generated client search and route-lazy map](0004-client-search-and-route-lazy-map.md)
 - [0005 — Species-first pages with stable specimen URLs](0005-species-and-specimen-url-model.md)
@@ -31,6 +31,10 @@ Each ADR contains context, decision, consequences, considered alternatives, and 
 - [0013 — Model catalog and independent scans](0013-model-catalog-and-independent-scans.md) — separates model identity from an optional specimen link and adds the 3D catalog.
 - [0015 — Articulated mandible](0015-articulated-mandible.md) — declares separate skull/mandible nodes and a condylar hinge so the viewer can hide parts and open the jaw.
 - [0014 — Turntable model card previews](0014-turntable-model-card-previews.md) — renders a 36-frame turntable sheet per model from the viewer, makes frame 0 the shared-view poster, and scrubs it on catalog cards.
+- [0016 — Reviewed community specimen submissions](0016-reviewed-community-specimen-submissions.md) — approved 2026-12-01. A narrow hosted intake, private transient storage, a private review repository and automatic public pull requests after the owner's one-click approval; see [the submission plan](../plans/specimen-submission-system.md).
+- [0017 — Per-record canonical sources](0017-per-record-canonical-sources.md) — one JSON file per taxon and specimen with omission-as-missing semantics; supersedes ADR 0002's source format.
+- [0018 — Automatic cut-outs in a pinned Python worker](0018-automatic-cutouts-python-worker.md) — BiRefNet Dynamic with BiRefNet lite as second opinion, inference only in Python, checks and the owner's failure policy in TypeScript.
+- [0019 — A checking model in the form, and cut-outs trimmed to it](0019-checking-model-in-the-form-and-trimmed-cutouts.md) — u2netp through onnxruntime-web runs every photo check before Submit and trims BiRefNet's cut-out to the skull, removing stands and reflections.
 
 ## Most recent decision audit
 

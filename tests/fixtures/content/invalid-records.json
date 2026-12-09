@@ -1,23 +1,76 @@
-{
-  "name": "representative invalid record diagnostics",
-  "taxon_mutations": {
-    "default_specimen_id": "SPEC-9999"
+[
+  {
+    "name": "representative invalid record diagnostics",
+    "taxon_mutations": {
+      "default_specimen_id": "SPEC-9999"
+    },
+    "specimen_mutations": {
+      "acquisition_date": "2025-02-31",
+      "acquisition_date_precision": "day",
+      "latitude": "91",
+      "skull_length_mm": "-1",
+      "bill_length_mm": "10",
+      "bill_length_mm_status": "measured",
+      "pathology_status": "yes"
+    },
+    "expected_rules": [
+      "Published taxon default specimen does not exist",
+      "Date does not match real day precision",
+      "Latitude is outside -90 to 90",
+      "measured measurement requires a finite non-negative number",
+      "Measurement is not applicable to the mammal profile",
+      "pathology observation marked yes requires a short public description"
+    ]
   },
-  "specimen_mutations": {
-    "acquisition_date": "2025-02-31",
-    "acquisition_date_precision": "day",
-    "latitude": "91",
-    "skull_length_mm": "-1",
-    "bill_length_mm": "10",
-    "bill_length_mm_status": "measured",
-    "pathology_status": "yes"
+  {
+    "name": "community provenance without its submission, credit or licence",
+    "taxon_mutations": {},
+    "specimen_mutations": {
+      "record_source": "community"
+    },
+    "expected_rules": [
+      "A community record requires its submission ID",
+      "A community record requires a public contributor credit",
+      "A community record must use the contributor licence"
+    ]
   },
-  "expected_rules": [
-    "Published taxon default specimen does not exist",
-    "Date does not match real day precision",
-    "Latitude is outside -90 to 90",
-    "measured measurement requires a finite non-negative number",
-    "Measurement is not applicable to the mammal profile",
-    "pathology observation marked yes requires a short public description"
-  ]
-}
+  {
+    "name": "collection record with community-only values",
+    "taxon_mutations": {},
+    "specimen_mutations": {
+      "submission_id": "SUB-123",
+      "contributor_credit": "Jane D.",
+      "media_rights": "contributor_licence_v1"
+    },
+    "expected_rules": [
+      "Submission ID must be SUB- followed by ten Crockford base-32 characters",
+      "A collection record has no contributor credit",
+      "A collection record keeps all rights reserved"
+    ]
+  },
+  {
+    "name": "species taxon relabelled as a family-level identification",
+    "taxon_mutations": {
+      "taxon_rank": "family"
+    },
+    "specimen_mutations": {},
+    "expected_rules": [
+      "Family-level exhibit taxa must use the 'indet' qualifier",
+      "A family-level taxon has no genus",
+      "A family-level taxon's scientific name must equal its family name",
+      "A family-level taxon uses the slug {family_slug}-indet"
+    ]
+  },
+  {
+    "name": "generalized location that is not approximate to 10 km",
+    "taxon_mutations": {},
+    "specimen_mutations": {
+      "coordinate_generalization": "threatened_species",
+      "coordinate_precision": "exact",
+      "coordinate_uncertainty_m": ""
+    },
+    "expected_rules": [
+      "A generalized point must be approximate, with an uncertainty radius of at least 10000 m"
+    ]
+  }
+]

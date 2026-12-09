@@ -106,6 +106,7 @@ The current release includes the standalone comparison workbench and the prepara
 | `/guides` | Editorial guide hub | Deferred after the first technical release |
 | `/guides/skull-preparation` | Preparation guide | Implemented illustrated five-phase guide, numbered method comparisons, nested maceration troubleshooting, contents drawer, preparation photographs, source-checked practical text and one reference list |
 | `/contribute` | Contribution protocol | Deferred after the first technical release; public contact remains in the footer |
+| `/contribute/submit` | Specimen submission form | Preview in package mode (submission plan Gate 3): seven question steps and Review, local drafts, live checks, and a saved `.zip` for the curator's `pnpm submissions:ingest`. Not linked from navigation, `noindex`, absent from the sitemap; it opens publicly with hosted intake (Gates 5 and 8) |
 | `/about` | Collector and project story | Deferred after the first technical release |
 | `/methodology` | Measurement reference; later broader data transparency | Implemented five-view cropped diagram board, 21 exact definition rows, compact non-blocking details, diagram-targeting table actions with return-to-row behavior, and semantic static fallback; identification confidence, taxonomy, missing-data, coordinate, and update sections remain later scope |
 | `/rights` | Rights summary | Deferred page; the repository `RIGHTS.md`, per-record rights, credits, and footer notice remain authoritative |
@@ -166,7 +167,7 @@ The list provides the complete journey when the map cannot be used.
 
 The home page establishes the collection as a museum entrance and compact navigation hub, not a generic dashboard or duplicate catalog.
 
-- A concise introduction and primary `/species` action sit beside a curated 2D specimen field. Its three bounded ten-slot arrangements expose all 18 published physical specimens across the cycle without eagerly rendering the whole library; deliberate overlap between arrangement windows is allowed, and every visible skull has an accessible identity and exact nested specimen link.
+- A concise introduction and primary `/species` action sit beside a curated 2D specimen field. Its three bounded ten-slot arrangements expose every published physical specimen across the cycle without eagerly rendering the whole library; deliberate overlap between arrangement windows is allowed, and every visible skull has an accessible identity and exact nested specimen link.
 - The first ten-specimen arrangement is server-rendered and remains fully useful without JavaScript. Each placement has one normalized depth value that derives its scale, sharpness, brightness, parallax, shadow, and stacking. Enhancement adds subtle bounded pointer/touch depth to the visual image while keeping semantic link hitboxes fixed and enhanced pointer/touch hits constrained to alpha-derived silhouette paths, keyboard-equivalent focus disclosure, first-tap touch selection, a small-touch distance-weighted repulsion around the selected visual layer, a deliberate second-tap/direct identity action, and a secondary next-arrangement control. The field-level identity card chooses an adjacent placement and remains clamped inside the field. Lateral views remain dominant with reviewed alternate angles mixed in. Reduced motion removes depth transforms, repulsion, and nonessential transitions.
 - Six concise live statistics remain derived from published records: species-level taxa, physical specimens, represented classes, orders, families, and genera. Genus-level identifications remain visible in catalog totals/copy rather than being miscounted as species.
 - One compact exploration hub contains live Species, Map, Compare, Measurements, and Preparation whole-card links. The Compare card opens the calibrated standalone workbench without loading that workbench into Home.
@@ -279,10 +280,10 @@ The combined Phase 3.2/4 implementation makes `/species` the operational collect
 
 ### Class-aware measurements
 
-- `taxa.csv` and `specimens.csv` remain the only canonical collection tables; bird measurements do not create a second specimen source.
+- Per-record taxon and specimen files remain the only canonical collection records; bird measurements do not create a second specimen source.
 - Mammal and bird profiles control applicability, table order, definition guidance, and comparison rows. Unknown future classes use the conservative shared-field fallback until a reviewed profile is added.
 - `not_recorded` means an applicable measurement was not supplied; `not_applicable` is reserved for fields outside the specimen's class profile.
-- The exports under `agent_context/metadata_csv/` are ignored migration evidence, not runtime/public files. Phase 6 completed the source-row, rights, note, taxonomy, and publication audit while retaining the accepted 15-taxon/18-specimen public set. The unified canonical CSV includes a validated taxon-plus-owner-label crosswalk beside immutable public IDs.
+- The exports under `agent_context/metadata_csv/` are ignored migration evidence, not runtime/public files. Phase 6 completed the source-row, rights, note, taxonomy, and publication audit while retaining the accepted 15-taxon/18-specimen public set. Specimen records keep the validated taxon-plus-owner-label crosswalk beside immutable public IDs.
 
 ### Photography and gallery
 

@@ -1,6 +1,9 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const port = Number(process.env.PLAYWRIGHT_PORT ?? 3000);
+// Hosted intake's journey runs against a second server with intake open and
+// the local stand-in store (submission plan section 9.3).
+const hostedPort = Number(process.env.PLAYWRIGHT_HOSTED_PORT ?? port + 100);
 const runBrowserMatrix = process.env.PLAYWRIGHT_BROWSER_MATRIX === "true";
 
 export default defineConfig({
@@ -21,12 +24,21 @@ export default defineConfig({
     screenshot: "only-on-failure",
     trace: "retain-on-failure",
   },
-  webServer: {
-    command: `pnpm start --hostname 127.0.0.1 --port ${port}`,
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
-    url: `http://127.0.0.1:${port}`,
-  },
+  webServer: [
+    {
+      command: `pnpm start --hostname 127.0.0.1 --port ${port}`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+      url: `http://127.0.0.1:${port}`,
+    },
+    {
+      command: `pnpm start --hostname 127.0.0.1 --port ${hostedPort}`,
+      env: { SUBMISSIONS_OPEN: "open" },
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+      url: `http://127.0.0.1:${hostedPort}/api/submissions/intake`,
+    },
+  ],
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
     ...(runBrowserMatrix

@@ -1,6 +1,9 @@
 import Link from "next/link";
 
-import { formatPartialDate } from "@/domain/content/display";
+import {
+  coordinateGeneralizationLabel,
+  formatPartialDate,
+} from "@/domain/content/display";
 import type { MapRecord } from "@/domain/map/types";
 
 import { MapThumbnail } from "./MapThumbnail";
@@ -42,9 +45,11 @@ export function IndividualMapPopup({
           <div className="map-popup-precision">
             <dt>Precision</dt>
             <dd>
-              {record.coordinatePrecision === "exact"
-                ? "Exact location"
-                : "Approximate location"}
+              {record.coordinateGeneralization
+                ? coordinateGeneralizationLabel(record.coordinateGeneralization)
+                : record.coordinatePrecision === "exact"
+                  ? "Exact location"
+                  : "Approximate location"}
             </dd>
           </div>
           {uncertaintyRadius !== null ? (
@@ -90,9 +95,11 @@ export function ClusterMapPopup({
                 <i>{record.scientificName}</i>
                 <small>
                   {record.specimenId} ·{" "}
-                  {record.coordinatePrecision === "exact"
-                    ? "Exact"
-                    : "Approximate"}
+                  {record.coordinateGeneralization
+                    ? "Generalized"
+                    : record.coordinatePrecision === "exact"
+                      ? "Exact"
+                      : "Approximate"}
                 </small>
               </span>
               <MapThumbnail record={record} />

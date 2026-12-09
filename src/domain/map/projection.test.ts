@@ -25,8 +25,8 @@ describe("map projection", () => {
     const second = buildMapProjection(collection());
 
     expect(first).toEqual(second);
-    expect(first.records).toHaveLength(18);
-    expect(first.geoJson.features).toHaveLength(18);
+    expect(first.records).toHaveLength(19);
+    expect(first.geoJson.features).toHaveLength(19);
     expect(first.records.map((record) => record.specimenId)).toEqual(
       [...first.records.map((record) => record.specimenId)].sort(),
     );

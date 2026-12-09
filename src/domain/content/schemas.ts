@@ -1,5 +1,17 @@
 import { z } from "zod";
 
+import {
+  acquisitionSources,
+  coordinateGeneralizations,
+  cutoutSources,
+  identificationConfidences,
+  identificationQualifiers,
+  identifiers,
+  mediaQualities,
+  recordSources,
+  rightsStates,
+  taxonRanks,
+} from "./vocabulary";
 import { canonicalViews, publicationStatuses } from "./types";
 
 const cell = z.string();
@@ -10,7 +22,6 @@ export const taxonHeaders = [
   "scientific_name",
   "taxon_rank",
   "identification_qualifier",
-  "identification_confidence",
   "taxonomic_status",
   "english_name",
   "danish_name",
@@ -39,8 +50,12 @@ export const specimenHeaders = [
   "taxon_id",
   "species_name",
   "specimen_id_raw",
+  "record_source",
+  "submission_id",
   "publication_status",
   "is_type_or_reference_specimen",
+  "identification_confidence",
+  "identified_by",
   "condition",
   "condition_description",
   "sex",
@@ -63,7 +78,9 @@ export const specimenHeaders = [
   "longitude",
   "coordinate_precision",
   "coordinate_uncertainty_m",
+  "coordinate_generalization",
   "collector_credit",
+  "contributor_credit",
   "owner_credit",
   "collection_history",
   "defleshing_method",
@@ -135,14 +152,8 @@ export const rawTaxonSchema = z.strictObject({
   taxon_id: cell,
   slug: cell,
   scientific_name: cell,
-  taxon_rank: z.enum(["subspecies", "species", "genus"]),
-  identification_qualifier: z.enum([
-    "confirmed",
-    "probable",
-    "uncertain",
-    "sp",
-  ]),
-  identification_confidence: z.enum(["high", "medium", "low", "unassessed"]),
+  taxon_rank: z.enum(taxonRanks),
+  identification_qualifier: z.enum(identificationQualifiers),
   taxonomic_status: z.enum([
     "accepted",
     "synonym",
@@ -176,8 +187,12 @@ export const rawSpecimenSchema = z.strictObject({
   taxon_id: cell,
   species_name: cell,
   specimen_id_raw: cell,
+  record_source: z.enum(recordSources),
+  submission_id: cell,
   publication_status: z.enum(publicationStatuses),
   is_type_or_reference_specimen: z.enum(["true", "false"]),
+  identification_confidence: z.enum(identificationConfidences),
+  identified_by: z.enum(identifiers),
   condition: z.enum([
     "excellent",
     "good",
@@ -189,6 +204,7 @@ export const rawSpecimenSchema = z.strictObject({
   condition_description: cell,
   sex: z.enum(["female", "male", "intersex", "unknown", "not_recorded"]),
   age_class: z.enum([
+    "neonate",
     "juvenile",
     "subadult",
     "young_adult",
@@ -206,16 +222,7 @@ export const rawSpecimenSchema = z.strictObject({
   skeleton_completeness: z.enum(["full", "partial", "none", "not_recorded"]),
   body_mass_g: cell,
   body_mass_g_status: measurementStatusSchema(),
-  acquisition_source: z.enum([
-    "roadkill",
-    "beach_washup",
-    "hunting",
-    "found_remains",
-    "captive",
-    "donation",
-    "other",
-    "unknown",
-  ]),
+  acquisition_source: z.enum(acquisitionSources),
   acquisition_date: cell,
   acquisition_date_precision: datePrecisionSchema(),
   location_label: cell,
@@ -224,7 +231,12 @@ export const rawSpecimenSchema = z.strictObject({
   longitude: cell,
   coordinate_precision: z.enum(["exact", "approximate", "unknown"]),
   coordinate_uncertainty_m: cell,
+  coordinate_generalization: z.union([
+    z.literal(""),
+    z.enum(coordinateGeneralizations),
+  ]),
   collector_credit: cell,
+  contributor_credit: cell,
   owner_credit: cell,
   collection_history: cell,
   defleshing_method: cell,
@@ -285,9 +297,9 @@ export const rawSpecimenSchema = z.strictObject({
   mandibular_canine_length_mm: cell,
   mandibular_canine_length_mm_status: measurementStatusSchema(),
   specimen_credit: cell,
-  data_rights: z.enum(["all_rights_reserved"]),
+  data_rights: z.enum(rightsStates),
   media_credit: cell,
-  media_rights: z.enum(["all_rights_reserved"]),
+  media_rights: z.enum(rightsStates),
   public_notes: cell,
   source_references: cell,
 });
@@ -332,22 +344,38 @@ const comparisonCalibrationSourceSchema = z.strictObject({
   span: comparisonCalibrationSpanSourceSchema,
 });
 
+/**
+ * Photo provenance (schema version 4): who made the transparent cut-out, the
+ * `method@version` of an automatic one, and a `non_standard` flag for photos
+ * the curator accepted outside the photo guide. Omitted quality is standard.
+ */
+const mediaProvenanceShape = {
+  cutout_source: z.enum(cutoutSources),
+  cutout_method: z
+    .string()
+    .regex(/^[a-z0-9]+(?:[-_.][a-z0-9]+)*@[A-Za-z0-9][\w.-]*$/)
+    .optional(),
+  quality: z.literal("non_standard").optional(),
+};
+
 const lateralMediaSourceAssetSchema = z.strictObject({
   view: z.literal("lateral"),
   alt: z.string().min(1),
   orientation: z.enum(["left", "right"]),
+  ...mediaProvenanceShape,
   comparison_calibration: comparisonCalibrationSourceSchema.optional(),
 });
 
 const nonLateralMediaSourceAssetSchema = z.strictObject({
   view: z.enum(canonicalViews.filter((view) => view !== "lateral")),
   alt: z.string().min(1),
+  ...mediaProvenanceShape,
   comparison_calibration: comparisonCalibrationSourceSchema.optional(),
 });
 
 export const mediaSourceSchema = z
   .strictObject({
-    schema_version: z.literal(3),
+    schema_version: z.literal(4),
     specimen_id: z.string(),
     assets: z
       .array(
@@ -365,6 +393,17 @@ export const mediaSourceSchema = z
           code: "custom",
           path: ["assets", index, "comparison_calibration"],
           message: "Oblique views cannot be calibrated for comparison",
+        });
+      }
+      if (
+        (asset.cutout_source === "automatic") !==
+        Boolean(asset.cutout_method)
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["assets", index, "cutout_method"],
+          message:
+            "An automatic cut-out needs its method@version, and only an automatic one has it",
         });
       }
     });
@@ -406,7 +445,10 @@ export const mediaAssetSchema = z.strictObject({
     .nullable(),
   alt: z.string().min(1),
   credit: z.string().min(1),
-  rights: z.literal("all_rights_reserved"),
+  rights: z.enum(rightsStates),
+  quality: z.enum(mediaQualities),
+  cutoutSource: z.enum(cutoutSources),
+  cutoutMethod: z.string().min(1).nullable(),
   publicPath: z.string().startsWith("/media/specimens/"),
 });
 
@@ -534,7 +576,42 @@ export const profileFrontmatterSchema = z
     }
   });
 
-export const taxonomySnapshotSchema = z.strictObject({
+const taxonomySnapshotMatchShape = {
+  usage_key: z.number().int().positive(),
+  scientific_name: z.string(),
+  canonical_name: z.string(),
+  rank: z.string(),
+  status: z.string(),
+  confidence: z.number().min(0).max(100),
+  match_type: z.string(),
+  kingdom: z.string(),
+  phylum: z.string(),
+  class: z.string(),
+  order: z.string(),
+  family: z.string(),
+  genus: z.string(),
+  species: z.string(),
+};
+
+const taxonomySnapshotReviewSchema = z.strictObject({
+  state: z.enum(["pending", "accepted", "rejected"]),
+  reviewed_on: z.union([z.iso.date(), z.literal("")]),
+  notes: z.string(),
+});
+
+/**
+ * A version-2 snapshot's `match`: the v1 fields plus a synonym's accepted
+ * usage and the IUCN category. Submissions carry the same shape.
+ */
+export const taxonomySnapshotV2MatchSchema = z.strictObject({
+  ...taxonomySnapshotMatchShape,
+  accepted_usage_key: z.number().int().positive().nullable(),
+  accepted_canonical_name: z.string().nullable(),
+  iucn_category: z.string().nullable(),
+});
+
+/** Version 1: GBIF's v1 Species Match API, which GBIF now documents as deprecated. */
+const taxonomySnapshotV1Schema = z.strictObject({
   schema_version: z.literal(1),
   snapshot_id: z.string(),
   provider: z.literal("GBIF Species Match API"),
@@ -544,28 +621,36 @@ export const taxonomySnapshotSchema = z.strictObject({
     taxon_id: z.string(),
     scientific_name: z.string(),
   }),
-  match: z.strictObject({
-    usage_key: z.number().int().positive(),
-    scientific_name: z.string(),
-    canonical_name: z.string(),
-    rank: z.string(),
-    status: z.string(),
-    confidence: z.number().min(0).max(100),
-    match_type: z.string(),
-    kingdom: z.string(),
-    phylum: z.string(),
-    class: z.string(),
-    order: z.string(),
-    family: z.string(),
-    genus: z.string(),
-    species: z.string(),
-  }),
-  review: z.strictObject({
-    state: z.enum(["pending", "accepted", "rejected"]),
-    reviewed_on: z.union([z.iso.date(), z.literal("")]),
-    notes: z.string(),
-  }),
+  match: z.strictObject(taxonomySnapshotMatchShape),
+  review: taxonomySnapshotReviewSchema,
 });
+
+/**
+ * Version 2: GBIF's `/v2/species/match`, queried with rank, kingdom and class
+ * hints. It also records the accepted usage of a synonym and the IUCN Red List
+ * category, which the submission review uses to flag threatened species.
+ */
+const taxonomySnapshotV2Schema = z.strictObject({
+  schema_version: z.literal(2),
+  snapshot_id: z.string(),
+  provider: z.literal("GBIF Species Match API v2"),
+  endpoint: z.literal("https://api.gbif.org/v2/species/match"),
+  queried_on: z.iso.date(),
+  query: z.strictObject({
+    taxon_id: z.string(),
+    scientific_name: z.string(),
+    taxon_rank: z.string(),
+    kingdom: z.literal("Animalia"),
+    class: z.string().optional(),
+  }),
+  match: taxonomySnapshotV2MatchSchema,
+  review: taxonomySnapshotReviewSchema,
+});
+
+export const taxonomySnapshotSchema = z.discriminatedUnion("schema_version", [
+  taxonomySnapshotV1Schema,
+  taxonomySnapshotV2Schema,
+]);
 
 function measurementStatusSchema() {
   return z.enum(["measured", "approximate", "not_recorded", "not_applicable"]);

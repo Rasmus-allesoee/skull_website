@@ -1,0 +1,46 @@
+# Synced from the public website repository
+# (scripts/submissions/intake-repository); edit it there.
+name: Set up the website
+description: >-
+  Checks out the public website at the configured ref, installs it from its
+  lockfile and builds its content, so the workflow runs the website's own
+  submission code (pnpm submissions:intake).
+inputs:
+  ref:
+    description: The website branch to run, normally main.
+    required: true
+  token:
+    description: A token that may push to the website (publishing only).
+    required: false
+    default: ""
+runs:
+  using: composite
+  steps:
+    - name: Check out the website
+      uses: actions/checkout@v7
+      with:
+        repository: Rasmus-allesoee/skull_website
+        ref: ${{ inputs.ref }}
+        path: website
+        token: ${{ inputs.token || github.token }}
+        persist-credentials: ${{ inputs.token != '' }}
+
+    - name: Install pnpm
+      uses: pnpm/action-setup@v6
+      with:
+        version: 11.21.0
+        run_install: false
+
+    - name: Set up Node.js
+      uses: actions/setup-node@v7
+      with:
+        node-version-file: website/.nvmrc
+        cache: pnpm
+        cache-dependency-path: website/pnpm-lock.yaml
+
+    - name: Install and build the content
+      shell: bash
+      working-directory: website
+      run: |
+        pnpm install --frozen-lockfile
+        pnpm content:build

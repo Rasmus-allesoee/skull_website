@@ -4,7 +4,7 @@ Skull Collection is a visual-first online natural-history museum for animal skul
 
 **Current milestone:** v1.1.0 is released at <https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.1.0> and deployed at <https://skullwebsite-xi.vercel.app>. It adds the standalone `/compare` workbench and the owner-approved preparation-guide refinement; the exact tag target and verification evidence are recorded in [docs/project_status.md](docs/project_status.md).
 
-Start at `/`, browse the catalog at `/species`, compare calibrated skull views at `/compare`, explore public specimen locations at `/map`, inspect the measurement reference at `/methodology`, open the full beginner preparation guide at `/guides/skull-preparation`, or follow the static taxonomy from `/taxonomy/class/mammals` or `/taxonomy/class/birds`. Published taxon displays include `/species/raccoon-dog` and `/species/razorbill`; exact physical records use nested URLs such as `/species/harbour-seal/specimens/SPEC-0013`.
+Start at `/`, browse the catalog at `/species`, compare calibrated skull views at `/compare`, explore public specimen locations at `/map`, inspect the measurement reference at `/methodology`, open the full beginner preparation guide at `/guides/skull-preparation`, or follow the static taxonomy from `/taxonomy/class/mammals` or `/taxonomy/class/birds`. The specimen submission form is at `/contribute/submit` (not linked from navigation). While hosted intake is closed (`SUBMISSIONS_OPEN` unset or `closed`) it saves a `.zip` for `pnpm submissions:ingest`. With `SUBMISSIONS_OPEN=open` or `owner` it confirms the email with a code and sends the submission, and `/contribute/status` shows its progress. Locally, intake uses ignored `.staging/intake-local/`, Cloudflare's Turnstile test keys and a code shown on the page. Published taxon displays include `/species/raccoon-dog` and `/species/razorbill`; exact physical records use nested URLs such as `/species/harbour-seal/specimens/SPEC-0013`.
 
 ## Project principles
 
@@ -12,7 +12,7 @@ Start at `/`, browse the catalog at `/species`, compare calibrated skull views a
 - Species are the primary browsing unit, while every physical specimen receives a stable nested URL.
 - Scientific, English, and Danish names are searchable even though the interface is English.
 - Primary collection content stays human-editable in two linked CSV files; reviewed MDX and media/reference declarations compile with it into validated typed build artifacts.
-- Mammal, bird, and fallback measurement profiles share the canonical specimen CSV while rendering only applicable rows and class-aware comparison matrices.
+- Mammal, bird, and fallback measurement profiles share one specimen record format while rendering only applicable rows and class-aware comparison matrices.
 - Measurement methodology uses a separate validated definition/overlay reference model and never becomes a parallel specimen-value table.
 - Known content is statically prerendered and remains useful before interactive JavaScript loads.
 - Missing, uncertain, and genus-level data is represented honestly.
@@ -101,16 +101,22 @@ On macOS, find the computer's active LAN IPv4 address (commonly with `ipconfig g
 | `pnpm media:verify:methodology-sources` | Verify all five annotated/raw measurement pairs, identity registration, and encoded overlay positions |
 | `pnpm media:process:methodology` | Rebuild and validate the five metadata-stripped measurement-reference WebPs from ignored raw sources |
 | `pnpm media:process:home` | Rebuild and validate the owner-authorized metadata-stripped Home thumbnail WebPs from ignored staging |
+| `pnpm content:table` | Write read-only spreadsheet views of every taxon and specimen record to ignored `.generated/tables/` |
+| `pnpm submissions:ingest <package.zip> [--source collection\|community] [--cutout <view>=as-is\|rough-edge\|reflection-cut] [--dry-run]` | Turn a submission package into canonical records and public WebP masters, after re-checking every photo and rule; validates with the full content build and removes what it wrote on failure. Run `pnpm content:build` first. Photos with a background are cut out automatically (run `pnpm submissions:cutout-setup` once) and shown side by side in `.staging/submissions/<submission ID>/review.jpg`; a cut-out that needs a new photo stops ingest until you replace the photo or choose with `--cutout`. `--dry-run` prints the files instead |
+| `pnpm submissions:cutout-setup [--download]` | Prepare automatic cut-outs: a Python 3.10–3.12 environment in ignored `.staging/cutout-env` with the pinned packages in `scripts/submissions/cutout/requirements.txt` (or set `SKULL_CUTOUT_PYTHON` to an existing interpreter), and the pinned models in ignored `.staging/cutout-models` (or `SKULL_CUTOUT_MODELS`), each checked against its SHA-256. Missing models are listed with their size and downloaded only with `--download` |
+| `pnpm submissions:intake <command>` | What the private review repository's workflows run (`prepare`, `needs-cutout`, `event`, `to-contributor`, `sweep`, `publish`, `publish-deployed`, `list`, `usage`, `retention`, `pause`, `capacity`). It calls the website's workflow API at `INTAKE_SITE_URL` with the job's GitHub OIDC token. With `--local` it works on the local store in `.staging/intake-local/`, for trying a local hosted submission without GitHub: for example `pnpm submissions:intake prepare SUB-… --review <folder> --local` writes the review files into `<folder>` |
+| `pnpm submissions:sync-intake --target test\|production [--site-url URL] [--website-ref REF] [--dry-run]` | Install the review workflows from `scripts/submissions/intake-repository/` into a private review repository and set its Actions variables. Needs `gh` with the `repo` and `workflow` scopes |
+| `pnpm submissions:borders <ne_50m_admin_0_countries.zip> [--tolerance-km 3] [--decimals 2]` | Rebuild `content/submissions/country-borders.json`, the simplified public-domain Natural Earth borders for the point-outside-country warning, from a downloaded copy of [the 1:50m admin-0 countries](https://naciscdn.org/naturalearth/50m/cultural/ne_50m_admin_0_countries.zip) (keep the download in ignored `.staging/`). Prints the vertex count and the codes left without a border |
+| `pnpm submissions:photo-report [--dir <folder>]` | Run the submission form's photo analysis on every photo in a folder (default: the published specimen photographs) and report how many each photo-quality rule would flag, with the statistics' spread. Writes nothing; used to recalibrate the thresholds in `content/submissions/rules-config.json` |
 | `pnpm migration:audit` | Verify the reviewed Phase 6 raw-export fingerprints, complete row dispositions, and media coverage |
 | `pnpm comparison:audit` | Report calibrated comparison eligibility and explicit missing-view reasons |
-| `pnpm migration:prepare` | Generate and fully validate an ignored proposed specimen CSV plus field-level diff without changing canonical content |
-| `pnpm taxonomy:refresh -- --taxon-id TAX-0001 --dry-run` | Query GBIF explicitly without changing curated taxonomy or writing a snapshot |
+| `pnpm taxonomy:refresh -- --taxon-id TAX-0001 --dry-run` | Query GBIF's `/v2/species/match` explicitly without changing curated taxonomy or writing a snapshot; without `--dry-run` it writes a pending version-2 snapshot |
 | `pnpm lint` | Run ESLint with the Next.js and repository rules |
 | `pnpm typecheck` | Run TypeScript without emitting files |
 | `pnpm format:check` | Verify formatting without modifying files |
 | `pnpm test` | Run unit and component tests once |
 | `pnpm test:watch` | Run Vitest in watch mode |
-| `pnpm test:e2e` | Run static-route, gallery, responsive, no-JS, performance, and accessibility journeys |
+| `pnpm test:e2e` | Run static-route, gallery, responsive, no-JS, performance, and accessibility journeys. A second server on `PLAYWRIGHT_PORT + 100` runs with hosted intake open for the hosted submission journey |
 | `pnpm check` | Run the local non-browser CI checks |
 
 `pnpm build` currently requests Next.js's supported webpack compiler explicitly. The Phase 2 Turbopack production build did not terminate reliably in the pinned local environment; the deterministic webpack build passed locally and is the CI contract until a focused toolchain update proves that workaround unnecessary.
@@ -162,7 +168,7 @@ Orientation maintenance can include three reviewed non-collinear midline points 
 
 ```text
 src/                 Next.js routes, museum/Home/catalog/exhibit/methodology UI, domain/compiler, and data loading
-content/             canonical CSV, cited MDX, Home/media/reference/methodology declarations, taxonomy snapshots
+content/             per-record taxon/specimen JSON, cited MDX, Home/media/reference/methodology declarations, taxonomy snapshots
 public/media/        curated validated WebP specimen, Home, comparison, and methodology derivatives
 scripts/             content, taxonomy, fixture, staging, and image tooling
 tests/e2e/           browser and accessibility journeys
@@ -195,8 +201,9 @@ The original approved plan remains in `agent_context/website_plan_from_planmode.
 
 The canonical content system includes:
 
-- `content/taxa/taxa.csv` for taxonomic identities, names, hierarchy, and publication state;
-- `content/specimens/specimens.csv` for physical specimens, provenance, measurements, condition, observation fields, preparation, and rights;
+- `content/taxa/{taxon-id}.json`, one file per taxon, for taxonomic identities, names, hierarchy, and publication state;
+- `content/specimens/{specimen-id}.json`, one file per physical specimen, for record source, identification certainty, provenance, measurements, condition, observation fields, preparation, and rights. A file states only what is recorded; omitted fields mean "not recorded" ([content data model](docs/content_data_model.md) section 3). `pnpm content:table` writes read-only spreadsheet views to `.generated/tables/`;
+- `content/submissions/rules-config.json` for the reviewed thresholds of the specimen submission rules ([content data model](docs/content_data_model.md) section 20);
 - `content/references/*.json` for reviewed comparison-reference identity, measurements, orientation, asset metadata, and approximate-value semantics;
 - `content/methodology/measurement-definitions.csv` and `measurement-reference.json` for the 21 definition rows and registered five-view overlay/media model;
 - `content/home/home-media.json` for the owner-authorized Home-only thumbnail derivative declarations;

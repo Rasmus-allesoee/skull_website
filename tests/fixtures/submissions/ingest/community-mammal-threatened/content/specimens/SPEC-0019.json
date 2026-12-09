@@ -1,0 +1,33 @@
+{
+  "schema_version": 8,
+  "specimen_id": "SPEC-0019",
+  "taxon_id": "TAX-0016",
+  "species_name": "Lynx lynx",
+  "record_source": "community",
+  "submission_id": "SUB-7K3Q9XM2A4",
+  "publication_status": "published",
+  "identification_confidence": "medium",
+  "identified_by": "contributor",
+  "condition": "excellent",
+  "sex": "female",
+  "age_class": "young_adult",
+  "acquisition_source": "purchase",
+  "location_label": "Jämtland",
+  "country_code": "SE",
+  "latitude": 63.25,
+  "longitude": 14.7352,
+  "coordinate_precision": "approximate",
+  "coordinate_uncertainty_m": 10000,
+  "coordinate_generalization": "threatened_species",
+  "contributor_credit": "Jane D.",
+  "owner_credit": "Jane D.",
+  "uploaded_on": "2026-12-01",
+  "measurements": {
+    "skull_length_mm": { "value": 140, "status": "approximate" },
+    "skull_mass_g": { "value": 160, "status": "measured" }
+  },
+  "specimen_credit": "Jane D.",
+  "data_rights": "contributor_licence_v1",
+  "media_credit": "J. Doe",
+  "media_rights": "contributor_licence_v1"
+}

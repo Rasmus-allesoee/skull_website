@@ -499,11 +499,12 @@ test("feature and numeric facets filter physical records without treating unknow
 
   await dialog.getByLabel("Minimum length").fill("200");
   await expect(page).toHaveURL(/lengthMin=200/);
-  await expect(dialog.locator("output")).toHaveText("1 taxon");
+  await expect(dialog.locator("output")).toHaveText("2 taxa");
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await expect(filterButton).toBeFocused();
-  await expectCatalogCount(page, "1 taxon");
+  // The harbour seals (205 and 230 mm) and the harbour porpoise (218 mm).
+  await expectCatalogCount(page, "2 taxa");
   const sealCard = page.locator(".taxon-card", { hasText: "Harbour seal" });
   await expect(sealCard).toBeVisible();
   await expect(
@@ -512,18 +513,26 @@ test("feature and numeric facets filter physical records without treating unknow
   await expect(page.getByText("European mole")).not.toBeVisible();
 
   await page.getByRole("radio", { name: "Specimens" }).check();
-  await expectCatalogCount(page, "2 specimens");
+  await expectCatalogCount(page, "3 specimens");
   await page.getByLabel("Sort").selectOption("skull-length");
   await expect(page).toHaveURL(/mode=specimens/);
   await expect(page).toHaveURL(/sort=skull-length/);
-  expect(await specimenIds(page)).toEqual(["SPEC-0015", "SPEC-0014"]);
+  expect(await specimenIds(page)).toEqual([
+    "SPEC-0015",
+    "SPEC-0019",
+    "SPEC-0014",
+  ]);
   await page
     .getByRole("button", {
       name: /Reverse result order.*Current direction: Low–high/i,
     })
     .click();
   await expect(page).toHaveURL(/direction=descending/);
-  expect(await specimenIds(page)).toEqual(["SPEC-0014", "SPEC-0015"]);
+  expect(await specimenIds(page)).toEqual([
+    "SPEC-0014",
+    "SPEC-0019",
+    "SPEC-0015",
+  ]);
 
   await page.goto("/species?scope=family%3Atalpidae&massMin=1");
   await expect(
@@ -534,7 +543,7 @@ test("feature and numeric facets filter physical records without treating unknow
   ).toBeVisible();
   await expectCatalogCount(page, "0 taxa");
   await page.getByRole("button", { name: "Clear filters and search" }).click();
-  await expectCatalogCount(page, "15 taxa");
+  await expectCatalogCount(page, "16 taxa");
 });
 
 test("measurement sorting works in Species mode and Family groups works in Specimens mode", async ({
@@ -608,13 +617,13 @@ test("mode, class, sort, reload, and browser history restore the same URL-backed
 
   await page.getByRole("button", { name: /Mammalia/ }).click();
   await expect(page).toHaveURL(/class=mammals/);
-  await expectCatalogCount(page, "12 specimens");
+  await expectCatalogCount(page, "13 specimens");
   await page.goBack();
   await expect(page).toHaveURL(/class=birds/);
   await expectCatalogCount(page, "6 specimens");
   await page.goForward();
   await expect(page).toHaveURL(/class=mammals/);
-  await expectCatalogCount(page, "12 specimens");
+  await expectCatalogCount(page, "13 specimens");
 });
 
 test("the one canonical taxonomy drawer filters the grid, preserves route parity, and restores focus", async ({
@@ -724,7 +733,7 @@ test("mobile, effective 200 percent reflow, reduced motion, forced colors, and t
   expect(sheet!.width).toBe(390);
   expect(Math.round(sheet!.y + sheet!.height)).toBe(844);
   expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
-  await dialog.getByRole("button", { name: "Show 15 taxa" }).click();
+  await dialog.getByRole("button", { name: "Show 16 taxa" }).click();
   await expect(dialog).toBeHidden();
 
   await page.emulateMedia({ reducedMotion: "reduce", forcedColors: "none" });
@@ -745,7 +754,7 @@ test("catalog HTML keeps published cards and complete taxonomy links when JavaSc
   const page = await context.newPage();
   await page.goto("/species");
 
-  await expectCatalogCount(page, "15 taxa");
+  await expectCatalogCount(page, "16 taxa");
   await expect(
     page.getByRole("link", { name: /Raccoon dog/i }),
   ).toHaveAttribute("href", "/species/raccoon-dog");

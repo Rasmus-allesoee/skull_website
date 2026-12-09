@@ -1,51 +1,58 @@
 # Content and data model
 
-**Status:** Approved contract; schema version 7 and reviewed comparison-view calibrations are implemented
+**Status:** Approved contract; schema version 8 (per-record sources, community provenance, specimen-level identification) is implemented
 
-**Last reviewed:** 2026-09-24
+**Last reviewed:** 2026-12-01
 
 ## 1. Purpose
 
 This document defines how taxonomic identities, physical specimens, measurements, provenance, preparation, editorial profiles, citations, and media relate. It is the contract between human-maintained content and the application.
 
-The current `agent_context/skulls_meta.csv` is an incomplete illustrative working sheet. The `agent_context/metadata_csv/*.csv` exports are retained only as ignored Phase 6 evidence. The owner now edits the unified canonical specimen CSV directly; its validated `species_name` and `specimen_id_raw` crosswalk columns make the owner's per-taxon numbering reviewable without replacing permanent public IDs.
+The current `agent_context/skulls_meta.csv` is an incomplete illustrative working sheet. The `agent_context/metadata_csv/*.csv` exports are retained only as ignored Phase 6 evidence. Since schema version 8, each taxon and specimen is one JSON file ([ADR 0017](decisions/0017-per-record-canonical-sources.md)). The [specimen submission system](plans/specimen-submission-system.md) writes these files; `pnpm content:table` produces read-only spreadsheet views. The validated `species_name` and `specimen_id_raw` crosswalk keeps the owner's legacy per-taxon numbering reviewable without replacing permanent public IDs.
 
 ## 2. Sources of truth
 
 | Source | Owns | Does not own |
 |---|---|---|
-| `content/taxa/taxa.csv` | Identity, names, rank, hierarchy, taxonomy references, slug, default specimen, publication state | Physical measurements, acquisition, preparation |
-| `content/specimens/specimens.csv` | One physical skull, biology, condition/observations, provenance, preparation, measurements, rights, publication state | Shared species prose or hierarchy definitions |
+| `content/taxa/{taxon-id}.json` | One taxon: identity, names, rank, hierarchy, taxonomy references, slug, default specimen, publication state | Physical measurements, acquisition, preparation, identification certainty |
+| `content/specimens/{specimen-id}.json` | One physical skull: record source, identification certainty, biology, condition/observations, provenance, preparation, measurements, rights, publication state | Shared species prose or hierarchy definitions |
 | `content/profiles/{taxon-id}.mdx` | Optional review-gated overview and skull-identification prose | Record fields that need filtering or validation |
 | `content/guides/*.mdx` | Cited editorial guides | Taxon/specimen facts |
-| `content/media/{specimen-id}.json` | Canonical views, lateral orientation, alt text, rights declarations, and reviewed comparison-calibration spans | Pixel-derived dimensions/bounds |
+| `content/media/{specimen-id}.json` | Canonical views, lateral orientation, alt text, cut-out provenance, photo quality flag, and reviewed comparison-calibration spans | Pixel-derived dimensions/bounds; rights, which come from the specimen record |
 | `content/references/{reference-id}.json` | Stable comparison-reference identity, display/search terms, approximate measurements, default state, orientation, reviewed calibration, credit, and rights | Specimen/taxon identity or universal biological claims |
 | `content/home/home-media.json` | Stable Home-only editorial thumbnail identities, public paths, alt text, credit, and reserved-rights state | Specimen identity, source pixels, or preparation instructions |
 | Media manifests generated from public assets | Dimensions, canonical view, path, subject bounds, alpha-derived Home/specimen/reference hit paths, technical validation | Rights/provenance source decisions |
 | Reviewed taxonomy snapshot | External match evidence and review state | Immutable local identity or curated vernacular names |
+| `content/submissions/rules-config.json` | Reviewed thresholds for the submission rules (section 20) | Rule logic, which lives in code, or any record data |
 
 Compiled JSON, search indexes, and GeoJSON are generated views. They are never edited as sources.
 
 ## 3. File and encoding contract
 
-- CSV files are UTF-8 with a single header row and LF line endings.
-- Column names use lower-case ASCII `snake_case`.
-- Values are trimmed at import boundaries; meaningful internal whitespace is preserved.
-- Decimal numbers use a period and no thousands separators.
-- Canonical units are encoded in column names (`_mm`, `_g`, `_days`).
-- Multi-value controlled fields use semicolons with no meaning assigned to item order unless documented.
-- Spreadsheet formulas are resolved to values before export; formula text is invalid input.
-- CSV injection characters in free text are escaped on any future re-export.
+### Per-record JSON sources (schema version 8)
+
+- One UTF-8 JSON file per record with LF line endings, named exactly `{taxon-id}.json` or `{specimen-id}.json`.
+- Keys are the lower-case ASCII `snake_case` field names documented below. Unknown keys fail validation, so misspelled fields are never silently ignored.
+- Values are typed: numbers are JSON numbers with a period decimal, lists are arrays, and booleans are booleans. Canonical units stay in the field names (`_mm`, `_g`, `_days`, `_hours`, `_percent`).
+- **Omission is the only way to state a missing value.** An omitted field compiles to its documented missing value (section 6, "Omitted fields"). A file never states a default explicitly; `"sex": "not_recorded"`, empty strings, empty lists, empty objects and `false` flags are rejected. Every record therefore has exactly one canonical form.
+- Free text is non-empty, has no leading or trailing whitespace, and keeps meaningful internal whitespace. List items are unique and never contain a semicolon.
+- Spreadsheet formulas are never valid input; public text that starts with `=`, `+` or `@` fails validation.
+- Files are written by the canonical serializer in `src/domain/content/sources.ts`: keys in schema order, Prettier-identical formatting, and short leaf objects such as `{ "value": 119, "status": "measured" }` on one line. A unit test verifies that every committed record is in that form.
+- The loader converts each file to the flat canonical field map defined by `taxonHeaders` and `specimenHeaders` in `src/domain/content/schemas.ts`. The compiler, invalid fixtures and spreadsheet export consume that map, so their field names match this document.
+
+### Spreadsheet views and other CSV files
+
+- `pnpm content:table` writes `.generated/tables/taxa.csv` and `.generated/tables/specimens.csv`: one row per record, columns in flat field order, with every derived missing value spelled out. They are ignored, read-only views, written as UTF-8 with BOM and CRLF; leading formula characters are neutralized while negative numbers stay numeric. They are never imported back.
+- The remaining canonical CSV, `content/methodology/measurement-definitions.csv`, is UTF-8 with a single header row and LF line endings, and its header order is validated exactly.
 - The `/compare` download is a derived, user-selected export rather than a new
   canonical CSV. It emits original source measurement column names and numeric
   values, with a measured/approximate status, in long or wide form; blanks are
   never converted to zero or UI-derived Difference text. Spreadsheet-facing
   downloads use UTF-8 with BOM and CRLF row endings for compatibility, while
   canonical source files retain the LF-only contract above.
-- Rows have stable explicit IDs; row position is never identity.
-- Unknown extra columns fail validation so misspelled headers are not silently ignored.
+- Records have stable explicit IDs; file order and row position are never identity.
 
-Phase 2 fixed the committed header order in `src/domain/content/schemas.ts` and added strict executable validation. Phase 2.1 advanced the generated contract to version 2; Phase 2.2 advanced it to version 3; and Phase 3 advanced it to version 4 for class-aware measurements. Phase 6 advanced it to version 5 for the curator crosswalk, exact missing-tooth counts, postorbital width, mammal interorbital width, and the final reviewed metadata migration. The release review advanced it to version 6 by replacing the mistakenly public `distinguishing_features` field with the purpose-specific `condition_description`; schema version 7 adds reviewed per-view comparison calibration to the media/reference contracts. Schema/header changes require the change-management process in section 18; do not create ad-hoc production CSV variants or parallel class-specific specimen tables.
+Phase 2 fixed the committed header order in `src/domain/content/schemas.ts` and added strict executable validation. Phase 2.1 advanced the generated contract to version 2; Phase 2.2 advanced it to version 3; and Phase 3 advanced it to version 4 for class-aware measurements. Phase 6 advanced it to version 5 for the curator crosswalk, exact missing-tooth counts, postorbital width, mammal interorbital width, and the final reviewed metadata migration. The release review advanced it to version 6 by replacing the mistakenly public `distinguishing_features` field with the purpose-specific `condition_description`; schema version 7 adds reviewed per-view comparison calibration to the media/reference contracts. Schema version 8 replaces the two CSVs with per-record JSON files and adds community provenance (`record_source`, `submission_id`, `contributor_credit`), specimen-level identification (`identification_confidence`, `identified_by`, moved from the taxon), the `contributor_licence_v1` rights value, the `purchase` acquisition source, and media cut-out provenance and quality (media declaration schema version 4). The loss-free migration is recorded in project status section 0.44. Schema changes require the change-management process in section 18; do not create parallel class-specific specimen tables.
 
 ## 4. Identity, slugs, and references
 
@@ -78,43 +85,44 @@ Format: `SPEC-` plus four or more zero-padded ASCII digits, for example `SPEC-00
 
 GBIF and Catalogue of Life identifiers are nullable verification references. They may change or disagree and are never used as relational keys.
 
-## 5. `taxa.csv` contract
+## 5. Taxon records (`content/taxa/{taxon-id}.json`)
 
-The executable Phase 2 schema preserves these semantics. `src/domain/content/schemas.ts` is the machine-readable header and controlled-value contract; this document owns their meaning.
+`taxonSourceSchema` in `src/domain/content/sources.ts` is the machine-readable source contract and `rawTaxonSchema` in `schemas.ts` the flat field contract; this document owns their meaning. Every file also carries `"schema_version": 8`. "Required" fields must be present; other fields are omitted when not recorded.
 
 | Field | Type | Required for published | Meaning and constraints |
 |---|---|---:|---|
 | `taxon_id` | ID | Yes | Immutable local taxon identity |
 | `slug` | slug | Yes | Stable public route segment |
 | `scientific_name` | string | Yes | Display identification, italicized where appropriate |
-| `taxon_rank` | enum | Yes | `subspecies`, `species`, or `genus` for publishable exhibit taxa |
-| `identification_qualifier` | enum | Yes | `confirmed`, `probable`, `uncertain`, or `sp` |
-| `identification_confidence` | enum | Yes | `high`, `medium`, `low`, or `unassessed` |
-| `taxonomic_status` | enum | Yes | `accepted`, `synonym`, `unresolved`, or `not_checked` |
+| `taxon_rank` | enum | Yes | `subspecies`, `species`, `genus`, or `family` for publishable exhibit taxa |
+| `identification_qualifier` | enum | Yes | `confirmed`, `probable`, `uncertain`, `sp` (required for genus rank) or `indet` (required for family rank, and only there); describes the name's rank qualifier, not a specimen's certainty |
+| `taxonomic_status` | enum | Yes | `accepted`, `synonym`, or `unresolved`; omitted means `not_checked` |
 | `english_name` | string | Conditional | Required when an established English common name is used |
 | `danish_name` | string | No | Curated Danish common name |
-| `aliases` | string list | No | Search synonyms/alternate spellings, semicolon-separated |
+| `aliases` | string array | No | Search synonyms/alternate spellings |
 | `class_name` | string | Yes | Accepted class label |
 | `class_slug` | slug | Yes | Stable class route segment |
 | `order_name` | string | Conditional | Accepted order when known/applicable |
 | `order_slug` | slug | Conditional | Required with `order_name` |
 | `family_name` | string | Conditional | Accepted family when known/applicable |
 | `family_slug` | slug | Conditional | Required with `family_name` |
-| `genus_name` | string | Yes | Accepted/display genus |
-| `genus_slug` | slug | Yes | Stable genus route segment |
-| `gbif_taxon_key` | positive integer | No | Reviewed GBIF reference |
+| `genus_name` | string | Conditional | Accepted/display genus; required unless the rank is `family`, and absent for a family-level taxon |
+| `genus_slug` | slug | Conditional | Stable genus route segment; present exactly when `genus_name` is |
+| `gbif_taxon_key` | positive integer number | No | Reviewed GBIF reference |
 | `col_taxon_id` | string | No | Reviewed Catalogue of Life reference |
 | `taxonomy_checked_on` | ISO date | Conditional | Required when status is not `not_checked` |
 | `taxonomy_snapshot_id` | string | Conditional | Links reviewed snapshot evidence |
 | `default_specimen_id` | specimen ID | Yes | Exactly one linked published specimen |
-| `previous_slugs` | slug list | No | Explicit redirect aliases; semicolon-separated |
+| `previous_slugs` | slug array | No | Explicit redirect aliases |
 | `publication_status` | enum | Yes | `draft`, `review`, `published`, or `archived` |
 | `published_on` | ISO date | Conditional | Required for `published` after first release |
 | `updated_on` | ISO date | Conditional | Curated public record update date, not Git timestamp |
 
-Hierarchy fields are denormalized deliberately for readable CSV review and fast validation. The compiler verifies that repeated rank name/slug pairs are consistent across rows.
+Hierarchy fields are denormalized deliberately for readable review and fast validation. The compiler verifies that repeated rank name/slug pairs are consistent across records. Identification certainty moved to the specimen in schema version 8: several contributors may hold specimens of one taxon with different certainty.
 
-## 6. `specimens.csv` contract
+## 6. Specimen records (`content/specimens/{specimen-id}.json`)
+
+`specimenSourceSchema` in `src/domain/content/sources.ts` is the machine-readable source contract and `rawSpecimenSchema` in `schemas.ts` the flat field contract. Every file carries `"schema_version": 8`.
 
 ### Identity and publication
 
@@ -122,27 +130,31 @@ Hierarchy fields are denormalized deliberately for readable CSV review and fast 
 |---|---|---:|---|
 | `specimen_id` | ID | Yes | Immutable physical specimen identity |
 | `taxon_id` | taxon ID | Yes | Must resolve to one taxon |
-| `species_name` | string | Yes | Review-only readable mirror of the linked taxon identity; genus-level records include `sp.` |
-| `specimen_id_raw` | string | Yes | Owner's per-taxon specimen label; unique only together with `species_name` and never used in public URLs |
+| `species_name` | string | Yes | Review-only readable mirror of the linked taxon identity; genus-level records end with `sp.` and family-level records with `indet.` (`Laridae indet.`) |
+| `specimen_id_raw` | string | No | Owner's legacy per-taxon specimen label (ADR 0006); when present, unique together with `species_name`; never used in public URLs |
+| `record_source` | enum | Yes | `collection` (the curator's own specimen) or `community` (contributed through a reviewed submission) |
+| `submission_id` | `SUB-` + ten Crockford base-32 characters | Conditional | Required for `community`; optional for collection records entered through the form; unique; links to the private review history |
 | `publication_status` | enum | Yes | `draft`, `review`, `published`, or `archived` |
-| `is_type_or_reference_specimen` | boolean | No | Descriptive collection flag only; must not imply formal taxonomic type status |
-| `condition` | enum | Yes | `excellent`, `good`, `fair`, `poor`, `fragmentary`, or `not_recorded`; the UI presents the first five as levels 1–5 |
+| `is_type_or_reference_specimen` | boolean | No | Descriptive collection flag only; written only as `true`; must not imply formal taxonomic type status |
+| `identification_confidence` | enum | No | `high`, `medium`, or `low`; omitted means `unassessed`. Certainty of this specimen's identification to its linked taxon |
+| `identified_by` | enum | Yes | `curator` or `contributor` |
+| `condition` | enum | Yes | `excellent`, `good`, `fair`, `poor`, or `fragmentary`, presented as levels 1–5; omitted means `not_recorded` |
 | `condition_description` | public string | No | Reviewed evidence that explains or qualifies the assigned condition level. Private identification/distinguishing notes remain outside canonical and generated public data. |
 
 ### Biological context
 
 | Field | Type | Required | Meaning |
 |---|---|---:|---|
-| `sex` | enum | No | `female`, `male`, `intersex`, `unknown`, or `not_recorded` |
-| `age_class` | enum | No | `juvenile`, `subadult`, `young_adult`, `adult`, `old_adult`, `indeterminate`, or `not_recorded` |
+| `sex` | enum | No | `female`, `male`, `intersex`, or `unknown` (examined, undetermined); omitted means `not_recorded` |
+| `age_class` | enum | No | `neonate`, `juvenile`, `subadult`, `young_adult`, `adult`, `old_adult`, or `indeterminate`; omitted means `not_recorded`. `neonate` (added 2026-12-04 at the owner's request) covers newborn, hatchling and unborn young |
 | `age_detail` | public string | No | Evidence or more precise age statement |
-| `pathology_status` | enum | No | `yes`, `no`, or `not_recorded`; independent of physical condition |
-| `pathology_description` | public string | Conditional | Required when pathology is `yes`; otherwise empty |
-| `trauma_status` | enum | No | `yes`, `no`, or `not_recorded`; bite marks, projectile damage, or other observed trauma |
-| `trauma_description` | public string | Conditional | Required when trauma is `yes`; otherwise empty |
-| `missing_teeth_count` | non-negative integer | No | Exact observed number of missing teeth; blank means not recorded, and birds display not applicable |
-| `skeleton_completeness` | enum | No | `full`, `partial`, `none`, or `not_recorded` |
-| `body_mass_g` | measurement | No | Animal body mass, separate from skull mass |
+| `pathology_status` | enum | No | `yes` or `no`; omitted means `not_recorded`; independent of physical condition |
+| `pathology_description` | public string | Conditional | Required when pathology is `yes`; otherwise omitted |
+| `trauma_status` | enum | No | `yes` or `no`; omitted means `not_recorded`; bite marks, projectile damage, or other observed trauma |
+| `trauma_description` | public string | Conditional | Required when trauma is `yes`; otherwise omitted |
+| `missing_teeth_count` | non-negative integer | No | Exact observed number of missing teeth; omitted means not recorded, and birds display not applicable |
+| `skeleton_completeness` | enum | No | `full`, `partial`, or `none`; omitted means `not_recorded` |
+| `body_mass_g` | measurement | No | Animal body mass, separate from skull mass; lives in `measurements` |
 
 Condition records preservation/completeness, while pathology and trauma record separate observations. Natural abnormalities, age-related tooth loss, and developmental features do not lower condition by themselves. `not_recorded` is required unless the specimen was actually assessed; absence of a note must never be compiled as `no`, `complete`, or `none`.
 
@@ -150,16 +162,18 @@ Condition records preservation/completeness, while pathology and trauma record s
 
 | Field | Type | Required for published | Meaning |
 |---|---|---:|---|
-| `acquisition_source` | enum | Yes | `roadkill`, `beach_washup`, `hunting`, `found_remains`, `captive`, `donation`, `other`, or `unknown` |
+| `acquisition_source` | enum | Yes | `roadkill`, `beach_washup`, `hunting`, `found_remains`, `captive`, `donation`, `purchase`, or `other`; omitted means `unknown` |
 | `acquisition_date` | partial date | No | `YYYY`, `YYYY-MM`, or `YYYY-MM-DD` only |
-| `acquisition_date_precision` | enum | Conditional | `year`, `month`, `day`, or `unknown`; must agree with value |
+| `acquisition_date_precision` | derived enum | — | Not stored: `year`, `month` or `day` from the date's format, `unknown` when the date is omitted |
 | `location_label` | public string | No | Human-readable public locality |
 | `country_code` | ISO 3166-1 alpha-2 | No | Initially usually `DK` |
 | `latitude` | decimal | Conditional | WGS84, range -90 to 90; paired with longitude |
 | `longitude` | decimal | Conditional | WGS84, range -180 to 180; paired with latitude |
-| `coordinate_precision` | enum | Conditional | `exact`, `approximate`, or `unknown` |
+| `coordinate_precision` | enum | Conditional | `exact` or `approximate`; required with coordinates; omitted means `unknown` |
 | `coordinate_uncertainty_m` | non-negative number | No | Optional uncertainty radius |
+| `coordinate_generalization` | enum | No | Why the published point is coarser than the recorded one: `threatened_species` (owner proposal P7). Only ingest writes it; it requires `approximate` coordinates with a radius of at least 10,000 m, and every page and map popup that shows the location says "Generalized to about 10 km to protect the species". Omitted means not generalized |
 | `collector_credit` | public string | No | Person/source credit approved for display |
+| `contributor_credit` | public string | Conditional | Required for `community` records and forbidden for `collection` records: the public credit name the contributor chose |
 | `owner_credit` | public string | Yes | Current public owner/collection credit |
 | `collection_history` | public string | No | Curated, non-sensitive provenance narrative |
 
@@ -167,22 +181,24 @@ Coordinates are published only from explicit reviewed fields. The compiler never
 
 ### Preparation and publication history
 
+The first eight fields live in an optional `preparation` object; an omitted object means nothing about preparation is recorded.
+
 | Field | Type | Required | Meaning |
 |---|---|---:|---|
-| `defleshing_method` | enum list | No | `maceration`, `dermestid_beetles`, `simmering`, `manual`, `natural`, `other`, `not_recorded` |
+| `defleshing_method` | enum array | No | `maceration`, `dermestid_beetles`, `burial`, `simmering`, `manual`, `natural`, `other`; omitted means `not_recorded` |
 | `defleshing_duration_days` | measurement | No | Duration when recorded |
-| `degreasing_agents` | enum list | No | `dish_soap`, `ammonia`, `acetone`, `other`, `none`, `not_recorded` |
-| `degreasing_duration_days` | measurement | No | Duration when recorded |
-| `whitening_method` | enum | No | `hydrogen_peroxide`, `none`, `other`, `not_recorded` |
-| `hydrogen_peroxide_percent` | measurement | Conditional | Required only when safely and reliably recorded |
-| `whitening_duration_hours` | measurement | No | Duration when recorded |
+| `degreasing_agents` | enum array | No | `dish_soap`, `ammonia`, `acetone`, `other`, or `none` alone; omitted means `not_recorded` |
+| `degreasing_duration_days` | measurement | No | Duration when recorded; compiles to `not_applicable` when agents are `none` |
+| `whitening_method` | enum array | No | `hydrogen_peroxide`, `other`, or `none` alone; omitted means `not_recorded` |
+| `hydrogen_peroxide_percent` | measurement | Conditional | Only when safely and reliably recorded and `hydrogen_peroxide` is a whitening method; compiles to `not_applicable` when recorded methods exclude it |
+| `whitening_duration_hours` | measurement | No | Duration when recorded; compiles to `not_applicable` when whitening is `none` |
 | `preparation_notes` | public string | No | Curated observations, not procedural safety advice |
-| `photographed_on` | partial date | No | Capture date/precision preserved |
+| `photographed_on` | partial date | No | Capture date; precision derived from the format |
 | `uploaded_on` | ISO date | Conditional | Public site record creation date after launch |
 
 ### Skull measurements and class profiles
 
-All numeric values are non-negative decimal numbers in canonical units. Every field has an adjacent `_status` field. The compiler derives a specimen's `mammal`, `bird`, or fallback `other` profile from its linked taxon's canonical class rather than trusting a duplicate class column on the specimen row.
+All numeric values are non-negative decimal numbers in canonical units. A source file records a value in its `measurements` object as `{ "value": n, "status": "measured" | "approximate" }`; the flat field map gives each field an adjacent `_status` field. The compiler derives a specimen's `mammal`, `bird`, or fallback `other` profile from its linked taxon's canonical class rather than trusting a duplicate class field on the specimen.
 
 | Field | Unit | Profiles | Meaning |
 |---|---|---|---|
@@ -211,8 +227,8 @@ All numeric values are non-negative decimal numbers in canonical units. Every fi
 Profile rules:
 
 - `Mammalia` (including approved slugs `mammal`, `mammals`, or `mammalia`) resolves to `mammal`; `Aves` (including `bird`, `birds`, or `aves`) resolves to `bird`; every other class resolves to the conservative shared-field `other` profile until reviewed.
-- An applicable field may be `measured`, `approximate`, or `not_recorded`; it must not use `not_applicable` merely because no value was entered.
-- A field outside the resolved profile must have a blank value and `not_applicable` status. This makes accidental mammal fields on birds—and bird fields on mammals—blocking diagnostics.
+- An omitted applicable field compiles to `not_recorded`; an omitted field outside the profile compiles to `not_applicable`. A specimen whose taxon is missing compiles every omitted field to `not_recorded`, so only the broken link is reported.
+- Recording a value for a field outside the resolved profile is a blocking diagnostic. This catches accidental mammal fields on birds, and bird fields on mammals.
 - Mammal primary presentation uses maximum length/width/height, cranium width, maximum mandible length, and prepared mass. Bird primary presentation uses maximum length, bill length/width/height, cranium width/height, orbital width, maximum mandible length, and prepared mass. Less central applicable values remain progressively disclosed.
 - `body_mass_g` remains biological context shared by all profiles and is not confused with prepared skull mass.
 
@@ -223,13 +239,29 @@ These landmark names are executable field labels, not a complete anatomical prot
 | Field | Type | Required for published | Meaning |
 |---|---|---:|---|
 | `specimen_credit` | public string | Yes | Structured record/specimen credit; owner is displayed from `owner_credit` |
-| `data_rights` | enum | Yes | Initially `all_rights_reserved`; later licenses require explicit review |
+| `data_rights` | enum | Yes | `all_rights_reserved` for collection records; `contributor_licence_v1` for community records (the contributor keeps copyright and grants a non-exclusive display licence) |
 | `media_credit` | public string | Yes | Default photographer name, overridable per asset later; UI prefixes it with `Photo:` |
-| `media_rights` | enum | Yes | Initially `all_rights_reserved` |
+| `media_rights` | enum | Yes | Same rule as `data_rights` |
 | `public_notes` | public string | No | Reviewed facts suitable for publication |
-| `source_references` | citation-key list | No | Structured references for record-specific claims |
+| `source_references` | citation-key array | No | Structured references for record-specific claims |
 
-No column named simply `notes` is allowed in the public CSV because it encourages accidental export of private working commentary. Private notes remain outside the repository.
+No field named simply `notes` is allowed in a public record because it encourages accidental export of private working commentary. Private notes, contributor email addresses and submission manifests remain outside every Git repository.
+
+### Omitted fields
+
+| Omitted field | Compiles to |
+|---|---|
+| `taxonomic_status` | `not_checked` |
+| `identification_confidence` | `unassessed` |
+| `is_type_or_reference_specimen` | `false` |
+| `condition`, `sex`, `age_class`, `pathology_status`, `trauma_status`, `skeleton_completeness` | `not_recorded` |
+| `acquisition_source` | `unknown` |
+| `coordinate_precision` | `unknown` (with coordinates, this is a blocking diagnostic) |
+| A date | Empty, precision `unknown` |
+| `defleshing_method`, `degreasing_agents`, `whitening_method` | `["not_recorded"]` |
+| A preparation duration or peroxide percentage | `not_recorded`, or `not_applicable` when the methods rule it out (see the preparation table) |
+| A measurement | `not_recorded` inside the profile, `not_applicable` outside it |
+| Any optional text, number or list | Null or an empty list |
 
 ## 7. Conceptual domain types
 
@@ -257,6 +289,7 @@ interface TaxonRecord {
   slug: string;
   scientificName: string;
   rank: "subspecies" | "species" | "genus";
+  identificationQualifier: "confirmed" | "probable" | "uncertain" | "sp";
   names: { english: string | null; danish: string | null; aliases: string[] };
   hierarchy: TaxonomicHierarchy;
   defaultSpecimenId: string;
@@ -266,6 +299,13 @@ interface TaxonRecord {
 interface Specimen {
   specimenId: string;
   taxonId: string;
+  recordSource: "collection" | "community";
+  submissionId: string | null;
+  identification: {
+    confidence: "high" | "medium" | "low" | "unassessed";
+    identifiedBy: "curator" | "contributor";
+  };
+  contributorCredit: string | null;
   condition: "excellent" | "good" | "fair" | "poor" | "fragmentary" | "not_recorded";
   pathology: { status: "yes" | "no" | "not_recorded"; description: string | null };
   trauma: { status: "yes" | "no" | "not_recorded"; description: string | null };
@@ -289,7 +329,10 @@ interface MediaAsset {
   comparisonCalibration: ComparisonViewCalibration | null;
   alt: string;
   credit: string;
-  rights: string;
+  rights: "all_rights_reserved" | "contributor_licence_v1";
+  quality: "standard" | "non_standard";
+  cutoutSource: "curator" | "contributor" | "automatic";
+  cutoutMethod: string | null; // method@version for automatic cut-outs
   publicPath: string;
 }
 
@@ -336,6 +379,7 @@ Rules:
 - Approximation is data, not visual styling alone; assistive text must expose it.
 - `not_applicable` is validated against the linked taxon's measurement profile; it is not a generic synonym for blank.
 - “Unknown” and “not recorded” can differ in controlled vocabularies when the distinction is scientifically useful, but must not proliferate inconsistently.
+- In per-record sources a missing value is stated only by omission (section 3); the compiled records keep the explicit tokens above.
 
 ## 9. Partial dates
 
@@ -348,11 +392,12 @@ Rules:
 ## 10. Taxonomy and names
 
 - `scientific_name` is the curator's display identification after review.
-- `taxon_rank`, `identification_qualifier`, confidence, and external match status remain independent.
+- `taxon_rank`, `identification_qualifier`, each specimen's identification confidence, and external match status remain independent.
 - A record such as *Larus* sp. has rank `genus` and qualifier `sp`; it is not rendered as a confirmed species.
+- A record identified only to family (schema 8, owner decision OD3) has rank `family`, qualifier `indet`, a `scientific_name` equal to its family name, no genus fields, and the reserved slug `{family_slug}-indet`, so each family has at most one. It is written "Laridae, genus undetermined" in roman type, because names above genus are not italicized. Its lineage ends at the family: the drawer, the no-JavaScript list and the family rank page list it directly under the family, and no genus node includes it. The curator later moves its specimens to a genus or species taxon (plan Gate 9).
 - Common names are curated display terms. Search aliases can include historic names, alternate spellings, and language variants but are not all displayed as accepted names.
 - Danish diacritics are preserved. A normalized search field may additionally match ASCII input.
-- Taxonomy refresh records evidence; a human accepts any scientific-name or hierarchy change.
+- Taxonomy refresh records evidence; a human accepts any scientific-name or hierarchy change. A snapshot is `schema_version` 1 (GBIF's deprecated v1 match) or 2 (`/v2/species/match`). Version 2 also stores the query's rank, kingdom and class hints, a synonym's `accepted_usage_key` and `accepted_canonical_name`, and `iucn_category`. Both share the `match` fields the compiler compares; a family match has an empty genus and species.
 
 ### Generated catalog-search projection
 
@@ -420,7 +465,7 @@ Preparation media lives in `content/guides/preparation-media.json`: eighteen sta
 - `content/methodology/measurement-definitions.csv` is the canonical 21-row definition source for `/methodology`, with the exact ordered headers `Number`, `Measurement`, and `Exact landmarks / method`.
 - `content/methodology/measurement-reference.json` owns five stable diagram IDs, public media declarations, original canvas dimensions, one non-destructive in-bounds presentation viewport per diagram, and 24 independently addressable SVG occurrences. Definition numbers are unique; occurrences may repeat a number across distinct views.
 - Build validation requires definitions 1–21 exactly once, at least one occurrence for every definition, one definition for every occurrence, unique per-view numbers, non-zero in-bounds geometry and viewports, explicit credit/rights, and five declared WebP derivatives. Source verification additionally covers the owner-corrected lateral and mandible dashed guides.
-- This reference model defines terminology and illustrated landmarks; it does not add or migrate specimen measurement values and never changes the unified `specimens.csv` profile contract.
+- This reference model defines terminology and illustrated landmarks; it does not add or migrate specimen measurement values and never changes the specimen-record profile contract.
 - The profile-specific specimen guide remains the concise index of stored fields. A shared label does not by itself prove that a legacy stored value followed every more detailed landmark shown on `/methodology`; value-level reconciliation remains part of the audited migration when source evidence requires it.
 - Source-only parentheticals have been removed from the published definition descriptions; any future source attribution remains owner-provided context until it is promoted to a reviewed citation record. Do not invent URLs, authors, or stronger protocol claims without reviewed sources.
 - Raw and annotated source PNGs remain ignored under `agent_context/measurement_page/`. Only unannotated processed derivatives are public; the annotated images are positional evidence and must never be displayed or committed as production media.
@@ -442,7 +487,8 @@ Preparation media lives in `content/guides/preparation-media.json`: eighteen sta
 
 - Staging input: `{specimen-id}__{view}.png` using ASCII lower-case tokens.
 - Public derivative: `{specimen-id}__{view}.webp` under a specimen-addressable media path.
-- A schema-version-3 specimen media declaration records an explicit `left`/`right` orientation for the lateral asset and optional reviewed comparison calibration per asset. Other views have no lateral orientation value. Runtime heuristics must not guess direction or calibration.
+- A schema-version-4 specimen media declaration records an explicit `left`/`right` orientation for the lateral asset and optional reviewed comparison calibration per asset. Other views have no lateral orientation value. Runtime heuristics must not guess direction or calibration.
+- Each asset records `cutout_source`: `curator`, `contributor`, or `automatic`. An automatic cut-out also records `cutout_method` as `method@version`; other sources must not. `quality: "non_standard"` marks a photo the curator accepted outside the photo guide; omitted quality is `standard`. Asset credit and rights come from the specimen record's `media_credit` and `media_rights`.
 - No common names, scientific names, spaces, Danish letters, or mutable slugs in filenames.
 - The processing command converts to sRGB, normalizes orientation, strips metadata, validates transparency and dimensions, calculates subject bounds, and writes a maximum 3200 px transparent WebP at quality 90/alpha 100.
 - Lateral is mandatory. Missing optional views generate authoring warnings; unexpected view tokens are errors.
@@ -487,14 +533,15 @@ The owner approved exact public coordinates when known. Therefore:
 - `approximate` means the source itself is uncertain/generalized and must be visibly labelled;
 - `unknown` means no point is generated;
 - precision is never downgraded silently as privacy theatre, and never upgraded through geocoding;
-- sensitive-species or contributor requests may later require an explicit policy/record exception before publication; and
+- a submitted map pin is published where the person placed it, and the chosen precision is the uncertainty radius around it; the form says so before submission and never moves the pin (owner decision Q2, 2026-12-02, in the [submission plan](plans/specimen-submission-system.md) section 16);
+- a community specimen of a threatened species (IUCN VU, EN or CR, as GBIF reports it to the server) is published at the centre of a grid cell about 11 km across, with a radius of at least 10 km and `coordinate_generalization: threatened_species`, which is shown wherever the location is (owner proposal P7). This is the one deliberate downgrade, and it is always labelled; the owner's own specimens keep their recorded point. Contributor requests may later need a similar explicit exception; and
 - locality text and coordinate display are reviewed together for accidental private-address disclosure.
 
 ## 15. Validation rules
 
-### All rows
+### All records
 
-- Header and encoding are valid.
+- Each file parses, matches its filename to its ID, and satisfies the source schema, including the omission rules.
 - IDs, enum values, booleans, numbers, units, and dates parse without coercive guessing.
 - No duplicate IDs or public slugs.
 - Paired fields are complete (name/slug, latitude/longitude, date/precision).
@@ -502,7 +549,7 @@ The owner approved exact public coordinates when known. Therefore:
 
 ### Published taxa
 
-- Valid stable slug, scientific identification, rank/qualifier, hierarchy, and reviewed publication state.
+- Valid stable slug, scientific identification, rank/qualifier, hierarchy, and reviewed publication state. Family-level taxa follow the rules in section 10.
 - Exactly one linked published default specimen.
 - No duplicate accepted rank path caused by inconsistent spelling.
 - Required profile/citation warnings are distinguished from blocking record errors.
@@ -516,6 +563,7 @@ The owner approved exact public coordinates when known. Therefore:
 - Measurements are finite, non-negative, and use canonical semantics.
 - Class-profile applicability and each measurement's value/status pairing agree.
 - `pathology_status = yes` and `trauma_status = yes` each require a public description; `no` or `not_recorded` forbid a description so status and prose cannot contradict.
+- A `community` record requires a valid `submission_id`, a `contributor_credit` and `contributor_licence_v1` for data and media. A `collection` record has no contributor credit and keeps `all_rights_reserved`. A submission ID is unique across records.
 - Notes and provenance fields are marked public-safe.
 
 ### Cross-record
@@ -574,7 +622,7 @@ The complete accepted/blocked record matrix and transformation rationale are in 
 
 Phase 6 reconciled all 22 raw taxon rows, 52 raw specimen rows, 12 bird-measurement rows, and 104 reviewed source PNGs. The release retains 15 published taxa and 18 published specimens, defers 31 specimen rows lacking reviewed media, and rejects three explicitly unsupported/not-retained rows. No new public ID or URL was assigned.
 
-The canonical sheet now includes the validated `species_name + specimen_id_raw` review crosswalk from ADR 0006. The owner can edit this one unified file directly; a new physical specimen receives the next unused collection-wide `SPEC-####` only when it passes review. Dates, names, weights, or row order never determine that ID.
+The canonical sheet then included the validated `species_name + specimen_id_raw` review crosswalk from ADR 0006; schema version 8 keeps it as optional per-record fields. A new physical specimen receives the next unused collection-wide `SPEC-####` only when it passes review. Dates, names, weights, or file order never determine that ID.
 
 The accepted proposal preserves numeric missing-tooth counts, two owner-confirmed body masses in grams, the owner-classified `SPEC-0014` trauma observation, corrected skull measurements, class applicability, preparation data, locations, rights, and credits. See [phase_6_migration_audit.md](phase_6_migration_audit.md) for exact source fingerprints and dispositions. Raw exports and masters remain ignored evidence, not production inputs.
 
@@ -584,14 +632,14 @@ The accepted proposal preserves numeric missing-tooth counts, two owner-confirme
 - Renaming/removing a field requires a versioned migration.
 - ID/URL semantics, licensing, location policy, or source-of-truth changes require an ADR.
 - Controlled vocabulary changes must define how existing values migrate.
-- CSV column order is kept stable for readable reviews.
+- Source key order follows the schema and the canonical serializer. The flat field order in `schemas.ts` is the spreadsheet-export column order and stays stable for readable reviews.
 - Any executable schema divergence from this approved contract must update this document and `AGENTS.md` where agents need the new rule.
 
 ## 19. Model declarations (schema 2)
 
 `content/models/{modelId}.json` declares one active model revision and an immutable `modelId`. `taxonId` references a published taxon. `specimenId` is null while the exact record is pending. A populated `specimenId` must reference a published specimen of that taxon and may belong to only one active model. A `SPEC-####` model ID matches its linked specimen for existing specimen-keyed declarations. An independent `MODEL-####` ID stays in place after linkage, including in `/models/{modelId}/{revision}/` asset paths.
 
-A declaration contains publication status, source SHA-256, title, description, credit, rights, a validated rendered WebP poster, the entry file, a resource inventory with MIME, bytes and SHA-256, required glTF extensions, and orientation/calibration settings. This separate schema leaves specimen CSV, photo and comparison contracts intact. Optional `statistics` records public GLB inspection facts such as triangle, vertex, and texture dimensions. `pnpm models:prepare` extracts these facts alongside the hash-checked package. A nullable `captureImageCount` is curated only when documented for the source. Model Info exposes these facts before the model download. Optional `turntable` declares the card-preview sheet at `/media/models/{modelId}-turntable.webp`: `frames` (12–72), `columns`, `rows`, `frameWidth`, `frameHeight`, `bytes` and `sha256`. Frames fill the grid row by row and frame 0 is the poster's pose. Builds verify the WebP dimensions, byte count, hash and stripped metadata. Only `pnpm models:turntable` writes the poster, sheet and field together (ADR 0014). Optional `articulation` declares a model with separate parts: `skullNode` and `mandibleNode` (distinct glTF node indices), `hinge` (the two mandibular condyle centres in source scene-root space, distinct), `maxOpenDegrees` (5–80), and a provenance `note` (ADR 0015).
+A declaration contains publication status, source SHA-256, title, description, credit, rights, a validated rendered WebP poster, the entry file, a resource inventory with MIME, bytes and SHA-256, required glTF extensions, and orientation/calibration settings. This separate schema leaves the specimen record, photo and comparison contracts intact. Optional `statistics` records public GLB inspection facts such as triangle, vertex, and texture dimensions. `pnpm models:prepare` extracts these facts alongside the hash-checked package. A nullable `captureImageCount` is curated only when documented for the source. Model Info exposes these facts before the model download. Optional `turntable` declares the card-preview sheet at `/media/models/{modelId}-turntable.webp`: `frames` (12–72), `columns`, `rows`, `frameWidth`, `frameHeight`, `bytes` and `sha256`. Frames fill the grid row by row and frame 0 is the poster's pose. Builds verify the WebP dimensions, byte count, hash and stripped metadata. Only `pnpm models:turntable` writes the poster, sheet and field together (ADR 0014). Optional `articulation` declares a model with separate parts: `skullNode` and `mandibleNode` (distinct glTF node indices), `hinge` (the two mandibular condyle centres in source scene-root space, distinct), `maxOpenDegrees` (5–80), and a provenance `note` (ADR 0015).
 
 Every resource path is relative and traversal-free. The entry must exist in a unique resource inventory. Individual files must fit the free 25 MiB limit. A published declaration requires a live-verified HTTPS origin and inventory fingerprint. `content/model-assets.json` retains published resource paths for production and preview rollback. Normal builds validate declarations, posters, and collection relationships offline and emit `.generated/models-v2.json` with eligible models only. The local inspector can open a draft before its first poster is prepared. The catalog, gallery, and dedicated viewer serve the small prepared model WebP directly. This allows a replacement render at its stable path to revalidate independently of the Next.js image optimizer.
 
@@ -604,3 +652,78 @@ The hare and marten use manually selected skull-length reference landmarks for t
 Optional `orientationReference` stores three non-collinear source scene-root midline points and a note. Validation checks that the declared quaternion aligns them to the XY plane within a relative tolerance. They document the viewing frame independently of the two scale endpoints. The camera centres its lateral Z coordinate on the reviewed plane. `models:apply-calibration` preserves the evidence unless an explicit replacement or null is supplied.
 
 Catalog `SpecimenCardRecord.model` is an optional server-derived ID, href, poster, and nullable `turntable` media (hash-versioned sheet URL and grid layout). The Species 3D mode uses an exact specimen that satisfies all filters and search. The dedicated 3D catalog also includes independent models. Missing specimen data displays “Not recorded” and only confirmed specimen records can supply Compare actions or gallery entries.
+
+## 20. Specimen submissions (payload schema 1)
+
+The [specimen submission plan](plans/specimen-submission-system.md) adds one way to create records for the owner and contributors alike. Its pure domain lives in `src/domain/submissions/`; the shared answer criteria live in `src/domain/vocabulary/`. Nothing in this section changes the record schemas above: a submission becomes ordinary schema-8 files.
+
+### Submission ID, payload and proposal
+
+- **Submission ID:** `SUB-` plus ten Crockford base-32 characters (50 random bits), for example `SUB-7K3Q9XM2A4`. It names a submission in links, the review repository and the published record's `submission_id`; it grants no access by itself. Typed IDs are normalized for case and the look-alikes I, L and O.
+- **Payload** (`submissionPayloadSchema`, schema version 1): what the form saves. `answers` hold the person's answers in the form's own terms (a measurement method rather than a status, a precision chip rather than an uncertainty radius). Every answer is optional in the schema, so drafts parse; completeness is decided by the field registry and the rules. The payload also carries the submission ID, revision, mode (`hosted` or `package`), date, the ruleset identifier, the accepted terms version, acknowledged warnings and, in hosted mode only, `contact` (email and a private note).
+- **Proposal** (`proposalSchema`): the payload without `contact`, plus the curator's `review` block: record source, an optional taxon override, confirmed identification, reference status, non-standard views, the new taxon's slug and names, automatic cut-out methods, and `iucn_category`, the Red List category GBIF gave the server (null when GBIF lists none). The server's GBIF check also replaces a browser's GBIF match that differs from GBIF's own answer, through the taxon override. Proposals hold no personal data.
+
+### From answers to a record
+
+`ingestProposal` re-runs every rule, refuses any blocking finding and writes the canonical files with the canonical serializer. It allocates the next unused `TAX-` and `SPEC-` IDs after every existing and reserved ID, and links a GBIF match to an existing taxon with the same GBIF key or name instead of creating a duplicate.
+
+| Answer | Canonical result |
+|---|---|
+| Collection taxon, or GBIF match | `taxon_id`; `species_name` from the crosswalk spelling (`Larus sp.`, `Laridae indet.`) |
+| New GBIF taxon | A taxon file: English and Danish names in the collection's sentence case ("Harbour Porpoise" from iNaturalist becomes "Harbour porpoise"; possessives, abbreviations and place adjectives keep their capital) unless the reviewer spells them; slug from the English name (`eurasian-lynx`), else the scientific name; `{genus}-sp` or `{family}-indet` for genus and family level; qualifier `confirmed`, `sp` or `indet`; existing rank slugs reused, and a conflicting parent refused; a version-2 snapshot accepted with the review |
+| How sure | `identification_confidence` high, medium or low; `identified_by` is `contributor` for community records until the curator confirms it |
+| Measurement + method | `{ value, status }`: calipers → `measured`, ruler or tape → `approximate`. A Poor or Fragmentary skull records the greatest length of what remains as its skull length, so its lateral photo keeps a calibration (owner decision Q1) |
+| Observation Yes / No / Not assessed | `yes`, `no`, or omitted |
+| How obtained "Unknown"; country "Unknown" | Omitted |
+| Map point + precision chip | The pin as placed, kept to seven decimals and never snapped (owner decision Q2); Exact → `exact` without a radius; about 100 m, 1 km, 10 km, 25 km or 100 km → `approximate` with that radius. A threatened species' community point is generalized instead (section 14, P7): the centre of its grid cell, `approximate`, the larger of 10,000 m and the chosen radius, and `coordinate_generalization: threatened_species` |
+| Already cleaned | No preparation fields |
+| Cleaning time + unit | Defleshing and degreasing in days, whitening in hours. Days, weeks and hours convert exactly and keep their status; months convert at the average month (30.44 days), rounded to whole days and always `approximate`. Drafts and packages saved before 2026-12-04 used `defleshing_days`, `degreasing_days` and `whitening_hours`; they still read, as durations in that unit |
+| Credit name; photographer | `owner_credit`, `specimen_credit` and, for community records, `contributor_credit`; `media_credit` is the photographer when named |
+| Own label | `specimen_id_raw`; omitted when not given |
+| Record source | Community: `contributor_licence_v1` for data and media; collection: `all_rights_reserved` |
+| Photos | A media declaration: canonical order, templated alt text, lateral orientation, cut-out source (`curator` or `contributor` for a transparent upload, `automatic` with its `method@version`), `non_standard` where the curator chose it, and default calibrations (lateral, dorsal and ventral against skull length; frontal against skull width for mammals and cranium width for birds) |
+
+Photos with a background are cut out automatically before the rules run ([ADR 0018](decisions/0018-automatic-cutouts-python-worker.md)). The checking model (u2netp, [ADR 0019](decisions/0019-checking-model-in-the-form-and-trimmed-cutouts.md)) then trims both cut-out models' masks to the skull it finds, which removes the stands and reflections BiRefNet keeps; a trim that would remove more than 30% of the cut-out is not applied and the reason `subject` asks for a person's decision. Processing fills in the photo's `cutout`: `method`, `outcome` (`clean`, `rough-edge` or `retake`), `reasons` (`empty`, `edge`, `reflection`, `disagreement`, `light-background`, `subject`) and `signals` (edge contact, the two models' agreement, the mirror correlation under lateral and oblique views, the luminance just outside the mask, and the foreground share), all measured after the trim. It also re-measures `fingerprint`, `subject` and `quality` from the cut-out, so `quality.mask` becomes `alpha`. A package's own values are never trusted. The media declaration's `cutout_method` is `birefnet-dynamic@2803060` for a cut-out used as is, `birefnet-dynamic-rough@2803060` for the rough edge, and `birefnet-dynamic-reflection-cut@2803060` when the owner cut at a reflection's mirror line. A trimmed cut-out names the checker too: `birefnet-dynamic-u2netp@2803060.309c846`, `birefnet-dynamic-u2netp-rough@2803060.309c846` and `birefnet-dynamic-u2netp-reflection-cut@2803060.309c846`.
+
+System fields: `publication_status` published, `uploaded_on` and the new taxon's `published_on` and `updated_on` are the ingest date. Ingest refuses, with a reason: an unresolved name; a photo without transparency and without an automatic cut-out; a community location whose Red List category GBIF has not given the server (`review.iucn_category`, set by `src/server/submissions/gbifCheck.ts` in processing, publication and community package ingest); a link to an unpublished taxon.
+
+### Rules and thresholds
+
+`content/submissions/rules-config.json` holds every tunable threshold: text limits, the earliest plausible year, the country buffer, photo type, size and duplicate distances, the automatic cut-out checks (`photos.cutout`), the checking model's file, checksum and thresholds (`photos.checker`; the model itself is `content/submissions/checker/u2netp.onnx`), absolute measurement maxima per class, measurement relations, the photo-consistency bands and the plausibility tolerances. Its schema refuses a blocking relation that is not part–whole by definition; today that is only prepared skull mass ≤ body mass. The ruleset identifier, `rules-` plus a hash of the rules' IDs, revisions and severities and of this file, changes with any edit and is recorded with each submission.
+
+| Area | Block | Warn | Tip |
+|---|---|---|---|
+| Required answers | REQ-FIELD, IMG-LATERAL | — | — |
+| Identification | IDENT-UNKNOWN, IDENT-CLASS, IDENT-HUMAN (genus *Homo*, or a family-level hominid), IDENT-RANK, IDENT-ACCEPTED | IDENT-SYNONYM, IDENT-MATCH, IDENT-UNSURE | IDENT-UNMATCHED, IDENT-COLLECTION, IDENT-THREATENED |
+| Photos | IMG-TYPE, IMG-SIZE, IMG-DUP-SELF, IMG-DUP-PUBLISHED | IMG-SIMILAR-PUBLISHED, IMG-SUBJECT-RES, IMG-SHARP, IMG-EXPOSURE, IMG-FRAMING (these three need an exact outline; see below), IMG-CUTOUT (processing only) | IMG-CAST |
+| Measurements | MEAS-VALUE, MEAS-PROFILE, MEAS-BOUND, MEAS-PART | MEAS-RELATION, MEAS-UNIT (with a one-click conversion), MEAS-RANGE (for a Poor or Fragmentary skull, only values above the range), MEAS-PHOTO (skull width or height ÷ length against the dorsal or lateral outline, on exact outlines) | MEAS-REMAINING (an incomplete skull without a condition description) |
+| Text | TEXT-LENGTH, TEXT-CONTROL | TEXT-CONTACT (not for the private note), TEXT-ADDRESS | — |
+| Dates and location | DATE-INVALID, DATE-FUTURE, LOC-COUNTRY, LOC-POINT | DATE-HISTORIC, LOC-OUTSIDE (a pin more than 25 km, or its precision radius, outside the chosen country; offers swapped coordinates or a lost minus sign when either lands inside) | — |
+| Biology and preparation | OBS-DESCRIPTION, TEETH-COUNT, PREP-CLEANED, PREP-METHODS, PREP-AMOUNT | — | — |
+| Credit, contact and terms | CREDIT-PHOTOGRAPHER, CONTACT-EMAIL, TERMS-VERSION | CREDIT-EMAIL | — |
+
+Countries are the 249 ISO 3166-1 alpha-2 codes plus `XK` (Kosovo), from a fixed list in `src/domain/vocabulary/countries.ts`.
+
+`content/submissions/country-borders.json` (schema version 1) holds simplified Natural Earth admin-0 borders (public domain; notice in `licenses/`): its source with version, URL and SHA-256, the simplification tolerance and decimals, one entry per ISO code with a bounding box and flat `[longitude, latitude, …]` rings, and `aliases` for territories drawn inside another code's shape. It is built only by `pnpm submissions:borders` from the downloaded shapefile, never edited by hand. LOC-OUTSIDE checks a code only when it has a border, so a code without one never warns.
+
+A photo's description may carry `quality` (version 1): `mask` (`alpha` for a cut-out, `model` for a photo with a background outlined by the checking model in the form, `estimated` when only the background colour located the subject), `blur` (0 sharp to 1 blurred), `clipped_highlights` (share of subject pixels), `highlight_level` (luma the brightest 2% of the subject reaches), `cast_a` and `cast_b` (CIELAB) and `edge_contact` (share of the border the subject touches). `src/domain/submissions/photo-metrics.ts` computes them in the browser and again in ingest, which never trusts a package's values. The quality rules and MEAS-PHOTO read them only when `mask` is `alpha` (a transparent upload, or a photo processing re-measured from its automatic cut-out) or `model`. The plan's section 17 records why and how the thresholds were calibrated, and why the checking model's outline is reliable enough.
+
+A photo with a background may also carry `outline`, the form's preview of its automatic cut-out: `method` (the checking model, `u2netp@309c846`), `reasons` (`edge`, `reflection`: what the trimmed cut-out would still keep besides the skull) and `signals` (edge contact, mirror correlation, luminance just outside the outline). IMG-CUTOUT warns from it before Submit; processing makes the real cut-out and ignores it.
+
+### Generated inputs
+
+The content build writes two replaceable artifacts to `.generated/`:
+
+- `submission-reference-ranges-v1.json`: for every measurement, the count, minimum, maximum and median of published values per taxon, genus, family, order and class (keyed by taxon ID and scientific names). Poor and Fragmentary skulls are left out, because their values describe what remains.
+- `submission-photo-fingerprints-v1.json`: a 256-bit difference hash and its mirror for each published photograph, computed by `src/domain/submissions/photo-fingerprint.ts` at 512 px. A cache keyed by each file's SHA-256 keeps rebuilds fast.
+
+It also writes `public/generated/country-borders/{CODE}.json`, one border per country code (aliases resolved), so the form fetches only the country a person chose.
+
+### The form
+
+`/contribute/submit` (package mode, Gate 3) writes the payload in the browser. Each photo is normalized first: decoded upright, drawn through a canvas (which drops all metadata, EXIF GPS included), capped at 3,200 px for a cut-out or 4,096 px otherwise, and stored as PNG for a cut-out or JPEG at quality 0.92 otherwise. Its description carries the size, SHA-256, transparency, fingerprint, subject size and `quality` of that normalized file. A licence consent records `terms_version` `contributor-terms-v1`, the draft terms published with Gate 7. In package mode there is no `contact` block: the person sends the file to the curator.
+
+### Packages
+
+A package is a ZIP file holding `submission.json` and the photos under `photos/`. Reading refuses unexpected names, more than 12 files, a payload over 1 MB, a photo over 60 MB or an archive over 300 MB, and checks every photo's size and SHA-256 against the payload. `pnpm submissions:ingest` then re-reads each photo's type, dimensions and transparency with Sharp and refuses a mismatch, recomputes the fingerprint, writes the files and the public WebP masters, and runs media validation and the content build, removing everything it wrote if either fails.
+

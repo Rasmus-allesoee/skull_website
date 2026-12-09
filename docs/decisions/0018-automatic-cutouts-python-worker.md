@@ -1,0 +1,57 @@
+# ADR 0018: Automatic cut-outs in a pinned Python worker
+
+- **Status:** Accepted. The owner approved the model download and the failure policy on 2026-12-05 (Gate 4 of [the specimen submission plan](../plans/specimen-submission-system.md), decisions Q3–Q5).
+- **Date:** 2026-12-05.
+- **Owners:** Project maintainer.
+- **Relates to:** [ADR 0016](0016-reviewed-community-specimen-submissions.md) (reviewed submissions), whose processing step this fills in.
+
+## Context
+
+The site shows every specimen photograph as a transparent cut-out on a charcoal stage. Most contributors cannot make cut-outs, so processing must remove backgrounds automatically (plan section 6.1). The Gate 4 benchmark (plan section 17) scored a classical colour key and five learned models on 28 of the owner's photographs against the owner's own cut-outs. It weighted the outline and removed bone most, as the owner asked.
+
+- BiRefNet Dynamic, the model the owner already uses to mask 3D turntable photos, runs at up to 2,304 px per side with the photo's aspect kept. It is published only as PyTorch weights with model code (MIT), not as ONNX. On the 18 aligned photos it kept 96% of thin bone (worst photo 89%) against 88% (70%) for BiRefNet general, the best ONNX model, for an equal outline and a lower edge error.
+- The ONNX exports (BiRefNet general and lite, BEN2) run at 1,024 × 1,024 px with the photo stretched.
+- Every model keeps glass-plate reflections and stands as foreground. No model is small enough for a live preview in the browser.
+
+The repository is TypeScript. Its only other runtime is Node.js, and the content build must never depend on processing.
+
+## Decision
+
+1. **Models.** BiRefNet Dynamic makes the cut-out. BiRefNet lite is the second opinion whose disagreement flags an uncertain outline. Both are pinned by revision or release and SHA-256 in `scripts/submissions/cutout/models.json`.
+2. **A Python worker for inference only.** `scripts/submissions/cutout/worker.py` loads the models and writes one probability plane per photo and model. The checks, the owner's policy and image writing stay in TypeScript: the pure `src/domain/submissions/cutout.ts` and `scripts/lib/cutout.ts`. The hosted workflow will reuse them.
+3. **Pinned, ignored environment.** `pnpm submissions:cutout-setup` creates a Python 3.10–3.12 virtual environment in ignored `.staging/cutout-env` from `scripts/submissions/cutout/requirements.txt`. PyTorch comes from CPU-only wheels, and 2.2.2 on macOS, the last version with Intel Mac builds. Models go to ignored `.staging/cutout-models`, verified by checksum, and are downloaded only with `--download`. Nothing of this is a Node dependency, and the build, `pnpm check` and CI never need it.
+4. **The owner's policy (2026-12-05).**
+   - A clean cut-out is used as is.
+   - An uncertain outline on a dark background gets the rough edge automatically: both models' union, widened 4 px at 2,048 px.
+   - Extra objects in the cut-out (something at the frame's edge, a reflection), or an uncertain outline on a light background, ask for a new photo with a specific tip. The owner can still accept the cut-out as is, with the rough edge, or cut at the mirror line.
+   - Nothing flagged is published without the owner seeing it. In package mode, ingest writes a review sheet and stops on a cut-out that needs a decision.
+5. **Provenance.** The media declaration records `cutout_source: "automatic"` and `cutout_method` as `birefnet-dynamic@2803060`, `birefnet-dynamic-rough@2803060` or `birefnet-dynamic-reflection-cut@2803060`.
+
+## Consequences
+
+### Positive
+
+- The cut-out the owner already trusts for 3D masking publishes specimens too, with the thin bone the owner cares most about.
+- The weights come straight from the author's pinned revision; nothing derived has to be hosted.
+- Policy and checks are unit-tested TypeScript, shared by package mode and the future hosted workflow.
+
+### Costs and constraints
+
+- A second language runtime for one processing step. It is isolated in `scripts/submissions/cutout/`, with exact pins, and never used by the site.
+- About 1 GB to set up: PyTorch and the two models (444 MB and 224 MB).
+- Dynamic is slow on a CPU: about 2–4 minutes per photo on the owner's 4-core Intel Mac while thermally throttled. Planes are cached per photo, so a re-run after a decision does not run the models again. GitHub's Linux runners are expected to be faster; Gate 5 measures them.
+- The model code (`birefnet.py`) runs from the pinned revision with `trust_remote_code`. It was read before first use: no network, file or process access beyond PyTorch. A revision change needs the same review.
+- The Linux and Windows requirement pins (PyTorch 2.7.1 CPU wheels) are untested until Gate 5 runs the worker on a GitHub runner.
+
+## Alternatives considered
+
+- **BiRefNet general in `onnxruntime-node`:** one runtime and faster per photo, but it lost more thin bone than Dynamic on the benchmark. The runtime package is 247 MB for every platform, which every install of the repository would carry.
+- **Export Dynamic to ONNX:** would need a fixed input size, custom export of its deformable convolutions, and a place to host a derived 444 MB file.
+- **A hosted background-removal API:** sends contributors' photos to a third party, costs money per image, and excluded models (BRIA RMBG) have non-commercial licences.
+- **Refuse every flagged photo, or always use the rough edge:** the owner chose the per-case policy instead (plan section 16, Q4).
+
+## Review triggers
+
+- Gate 5 measures processing time or memory on GitHub's runners beyond the workflow's limits.
+- A model with an ONNX or browser build matches Dynamic's thin-bone and outline scores.
+- The checks flag more than the owner accepts in review, or miss failures the owner finds.

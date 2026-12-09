@@ -27,10 +27,11 @@ The architecture must make a photographically rich catalog feel fast while prote
 | UI runtime | React/React DOM 19.2.8 | Compatible pinned stable release |
 | Language | TypeScript 6.0.3, strict mode | Newest release supported by the current Next.js ESLint stack; explicit domain boundaries and early contract failures |
 | Styling | Tailwind CSS 4.3.3 plus CSS variables | Semantic design tokens with small custom museum components |
-| Structured content | Two CSVs plus cited MDX | Familiar editing, Git diffs, schema validation, and suitable prose |
+| Structured content | One JSON file per taxon and specimen ([ADR 0017](decisions/0017-per-record-canonical-sources.md)) plus cited MDX | Readable diffs, conflict-free additions, strict schema validation, and suitable prose |
 | Search | Orama 3.1.18 | Browser-side weighted search over deterministic generated documents; pinned exactly |
 | Map | MapLibre GL JS, added in Phase 5 | Provider-independent interactive vector map |
 | Media processing | Sharp 0.35.4 | Deterministic metadata stripping, validation, bounds, and derivatives |
+| Submission packages | fflate 0.8.3 | Small, dependency-free ZIP reading and writing that runs unchanged in the browser and in Node (submission plan, package mode) |
 | Unit/component tests | Vitest, Testing Library, axe | Fast domain and UI feedback |
 | Browser tests | Playwright with axe | Real navigation, responsive, and accessibility smoke coverage |
 | CI | GitHub Actions | Reproducible pull-request gate |
@@ -72,19 +73,76 @@ Implemented/planned client boundaries are:
 - compact multi-specimen chooser dialogs; and
 - the `/methodology` annotation/preview/detail surface over a complete static diagram-and-table rendering;
 - a future Phase 3.3 comprehensive tree enhancement over the current semantic taxonomy drawer/list; and
-- the MapLibre map synchronized with a server-renderable result list.
+- the MapLibre map synchronized with a server-renderable result list; and
+- the specimen submission form at `/contribute/submit` (package mode, Gate 3 of the [submission plan](plans/specimen-submission-system.md)): one island with local drafts (answers in `localStorage`, photos in IndexedDB), the shared rule registry, a photo-analysis Web Worker, the taxon picker and a lazily loaded MapLibre pin picker. For a photo with a background the worker runs the checking model, u2netp through `onnxruntime-web`'s single-threaded WebAssembly build ([ADR 0019](decisions/0019-checking-model-in-the-form-and-trimmed-cutouts.md)): its outline drives the photo statistics and a preview of the automatic cut-out. `scripts/copy-submission-checker.mjs` copies the pinned model into ignored `public/submission-checker/` under a versioned name before every dev and build, and webpack emits the runtime's WebAssembly file under `/_next/static/media/` with a content hash; both load only on the first such photo, and the model is checked against its SHA-256. Package-mode processing runs the same model and pure steps (`src/domain/submissions/checker.ts`) in Node to trim the automatic cut-out. The static page embeds the thresholds, collection taxa, reference ranges, published-photo fingerprints and reviewed measurement definitions, so every check runs offline except name searches and map tiles.
 
 Client modules may receive serialized domain view models. They must not import filesystem/compiler code or become a parallel data-access layer.
 
 ### No v1 application backend
 
-There are no accounts, public forms, mutations, database calls, server actions for collection data, or runtime content administration. Contact uses a reviewed direct contact link. A backend is introduced only through a later architecture decision.
+There are no accounts, public forms, mutations, database calls, server actions for collection data, or runtime content administration. Contact uses a reviewed direct contact link. A backend is introduced only through a later architecture decision. [ADR 0016](decisions/0016-reviewed-community-specimen-submissions.md), accepted on 2026-12-01, defines that backend for reviewed specimen submissions; none of it is deployed until the owner opens the hosted intake (Gate 5 of the [submission plan](plans/specimen-submission-system.md)).
+
+Gate 2 added only the backend-independent part: the pure submission domain in `src/domain/submissions/` (payload schema, field and rule registries, state machine, signed status tokens, package reading and pure ingest) and the local `pnpm submissions:ingest` command. The browser form, the intake route handlers and the review workflows will all call the same `evaluateSubmission` and `ingestProposal`, so every entry point applies the same rules and writes byte-identical records. Contract details: [content data model](content_data_model.md) section 20.
+
+Gate 4 adds automatic cut-outs to ingest ([ADR 0018](decisions/0018-automatic-cutouts-python-worker.md)). A pinned Python worker (`scripts/submissions/cutout/worker.py`) only runs the models and writes probability planes; the checks and the owner's failure policy are the pure `src/domain/submissions/cutout.ts`, and `scripts/lib/cutout.ts` builds the cut-out and a review sheet. The environment and models live in ignored `.staging/` and are prepared by `pnpm submissions:cutout-setup`. The build, `pnpm check` and CI never need them.
+
+Gate 5 adds the hosted intake's server side, closed by default (`SUBMISSIONS_OPEN` is `closed` unless the owner sets `owner` for the private beta or `open`):
+
+- **Routes.** Node route handlers under `src/app/api/submissions/` (`intake`, `code`, `verify`, `start`, `upload`, `upload-local`, `finish`, `status`, `withdraw`, `revision`) only parse requests. They accept JSON from the site's own origin and answer with `Cache-Control: no-store`.
+- **Logic.** The framework-free `src/server/submissions/intake.ts` takes every dependency as an argument, so its tests run the whole flow against fakes. It re-checks submissions with the same `evaluateSubmission`, built from the same generated data the form embeds; `next.config.ts` traces those files into the functions.
+- **Adapters** (`src/server/submissions/`):
+  - **Store:** the private Blob store through OIDC, or ignored `.staging/intake-local/` when no store is connected.
+  - **Turnstile:** a token counts only for the action its widget was rendered for ("Send code" or Submit), and production refuses Cloudflare's test keys.
+  - **Mail:** Gmail SMTP through Nodemailer.
+  - **GitHub:** a dispatch app JWT, exchanged for an installation token limited to one repository and Contents.
+  - **Signing keys:** created in the store on first use.
+- **Tokens.** Everything a browser holds is a signed token from `src/domain/submissions/tokens.ts`:
+  - email codes are derived from the key, the address and a nonce, so they need no storage. An address must be one plain mailbox (`isEmailAddress`): display names, lists, quoting and comments are refused, so the mailer reads exactly one recipient;
+  - a verified address lasts 180 days;
+  - an upload token lists each allowed photo path, size and type, and the SHA-256 of the checked payload;
+  - a status token sits in the link's fragment.
+- **Uploads.** Photos go from the browser straight to Blob through presigned links (`handleUploadPresigned` with `issueSignedToken`), so no Blob read-write token exists. A link can be reused while it is valid, so processing compares every photo's bytes with the SHA-256 and size the checked payload names and refuses a photo that changed.
+- **Links in emails** use the configured site address in production (`siteOrigin`), never one taken from request headers; previews and local servers use the origin the browser used.
+- **Status changes** go through `updateStatus`, which rewrites `status.json` only if it has not changed since it was read (Blob's `ifMatch`), and otherwise reads again. So a contributor's withdrawal and a workflow's move cannot overwrite each other. Every change is a state-machine event.
+- **Revisions and withdrawal.** The status token authorizes both:
+  - `withdraw` works while intake is paused, until publishing starts, and dispatches `submission-withdrawn`;
+  - `revision` returns the latest answers once the curator has asked for changes;
+  - `start` with a `revise_token` sends the next revision of the same ID, from the address that sent the first one. A photo whose SHA-256, size and type match the previous revision's keeps its earlier `file` and is neither uploaded nor processed again.
+- **Workflow API** (`/api/submissions/workflow/{list,get,event,upload,remove-originals,retention,publish-deployed,usage,pause}`, `workflow.ts`). Only the intake repository's own workflows can use it, on `refs/heads/main`. Each job proves itself with GitHub's OIDC token, which `workflowAuth.ts` checks against GitHub's published keys: signature, issuer, audience `https://github.com/<owner>`, repository, branch and workflow file. No secret is shared.
+  - `list` returns every status with its failures since the current revision, for the sweep and the capacity check.
+  - `get` returns a revision without its `contact` block, with short-lived presigned download links for the photos still stored and for every candidate processing kept.
+  - `upload` presigns writes only under `r{n}/candidates/` and `r{n}/previews/`.
+  - `event` applies state-machine events and emails the contributor when the curator asks for changes, rejects or publishes.
+  - `remove-originals` deletes a submission's uploaded photos once processing has stored its candidates.
+  - `retention` applies every retention period in plan section 10.2 from one listing of the store (`applyRetention`).
+  - `publish-deployed` marks `ingesting` submissions published when this deployment's compiled collection contains their specimen.
+  - `pause` is the circuit breaker: `control/intake.json` closes intake for everyone, and each instance reads it at most once a minute.
+  - The contributor's private note never reaches a workflow: finishing emails it to the curator.
+- **Publication report** (`POST /api/submissions/published`). Only the public repository's own `published.yml`, on `main`, may call it (Vercel's system variables name that repository). It runs `publishDeployed` too, so it can publish only what the answering deployment contains.
+- **Fails closed.** Production without a required variable reports intake closed. Outside production, Cloudflare's Turnstile test keys stand in, the email code is shown on the page, and dispatch is skipped without an app key.
+- **Region.** `vercel.json` runs the functions in Frankfurt (`fra1`), beside both private Blob stores, instead of Vercel's default Washington (`iad1`). Every intake request reads or writes the store, and most contributors are in Europe. Static pages are served from the edge as before.
+- **The form.** The form asks `GET /api/submissions/intake` whether intake is open and switches to hosted mode; otherwise it stays in package mode. Photos upload with `@vercel/blob/client`'s `uploadPresigned`, loaded only at Submit, or through `upload-local`. `/contribute/status` is a static shell whose island posts the fragment's token to `status`.
+
+### Review repository workflows
+
+The private review repositories (production and test) run the processing, review and publication steps of plan sections 3.2 and 8. Their workflows are canonical in `scripts/submissions/intake-repository/` in this repository; `pnpm submissions:sync-intake --target test|production` installs them, with the repository's Actions settings and variables. Never edit them in a review repository.
+
+Each workflow checks out this website at `WEBSITE_REF` (production: `main`) and runs `pnpm submissions:intake`, which reaches the workflow API through `scripts/lib/intake-client.ts` with the job's OIDC token. The same token passes the preview's Deployment Protection through a Vercel Trusted Sources rule for the test repository's `main`.
+
+| Workflow | Trigger | What it does |
+| --- | --- | --- |
+| `prepare.yml` | `submission-received` dispatch, or by hand | Verifies the photos and cuts out those with a background with the code package-mode ingest uses (`scripts/lib/submission-processing.ts`); stores lossless WebP candidates and a candidate manifest; deletes the originals; asks GBIF itself for the identification and its Red List category (`src/server/submissions/gbifCheck.ts`), so nothing the browser sent about the taxon is trusted; writes `proposal.json`, `report.md` and previews of at most 1,600 px to the `submission/{ID}` branch and opens or updates the review pull request (`src/domain/submissions/review.ts` escapes every contributor text). A photo carried unchanged from an earlier revision reuses that revision's candidates |
+| `review.yml` | A review, a closed pull request, a withdrawal dispatch | Merge approves and starts `ingest.yml`; closing rejects; a "Request changes" review is handed to `main` with `workflow_dispatch` (reviews run on the pull request's ref) and relays only the text under "To contributor". A withdrawal closes the pull request |
+| `ingest.yml` | `workflow_dispatch` from `review.yml` | Applies the curator's labels (`photo-nonstandard:{view}`, `cutout:{view}:{choice}`), checks the final taxon with GBIF again (so a taxon changed in review is checked, and a threatened species' community location is generalized, P7), runs `ingestProposal` on the public `main`, and with the publisher app opens a pull request that auto-merges once CI passes. IDs held by open publication pull requests are reserved. The test repository runs it without pushing and marks the submission published |
+| `maintenance.yml` | Daily in production; by hand | Re-runs processing whose dispatch was missed or failed (three attempts a revision), `publish-deployed`, `retention`, and the capacity check against `content/submissions/capacity.json` |
+
+The public `published.yml` waits for Vercel's production deployment of a push to `main` that touches specimens, then reports it to `/api/submissions/published`. Public Actions minutes are free, so nothing waits in the private repository.
 
 ## 5. Source-to-page pipeline
 
 ```text
-content/taxa/taxa.csv
-content/specimens/specimens.csv
+content/taxa/{taxon-id}.json
+content/specimens/{specimen-id}.json
 content/profiles/*.mdx
 content/guides/*.mdx
 content/media/*.json
@@ -96,7 +154,7 @@ staged, reviewed comparison-reference images
 staged, reviewed raw/annotated measurement reference pairs
                   │
                   ▼
-scripts: parse → validate → link → enrich from reviewed snapshots → process media
+scripts: load records → validate → link → enrich from reviewed snapshots → process media
                   │
                   ▼
 .generated/ (ignored): typed JSON, media manifests, measurement reference, search documents, map GeoJSON
@@ -108,13 +166,13 @@ domain/query modules → statically generated routes → small client islands
 
 Rules:
 
-- CSV and MDX are editable sources; generated JSON is replaceable output.
+- Per-record JSON, MDX and declarations are editable sources; generated JSON is replaceable output. Record files are written by the canonical serializer, and `pnpm content:table` writes read-only spreadsheet views ([ADR 0017](decisions/0017-per-record-canonical-sources.md)).
 - The application never parses the original working spreadsheet at runtime.
 - Build failure is preferred to silently dropping or coercing invalid published content.
-- Draft rows may be incomplete but must parse safely and remain excluded from public output.
+- Draft records may be incomplete but must parse safely and remain excluded from public output.
 - Generated paths are ignored and regenerated in CI.
 
-Phase 2 implements this pipeline with `content:build`, `validate:content`, `validate:media`, and committed invalid fixtures. `.generated/collection.json`, `.generated/media-manifest.json`, and `.generated/comparison-reference-manifest.json` are deterministic ignored outputs regenerated before application builds and relevant tests. Phase 2.1 advanced the compiled contract to schema version 2, Phase 2.2 to version 3, and Phase 3 to version 4 for unified class-aware measurements. Phase 6 advanced it to version 5: `species_name + specimen_id_raw` provides a validated curator crosswalk without changing immutable public identity, missing teeth retain their exact count, prepared skull mass leads the skull-measurement columns, and postorbital/interorbital applicability matches the current methodology. The release review advanced it to version 6 so only the dedicated `condition_description` field can provide public condition evidence; private distinguishing notes are excluded. The standalone comparison milestone advances it to version 7 with reviewed per-image calibration spans and compiled pixel-span values. The Phase 3.2/4 content build also writes the same versioned 67-document search artifact to `.generated/search-documents.json` and `public/generated/catalog-search-v1.json`; both copies are ignored and replaceable. The Measurements milestone adds `.generated/measurement-reference-v1.json`, compiled from the reviewed 21-row definition CSV and five-view coordinate manifest. Generated artifacts are never migrated in place.
+Phase 2 implements this pipeline with `content:build`, `validate:content`, `validate:media`, and committed invalid fixtures. `.generated/collection.json`, `.generated/media-manifest.json`, and `.generated/comparison-reference-manifest.json` are deterministic ignored outputs regenerated before application builds and relevant tests. Phase 2.1 advanced the compiled contract to schema version 2, Phase 2.2 to version 3, and Phase 3 to version 4 for unified class-aware measurements. Phase 6 advanced it to version 5: `species_name + specimen_id_raw` provides a validated curator crosswalk without changing immutable public identity, missing teeth retain their exact count, prepared skull mass leads the skull-measurement columns, and postorbital/interorbital applicability matches the current methodology. The release review advanced it to version 6 so only the dedicated `condition_description` field can provide public condition evidence; private distinguishing notes are excluded. The standalone comparison milestone advances it to version 7 with reviewed per-image calibration spans and compiled pixel-span values. Schema version 8 (Gate 1 of the specimen submission plan) loads one JSON file per taxon and specimen through `scripts/lib/records.ts`, which converts each to the flat field map the compiler already validated, and adds community provenance, specimen-level identification, the contributor licence and media cut-out provenance. Its migration left every v1.2.0 artifact unchanged apart from those fields. The Phase 3.2/4 content build also writes the same versioned 67-document search artifact to `.generated/search-documents.json` and `public/generated/catalog-search-v1.json`; both copies are ignored and replaceable. The Measurements milestone adds `.generated/measurement-reference-v1.json`, compiled from the reviewed 21-row definition CSV and five-view coordinate manifest. Generated artifacts are never migrated in place.
 
 ## 6. Repository boundaries
 
@@ -123,19 +181,22 @@ src/app/              routes, layouts, route metadata, error/loading surfaces
 src/components/       reusable museum UI and route-specific interactive islands
 src/config/           public site/runtime configuration
 src/domain/           pure types, executable schemas, compiler, normalization, invariants
+src/domain/submissions/ the shared submission domain: schema, rules, state, ingest (no I/O)
+src/domain/vocabulary/  answer criteria and labels shared by guides, form and data guide
 src/data/             generated-data loading and read-only queries
 src/features/         exhibit, catalog/search, and route-isolated map islands
 src/styles/           optional token/component layers if globals grow
-content/taxa/          canonical taxon CSV
-content/specimens/     canonical specimen CSV
+content/taxa/          one canonical JSON record per taxon
+content/specimens/     one canonical JSON record per physical specimen
 content/profiles/      cited taxon-profile MDX
 content/guides/        editorial guide MDX
 content/media/         specimen-media declarations
 content/references/    calibrated comparison-reference declarations
 content/methodology/   measurement definitions plus registered view/overlay declarations
+content/submissions/   reviewed submission-rule thresholds (rules-config.json)
 public/media/          curated public web derivatives only
 public/generated/      ignored browser-fetchable build artifacts only
-scripts/               build-time content, taxonomy, and image tooling
+scripts/               build-time content, taxonomy, and image tooling; scripts/submissions/ holds the package-mode ingest CLI and the cut-out worker
 tests/e2e/             cross-route browser and accessibility journeys
 docs/                  canonical product/technical documentation and ADRs
 agent_context/         local planning/source context; private paths ignored
@@ -192,10 +253,10 @@ The statically prerendered `/species` HTML contains the default published cards 
 
 ## 9. Taxonomy maintenance
 
-Scientific names are checked through an explicit maintenance command using the current Catalogue of Life Extended Release via GBIF's species matching service.
+Scientific names are checked through an explicit maintenance command using the current Catalogue of Life Extended Release via GBIF's species matching service. Since 2026-12-01 `pnpm taxonomy:refresh` uses GBIF's `/v2/species/match` through the pure adapter in `src/domain/taxonomy/gbif.ts`, because GBIF documents the v1 endpoint as deprecated. The query carries the local rank, `kingdom=Animalia` and the class as hints, which keeps homonyms in other groups out of the match.
 
 - The command is never part of `pnpm build`.
-- Results are stored as a dated local snapshot with query, match, rank, status, identifiers, confidence, and review state.
+- Results are stored as a dated local snapshot with query, match, rank, status, identifiers, confidence, and review state. Version-2 snapshots also record a synonym's accepted usage and the IUCN Red List category. Version-1 snapshots remain valid evidence and are not re-queried automatically.
 - Exact accepted matches may update verification metadata.
 - Fuzzy, synonym, conflicting, or higher-rank results require human review and never rewrite supplied identification automatically.
 - Curated Danish names are not machine-translated.
@@ -238,6 +299,8 @@ Phase 5 emits `.generated/map-records-v2.json` deterministically from the compil
 - The map key reuses the actual local mammal/bird marker assets for the class rows, represents approximate locations with the map's outer ring alone, and uses a circular dashed uncertainty glyph. It omits a redundant exact-location row because exact points use the base class marker; explicit precision wording remains in specimen popups. Its disclosure remains visible on narrow screens instead of being clipped by the active-state scroller.
 - Specimen Collection records link to `/map?specimen={id}` when a public point exists. Home remains a lightweight non-cartographic preview but now links to the functioning central map.
 - Home's map preview is a committed owner-supplied static thumbnail selected to communicate the dedicated map's reviewed locations and specimen-detail affordances. It has no basemap provider request, controls, MapLibre runtime, or independent geographic state; the interactive map remains route-local to `/map`.
+
+`/contribute/submit` has its own policy (submission plan section 10.3): `connect-src` adds `https://api.inaturalist.org`, `https://api.gbif.org` and `https://tiles.openfreemap.org`; `img-src` adds iNaturalist's two photo hosts for Creative Commons reference thumbnails; `worker-src 'self' blob:` allows the same-origin photo worker and MapLibre; `script-src` adds `'wasm-unsafe-eval'` for the checking model's runtime, as the 3D documents do for their decoders. A dedicated worker takes its policy from its own script's response, so the photo worker's chunk (`/_next/static/chunks/photo-analysis.<hash>.js`, named by the worker's `name` option) gets the default policy plus `'wasm-unsafe-eval'`, and no other script does. `/submission-checker/*` carries the form's policy and a one-year immutable cache. Hosted intake adds `https://challenges.cloudflare.com` to `script-src` and `frame-src` for Turnstile, and `https://vercel.com`, the Blob API that presigned uploads go to, to `connect-src`, on this route only. `/contribute/status` keeps the default policy. Every other route keeps its policy, and the page is entered by native navigation (the header uses document navigation there). The browser calls iNaturalist and GBIF directly, without credentials or a referrer; the Gate 5 privacy notice names them.
 
 The `/map/:path*` and generated `/maplibre/:path*` security headers permit only same-origin application assets, blob workers/images, and `https://tiles.openfreemap.org`; they do not add a wildcard analytics provider. Because CSP belongs to the current document, shared header/Home/specimen links enter `/map` through a native document navigation so the map policy is applied on first entry as well as reload. Production Web Analytics uses the already-allowed same-origin Vercel insights path, while map tiles remain the only route-specific external connection. Development adds `unsafe-eval` only for React/Turbopack diagnostics; the production header never includes it.
 
@@ -341,7 +404,7 @@ Security headers are introduced alongside the feature hosts they must permit, th
 | Preview | Vercel pull-request deployment | Visual/content review against exact commit |
 | Production | Vercel deployment from `main` | Public site only |
 
-Phase 7 uses Git-connected Vercel deployments: feature branches create Preview deployments and only `main` creates Production. The canonical metadata URL resolves from an explicit `NEXT_PUBLIC_SITE_URL` override or Vercel's stable production-domain environment value. The v1 name is `Skull Collection`, the public contact is `rasmus.allesoee@gmail.com`, and the first release uses the assigned production domain `https://skullwebsite-xi.vercel.app`. Release completion requires deployed header/metadata checks, a reversible rollback exercise, and tag `v1.0.0`. The v1.0.1 follow-up adds `@vercel/analytics` in a small client island rendered only when `VERCEL=1` and `VERCEL_ENV=production`; the component forces production mode and redacts query parameters/fragments before sending page views. Local and Preview builds render no analytics component, and the privacy notice is part of the public route/sitemap.
+Phase 7 uses Git-connected Vercel deployments: feature branches create Preview deployments and only `main` creates Production. The canonical metadata URL resolves from an explicit `NEXT_PUBLIC_SITE_URL` override or Vercel's stable production-domain environment value. The v1 name is `Skull Collection`, the public contact is `rasmus.allesoee@gmail.com`, and the first release uses the assigned production domain `https://skullwebsite-xi.vercel.app`. Release completion requires deployed header/metadata checks, a reversible rollback exercise, and tag `v1.0.0`. The v1.0.1 follow-up adds `@vercel/analytics` in a small client island rendered only when `VERCEL=1` and `VERCEL_ENV=production`; the component forces production mode and redacts query parameters/fragments before sending page views. Local and Preview builds render no analytics component, and the privacy notice is part of the public route/sitemap. `next build` type-checks with `tsconfig.build.json`, which leaves out tests: deployments omit `tests/` (`.vercelignore`), so a test that imports a fixture there would otherwise fail the deployment's build. `pnpm check` still type-checks everything.
 
 For same-network phone/tablet development, `dev:network` binds to `0.0.0.0`, while `next.config.ts` supplies exact loopback and currently detected non-internal IPv4 values to `allowedDevOrigins`. Visitors use the computer's LAN IP, never the bind address. This prevents the Next.js development HMR WebSocket from being rejected and repeatedly reloading the page. `preview:network` is the production-like fallback and has no development HMR channel.
 
@@ -395,7 +458,7 @@ The owner approved [ADR 0011](decisions/0011-specimen-3d-viewer-and-free-deliver
 
 The renderer is Three.js through stable React Three Fiber on WebGL2, with a shared camera controller for centred orbit and opt-in Auto Depth, procedural studio illumination, runtime material variants, and a single optional postprocessing composer. Camera/control/material/effect state has separate ownership. The renderer module and source model do not load while ordinary photographs are selected or on an unactivated dedicated viewer. Feedback 2 adds an on-selection same-origin embedded document that reuses this renderer; see ADR 0012. Demand rendering stops after controls settle; resource ownership handles cancellation, unmount, bitmap closure, workers, and context-loss fallback. One source geometry is retained; display-resolution changes are not mesh LODs. The unlit source-texture and UV-checker modes reuse that geometry, bypass the composer/tone mapping, and retain source UV transforms. A small generated UV grid has explicit runtime ownership and disposal. Native help/Model Info dialogs stay inside the fullscreen root so they work in the browser top layer; CSS tied to their native open state locks background scrolling without leaking an imperative body-style change on unmount; statistics come from maintenance-inspected declarations, with no model request on opening. Settings start closed on both surfaces and on fullscreen entry. The height-bounded right overlay serves wide layouts. Narrow layouts put a scrollable panel beneath the icon toolbar, including in fullscreen. State class names use an explicit array join so class formatting cannot strip their separators.
 
-`content/models/` declarations compile offline into `.generated/models-v2.json`, independently of photographic `MediaAsset` arrays and specimen CSV identity and measurements. The model ID and revision determine the asset paths. A confirmed specimen link determines the nested viewer URL. An independent model URL under `/3d/{modelId}` redirects permanently to that nested viewer after linkage. Both use the same exhibit and workspace. Large packages are prepared in ignored staging and served directly by the static asset host. Source and inventory hashes link the original scan to the delivered bytes. `content/model-assets.json` retains published rollback paths.
+`content/models/` declarations compile offline into `.generated/models-v2.json`, independently of photographic `MediaAsset` arrays and specimen-record identity and measurements. The model ID and revision determine the asset paths. A confirmed specimen link determines the nested viewer URL. An independent model URL under `/3d/{modelId}` redirects permanently to that nested viewer after linkage. Both use the same exhibit and workspace. Large packages are prepared in ignored staging and served directly by the static asset host. Source and inventory hashes link the original scan to the delivered bytes. `content/model-assets.json` retains published rollback paths.
 
 The 3D document/decoder paths receive narrowly scoped WASM, worker, embedded-image blob-fetch, and configured model-origin permissions. Surrounding pages permit same-origin frames while retaining their existing worker/WASM/connect restrictions; MapLibre keeps its independent tile/worker policy. Only the embed endpoint changes anti-framing to SAMEORIGIN and self ancestors. Other pages still deny being framed. The child and host validate both origin and source Window for expansion messages, enabling a parent-sized fullscreen fallback without a broad renderer policy on the museum. Enter and leave the 3D document with native navigation, following ADR 0009's document-CSP constraint. Draco/Meshopt decoders are copied deterministically from the pinned Three package into ignored `public/model-decoders/` with MIT/Apache notices; no runtime decoder CDN is required. The bundled Basis transcoder fails this production policy because its JavaScript glue requires `unsafe-eval`. KTX2 preparation experiments remain available, but KTX2 publication is rejected and local viewing fails clearly until a separately pinned CSP-compatible upstream build is integrated and tested. Do not weaken CSP to bypass that gate.
 

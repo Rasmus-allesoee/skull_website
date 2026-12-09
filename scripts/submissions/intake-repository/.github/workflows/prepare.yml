@@ -1,0 +1,137 @@
+# Synced from the public website repository
+# (scripts/submissions/intake-repository); edit it there.
+#
+# Processes a submission when the website dispatches it (or by hand): checks
+# and cuts out the photos, stores the candidates, deletes the originals and
+# opens or updates the review pull request (plan sections 3.2 and 8.2).
+name: Prepare a submission
+
+on:
+  repository_dispatch:
+    types: [submission-received]
+  workflow_dispatch:
+    inputs:
+      submission_id:
+        description: Submission ID, such as SUB-7K3Q9XM2A4
+        required: true
+      revision:
+        description: Revision (empty for the current one)
+        required: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  id-token: write
+
+concurrency:
+  group: prepare-${{ github.event.client_payload.submission_id || inputs.submission_id }}
+  cancel-in-progress: false
+
+env:
+  SUBMISSION_ID: ${{ github.event.client_payload.submission_id || inputs.submission_id }}
+  REVISION: ${{ github.event.client_payload.revision || inputs.revision }}
+  INTAKE_SITE_URL: ${{ vars.INTAKE_SITE_URL }}
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  prepare:
+    name: Process and open the review
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check the input
+        run: |
+          [[ "$SUBMISSION_ID" =~ ^SUB-[0-9A-Z]{10}$ ]] || { echo "::error::Not a submission ID"; exit 1; }
+          [[ -z "$REVISION" || "$REVISION" =~ ^[1-9][0-9]{0,3}$ ]] || { echo "::error::Not a revision"; exit 1; }
+
+      - name: Check out the review repository
+        uses: actions/checkout@v7
+        with:
+          path: review
+          fetch-depth: 0
+
+      - name: Set up the website
+        uses: ./review/.github/actions/website
+        with:
+          ref: ${{ vars.WEBSITE_REF || 'main' }}
+
+      - name: Do the photos need automatic cut-outs?
+        id: needs
+        working-directory: website
+        run: pnpm -s submissions:intake needs-cutout "$SUBMISSION_ID"
+
+      - name: Set up automatic cut-outs
+        if: steps.needs.outputs.needed == 'true'
+        uses: ./review/.github/actions/cutouts
+
+      - name: Switch to the submission's branch
+        working-directory: review
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          branch="submission/$SUBMISSION_ID"
+          if git ls-remote --exit-code --heads origin "$branch" > /dev/null; then
+            git fetch origin "$branch"
+            git switch -c "$branch" "origin/$branch"
+          else
+            # From main as it is now: a branch made from an older main would
+            # look like a workflow change, which this token may not push.
+            git fetch origin main
+            git switch -c "$branch" origin/main
+          fi
+
+      - name: Process the submission
+        id: prepare
+        working-directory: website
+        run: pnpm -s submissions:intake prepare "$SUBMISSION_ID" --revision "$REVISION" --review ../review
+
+      - name: Open or update the review pull request
+        if: steps.prepare.outputs.skip == 'false'
+        working-directory: review
+        env:
+          DONE: ${{ steps.prepare.outputs.revision }}
+          FILES: ${{ steps.prepare.outputs.pull_request }}
+        run: |
+          branch="submission/$SUBMISSION_ID"
+          git add "submissions/$SUBMISSION_ID"
+          git commit -m "$SUBMISSION_ID: revision $DONE for review" || echo "Nothing changed."
+          git push origin "$branch"
+          IFS=, read -ra labels < "$FILES/labels.txt" || true
+          for label in "${labels[@]}"; do
+            gh label create "$label" --color ededed --force > /dev/null
+          done
+          number=$(gh pr list --head "$branch" --state open --json number --jq '.[0].number')
+          if [[ -z "$number" ]]; then
+            gh pr create --base main --head "$branch" \
+              --title "$(cat "$FILES/title.txt")" --body-file "$FILES/body.md"
+            number=$(gh pr list --head "$branch" --state open --json number --jq '.[0].number')
+          else
+            gh pr edit "$number" --title "$(cat "$FILES/title.txt")" --body-file "$FILES/body.md"
+            stale=$(gh pr view "$number" --json labels --jq '[.labels[].name | select(test("^(warnings:.*|cutout-choice-needed|needs-attention|new-taxon|threatened-species)$"))] | join(",")')
+            if [[ -n "$stale" ]]; then gh pr edit "$number" --remove-label "$stale"; fi
+            gh pr comment "$number" --body "Revision $DONE arrived. The report, previews and \`proposal.json\` are updated; please review it again."
+          fi
+          gh pr edit "$number" --add-label "$(cat "$FILES/labels.txt")"
+          echo "PULL_REQUEST=$number" >> "$GITHUB_ENV"
+
+      - name: Ready for review
+        if: steps.prepare.outputs.skip == 'false'
+        id: ready
+        working-directory: website
+        env:
+          DONE: ${{ steps.prepare.outputs.revision }}
+        run: |
+          pnpm -s submissions:intake event "$SUBMISSION_ID" processing_succeeded --revision "$DONE" --allow-conflict
+
+      - name: Close the review if the submission was withdrawn meanwhile
+        if: steps.ready.outputs.state == 'conflict'
+        run: |
+          gh pr close "$PULL_REQUEST" --repo "$GITHUB_REPOSITORY" --comment "$SUBMISSION_ID is no longer waiting for review (the contributor may have withdrawn it while it was processed)."
+
+      - name: Record the failure
+        if: failure()
+        working-directory: website
+        run: |
+          pnpm -s submissions:intake event "$SUBMISSION_ID" fail \
+            --text "Processing failed in run $GITHUB_RUN_ID." --allow-conflict || true

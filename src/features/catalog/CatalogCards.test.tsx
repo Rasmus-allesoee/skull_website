@@ -32,7 +32,6 @@ describe("catalog cards", () => {
             ...card.taxon,
             scientificName: "Longissima taxonomica probabilis",
             identificationQualifier: "uncertain",
-            identificationConfidence: "low",
             names: { ...card.taxon.names, english: longName },
           },
         }}

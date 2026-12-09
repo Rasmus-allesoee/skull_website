@@ -2,10 +2,16 @@ import { describe, expect, it } from "vitest";
 
 import { buildContent } from "../../../scripts/lib/content";
 import { calculateSubjectBounds } from "../../../scripts/lib/media";
-import { classifyTaxonomyMatch } from "./compiler";
+import { classifyTaxonomyMatch, compileCollection } from "./compiler";
 import { parseStrictCsv } from "./csv";
 import { parseProfile } from "./profile";
 import { mediaSourceSchema, rawTaxonSchema, taxonHeaders } from "./schemas";
+import type { SpecimenSource, TaxonSource } from "./sources";
+import {
+  specimenSourceToRaw,
+  taxonSourceSchema,
+  taxonSourceToRaw,
+} from "./sources";
 import { ValidationError } from "./types";
 
 describe("content compiler", () => {
@@ -27,7 +33,18 @@ describe("content compiler", () => {
       value: null,
       unit: "g",
     });
-    expect(collection.schemaVersion).toBe(7);
+    expect(collection.schemaVersion).toBe(8);
+    expect(specimen.recordSource).toBe("collection");
+    expect(specimen.submissionId).toBeNull();
+    expect(specimen.contributorCredit).toBeNull();
+    expect(specimen.identification).toEqual({
+      confidence: "high",
+      identifiedBy: "curator",
+    });
+    expect(
+      collection.specimens.find(({ taxonId }) => taxonId === "TAX-0004")
+        ?.identification.confidence,
+    ).toBe("unassessed");
     expect(specimen.condition).toBe("good");
     expect(specimen.conditionDescription).toBeNull();
     expect(specimen.ageDetail).toBeNull();
@@ -60,7 +77,15 @@ describe("content compiler", () => {
         mediaRights: "all_rights_reserved",
       }),
     );
-    expect(collection.media).toHaveLength(104);
+    expect(collection.media).toHaveLength(110);
+    expect(
+      collection.media.every(
+        (asset) =>
+          asset.quality === "standard" &&
+          asset.cutoutSource === "curator" &&
+          asset.cutoutMethod === null,
+      ),
+    ).toBe(true);
     expect(
       collection.media.every((asset) => asset.hitPath?.startsWith("M")),
     ).toBe(true);
@@ -179,7 +204,7 @@ describe("content compiler", () => {
 
   it("rejects oblique calibration and zero-length landmark spans", () => {
     const base = {
-      schema_version: 3,
+      schema_version: 4,
       specimen_id: "SPEC-TEST",
     } as const;
 
@@ -190,6 +215,7 @@ describe("content compiler", () => {
           {
             view: "oblique",
             alt: "Oblique test view.",
+            cutout_source: "curator",
             comparison_calibration: {
               measurement: "skull_length_mm",
               span: { kind: "subject-bounds-width" },
@@ -206,6 +232,7 @@ describe("content compiler", () => {
           {
             view: "mandible-dorsal",
             alt: "Mandible test view.",
+            cutout_source: "curator",
             comparison_calibration: {
               measurement: "mandible_length_mm",
               span: {
@@ -218,6 +245,136 @@ describe("content compiler", () => {
         ],
       }).success,
     ).toBe(false);
+  });
+
+  it("requires a method@version for automatic cut-outs only", () => {
+    const declaration = (asset: Record<string, unknown>) =>
+      mediaSourceSchema.safeParse({
+        schema_version: 4,
+        specimen_id: "SPEC-TEST",
+        assets: [{ view: "dorsal", alt: "Dorsal test view.", ...asset }],
+      }).success;
+
+    expect(declaration({ cutout_source: "curator" })).toBe(true);
+    expect(
+      declaration({
+        cutout_source: "automatic",
+        cutout_method: "birefnet@1.0",
+        quality: "non_standard",
+      }),
+    ).toBe(true);
+    expect(declaration({ cutout_source: "automatic" })).toBe(false);
+    expect(
+      declaration({ cutout_source: "curator", cutout_method: "birefnet@1.0" }),
+    ).toBe(false);
+    expect(declaration({ cutout_source: "curator", quality: "standard" })).toBe(
+      false,
+    );
+    expect(declaration({})).toBe(false);
+  });
+
+  it("compiles a family-level identification and rejects inconsistent ones", () => {
+    const familyTaxon = taxonSourceSchema.parse({
+      schema_version: 8,
+      taxon_id: "TAX-9100",
+      slug: "laridae-indet",
+      scientific_name: "Laridae",
+      taxon_rank: "family",
+      identification_qualifier: "indet",
+      english_name: "Gull or tern",
+      class_name: "Aves",
+      class_slug: "birds",
+      order_name: "Charadriiformes",
+      order_slug: "charadriiformes",
+      family_name: "Laridae",
+      family_slug: "laridae",
+      default_specimen_id: "SPEC-9100",
+      publication_status: "draft",
+    } satisfies TaxonSource);
+    const specimen: SpecimenSource = {
+      schema_version: 8,
+      specimen_id: "SPEC-9100",
+      taxon_id: "TAX-9100",
+      species_name: "Laridae indet.",
+      record_source: "collection",
+      publication_status: "draft",
+      identified_by: "curator",
+      owner_credit: "Owner",
+      specimen_credit: "Owner",
+      data_rights: "all_rights_reserved",
+      media_credit: "Owner",
+      media_rights: "all_rights_reserved",
+    };
+    const compile = (taxon: TaxonSource, record = specimen) =>
+      compileCollection({
+        taxa: [{ data: taxonSourceToRaw(taxon), source: "family.json" }],
+        specimens: [
+          {
+            data: specimenSourceToRaw(record, "bird"),
+            source: "specimen.json",
+          },
+        ],
+        profiles: [],
+        media: [],
+        mediaSources: [],
+        comparisonReferences: [],
+        taxonomySnapshots: [],
+      });
+
+    const { collection } = compile(familyTaxon);
+    expect(collection.taxa[0]).toEqual(
+      expect.objectContaining({
+        rank: "family",
+        identificationQualifier: "indet",
+        hierarchy: expect.objectContaining({
+          familyName: "Laridae",
+          genusName: null,
+          genusSlug: null,
+        }),
+      }),
+    );
+
+    const rules = (taxon: TaxonSource, record = specimen) => {
+      try {
+        compile(taxon, record);
+        return [];
+      } catch (error) {
+        return (error as ValidationError).diagnostics.map(({ rule }) => rule);
+      }
+    };
+    expect(
+      rules({
+        ...familyTaxon,
+        identification_qualifier: "sp",
+        genus_name: "Larus",
+        genus_slug: "larus",
+        scientific_name: "Larus",
+        slug: "gull",
+      }),
+    ).toEqual(
+      expect.arrayContaining([
+        "Family-level exhibit taxa must use the 'indet' qualifier",
+        "A family-level taxon has no genus",
+        "A family-level taxon's scientific name must equal its family name",
+        "A family-level taxon uses the slug {family_slug}-indet",
+      ]),
+    );
+    expect(
+      rules({ ...familyTaxon, family_name: undefined, family_slug: undefined }),
+    ).toContain("A family-level taxon requires its family name and slug");
+    expect(
+      rules({
+        ...familyTaxon,
+        taxon_rank: "species",
+        genus_name: "Larus",
+        genus_slug: "larus",
+      }),
+    ).toContain("Only family-level exhibit taxa use the 'indet' qualifier");
+    expect(
+      rules(familyTaxon, { ...specimen, species_name: "Laridae" }),
+    ).toContain(
+      "Review species name must match the linked canonical taxon identity",
+    );
   });
 
   it("rejects unresolved profile citations and raw JSX", async () => {

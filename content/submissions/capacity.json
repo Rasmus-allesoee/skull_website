@@ -1,0 +1,7 @@
+{
+  "$comment": "Circuit-breaker budgets for hosted intake (submission plan section 9.2). The capacity workflow pauses intake when any share reaches the threshold. Free monthly allowances: GitHub Free private Actions minutes; Vercel Hobby Blob storage (1 GB-month). submissions_per_month stands in for Blob's 2,000 advanced operations (uploads, writes and listings, about 25 a submission) until Gate 5's measurements replace it.",
+  "threshold": 0.7,
+  "actions_minutes_per_month": 2000,
+  "blob_storage_bytes": 1000000000,
+  "submissions_per_month": 60
+}

@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { getCollection } from "@/data/collection";
+import { scientificIdentificationParts } from "@/domain/content/display";
 import type {
   CompiledCollection,
   MediaAsset,
@@ -8,9 +9,14 @@ import type {
   TaxonRecord,
 } from "@/domain/content/types";
 
+import { buildMapProjection } from "@/domain/map/projection";
+import { buildCatalogSearchArtifact } from "@/domain/search/documents";
+
+import type { CatalogTaxonomyBranch } from "./queries";
 import {
   getCatalogModel,
   getSpecimenCardRecords,
+  getTaxonLineage,
   getTaxonSuggestions,
   getTaxonomyLanding,
   resolvePublishedTaxonSlug,
@@ -25,21 +31,23 @@ beforeAll(() => {
 describe("catalog queries", () => {
   it("builds deterministic taxonomy landings and real counts", () => {
     const catalog = getCatalogModel(baseline);
-    expect(catalog.taxonCount).toBe(15);
-    expect(catalog.specimenCount).toBe(18);
+    expect(catalog.taxonCount).toBe(16);
+    expect(catalog.specimenCount).toBe(19);
     expect(catalog.rankCounts).toEqual({
-      species: 13,
+      species: 14,
       genusLevelRecords: 2,
+      familyLevelRecords: 0,
       classes: 2,
-      orders: 6,
-      families: 11,
-      genera: 15,
+      orders: 7,
+      families: 12,
+      genera: 16,
     });
     expect(catalog.taxonomyTree).toHaveLength(2);
 
     const classLanding = getTaxonomyLanding(baseline, "class", "mammals")!;
     expect(classLanding.children.map((node) => node.slug)).toEqual([
       "carnivora",
+      "cetacea",
       "lagomorpha",
       "soricomorpha",
     ]);
@@ -63,7 +71,7 @@ describe("catalog queries", () => {
     collection.media.push(mediaFromBaseline("SPEC-9998"));
 
     const catalog = getCatalogModel(collection);
-    expect(catalog.specimenCount).toBe(19);
+    expect(catalog.specimenCount).toBe(20);
     expect(
       catalog.taxa.find((card) => card.taxon.taxonId === "TAX-0001")
         ?.specimenCount,
@@ -124,6 +132,129 @@ describe("catalog queries", () => {
     expect(new Set([...sameFamilyIds, ...collectionWideIds]).size).toBe(6);
   });
 });
+
+describe("family-level identifications", () => {
+  it("attach to their family in the tree, list, search and map", () => {
+    const collection = cloneCollection();
+    const larus = collection.taxa.find(
+      (taxon) => taxon.hierarchy.familySlug === "laridae",
+    )!;
+    const familyTaxon: TaxonRecord = {
+      ...structuredClone(larus),
+      taxonId: "TAX-9100",
+      slug: "laridae-indet",
+      rank: "family",
+      identificationQualifier: "indet",
+      scientificName: "Laridae",
+      names: { english: "Gull or tern", danish: null, aliases: [] },
+      hierarchy: { ...larus.hierarchy, genusName: null, genusSlug: null },
+      defaultSpecimenId: "SPEC-9100",
+      previousSlugs: [],
+    };
+    collection.taxa.push(familyTaxon);
+    collection.specimens.push(specimenFromBaseline("SPEC-9100", "TAX-9100"));
+    collection.media.push(mediaFromBaseline("SPEC-9100"));
+
+    const catalog = getCatalogModel(collection);
+    expect(catalog.rankCounts).toEqual(
+      expect.objectContaining({
+        species: 14,
+        genusLevelRecords: 2,
+        familyLevelRecords: 1,
+        families: 12,
+        genera: 16,
+      }),
+    );
+    expect(getTaxonLineage(familyTaxon).map(({ rank }) => rank)).toEqual([
+      "class",
+      "order",
+      "family",
+    ]);
+
+    const familyNode = catalog.taxonomyNodes.find(
+      (node) => node.rank === "family" && node.slug === "laridae",
+    )!;
+    expect(familyNode.taxonIds).toEqual(
+      expect.arrayContaining([larus.taxonId, "TAX-9100"]),
+    );
+    expect(
+      catalog.taxonomyNodes.some(
+        (node) => node.rank === "genus" && node.taxonIds.includes("TAX-9100"),
+      ),
+    ).toBe(false);
+
+    // The drawer and the no-JavaScript list share this tree: the family lists
+    // the family-level taxon itself, while Larus sp. stays under its genus.
+    const familyBranch = findBranch(
+      catalog.taxonomyBrowserTree,
+      "family",
+      "laridae",
+    )!;
+    expect(familyBranch.taxa.map((card) => card.taxon.taxonId)).toEqual([
+      "TAX-9100",
+    ]);
+    const genusTaxa = familyBranch.children.flatMap((child) =>
+      child.taxa.map((card) => card.taxon.taxonId),
+    );
+    expect(genusTaxa).toContain(larus.taxonId);
+    expect(genusTaxa).not.toContain("TAX-9100");
+    expect(
+      catalog.taxa.find((card) => card.taxon.taxonId === "TAX-9100")?.href,
+    ).toBe("/species/laridae-indet");
+    expect(
+      getTaxonomyLanding(collection, "family", "laridae")?.taxa.map(
+        (card) => card.taxon.taxonId,
+      ),
+    ).toEqual(expect.arrayContaining([larus.taxonId, "TAX-9100"]));
+
+    const search = buildCatalogSearchArtifact(collection);
+    const byId = new Map(
+      search.documents.map((document) => [document.id, document]),
+    );
+    expect(byId.get("taxon:TAX-9100")?.scientificName).toBe(
+      "Laridae, genus undetermined",
+    );
+    expect(byId.get("specimen:SPEC-9100")?.scientificName).toBe(
+      "Laridae, genus undetermined",
+    );
+    expect(byId.get("rank:family:laridae")?.taxonIds).toContain("TAX-9100");
+
+    const mapRecord = buildMapProjection(collection).records.find(
+      (record) => record.specimenId === "SPEC-9100",
+    )!;
+    expect(mapRecord).toEqual(
+      expect.objectContaining({
+        scientificName: "Laridae, genus undetermined",
+        familyName: "Laridae",
+        genusName: null,
+      }),
+    );
+
+    expect(scientificIdentificationParts(familyTaxon)).toEqual({
+      name: "Laridae",
+      italic: false,
+      qualifier: ", genus undetermined",
+    });
+    expect(scientificIdentificationParts(larus)).toEqual({
+      name: larus.scientificName,
+      italic: true,
+      qualifier: " sp.",
+    });
+  });
+});
+
+function findBranch(
+  branches: CatalogTaxonomyBranch[],
+  rank: string,
+  slug: string,
+): CatalogTaxonomyBranch | null {
+  for (const branch of branches) {
+    if (branch.node.rank === rank && branch.node.slug === slug) return branch;
+    const nested = findBranch(branch.children, rank, slug);
+    if (nested) return nested;
+  }
+  return null;
+}
 
 function cloneCollection(): CompiledCollection {
   return structuredClone(baseline);

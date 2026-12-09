@@ -73,7 +73,7 @@ test("home and catalog expose published records with metadata and no detectable 
     page.getByRole("heading", { level: 1, name: "Species" }),
   ).toBeVisible();
   await expect(
-    page.locator(".catalog-active-state").getByText("15 taxa", { exact: true }),
+    page.locator(".catalog-active-state").getByText("16 taxa", { exact: true }),
   ).toBeVisible();
   await expect(
     page
@@ -111,7 +111,7 @@ test("the specimen field preserves exact keyboard navigation and cycles bounded 
     .locator(".specimen-field-link")
     .evaluateAll((links) => links.map((link) => link.getAttribute("href")));
   expect(thirdIds).toHaveLength(10);
-  expect(new Set([...firstIds, ...secondIds, ...thirdIds]).size).toBe(18);
+  expect(new Set([...firstIds, ...secondIds, ...thirdIds]).size).toBe(19);
 
   const specimenLink = field.locator(".specimen-field-link").first();
   const href = await specimenLink.getAttribute("href");

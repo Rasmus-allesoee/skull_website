@@ -1,4 +1,4 @@
-import { mkdir, readdir, stat } from "node:fs/promises";
+import { readdir, stat } from "node:fs/promises";
 import path from "node:path";
 
 import sharp from "sharp";
@@ -6,6 +6,7 @@ import sharp from "sharp";
 import { canonicalViews } from "../src/domain/content/types";
 import { validatePublicMedia } from "./lib/media";
 import { fromRepositoryRoot } from "./lib/paths";
+import { writeSpecimenMaster } from "./lib/specimen-derivatives";
 
 const stagingDirectory = fromRepositoryRoot(".staging", "media");
 const inputPattern = new RegExp(
@@ -49,28 +50,8 @@ try {
       );
     }
 
-    const outputDirectory = fromRepositoryRoot(
-      "public",
-      "media",
-      "specimens",
-      specimenId,
-    );
-    const outputPath = path.join(
-      outputDirectory,
-      file.replace(/\.png$/, ".webp"),
-    );
-    await mkdir(outputDirectory, { recursive: true });
-    await sharp(inputPath, { failOn: "error" })
-      .rotate()
-      .toColourspace("srgb")
-      .resize({
-        width: 3200,
-        height: 3200,
-        fit: "inside",
-        withoutEnlargement: true,
-      })
-      .webp({ quality: 90, alphaQuality: 100, smartSubsample: true })
-      .toFile(outputPath);
+    const view = match[2]!;
+    const outputPath = await writeSpecimenMaster(inputPath, specimenId, view);
 
     const outputStats = await stat(outputPath);
     console.log(

@@ -58,7 +58,7 @@ describe("exhibit components", () => {
     const physicalSpecimens = comparisonRecords.filter(
       (record) => record.kind === "specimen",
     );
-    expect(physicalSpecimens).toHaveLength(18);
+    expect(physicalSpecimens).toHaveLength(19);
     expect(physicalSpecimens.map((record) => record.specimenId)).toEqual(
       expect.arrayContaining(["SPEC-0010", "SPEC-0014", "SPEC-0015"]),
     );
@@ -259,6 +259,30 @@ describe("exhibit components", () => {
     );
     expect(screen.getByText("Skeleton").nextElementSibling).toHaveTextContent(
       "No",
+    );
+  });
+
+  it("labels a location generalized to protect a threatened species (P7)", () => {
+    render(
+      <CollectionRecord
+        specimen={{
+          ...exhibit.specimen,
+          location: {
+            ...exhibit.specimen.location,
+            latitude: 63.25,
+            longitude: 14.7352,
+            precision: "approximate",
+            uncertaintyM: 10_000,
+            generalization: "threatened_species",
+          },
+        }}
+        measurementProfile="mammal"
+      />,
+    );
+    expect(
+      screen.getByText("Coordinates", { selector: "dt" }).nextElementSibling,
+    ).toHaveTextContent(
+      "Approximate location · generalized to about 10 km to protect the species · uncertainty radius 10,000 m",
     );
   });
 

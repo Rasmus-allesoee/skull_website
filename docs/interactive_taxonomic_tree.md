@@ -16,7 +16,7 @@ Phase 3.1 implemented the bounded Home/catalog foundation:
 - a visually separate but data-equivalent ordinary taxonomy list; and
 - full usefulness without client JavaScript.
 
-Phase 3.2 replaced the large exposed `/species` tree with one responsive, closed-by-default class → order → family → genus → taxon drawer/sidebar. The drawer and no-JavaScript nested list use the same canonical hierarchy, distinguish `Filter catalog` from stable rank/taxon navigation, and are now the required foundation for future work. Phase 3.2 also integrated and completed the current Phase 4 search/facet scope.
+Phase 3.2 replaced the large exposed `/species` tree with one responsive, closed-by-default class → order → family → genus → taxon drawer/sidebar. The drawer and no-JavaScript nested list use the same canonical hierarchy, distinguish `Filter catalog` from stable rank/taxon navigation, and are now the required foundation for future work. Since schema version 8 a family-level identification ("Laridae, genus undetermined") has no genus: it hangs directly from its family node in both, while genus-level and species taxa stay under their genus. Phase 3.2 also integrated and completed the current Phase 4 search/facet scope.
 
 Phase 3.3 owns only the comprehensive interactive tree enhancement. It must not recreate search, replace the working drawer/list, or delay access to the catalog grid.
 

@@ -25,6 +25,7 @@ import type {
   ComparisonMeasurementKey,
   Measurement,
 } from "@/domain/content/types";
+import { methodologyHref } from "@/domain/methodology/links";
 
 import {
   ComparisonField,
@@ -52,24 +53,6 @@ import {
   serializeComparisonState,
   type ComparisonWorkbenchState,
 } from "./workbenchState";
-
-const methodologyNumbers: Partial<Record<ComparisonMeasurementKey, number>> = {
-  skullLength: 1,
-  condylobasalLength: 2,
-  maxillaryToothRowLength: 3,
-  mandibularToothRowLength: 10,
-  mandibleLength: 9,
-  skullWidth: 12,
-  craniumWidth: 13,
-  postorbitalWidth: 14,
-  interorbitalWidth: 15,
-  rostrumWidth: 16,
-  skullHeight: 17,
-  mandibleRamusHeight: 18,
-  mandibleBodyHeight: 19,
-  maxillaryCanineLength: 20,
-  mandibularCanineLength: 21,
-};
 
 const subjectMarkers = ["●", "■", "▲", "◆", "⬟"] as const;
 
@@ -1133,10 +1116,7 @@ function formatComparisonMeasurement(measurement: Measurement) {
 }
 
 function getMethodologyHref(key: ComparisonMeasurementKey | null) {
-  const number = key ? methodologyNumbers[key] : null;
-  return number
-    ? `/methodology#measurement-definition-${number}`
-    : "/methodology#measurement-table-title";
+  return methodologyHref(key);
 }
 
 function formatViewLabel(view: SkullComparisonView["view"]) {

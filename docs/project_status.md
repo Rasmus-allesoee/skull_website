@@ -1,31 +1,495 @@
 # Project status
 
-**Snapshot date:** 2026-12-09 (v1.2.0 released with interactive 3D models; Dependabot alerts fixed on a local branch)
+**Snapshot date:** 2026-12-09 (v1.2.0 released; specimen submission system merged into `main` with intake closed; Gates 0–4 complete, Gate 5 complete except the owner's production check)
 
 **Current phase:** v1.2.0 is released from `main`. It adds the specimen 3D viewer, the `/3d` catalog and five published scans, the compact live filter panel, in-place photograph zoom, the catalog refinements, the Dependabot updates and the WCAG 2.5.3 label-in-name fixes.
 
 **Overall state:** The released baseline is [v1.2.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.2.0) at `6d986d5b1003c78fc112afb39c9bd6c5f7165eed` (merge of #43). #37 (`4457c4a`) brought in the dependency updates. Model files are served from `https://skull-collection-models.skull-collection.workers.dev`. Local verification uses Node 24.18.0 and pnpm 11.21.0.
 
-**Next action:** Push and merge `agent/dependabot-alerts` (section 0.42) when the owner asks; then merge `main` into `agent/specimen-submission-system`. Collect real-phone GPU evidence for the 3D viewer (plan section 17.13). Add future models with `pnpm models:publish`.
+**Next action:** Gate 5 of the [specimen submission plan](plans/specimen-submission-system.md) is merged into `main` (#53, owner's request 2026-12-09) with intake still closed on production; the Dependabot fixes went in first (#52). What remains of Gate 5 is the owner's production check (owner decision Q9: one specimen): the agent sets `SUBMISSIONS_OPEN=owner` in Production when the owner asks, and the owner follows the [setup record](plans/specimen-submission-setup.md), "Production check". Still open: real-phone timing of the photo checker (plan limit 15 s a photo) and real-phone GPU evidence for the 3D viewer (3D plan section 17.13). The documentation restructure stays queued until every submission gate is done.
 
-## 0.42 Dependabot security alerts (2026-12-09)
+## 0.63 Gate 5: security review, P7 generalization and the one-specimen check (2026-12-09)
 
-GitHub reported 10 open Dependabot alerts on `main` (2 high, 7 moderate, 1 low), all in transitive dependencies. Each is fixed by a patched version on `agent/dependabot-alerts`, without `overrides`:
+- **Security review** of the whole intake against plan section 10 (plan section 10.5). Six findings, all fixed (`0c4faf4`, `18dec16`):
+  - the browser's GBIF match and Red List category were trusted, and collection taxa were never checked; processing, publication and community package ingest now ask GBIF themselves (`src/server/submissions/gbifCheck.ts`) and store `review.iucn_category`;
+  - a reusable upload link could replace a checked photo; processing now compares each photo's SHA-256 and size;
+  - email addresses could carry display names or lists; `isEmailAddress` accepts one plain mailbox, and CONTACT-EMAIL is at revision 2;
+  - Turnstile accepted an answer without an action, and production would have accepted Cloudflare's test keys;
+  - email links took their origin from request headers; production uses the configured address;
+  - the dispatch app's key was readable by every preview deployment, including Dependabot's; the Preview copy is now limited to `agent/specimen-submission-system` (setup record).
+  
+  Four risks are accepted for the beta and listed in plan section 10.5: code guessing within the rate limit, exhausting the free Blob quota (pauses, never charges), per-email limits not built, and contact data kept while changes are requested.
+- **P7** (`18dec16`): ingest publishes a threatened species' community point at the centre of a grid cell about 11 km across (never more than 8 km from the real point), `approximate` with at least a 10 km radius and the new optional field `coordinate_generalization: threatened_species` (content data model sections 3, 14 and 20). The compiler checks the field, and the specimen page and map popups say "Generalized to about 10 km to protect the species". Ingest refuses a community location whose category the server has not checked. The owner's own specimens keep their points.
+- **Owner decision Q9 amended:** one production submission instead of at most two. The owner's steps, and what the agent does first, are in the setup record, "Production check".
+- **A test that broke with the calendar:** the in-memory test store dated uploads with the real clock, so a retention test failed once the real date passed the test's date; it now uses the test clock.
+- **Dependabot alerts** (10 open on `main`: six vite advisories, two brace-expansion, one minimatch, one source-map-js; all transitive, none in code the website serves except source-map-js, used by the build). Fixed in `af57cd9` on `agent/dependabot-alerts` from `main` and merged in #52, without overrides (`pnpm check`, `pnpm build` and 114 of 114 browser tests pass there): vite is pinned as a direct dev dependency at 8.2.6 (vitest's peer); typescript-eslint moves to 8.75.0 within its range, which brings minimatch 11.0.12; brace-expansion moves to 1.1.22 and 5.1.4 and source-map-js to 1.3.0 by refreshing the lockfile.
 
-| Alerts | Package and scope | Fix |
+### Verification for 0.63
+
+- Unit tests: the grid (within 8 km everywhere, about 11 km cells at every latitude, one centre per cell), a threatened golden case that compiles, the server's category winning over the browser's, the GBIF check against a fake GBIF (kept match, replaced match, collection taxon, mismatch note, GBIF down), the report's Red List lines, an invalid fixture for the new field, the page label, Turnstile actions, test keys in production, email syntax and production email links. `pnpm check` passes (540 tests and every fixture), and `pnpm test:e2e` passes 126 of 126.
+- The GBIF check against the real GBIF API: red fox LC with no note, the lynx fixture unchanged, and a forged "Lynx" match for European mink replaced by GBIF's own answer, CR.
+- **On the preview** (the branch's deployment after the key was narrowed, so dispatch with the narrowed key works): a European mink (CR) with a 1 km pin, found through iNaturalist and GBIF in the real form, became `SUB-03PRQZQWDR`. Processing in the test repository checked GBIF itself (CR), labelled the review `threatened-species` and told the curator the location will be generalized; merging approved it; ingest wrote `SPEC-0020` with the point moved from 55.1301, 8.4865 to 55.15, 8.562, `approximate`, 10,000 m and `coordinate_generalization: threatened_species`; the status page shows Published with the specimen link. A second test submission (`SUB-CBM13V5S9V`) was withdrawn on its status page, which closed its review.
+- **Merged (owner's request, 2026-12-09):** #52 put the Dependabot fixes into `main` (`3004fba`); `main` was merged into this branch with the lockfile regenerated rather than hand-merged (`98c1043`, `pnpm check` passes); #53 merges this branch into `main`. Production intake stays closed until the owner asks for owner-only access.
+
+## 0.62 Gate 5: the review repository's workflows (2026-12-07)
+
+- **Owner decision Q9.** The owner will submit at most two specimens on production and prefers the agent to test every path, because the agent can fix what it finds. Gate 5's acceptance now asks the agent to run each path on the preview against the test repository; the owner's production submissions check only Gmail, the real bot check, the production repository and a real publication.
+- **Workflows** (`scripts/submissions/intake-repository/`, installed with `pnpm submissions:sync-intake`):
+  - `prepare` verifies and cuts out the photos with the same code as package-mode ingest (now `scripts/lib/submission-processing.ts`), stores lossless WebP candidates and a manifest, deletes the originals, and opens or updates the review pull request with `proposal.json`, `report.md` and previews. A photo carried from an earlier revision reuses its candidates; a flagged cut-out keeps every variant, and the curator picks one with a `cutout:{view}:{choice}` label;
+  - `review` turns a merge, a close or a "Request changes" review into approve, reject or changes requested, relaying only the text under "To contributor";
+  - `ingest` runs `ingestProposal` on the public `main` and opens a pull request that auto-merges; the test repository runs it without pushing;
+  - `maintenance` (daily in production) re-runs missed processing, publishes what is live, applies retention and checks capacity.
+- **Report safety.** `src/domain/submissions/review.ts` escapes every contributor text in titles and reports: no mentions, issue links, links or HTML reach GitHub.
+- **Publication without waiting in private Actions.** The public `published.yml` waits for Vercel's production deployment of a push that touches specimens and calls `/api/submissions/published`. The website publishes only submissions whose specimen its own deployment contains. Public Actions minutes are free; waiting in the private repository would have cost about 15 minutes a specimen.
+- **Retention** is one website call (`applyRetention`) that the daily run makes, from one listing of the store, so it costs one Blob operation per thousand files. The withdrawal wording now promises what is deleted: full-size photos and contact details (review previews stay in the private review history). The rejection email no longer says the details go within seven days: the email address is kept 12 months after a rejection (P4).
+- **Circuit breaker.** Budgets and the 70% threshold are in `content/submissions/capacity.json`. The daily run pauses intake through the pause switch and opens an issue, and resumes intake only if it paused it itself.
+- **Trusted Sources.** A Vercel rule lets GitHub Actions from the test repository's `main` reach Preview deployments, and nothing else (setup record). The API refused the rule, so it was added in the dashboard.
+- **Rate limit.** One Vercel WAF rule (Hobby's only one): 30 requests a minute per IP to the ten contributor-facing intake endpoints, then 429 (setup record). The workflow and publication endpoints are left out.
+- **Auto-merge and the `main` ruleset** (setup record step 9): the public repository allows auto-merge, and the ruleset `main` requires a pull request (no approvals) with the check `Quality, build, and browser smoke` and blocks force pushes; repository admins bypass it, so the owner merges as before.
+- **Limits checked:** Vercel Blob on Hobby includes 1 GB-month, 2,000 advanced operations (uploads, writes and listings) and 10,000 simple operations a month; WAF rate limiting is on every plan, one rule on Hobby.
+
+### Verification for 0.62
+
+- `pnpm submissions:intake prepare --local` on a local hosted submission: it moved the submission to processing, stored two lossless candidates and the manifest, deleted the originals and wrote the proposal, report and previews. `publish --local` in a scratch copy of the repository wrote `SPEC-0020`, its media declaration (with the `photo-nonstandard:dorsal` label applied) and both WebP masters, and passed the full content build.
+- Unit tests: retention (unfinished uploads, media, note, contents, everything after a year, withdrawn after seven days), publish-on-deploy, one-workflow tokens, report escaping, "To contributor" extraction and label parsing. `pnpm typecheck`, `pnpm lint`, `pnpm format:check` and `pnpm test` (520 tests) pass.
+- `pnpm test:e2e`: 123 of 126 passed, including every submission and release journey (package ingest runs on the refactored library). The three failures (two map popups, the articulated jaw) passed on a re-run; they are slow under the full run's load and untouched by this change.
+- Committed locally and pushed to the branch, so the preview has the new workflow API; nothing is merged or deployed to production.
+
+### Every path on the preview (2026-12-07, owner decision Q9)
+
+The workflows ran in the private test repository against the branch's preview, signed in only with their GitHub OIDC tokens through the Trusted Sources rule:
+
+| Path | Submission | Result |
 | --- | --- | --- |
-| #33–#38 (one high, four moderate, one low) | vite 8.2.1, development: Vitest's dev server and `launch-editor` | vite pinned as a direct dev dependency at 8.2.6. It is Vitest's peer dependency, so refreshing the lockfile could not move it |
-| #25 (high) | source-map-js 1.2.1, used by the build's CSS tooling | 1.3.0, within its range |
-| #23, #24 (moderate) | brace-expansion 1.1.18 and 5.0.9, development (ESLint) | 1.1.22 and 5.1.4, within their ranges |
-| #52 (moderate) | minimatch 10.2.6, development (typescript-eslint) | typescript-eslint and its packages move to 8.75.0 within `eslint-config-next`'s range; it depends on minimatch 11.0.12, the patched major |
+| Missed dispatch | `SUB-9TFXZKC05C`, `SUB-SA4VVZCJ2A` (earlier probe tests) | The maintenance sweep found both and started processing |
+| Retry after a failure | both | Processing failed after deleting the originals (fixed); the retry reused the stored candidates and opened review pull requests #1 and #2 |
+| Reject | #1 | Closing with a "To contributor" comment rejected it and relayed only that text |
+| Approve and publish | #2 | Merging approved it; ingest wrote `SPEC-0020` with its media and masters (not pushed: test repository) and marked it published |
+| Cut-out, changes requested, revision | `SUB-7XQK66P2MF`, #3 | A photo with a background was cut out; a "Request changes" review relayed its "To contributor" text; the contributor revised from a browser without the draft (photos re-added and recognised: no uploads); revision 2 reused the cut-out, updated #3, was merged and published; the status page showed Published with the specimen link |
+| Withdrawal in review | `SUB-3JATV8PM3K`, #4 | Withdrawing on the status page closed #4 |
+| Maintenance | — | Sweep, publish-deployed, retention (candidates of both published submissions deleted) and capacity (7.6 MB, 4 submissions) ran |
 
-None of these reached a page the site serves: the site is static, and the vulnerable tools run only in development, tests and the build.
+- **Measured on GitHub's free runner:** BiRefNet Dynamic 182 s for one 3,200 px photo and lite 19 s; setting up the website about 1 minute and Python with the cached models about 50 seconds. A submission with six photos that need cut-outs therefore costs about 22 Actions minutes to prepare, plus about 2 minutes each for the decision and the publication; one with the contributor's own cut-outs about 5 minutes in all. The test repository used 41 minutes for all of this.
+- **Found and fixed on the preview:**
+  - status changes failed with "kept changing" once a status grew: a compressed Blob response carries a weak ETag that never matches `ifMatch` (`a0561e0`);
+  - a retry refused once processing had deleted the originals (`16e99c9`);
+  - a review branch made from an older `main` counted as a workflow change that the Actions token may not push (`f1d69e4`);
+  - the runs' timing API reports no billable minutes, so the capacity check now sums job times (`f4abce0`);
+  - two `gh` calls lacked `--repo`, and a labels file without a trailing newline stopped a step.
+- **Noted, not changed:** a revision from a browser without the draft asks for the photos again (by design, since the originals are deleted) and also for the lateral photo's snout direction again.
+- **Still only on production:** Gmail sending, Cloudflare's real bot check, the production review repository and a real public pull request. These are what the owner's at most two production submissions check.
 
-### Verification for 0.42
+## 0.61 Gate 5: on a Vercel preview, revisions and withdrawal (2026-12-07)
 
-- `pnpm install --frozen-lockfile`, `pnpm check` (178 tests, every validation and fixture) and `pnpm build` pass.
-- `PLAYWRIGHT_PORT=3200 pnpm test:e2e`: 114 of 114 passed.
-- Committed locally; not pushed or merged.
+- **Pushed and previewed.** At the owner's request the branch is pushed and builds a Vercel preview. `SUBMISSIONS_OPEN=open` is set for Preview on this branch only, and previews sit behind Vercel Authentication. Production is unchanged and closed.
+- **Fixes the preview needed:**
+  - The first preview build failed: `next build` type-checked unit tests whose fixtures `.vercelignore` leaves out. Builds now use `tsconfig.build.json` without tests; `pnpm check` still type-checks them (`f2854ea`).
+  - Functions ran in Washington while both stores are in Frankfurt. `vercel.json` now runs them in `fra1` (`ea85294`).
+  - `code_on_page` followed the stage rather than the mailer.
+- **Revisions.** When the curator asks for changes, the status page offers "Revise the submission". The form opens the draft it was sent from, or rebuilds it from the server's answers (`revision` route) and asks for the photos again. Review sends revision 2 of the same ID. A photo with the same SHA-256, size and type as before keeps its earlier file, so it is neither uploaded nor processed again. Only the address that sent the submission can revise it.
+- **Withdrawal.** "Withdraw this submission" on the status page asks first, then withdraws (`withdraw` route) and dispatches `submission-withdrawn`. It works while intake is paused. Once publishing starts it is refused, because the public pull request may already be merging; removal then goes through takedown.
+- **Status writes are race-safe.** `updateStatus` writes only if the status has not changed since it was read (Blob `ifMatch`), and otherwise reads and tries again. The store also gained listing, byte reads and deletion for the workflows.
+- **A dispatch probe** in the private test repository (`.github/workflows/probe.yml`) logs each dispatch until the processing workflows replace it.
+- Committed locally and pushed to the branch; nothing is merged or deployed to production.
+
+### Verification for 0.61
+
+- **On the preview** (`skullwebsite-git-agent-specimen-submissi-5933eb-rasmus-allesoee.vercel.app`, `fra1`), the hosted journey ran in Playwright through a share link, with Cloudflare's real test widget:
+  - code request, confirmation, `start`, two presigned uploads to `https://vercel.com/api/blob` (200), `finish` and the status page, all 200;
+  - two submissions, `SUB-9TFXZKC05C` and `SUB-SA4VVZCJ2A`, took 8.1 s and 7.1 s from Send to "Sent";
+  - the test repository's probe ran for `submission-received`, `SUB-SA4VVZCJ2A`, revision 1, proving the dispatch app's token exchange and dispatch;
+  - the only console errors came from Vercel's preview toolbar script, which the CSP blocks, as on every preview.
+- **Not verified on Vercel:** Gmail sending and real Turnstile siteverify. Their keys are Production-only by design, so they are verified in the owner's private beta.
+- **Hosted journey** (`tests/e2e/submission-hosted.spec.ts`, 19 s), extended: after the status page, the curator's "changes requested" is written to the local store. The status page shows the message, Revise opens the same draft on Review with the banner and no token in the address bar, and "Send the changes" stores `r2` with the unchanged lateral photo still pointing at `r1` and the status at processing, revision 2. Withdrawing asks first, "Keep it" returns focus, and Withdraw leaves the status at withdrawn. axe is clean at each stage.
+- **Unit tests:** 4 new intake tests:
+  - withdrawal once, with its dispatch;
+  - refusal while ingesting;
+  - a full revision with a carried photo, a wrong address refused and a safe retry;
+  - two concurrent status writers.
+
+  The draft test keeps an open revision and drops a damaged one. `pnpm check` passes: 505 tests in 68 files.
+
+## 0.60 Gate 5: the form sends submissions (2026-12-07)
+
+- **Hosted mode.** The form asks `/api/submissions/intake` whether intake is open. If it is, the last step becomes "Review and send"; otherwise package mode stays as it was.
+- **Step 7.** The email is confirmed with a six-digit code behind Turnstile. The confirmed address is remembered in this browser for every draft (Q7). A private note to the curator is optional.
+- **Review.** "Send the submission" waits for a confirmed address and a passing check, shows upload progress, and lists server findings as links to their answers. A photo that did not arrive is re-sent once. Afterwards the draft shows "Sent" with the ID and its status link, so it is never sent twice. "Save a package file instead" stays available.
+- **`/contribute/status`** is a static, `noindex` shell. It reads the token from the link's fragment and shows the status in plain words, with the curator's message and the published link when there are any.
+- **CSP.** The submit route adds Turnstile (`script-src`, `frame-src`) and `https://vercel.com` (`connect-src`) for presigned uploads, on that route only.
+- **Fixes found while testing:**
+  - The same-site check now compares `Origin` with the request's host, because Next named the host `localhost` while the browser used `127.0.0.1`. Status links use that checked origin.
+  - Email inputs had no styles, so the box was invisible.
+- **Tests.** The package-mode journeys' shared steps moved to `tests/e2e/support/submission-form.ts`. Playwright starts a second server, with intake open, on `PLAYWRIGHT_PORT + 100`.
+- Committed locally; nothing was pushed or deployed.
+
+### Verification for 0.60
+
+- **Hosted journey** (`tests/e2e/submission-hosted.spec.ts`, 16 s), with a Turnstile stand-in:
+  - Review stays locked until the address is confirmed;
+  - a wrong code is refused, the right one confirms the address;
+  - the submission is sent and stored in `.staging/intake-local/` with its contact data, both photos at their declared sizes and `status.json` received/community;
+  - the status link opens "SUB-…: Received", and a damaged link is refused;
+  - axe is clean at step 7, after sending and on the status page.
+- **Other journeys:** all 13 package-mode journeys and both release tests pass. The release test now expects Turnstile and `vercel.com` on the submit route only.
+- **In the browser pane** against `next start` with `SUBMISSIONS_OPEN=open`:
+  - Cloudflare's real test widget loaded under the new policy and passed;
+  - the code was shown and confirmed;
+  - the address showed as confirmed;
+  - the only console errors came from deliberate bad requests made while probing the API.
+- **Unit tests:** 14 server tests (12 intake plus 2 for request checks); `tsc`, ESLint and Prettier are clean.
+- **Not yet verified:** a real upload to Vercel Blob, Gmail sending, real Turnstile siteverify and the GitHub dispatch. These need a preview or production deployment.
+
+## 0.59 Gate 5: the hosted intake's server side (2026-12-07)
+
+- **Routes** under `src/app/api/submissions/`, with framework-free logic in `src/server/submissions/intake.ts` (architecture section 4). In order:
+  - `code` sends a six-digit code after Turnstile;
+  - `verify` returns a signed verified-email token, kept 180 days (Q7);
+  - `start` allocates the `SUB-` ID, re-checks with `evaluateSubmission` and returns the payload and an upload token;
+  - `upload` gives presigned Blob links for exactly the declared photos;
+  - `finish` checks that every photo arrived with its declared size and type and that the payload is unchanged (SHA-256), then stores it, writes `status.json` (received, with `record_source`), emails the receipt and dispatches `submission-received`;
+  - `status` reads it.
+- **No stored codes or keys to configure.** The code is derived from the signing key, the address and a nonce. The website creates its signing key in its store on first use.
+- **Closed unless opened.** `SUBMISSIONS_OPEN` is `closed` by default, `owner` for the private beta (only `CURATOR_EMAIL`) or `open`. Production is closed whenever a required variable is missing.
+- **Local testing.** Outside Vercel the store is ignored `.staging/intake-local/`, Turnstile uses Cloudflare's test keys, the code shows on the page, and `upload-local` takes the photos.
+- **State machine (Q7).** `confirm_email`, `expire` and `expired` are gone; `start_processing` moves received to processing.
+- **New dependencies:**
+  - `@vercel/blob` 2.9.0 (Apache-2.0), Vercel's own SDK and the only way to presign uploads with OIDC;
+  - `nodemailer` 10.6.4 (MIT-0) for Gmail SMTP, with `@types/nodemailer` for development.
+- Committed locally; nothing was pushed or deployed.
+
+### Verification for 0.59
+
+- `src/server/submissions/intake.test.ts` (12 tests) runs the whole flow against an in-memory store:
+  - a code, the wrong code, an expired code and a failed bot check;
+  - the private beta and a closed intake;
+  - start, then finish before every photo arrived, then a changed payload, then a successful finish, a retried finish (no second dispatch) and the status;
+  - the curator's own submission becoming `collection`;
+  - missing verification, an unacknowledged warning and a blocking problem;
+  - production closing without a secret, and spaces removed from the app password;
+  - the key created once and shared, and the GitHub App JWT verified against its public key.
+- Token tests (8) and state tests (6) pass.
+
+## 0.58 Gate 5: services, accounts and secrets set up (2026-12-07)
+
+- **Owner authorization.** The owner hit problems with the setup guide's Blob step. They asked the agent to do the whole setup itself, as long as it stays safe and free, and lifted the rule that the agent never sees a key. The agent still may not type a secret into a form or sign up for Google. So the owner pasted three secrets into Vercel, stored the publisher key with `gh secret set` from its file, and created the project mailbox.
+- **Created** (the [setup record](plans/specimen-submission-setup.md) lists IDs and settings):
+  - two private Blob stores in Frankfurt: production, and preview with development;
+  - two private repositories: `skull-collection-intake` and `skull-collection-intake-test`;
+  - the dispatch app (App ID 6100762), with contents access to the two intake repositories only;
+  - the publisher app (App ID 6100770), with contents and pull-request access to `skull_website` only;
+  - the Turnstile widget "Skull Collection submissions";
+  - the project mailbox `skull.submissions@gmail.com`.
+- **Changed from the guide:**
+  - Each store was connected with explicit environments, because Vercel's create dialog would have pointed Production and Preview at one store.
+  - The website generates its own signing key and keeps it in each private store, so `SUBMISSION_SIGNING_KEY` is gone. This is built with the route handlers.
+  - Auto-merge and the `main` ruleset wait for the publisher workflow.
+- **Housekeeping:** the two downloaded `.pem` files went to the macOS Trash once both keys were stored. The browser pane's viewport is reset.
+- **Documentation:**
+  - the setup guide is now the setup record, with how to replace each key;
+  - plan sections 1, 3.4, 9.3, 10.1 and 13 and the change log;
+  - AGENTS.md's Gate 5 boundary;
+  - the plans index;
+  - the comment in `tokens.ts`.
+- **No deployment needed:** no deployed code reads these variables yet.
+- Committed locally; nothing was pushed.
+
+### Verification for 0.58
+
+- Vercel API (`filter_project_envs` on `skull_website`), every name with the intended environments:
+  - `BLOB_STORE_ID` and `BLOB_WEBHOOK_PUBLIC_KEY`: the production store on Production; the preview store on Preview and Development;
+  - `INTAKE_REPOSITORY`: the intake repository on Production; the test repository on Preview and Development;
+  - `INTAKE_DISPATCH_APP_ID`: all three environments;
+  - `INTAKE_DISPATCH_APP_KEY`: Production and Preview, Secret;
+  - Production only: `CURATOR_EMAIL`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` (Secret), `SMTP_USER` and `SMTP_PASSWORD` (Secret).
+- `gh secret list` and `gh variable list` on `skull-collection-intake` show `PUBLISHER_APP_KEY` and `PUBLISHER_APP_ID` = 6100770.
+- Each app's installation page showed only its intended repositories.
+- The Vercel store API shows the production store connected to Production only and the preview store to Preview and Development. Private access and `fra1` were confirmed when the stores were created.
+- The Cloudflare API shows the Turnstile widget in managed mode, without pre-clearance, for the one hostname.
+- Not yet exercised: nothing signs in with these credentials until the route handlers and workflows exist. The mail code removes spaces from `SMTP_PASSWORD`, because Google shows the app password in groups of four.
+
+## 0.57 Gate 5: every photo check before Submit (2026-12-06)
+
+- **The form's photo worker runs the checking model** for a photo with a background ([ADR 0019](decisions/0019-checking-model-in-the-form-and-trimmed-cutouts.md), owner decision Q6). Its outline goes into the alpha channel, so sharpness, exposure, framing, subject size, colour cast, duplicates and MEAS-PHOTO now measure the skull (`quality.mask` `model`), and the photo's `outline` previews the trimmed cut-out: IMG-CUTOUT warns before Submit about a stand or reflection it would keep, with the specific tip.
+- **The photo slot** says "Passed the checks" only when every check ran; otherwise a note says the photo is checked after Submit, and why. "Preview cut-out" (`aria-pressed`) shows the outline on the charcoal stage; the preview is stored with the draft and restored.
+- **IMG-FRAMING (revision 2)** says "something touches the edge" for the checker's outline, which may include a stand, instead of claiming the skull is cut off.
+- **Delivery:** `scripts/copy-submission-checker.mjs` (run before dev and build) copies the model into ignored `public/submission-checker/` with its licence notices; webpack emits the runtime's WebAssembly file with a content hash. `/contribute/submit` and `/submission-checker/*` allow `'wasm-unsafe-eval'`; the model is cached for a year under its versioned name and checked against its SHA-256 before use.
+- Committed locally; nothing was pushed.
+
+### Verification for 0.57
+
+- In the in-app Chromium against `next dev`, with four of the owner's 6,000 × 4,000 px photos (staged in ignored `public/submission-checker/test/`, since removed): the hare lateral on glass warned about its reflection; the fox dorsal on its stand warned that something touches the frame; the cat oblique on a stand (removed by the trim) and a marten passed; 6–7 s per photo once loaded, no console errors. The duplicate rules now see the skull: the hare and cat matched the published SPEC-0007 and SPEC-0003, and a re-used photo was caught as a duplicate view. Cut-out previews survived a reload.
+- `pnpm check` passed: 482 tests in 66 files (a new registry case for IMG-FRAMING on the checker's outline).
+- `pnpm build`, then Playwright against `next start`: the release test (the form's CSP now includes `'wasm-unsafe-eval'`; the model is served with an immutable cache) and every submission journey passed, including the new "photos with a background are checked before Submit" (a synthetic oval on cloth passes and its cut-out preview opens; one touching the frame warns; axe clean). Its first run caught a real fault that `next dev` hides (dev allows eval everywhere): the photo worker's own script got the default policy, so WebAssembly was refused. The worker's chunk now gets its own policy, and the slot's fallback message no longer shows the technical error.
+- The 3D viewer journeys (their routes' policies): 11 passed and 1 skipped; "activates explicitly…" ran past its 6-minute limit while the load average was 10–17, and passed alone in 5.1 minutes.
+- Not measured yet: a real phone (plan limit 15 s per photo).
+
+## 0.56 Gate 5: the checking model and trimmed cut-outs in processing (2026-12-06)
+
+- **Checker** ([ADR 0019](decisions/0019-checking-model-in-the-form-and-trimmed-cutouts.md)): u2netp (4.6 MB) is committed at `content/submissions/checker/u2netp.onnx` with licence notices for U-2-Net (Apache-2.0), rembg's conversion (MIT) and ONNX Runtime (MIT) in `licenses/`; its SHA-256 and thresholds are `photos.checker` in `rules-config.json`. The pure `src/domain/submissions/checker.ts` finds the skull in two passes, builds the broad outline, trims cut-outs and previews them; `scripts/lib/checker.ts` runs it in Node through `onnxruntime-web` 1.31.1 (owner-approved; output within 0.0000008 of onnxruntime-node). ONNX Runtime's licence page could not be reached on 2026-12-06, so its notice uses the package's declared MIT licence.
+- **Trim in package-mode ingest** (Q8): both BiRefNet planes are cut to the checker's skull before the checks; a refused trim (more than 30% removed) gives the new reason `subject`. Trimmed cut-outs record `birefnet-dynamic-u2netp@2803060.309c846` (and `-rough`, `-reflection-cut`). The review sheet's label shows what the trim removed.
+- **Rules:** IMG-CUTOUT (revision 2) also runs in the browser from the photo's new `outline` (the form's preview); the quality rules and MEAS-PHOTO accept `quality.mask` `model`. The form does not produce outlines yet; that is the next commit.
+- Committed locally; nothing was pushed.
+
+### Verification for 0.56
+
+- `pnpm check` passed: 481 tests in 66 files. New: `checker.test.ts` (input tensor, crop choice, two passes, a trimmed stand, dropped fragments and a kept detached tooth, a refused trim, the preview), `checker-runtime.test.ts` (the real model through onnxruntime-web on a synthetic photo), two pipeline cases (a stand trimmed away; a refused trim), and registry cases for IMG-CUTOUT before Submit, IMG-SHARP and MEAS-PHOTO on the checker's outline.
+- `pnpm submissions:ingest .staging/cutout/e2e/SUB-7E570C0702.zip --dry-run` (the hare lateral on glass, BiRefNet planes cached): the checker ran in Node, the trim removed 13.5% (as on the benchmark sheet) and the cut-out is visibly clean apart from a hairline. The reflection check still asks the owner, because the best mirror band lies on that hairline (0.27% of the cut-out); the benchmark predicted the same, and a cutoff tuned on this one photo would make the form and processing disagree.
+
+## 0.55 Before Gate 5: photo checks before Submit and email verification in the form (2026-12-06)
+
+- **Owner feedback.** Photo problems on photos with a background (sharpness, exposure, framing, stands, reflections) surfaced only in processing, days later, when a contributor may no longer act on them. Contributors should be able to fix everything while filling in the form, submit, and have nothing more to do.
+- **Options evaluated** (plan section 17): running BiRefNet Dynamic when a photo is added would take about 3–5 minutes a photo on GitHub's free 2-vCPU runners for private repositories, store photos before the person decides to submit, and spend the Actions budget on abandoned drafts. Vercel Hobby functions (1 vCPU, 4 CPU-hours a month) and a paid GPU service were also weighed.
+- **Q6 decided: a checking model in the browser.** With the owner's approval, u2netp (4.6 MB, Apache-2.0) was downloaded to ignored `.staging/browser-model/` and benchmarked. Its outline matches the owner's cut-outs closely enough for every photo rule (median IoU 0.984; no quality warning changed) and runs in about 0.6 s per 320 px pass on one CPU thread. Building it into the form is Gate 5 work.
+- **Q8 decided: trim the cut-out to the skull.** u2netp leaves out the stands and reflections Dynamic keeps. Trimming Dynamic to within 16 px of u2netp's outline, then dropping detached pieces, lost no bone on the 28 benchmark pairs and cut the photos that need a new photo from 12 to 5. The owner saw the sample sheets, left the choice to the agent and asked for as much automation as possible, so it is adopted. The owner also approved adding `onnxruntime-web` (MIT) for the browser model.
+- **Q7 decided: email verification by code in the form.** The link after submitting is gone, so no submission waits on a click or expires unconfirmed. ADR 0016 is amended; the state machine changes in Gate 5.
+- **Capacity flag.** The circuit breaker's estimate of five Actions minutes a submission predates Dynamic; at 110–310 s a photo on the owner's Mac a six-photo submission may need 15–30 minutes on a 2-vCPU runner. Gate 5 measures it (plan section 9.2).
+- **Owner setup guide** for Gate 5: [plans/specimen-submission-setup.md](plans/specimen-submission-setup.md). Two GitHub Apps instead of one, so the website's key can only start processing and the review repository's key can only open pull requests on the public repository. The processing workflows will authenticate to the website with GitHub's short-lived OIDC tokens, so no Blob key leaves Vercel.
+- Documentation only (plan sections 3.2, 4.3, 4.7, 5.4, 6.1, 6.2, 8.1, 8.5, 9.2, 10.1, 13, 16, 17; ADR 0016; the setup guide). Committed locally; nothing was pushed.
+
+### Verification for 0.55
+
+- Harness scripts in ignored `.staging/cutout/` ran on the owner's 76 unedited photos, the 28 benchmark pairs and the owner's cut-outs on nine synthetic backgrounds; their outputs are in `.staging/cutout/out/` (`lowres.txt`, `small-u2netp.txt`, `combine.txt`, `combine3.txt`, `browser-check.txt`, `trim-sheet-1.jpg` to `-3.jpg`).
+- The downloaded model's SHA-256 is recorded in plan section 17. No code changed, so `pnpm check` was not needed.
+
+## 0.54 Gate 4 complete: owner decisions, BiRefNet Dynamic, cut-outs in ingest and MEAS-PHOTO (2026-12-05 to 2026-12-06)
+
+- **Owner decisions** (plan section 16, Q3–Q5): the BiRefNet general sample sheets look good enough apart from reflections and stands; flagged cut-outs follow the per-case policy as recommended; BiRefNet Dynamic was to be downloaded and scored here.
+- **BiRefNet Dynamic** (owner-approved download): the pinned revision `2803060` (444 MB, MIT) and a Python 3.11 environment with PyTorch 2.2.2, the last release with Intel Mac wheels, in ignored `.staging/cutout/`. Its model code was read before it ran. On the 18 aligned benchmark photos it keeps 96% of thin bone (worst 89%) against BiRefNet general's 88% (70%), with an equal outline (0.955 against 0.961) and lower edge error (0.043 against 0.058). It makes the cut-outs now; BiRefNet lite is the second opinion ([ADR 0018](decisions/0018-automatic-cutouts-python-worker.md), plan section 17).
+- **Cut-out checks and policy** in the pure `src/domain/submissions/cutout.ts`, thresholds in `rules-config.json` (`photos.cutout`): the mask touching the frame's edge, a mirror image under lateral and oblique views, the two models disagreeing, and how dark the background is just outside the mask. Clean → as is; only disagreement on a dark background → the rough edge (both masks combined, widened 4 px); edge, reflection or a light background → a new photo with a specific tip. With Dynamic first they flagged all 12 benchmark photos with more than 5% extra background, plus one well-cut frontal view that gets the rough edge. A reflection no longer has to be dimmer than the skull: that condition missed two glass-plate photos.
+- **IMG-CUTOUT** (processing, warn) reports a rough edge or a needed retake with the tips, and replaces the planned IMG-BACKGROUND. Processing re-measures each photo from its cut-out, so the photo-quality rules apply to photos with a background too.
+- **Package-mode ingest.** `pnpm submissions:ingest` cuts out every photo with a background through a pinned Python worker (`scripts/submissions/cutout/worker.py`, inference only), caches the planes per photo, writes `.staging/submissions/<ID>/review.jpg` (original, as is, rough edge, reflection cut), and stops before writing anything when a cut-out needs a new photo, until the owner replaces it or passes `--cutout <view>=as-is|rough-edge|reflection-cut`. `pnpm submissions:cutout-setup [--download]` creates the environment and verifies the models by SHA-256 (`scripts/submissions/cutout/models.json`, `requirements.txt`).
+- **Gate 4 accepted** by the owner on 2026-12-06.
+- **Commit messages.** The owner asked for bullet points instead of a block of prose. The three affected commits on this unpushed branch were reworded (code unchanged), and AGENTS.md section 8 now requires bullets under `What changed:` and `Why:`.
+- **Photo consistency (MEAS-PHOTO, warn).** Skull width ÷ length is compared with the dorsal outline's shape and skull height ÷ length with the lateral outline's, on exact outlines only (a transparent cut-out, or a photo re-measured from its automatic cut-out). On the 13 published mammals the two agree within 0.84–1.03 (dorsal) and 0.64–0.95 (lateral); the bands 0.75–1.25 and 0.5–1.25 warn on every simulated swap of length and width or length and height and on width errors of 50%, and on no published specimen (plan sections 5.3 and 17). It is the last Gate 4 work item.
+- **Dynamic sample sheets stopped.** The owner asked whether finishing all 76 photos was needed. It was not: the benchmark had decided, and every real cut-out reaches the owner on a review sheet, so the run was stopped after 36 photos.
+- **Navigation.** The form stays unlinked and `noindex` until hosted intake opens; the header's Contribute item arrives with the `/contribute` landing page in Gate 7 (plan section 4.1).
+- Committed locally; nothing was pushed.
+
+### Verification for 0.54
+
+- `pnpm check` passed: 457 tests in 64 files. New: the checks and policy on synthetic masks (`cutout.test.ts`: clean, rough edge, light background, edge, a mirror image found at its contact line, nothing found), the package-mode pipeline from cached planes without Python (`cutout-pipeline.test.ts`: as is, rough edge, retake then the owner's choice, no mirror line), and IMG-CUTOUT firing cases in the registry.
+- `pnpm build` passed. Playwright, Chromium, `--retries=0`, the submission journeys against the build: 9 passed; "rules block impossible answers" ran past its 30 s limit while another project's processes kept the load average near 40, and passed alone with a 120 s limit in 50 s.
+- `pnpm submissions:cutout-setup` with `SKULL_CUTOUT_PYTHON` and `SKULL_CUTOUT_MODELS` pointing at the environment and models downloaded here: requirements satisfied, every model checksum verified.
+- End-to-end dry run (`--dry-run`) of a test package with two photos of the unpublished raccoon dog 3 on velvet: Dynamic took 519 s and 234 s, lite 48 s and 36 s (CPU limited to 63%, 13.5 GB of swap in use); both cut-outs clean; the media declaration records `birefnet-dynamic@2803060`; the rules re-ran on the cut-outs' exact outlines without new findings; the review sheet shows the original, as is and rough edge.
+- A hare lateral on glass, with its planes seeded from the benchmark's maps: ingest stopped before writing anything, with the reflection tip and the review sheet; with `--cutout lateral=reflection-cut` it went on, IMG-CUTOUT warned, and the sheet shows the reflection removed at the contact line.
+- Not verified yet: the Linux and Windows pins in `requirements.txt` and processing time on GitHub's runners (Gate 5).
+- MEAS-PHOTO: firing and passing cases in the registry tests (a swapped length and width, a height far from the lateral shape, an automatic cut-out re-measured by processing, a matching dorsal photo, an estimated outline), and the round trip over the 19 published specimens now also requires no MEAS-PHOTO finding.
+
+## 0.53 Gate 4: the porpoise ingested, diagram fixes and the cut-out spike (2026-12-04)
+
+- **First real ingest.** The owner re-saved `SUB-0B4EFACJX6` with the Neonate age class, and `pnpm submissions:ingest agent_context/specimen_upload_system/SUB-0B4EFACJX6.zip` wrote `TAX-0016` *Phocoena phocoena* (Harbour porpoise, Marsvin; Cetacea, Phocoenidae; GBIF 2440669, `EXACT` at 100), `SPEC-0019` and its six WebP masters. The two acknowledged MEAS-RANGE warnings (interorbital and postorbital widths of 98 mm against 8–33 mm for the collection's mammals) are expected for a cetacean. The collection now has 16 taxa, 19 specimens and 110 photographs, and the Home field's three arrangements include the porpoise without any curation.
+- **Tests that pinned the collection.** Ten test files asserted the published counts; they now state the new ones. The golden ingest cases instead run against a fixed baseline (`goldenBaseline` in `tests/fixtures/submissions/repository.ts`: the 15 taxa and 18 specimens they were written against), so a newly ingested specimen no longer shifts the IDs their files are named by. The round trip over the published collection now covers the porpoise too: its record is reproduced from form answers like the other 18.
+- **Owner feedback on the measurement diagrams.**
+  - *Arrows hard to see on bone* (cranium, rostrum, postorbital and interorbital widths, mandible body height): every measurement drawing now carries `--measurement-outline`, a dark drop-shadow outline of about 1.5 CSS pixels, so brass (the form) and pale lines (the Measurements page) read on bone and stay unchanged on the dark stage. A CSS filter on an inner SVG element is not supported everywhere, so the form's figure became two stacked SVGs with one viewBox: the photograph and the drawing. The large figure's dashes are longer and 2 px wide so they keep a brass core inside the outline. Forced-colors mode drops the outline.
+  - *Condylobasal length missing its anterior dashed line:* the line was removed on purpose in the owner's Measurements-page review of 2026-08-31, because measurements 1 and 2 share that landmark and the page draws one shared line. The registered geometry stays as reviewed; a figure that shows one measurement alone now borrows the shared line from its own end to the landmark (`standaloneExtensions`). The same applies to the lower cheek tooth row (11), which ends on the lower tooth row's (10) posterior line; the form does not show 11, but the Measurements page's detail would.
+- **Cut-out spike (plan section 6.2).**
+  - *Benchmark:* 28 owner photos paired with the owner's own cut-outs, scored at 2,048 px, with the outline and removed bone weighted most, as the owner asked. It lives in ignored `.staging/cutout/`.
+  - *Downloads (approved):* BiRefNet lite, lite-2K and general, BEN2 Base and `onnxruntime-node` (1.23.2, the last release with an Intel Mac binary), 1.7 GB of models in ignored `.staging/cutout/models/`.
+  - *Leader:* BiRefNet general on the full frame. On the 18 aligned pairs: IoU 0.992, bone kept 0.999, outline F 0.961 (colour key 0.563, lite 0.835, BEN2 0.746), about 21 s per photo. Crop-then-refine did not help; lite-2K took 755 s per photo; BEN2 drops most thin bone.
+  - *Failures* are glass reflections and stands kept as foreground, not lost bone. Edge contact, model disagreement and a mirror check flagged all 12 photos that kept more than 5% background. A safe fallback (two models combined, widened 4 px) kept 100% of bone in the median photo.
+  - The owner's BiRefNet Dynamic is not yet scored (PyTorch weights only). A sample sheet of all 76 original photos cut out by BiRefNet general is in ignored `.staging/cutout/samples/` for the owner's sign-off.
+- Committed locally; nothing was pushed.
+
+### Verification for 0.53
+
+- `pnpm submissions:ingest … --dry-run`, then the real ingest; the ingest's own content build passed with 19 specimens. The new specimen page renders in the dev server with Neonate, 180 days, Fanø and Marsvin.
+- `pnpm check` passed: 441 tests in 62 files. New unit tests: the borrowed landmark lines for measurements 2 and 11, and that no other measurement changes.
+- Playwright, Chromium, `--retries=0`, against `pnpm build`: the full suite ran with 114 passed, 1 skipped and 10 failed, all ten pinned to the 18-specimen collection (catalog, Home and map counts, and the 200 mm length filter, which now also finds the 218 mm porpoise). After updating them, the catalog, Home and map files passed (54 tests). The submission and methodology journeys passed unchanged with the restructured diagram figure.
+- In the browser pane, at 1× and with the page zoomed 2×: cranium width and postorbital constriction outlined on bone in the form's large figure and thumbnail; condylobasal length with both dashed lines; the Measurements page's dorsal widths 13–15 readable; no console errors.
+
+## 0.52 Gate 3 complete: owner feedback, country borders and acceptance (2026-12-04)
+
+- **Acceptance.** The owner entered one real specimen at `/contribute/submit`, a harbour porpoise (`SUB-0B4EFACJX6`: six cut-outs, fourteen measurements, maceration over a winter), and accepted the gate on its evaluation instead of three specimens. Its dry-run ingest (`--source collection`) passes: a new taxon `TAX-0016` *Phocoena phocoena* from the GBIF match, `SPEC-0019` with six WebP masters and default calibrations, and two acknowledged MEAS-RANGE warnings (interorbital and postorbital widths of 98 mm against the class's 8–33 mm; a porpoise skull is broad, and no cetacean is published yet). As the owner asked, the package is ingested for real at the start of Gate 4. A new Playwright journey covers the bird and family-level cases (below).
+- **Found by the dry run and fixed** (`307e4bb`): iNaturalist writes common names in title case, so the porpoise would have become "Harbour Porpoise", with alt texts reading "harbour Porpoise skull". `collectionCommonName()` converts title-case names to the collection's sentence case (keeping possessives, abbreviations and place adjectives); the picker and ingest both use it, and a reviewer's spelling still wins.
+- **Owner feedback on the form, implemented:**
+  - *Question titles* use the display serif at 1.3rem, and a hairline closes each question; dependent follow-ups (a description after "Yes", a time after a method, the age evidence) stay attached behind an indented rule. The line is a bottom border because a fieldset draws its top border through its legend.
+  - *Step 1:* Change sits at the top right of the chosen-animal card, and "Not sure of the species?" with its broaden buttons sits on one row under a hairline. Collection taxa show the default specimen's lateral photo, cropped to the skull's bounding box, in the results and on the card.
+  - *Step 2:* photo slots side by side share a CSS subgrid, so they start level whatever their instructions' length; tall photos are letterboxed in a fixed 3:2 well instead of stretching the slot over its details; the several-photos tray shows a thumbnail of each file, decoded one at a time at thumbnail size.
+  - *Step 3:* each mammal measurement shows a "Where to measure" thumbnail of its `/methodology` diagram with only that measurement drawn in brass; pressing it opens the diagram large with the definition (`3e5a30a`). Always visible and opened on press, because phones have no hover.
+  - *Step 4:* a Neonate age class (newborn, hatchling or unborn young) before Juvenile, in the shared criteria, the schema-8 enums, the specimen guides and the catalog's age order.
+  - *Step 5:* the map picker uses the detailed Standard style; "About 100 km" joins the precision options; choosing a precision zooms out until its circle fits. Found while testing: the precision circle was never drawn with the Standard style, because `isStyleLoaded()` reads false again while a detailed style loads tiles; the circle is now applied when its source exists.
+  - *Step 6:* cleaning times take a unit (days, weeks or months; hours or days for whitening). Ingest converts to the record's days or hours; months use the average month, round to whole days and are always approximate. Drafts and packages saved with the old day/hour answers still read (`646cdbf`).
+- **Point outside the country** (`af71c55`). With the owner's approval, Natural Earth's public-domain 1:50m admin-0 countries (version 5.1.1, 0.8 MB) were downloaded to ignored `.staging/borders/`. `pnpm submissions:borders` simplifies them into the reviewed `content/submissions/country-borders.json` (237 countries, 39k of 100k vertices, 0.5 MB); the content build writes one file per code for the form, which fetches only the chosen country. The new warning LOC-OUTSIDE fires for a pin more than 25 km (or its precision radius) outside the chosen country, and offers swapped coordinates or a lost minus sign as a one-click fix when either lands inside. Found while testing: edges on the far side of the globe folded into a line through the pin (western China came out 396 km from the United States); they are now skipped. Licence notice in `licenses/Natural-Earth-public-domain.txt`.
+- **Answer labels.** The owner accepts the draft labels in `src/domain/vocabulary/` for now and will adjust them as weak points or missing categories show.
+- The registry has 50 rules: 29 blocking, 16 warnings, 5 tips (ruleset `rules-67f14409`).
+- Committed locally in `307e4bb`, `646cdbf`, `95044e4`, `3e5a30a`, `af71c55` and the closing test-and-documentation commit; nothing was pushed.
+
+### Verification for 0.52
+
+- Dry-run ingest of the owner's porpoise package before and after every change, including after the duration rename (its `defleshing_days` still reads as 180 days).
+- `pnpm check` passed: formatting, lint, media and content validation, typecheck, 439 tests in 62 files and the invalid fixtures. New unit tests: common-name casing; cleaning-time conversion; legacy duration answers in drafts; border geometry (holes, buffers, the antimeridian, corrections); the shapefile and dBASE readers on generated files; simplification; the preferred diagram for every linked measurement; LOC-OUTSIDE firing and passing cases, its swap and minus-sign fixes; and no LOC-OUTSIDE finding for any of the 18 published specimens.
+- Playwright, Chromium, `--retries=0`, against `pnpm build` (`/contribute/submit` still prerendered as static): the full suite passed, 124 passed and 1 skipped as before. New journeys: a razorbill broadened to the family Alcidae through a stubbed GBIF match, with the Neonate class, swapped coordinates caught by LOC-OUTSIDE and fixed in one click, cleaning times in months and weeks, a saved package and a dry-run ingest that writes `alcidae-indet`, `age_class` neonate, 152 approximate defleshing days and a 100 km radius; and a measurement diagram that opens and closes with axe checks. The first run caught the diagram button changing its name when opened; it now keeps "Where to measure" and states its state with `aria-expanded`.
+- In the browser pane against the dev server: skull thumbnails, the chosen-animal card, separators, aligned photo slots measured level (701/701, 1121/1121, 1571/1571 px), a 2,133 × 3,200 px photo letterboxed, tray thumbnails, the duration unit saved as `{ value: 5, unit: "months" }`, Neonate, the Standard map with 25 km and 100 km circles, the diagram panel, a 375 px phone without horizontal overflow, LOC-OUTSIDE for Sweden and its swap fix.
+
+## 0.51 Gate 3: the submission form in package mode (2026-12-02)
+
+- **`/contribute/submit`** is built: one client island (`src/features/submission/`) with the seven question steps and Review from the plan's section 4.3. It is a preview: unlinked from navigation, `noindex`, absent from the sitemap, and it saves a `.zip` for `pnpm submissions:ingest` instead of sending anything.
+  - **Drafts.** Answers are saved in `localStorage` after a 400 ms pause and at once when the page is hidden or closed; photos and previews go to IndexedDB. Several drafts can coexist, resume from a list, and "Start the next specimen from this one" copies the animal, place, date, preparation and credit, but not photos, measurements, biology or consents.
+  - **Taxon picker.** Collection taxa match instantly and offline. iNaturalist names follow after a pause (Danish names included, Creative Commons thumbnails only), and every chosen name is confirmed with GBIF v2, with synonyms re-matched under the accepted name. "Use the genus …" and "Use the family …" broaden a choice in one click; "I can't find it" records a name for the curator.
+  - **Photos.** A Web Worker reads the header first (real format, animation, a 60-megapixel decompression guard, HEIC message), then decodes once, normalizes, fingerprints, measures quality and encodes the package copy. A main-thread fallback serves browsers without `OffscreenCanvas`. Findings, including the calibrated quality rules and duplicate checks, appear in each slot.
+  - **Measurements** follow the class profile with the reviewed `/methodology` definitions in ⓘ and one-click unit conversions. The **map picker** loads MapLibre only on request; typed or pasted coordinates are the keyboard path, and the note states that the pin is public where placed (Q2).
+  - **Review** shows the completeness meter, an error summary that receives focus and links to each answer, warning acknowledgements with notes, and per-step summaries. Saving stays locked while anything blocks.
+- **CSP.** `/contribute/submit` gets its own policy: iNaturalist, GBIF and OpenFreeMap for `connect-src`, iNaturalist's photo hosts for `img-src`, and `worker-src 'self' blob:`. No other route changes.
+- **Found and fixed while building.** Pruning empty answers stripped the GBIF match's required `null` fields, which would have made a new-species package fail to save. A reload within 400 ms of a change could lose the newest answer; the draft now also saves when the page is hidden or closed.
+- **Spikes recorded** in plan section 17: iNaturalist's API practices and the upload codec (cut-outs as lossless PNG, median 2.6 MB at 3,200 px; other photos as JPEG at 0.92, median 1.2 MB at 4,096 px).
+- Committed locally; nothing was pushed.
+- **Still open for Gate 3.** The point-outside-country warning needs public-domain Natural Earth border data, which needs the owner's approval to download. The owner's acceptance is to enter at least three real specimens (one mammal, one bird, one genus- or family-level) and ingest them locally.
+- The local preview launcher cannot run the dev server from the Documents folder (it hangs on file access); a dev server started from a terminal works, and the browser pane attaches to it.
+
+### Verification for 0.51
+
+- Playwright, Chromium, `--retries=0`, against `pnpm build`: eight submission journeys passed: keyboard-only completion with axe on every step and a package that `pnpm submissions:ingest --dry-run` accepts; draft restore with photos; the focused error summary and its links; nine blocking rules reached through the form; a warning acknowledgement that travels in the package; GBIF confirmation of a new species with stubbed name services; a 375 px phone without horizontal overflow; the no-JavaScript message. The release test checks the new CSP and that no other route gains its origins.
+- Unit tests for drafts (pruning, batch copy, parsing, step lookup), decimal input, collection search and Danish-letter folding, and GBIF resolution of synonyms.
+- `pnpm check` passed: formatting, lint, media and content validation, typecheck, 409 tests in 58 files, and the invalid fixtures. `pnpm build` prerendered `/contribute/submit` as static. The full Playwright suite passed against the build (122 passed, 1 skipped as before), and the submission and release journeys passed again on the final build.
+- In the browser pane: Danish search ("ræv"), GBIF confirmation of *Vulpes pallida*, the worker loading as its own chunk, IMG-DUP-PUBLISHED on a published photo, IMG-FRAMING on a cropped synthetic photo, the unit conversion, and a degrees-minutes pin on the map.
+
+## 0.50 Gate 3: photo-quality calibration and form building blocks (2026-12-02)
+
+- **Calibration.** The owner's 116 cut-outs and 76 unedited photos, each also degraded 13 ways (blur, exposure, colour casts, cropping, shrinking, composite backgrounds), calibrated four new photo rules. The pure `src/domain/submissions/photo-metrics.ts` measures them; the thresholds are in `content/submissions/rules-config.json`:
+  - IMG-SHARP (warn): blur inside the subject above 0.58;
+  - IMG-EXPOSURE (warn): more than 5% of the subject clipped, or its brightest 2% darker than luma 150;
+  - IMG-FRAMING (warn): the subject touches more than 0.5% of the border;
+  - IMG-CAST (tip): the subject's colour more than 12 CIELAB units from the bone tone.
+- Every owner cut-out and every published photograph passes; the degraded copies warn as plan section 17 records. The rules apply to cut-outs only for now: on photos with a background, the outline estimated from the border colour took in stands, plates, paper and velvet, so the statistics mostly measured the background. They will apply to those photos once Gate 4's automatic cut-out gives an exact outline. IMG-BACKGROUND moves to Gate 4 for the same reason.
+- **Ingest** recomputes the subject size and quality statistics with Sharp (`analysePhotoBytes`), so a package's values are never trusted. New command `pnpm submissions:photo-report [--dir <folder>]` reports how many photos each rule would flag, for recalibration.
+- **Form building blocks**, pure and tested: a header reader (real format, size, alpha, animation, HEIC; EXIF orientation and capture date, never GPS), a pasted-coordinate parser (decimal, hemisphere letters, degrees–minutes–seconds), the iNaturalist autocomplete adapter, and collection-taxon summaries built from the compiled collection, tested equal to ingest's. The `/methodology` link map moved from the comparison workbench into `src/domain/methodology/links.ts` for reuse.
+- iNaturalist's API practices, read 2026-12-02: about one request a second and 10,000 a day, a custom User-Agent recommended where the environment allows it (browsers do not), HTTP 429 when exceeded; CORS allows any origin. Photo licences vary per photo, so the picker shows only Creative Commons photos, with attribution.
+- The registry now has 49 rules: 29 blocking, 15 warnings, 5 tips.
+
+### Verification for 0.50
+
+- `pnpm submissions:photo-report`: 104 published photos, 0 flags from the four rules (blur 0.19–0.55; clipped at most 3.3%; highlight level at least 174). The owner's 116 cut-outs: 0 flags (blur at most 0.53). The 76 unedited photos: reported as waiting for Gate 4.
+- Unit tests: rule firing and boundary cases (including a published-maximum boundary for each threshold and an estimated-outline photo that must not warn), metrics on synthetic images and on three published photographs, a published photograph blurred at σ = 3 that must warn, header reading on generated JPEG, PNG and WebP files and handcrafted animated and HEIC headers, 25 coordinate formats, iNaturalist responses recorded on 2026-12-02. The header reader also agreed with Sharp on all 192 owner photos, including EXIF rotation.
+
+## 0.49 Gate 3 started: owner decisions Q1 and Q2 (2026-12-02)
+
+- **Q1, incomplete skulls.** The owner chose to record the greatest length of what remains as skull length. Every published lateral photo therefore keeps its calibration, and comparison shows a fragment at its true size. The form's "can't be measured" escape and its blocking rule MEAS-ESCAPE are removed, along with ingest's refusal. Reference ranges now leave out Poor and Fragmentary skulls (none are published yet, so the ranges are unchanged). MEAS-RANGE warns them only above the range, and the new tip MEAS-REMAINING asks for a condition description that says what is missing. The registry has 45 rules: 29 blocking, 12 warnings, 4 tips.
+- **Q2, map pins.** No snapping: the pin is published where the person placed it, as on iNaturalist, and the precision chip remains its uncertainty radius. Ingest already did this; the data model's location policy and the plan now say so, and the form will state it beside the map. Threatened-species generalization (P7) is unchanged.
+- **Calibration photos.** The owner supplied 116 background-free PNG cut-outs and 76 original JPEGs with backgrounds in ignored `agent_context/photo_quality_checks/`, for calibrating the photo-quality rules.
+- **Documentation cleanup queued.** The owner asked for a restructure of the outdated root `docs/` files and the agent workflow after all submission gates. It is recorded in the [plans index](plans/README.md).
+
+### Verification for 0.49
+
+- `vitest run src/domain/submissions`: 146 tests passed, including new cases for MEAS-REMAINING, a fragment below the range (no warning), the same value on a complete skull (warning), a fragment above the range (warning), and a fragmentary skull without a length (still required).
+
+## 0.48 Gate 2: the submission domain (2026-12-01)
+
+- Gate 2 of the submission plan is complete. The contract is in [content data model](content_data_model.md) section 20; the plan's sections 5, 12, 13, 16 and 17 record the choices and evidence.
+  - **Domain.** `src/domain/submissions/` is pure, with no I/O, so the browser, the intake server and the scripts can share it. It holds:
+    - the versioned payload schema and the reviewable proposal (no personal data);
+    - the field registry with tiers, profiles, guidance keys and the completeness meter;
+    - 45 rules (30 blocking, 12 warnings, 3 tips) with stable IDs and an evaluator that matches acknowledgements;
+    - the state machine with idempotent repeats and retry-from-origin;
+    - submission IDs, stable-ID allocation and slugs, and HMAC-signed status tokens with key rotation;
+    - package reading and writing, and the pure ingest function.
+  - **Thresholds.** They live in `content/submissions/rules-config.json`. Its schema lets only definitional part–whole relations block (today only prepared skull mass ≤ body mass). The ruleset identifier is a hash, so any edit changes it.
+  - **Vocabulary.** `src/domain/vocabulary/` holds the age and condition criteria, moved unchanged out of `RecordGuides`, which now renders from it with byte-identical HTML. It adds draft form labels and a fixed list of 249 ISO country codes plus `XK`.
+  - **Generated inputs.** The content build writes reference ranges and fingerprints of all 104 published photographs to `.generated/`, caching fingerprints by file hash.
+  - **Package mode.** `pnpm submissions:ingest <package.zip>` re-reads each photo with Sharp, re-runs every rule, writes records and WebP masters through the shared `writeSpecimenMaster` (now also used by `pnpm media:process`), validates with the full content build, and removes what it wrote on failure. New dependency: fflate 0.8.3 (MIT, already in the lockfile through another package), for ZIP files in browser and Node.
+- **Moved out of Gate 2.** The pixel-statistics photo rules and the country-border check go to Gate 3. Threatened-species coordinate generalization (P7) goes to Gate 5; until then, ingest refuses a fine community location for a threatened species.
+- **Found while implementing; owner decisions needed before Gate 3:**
+  - **Q1.** A skull marked "can't be measured" cannot publish, because every published lateral photo needs a calibration against skull length. Ingest refuses such records for now.
+  - **Q2.** Whether to snap a contributor's map pin to the chosen precision.
+  - Both are in plan section 16 with recommendations.
+- Also corrected: the architecture technology table still described "two CSVs" after Gate 1; it now names the per-record JSON files.
+
+### Verification for 0.48
+
+- **Unit tests.** 147 new tests across 10 files:
+  - every rule has at least one firing case, plus boundary cases (92 cases);
+  - golden files in `tests/fixtures/submissions/ingest/` for four ingest cases (owner's mammal on an existing taxon; new community species entered under a synonym; new genus-level bird; family-level bird with curator edits), each compiled together with the real collection;
+  - ID allocation after reserved IDs, linking a GBIF match to an existing taxon, the curator's taxon override, and eight refusals;
+  - a round trip that turns each of the 18 published specimens back into form answers: none meets a blocking rule, and ingest reproduces each canonical file except the fields the form cannot express;
+  - fingerprint separation on the real photos;
+  - the state machine, tokens (tampering, expiry, purpose, rotation), packages (refusals and byte-identical output), and vocabulary consistency with the canonical enums.
+- **Fingerprint evidence.** Distinct published photos are at least 25 of 256 bits apart. Re-encoded, resized, mirrored and padded copies stay within 19 bits, which sets the block distance at 10 and the warning distance at 20.
+- **Package smoke test.** A package with a synthetic transparent photo ingested end to end as a new *Corvus* sp. taxon and specimen, and the content build passed with 19 specimens; those files were then deleted. A package whose photo had opaque corners failed media validation, and the command removed all five files it had written and the new media folder.
+- **Checks.** `pnpm check` passed: formatting, lint, media and content validation, typecheck, 344 tests in 51 files, and four invalid fixtures. `pnpm build` prerendered 88 routes. Chromium with `--retries=0` passed the exhibit guide journey and the no-JavaScript exhibit journey.
+- Committed locally; nothing was pushed.
+
+## 0.47 Gate 0 complete: image-transformation reading (2026-12-01)
+
+- The owner read the Vercel Usage dashboard: **396 of 5,000 image transformations** in the current period (the last 30 days), with a daily peak of about 100. That is about 8% of the Hobby cap.
+- There is headroom for now. The last production warm-up created about 16 variants per photograph (1,639 for 104), so the remaining ~4,600 transformations would cover roughly 290 new photographs, or about 48 six-view specimens, in one month. This is an estimate from that warm-up, not a measured limit. The plan's decision stands: Gate 6 removes runtime transformations before public launch.
+- This was the last open Gate 0 item, so Gate 0 is complete. The plan's sections 2.2, 13, 15 and 17 and the plans index record the reading.
+- Documentation only. Committed locally; nothing was pushed.
+
+## 0.46 GBIF v2 taxonomy adapter; Gate 1 complete (2026-12-01)
+
+- `pnpm taxonomy:refresh` now uses GBIF's `/v2/species/match`, because GBIF documents the v1 endpoint as deprecated. It goes through a pure adapter, `src/domain/taxonomy/gbif.ts`, which Gate 3's taxon picker can reuse. The query sends the local rank, `kingdom=Animalia` and the class as hints.
+- **Snapshot version 2.** New snapshots are `schema_version` 2. They keep the v1 `match` fields the compiler compares and add a synonym's accepted usage and the IUCN Red List category, which the submission review needs for threatened-species flags. The 15 existing version-1 snapshots stay valid evidence and were not re-queried.
+- **Live check.** A dry run for TAX-0006 matched *Larus* `EXACT` at confidence 100 with the hints. Without them, v2 returns `HIGHERRANK` at 92. Nothing was written.
+- With this, Gate 1 of the submission plan is complete: schema 8, family-level taxa and the v2 adapter.
+
+### Verification for 0.46
+
+- Six adapter tests use trimmed responses recorded from the live API on 2026-12-01: an exact species, a synonym, a family, no match, the query URL and snapshot validation.
+- Formatting, ESLint (excluding `.claude/**`), `pnpm validate:content`, `pnpm typecheck`, `pnpm test` (197 tests in 41 files) and `pnpm test:fixtures` passed. No route or rendering changed, so no browser journeys were run.
+- Committed locally; nothing was pushed.
+
+## 0.45 Family-level taxa (2026-12-01)
+
+- Gate 1, second part (plan section 7.3, owner decision OD3). A taxon identified only to family uses rank `family` and qualifier `indet`. It has no genus, its scientific name is the family name, and it uses the reserved slug `{family}-indet`. The compiler enforces all four rules and the `Laridae indet.` crosswalk spelling. `indet` is rejected on any other rank.
+- **Display.** One shared formatter (`scientificIdentificationParts` and `formatScientificIdentification` in `src/domain/content/display.ts`) replaced four copies of the `sp.` logic: exhibit, cards, breadcrumbs, the 3D exhibit, the tree drawer, search documents and map records. A family-level name reads "Laridae, genus undetermined" in roman type. The drawer's secondary line now uses the formatter too, so it reads "Gavia sp." instead of "Gavia". The compact surfaces that italicize the whole formatted name are recorded as a Gate 7 item.
+- **Tree and counts.** A family-level lineage ends at the family. The drawer, the no-JavaScript list and the family rank page list the taxon directly under its family, and no genus node includes it. The catalog counts report `familyLevelRecords` separately, so the Home "Published species" figure counts only species and subspecies; it is unchanged at 13.
+- No current record is family-level. The equivalence check against v1.2.0 still passes unchanged.
+
+### Verification for 0.45
+
+- Formatting and ESLint (excluding `.claude/**`, section 0.44), `pnpm validate:media`, `pnpm validate:content`, `pnpm typecheck`, `pnpm test` (191 tests in 40 files) and `pnpm test:fixtures` (four fixtures, 16 expected diagnostics) passed. The new tests cover:
+  - the compiler rules for family-level taxa;
+  - a catalog parity test, in which a family-level gull identification sits beside *Larus* sp. in the tree, list, family page, search and map;
+  - the roman rendering.
+- `pnpm build` prerendered 88 routes.
+- Chromium against that build, with `--retries=0`: the catalog, exhibit, Home and 3D viewer journeys passed (55 passed, 1 skipped by design, 11.0 minutes). The drawer's new `sp.` text and the exhibit identification badge rendered without regressions.
+- Committed locally; nothing was pushed.
+
+## 0.44 Schema 8: per-record canonical sources (2026-12-01)
+
+- Gate 1, first part, of the submission plan. [ADR 0017](decisions/0017-per-record-canonical-sources.md) records the format decision, and the [content data model](content_data_model.md) sections 3, 5, 6 and 13 hold the contract.
+  - **Record files.** The two CSVs are now one JSON file per record: `content/taxa/TAX-####.json` and `content/specimens/SPEC-####.json`. A file states only what is recorded, and the schema rejects explicit defaults. Recorded measurements sit in a `measurements` object as `{ value, status }`; the taxon's class profile decides whether an omitted measurement compiles to `not_recorded` or `not_applicable`. Dates state their precision by their format, and preparation methods decide when a duration is not applicable.
+  - **Loader.** `scripts/lib/records.ts` converts each file to the flat field map the compiler already validated. The build, media validation, fixtures, taxonomy refresh and Phase 6 audit all read through it.
+  - **New fields.** Specimens gain `record_source`, `submission_id`, `contributor_credit`, `identification_confidence` and `identified_by`; the confidence moved from the taxon, so it has one source of truth, and the exhibit badge reads the specimen. Also new: the rights value `contributor_licence_v1`, the acquisition source `purchase`, and media declaration schema version 4 with `cutout_source`, `cutout_method` and `quality`. All 104 assets are `curator` cut-outs.
+  - **Community rules.** The compiler blocks a community record without a valid unique submission ID, contributor credit and contributor licence. It also blocks a collection record with a contributor credit or a non-reserved rights value.
+  - **Spreadsheet views.** `pnpm content:table` writes read-only views to `.generated/tables/`. The one-off `migration:prepare` tool is retired, because it produced a proposed CSV that no longer has a target.
+- **Migration.** `scripts/migrations/schema-8-records.ts --from cd05c9f` reads both v7 CSVs from Git and fails if any value lacks a source form. Each existing specimen became a `collection` record identified by the curator, with its former taxon's confidence: `high`, or `unassessed` for *Gavia* sp. and *Larus* sp.
+- **Equivalence.** A comparison script, kept in the session scratchpad, compared a content build from the new files with the v1.2.0 build. The compiled collection, media manifest, search documents, public search index and map records were identical, apart from the schema version (7 → 8) and the new fields. The models, Home media, measurement reference, comparison reference and preparation guide artifacts were byte-for-byte identical. The search index now carries three short image provenance fields per document, about 5 KB before compression.
+
+### Verification for 0.44
+
+- Formatting of every tracked and new file passed. ESLint passed with `--max-warnings=0`, excluding `.claude/**`: plain `pnpm format:check` and `pnpm lint` also scan a stray local Git worktree at `.claude/worktrees/happy-tu-20097a` (branch `agent/dependabot-batch-2`, already merged), whose generated files fail both. It is not part of the repository. The owner removed that worktree later on 2026-12-01 (the branch itself is kept); plain `pnpm format:check` and `pnpm lint` then passed.
+- `pnpm validate:media`, `pnpm validate:content` (15 taxa, 18 specimens, 4 expected missing-frontal warnings), `pnpm typecheck`, `pnpm test` (188 tests in 39 files, including every committed record matching the canonical serializer, the Prettier-stable serializer, the omission defaults and the table export) and `pnpm test:fixtures` (three fixtures, 12 expected diagnostics) passed.
+- `pnpm build` prerendered 88 routes, as before.
+- Chromium against that production build, with `--retries=0`: all 72 exhibit, catalog, map and comparison journeys passed in 3.5 minutes, including their axe checks. The Home, methodology, 3D viewer, preparation and release specs were not run for this data-layer change.
+- Committed locally; nothing was pushed.
+
+## 0.43 Specimen submission plan approved (2026-12-01)
+
+- The owner approved [the specimen submission plan](plans/specimen-submission-system.md) as written, which confirms the recommendation for every proposal P1–P12. The confirmed proposals include:
+  - one JSON file per taxon and specimen;
+  - the zero-cost constraint;
+  - a free project mailbox for email;
+  - email confirmation with 12-month contact retention;
+  - contributor terms that leave copyright with the contributor;
+  - off-Git media with pre-generated variants before launch;
+  - 10 km coordinates for threatened species;
+  - `purchase` as an acquisition source;
+  - "Community specimen" wording;
+  - specimen-level identification;
+  - "Laridae, genus undetermined" with `laridae-indet`;
+  - warning-only plausibility.
+- [ADR 0016](decisions/0016-reviewed-community-specimen-submissions.md) is Accepted. The plan, plans index, ADR index, backlog entry and `AGENTS.md` now say the feature is approved and in implementation. The approval still does not authorize external accounts, storage, secrets, opening the form, pushing, merging or deploying.
+- **Gate 0 open item (resolved in section 0.47):** the monthly image-transformation count was not read yet, because the Vercel connector returned 403 for the `rasmus-allesoee` scope. The owner read it later the same day: 396 of 5,000.
+- Documentation only. Committed locally; nothing was pushed.
+
+## 0.42 Specimen submission system planned (2026-11-30)
+
+- The owner asked for one submission system, used identically by the owner and external contributors, to replace the hand-edited taxa and specimen CSVs (121 columns, about 65 of them derivable) and to add a public contribution page. The brief is in ignored `agent_context/specimen_upload_system/new_user_specimen_upload_page.md`.
+- The owner decided four questions: one-click review of every submission (OD1); hybrid photo rules, where technical rules block and quality rules warn and go to review (OD2); a balanced required set with family as the minimum identification (OD3); and any mammal or bird (OD4).
+- `docs/plans/specimen-submission-system.md` (Proposed) covers the form, the shared rule registry, measurement plausibility from the collection's own ranges, automatic background removal, a hosted intake on the existing Vercel project with a private Blob store and a private GitHub review repository, automatic public pull requests after approval, schema version 8 (per-record files, community provenance, specimen-level identification, family-level taxa), privacy and retention, and gates 0–9. A local package mode (Gate 3) removes CSV editing before any backend exists. Proposed [ADR 0016](decisions/0016-reviewed-community-specimen-submissions.md) records the backend boundary change.
+- Found while planning, independent of this feature: Vercel Hobby allows 5,000 image transformations a month and blocks image optimization for 30 days beyond that. The last production warm-up created 1,639 variants for 104 photographs, so collection growth could stop thumbnails. Gate 0 reads the current usage; Gate 6 removes the dependency. GBIF's documentation also labels the v1 Species API, used by `taxonomy:refresh`, as deprecated; Gate 1 moves the adapter to `/v2/species/match`.
+- The root `.gitignore` now ignores the whole `agent_context/` folder, so new local context stays untracked; already-tracked context files are unaffected.
+- Documentation only; no code changed. Committed locally on `agent/specimen-submission-system`; nothing was pushed.
 
 ## 0.41 Second Dependabot batch (2026-11-30)
 

@@ -15,6 +15,7 @@ import {
   useState,
 } from "react";
 
+import { preferredDiagram } from "@/domain/methodology/links";
 import type {
   MeasurementDefinition,
   MeasurementDiagram,
@@ -141,10 +142,7 @@ export function MeasurementReferenceBoard({
     definition: MeasurementDefinition,
     trigger: HTMLButtonElement,
   ) {
-    const diagram = resolvePreferredDiagram(
-      reference.diagrams,
-      definition.number,
-    );
+    const diagram = preferredDiagram(reference.diagrams, definition.number);
     if (!diagram) return;
     setSelectedNumber(definition.number);
     setSelectionOrigin("table");
@@ -495,7 +493,7 @@ export function MeasurementReferenceBoard({
                       type="button"
                       className="measurement-table-target"
                       aria-label={`Show measurement ${String(definition.number).padStart(2, "0")}: ${definition.name} on its reference diagram`}
-                      aria-controls={`measurement-figure-${resolvePreferredDiagram(reference.diagrams, definition.number)?.id}`}
+                      aria-controls={`measurement-figure-${preferredDiagram(reference.diagrams, definition.number)?.id}`}
                       aria-pressed={selectedNumber === definition.number}
                       onClick={(event) =>
                         showMeasurementFromTable(
@@ -682,17 +680,6 @@ function MeasurementOverlay({
         );
       })}
     </svg>
-  );
-}
-
-function resolvePreferredDiagram(
-  diagrams: MeasurementDiagram[],
-  number: number,
-) {
-  if (number === 1 || number === 2)
-    return diagrams.find(({ id }) => id === "lateral-skull");
-  return diagrams.find((diagram) =>
-    diagram.occurrences.some((occurrence) => occurrence.number === number),
   );
 }
 

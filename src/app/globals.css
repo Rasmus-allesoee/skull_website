@@ -25,6 +25,14 @@
   --section-space: clamp(5rem, 10vw, 10rem);
   --content-max: 100rem;
   --prose-max: 68ch;
+  /*
+   * A dark outline for measurement drawings, so brass and pale lines read
+   * on bone as well as on the dark stage. Drop shadows follow arrowheads
+   * and dashes exactly and keep their width in CSS pixels at any size.
+   */
+  --measurement-outline: drop-shadow(0 0 0.6px rgb(0 0 0 / 95%))
+    drop-shadow(0 0 0.6px rgb(0 0 0 / 95%))
+    drop-shadow(0 0 1.2px rgb(0 0 0 / 70%));
 }
 
 * {
@@ -2992,6 +3000,7 @@ h3 {
 .measurement-overlay {
   overflow: visible;
   pointer-events: auto;
+  filter: var(--measurement-outline);
 }
 
 .measurement-overlay marker path {
@@ -3417,6 +3426,10 @@ h3 {
 }
 
 @media (forced-colors: active) {
+  .measurement-overlay {
+    filter: none;
+  }
+
   .measurement-line,
   .measurement-extension,
   .measurement-annotation:hover .measurement-line,

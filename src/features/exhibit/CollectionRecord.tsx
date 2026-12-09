@@ -1,4 +1,5 @@
 import {
+  coordinateGeneralizationLabel,
   formatCoordinate,
   formatPartialDate,
   humanizeToken,
@@ -58,6 +59,9 @@ export function CollectionRecord({
                 {specimen.location.precision === "exact"
                   ? "Exact location"
                   : "Approximate location"}
+                {specimen.location.generalization
+                  ? ` · ${coordinateGeneralizationLabel(specimen.location.generalization).toLowerCase()}`
+                  : ""}
                 {specimen.location.precision === "approximate" &&
                 specimen.location.uncertaintyM
                   ? ` · uncertainty radius ${specimen.location.uncertaintyM.toLocaleString("en")} m`

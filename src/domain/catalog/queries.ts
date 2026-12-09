@@ -71,8 +71,10 @@ export interface CatalogTaxonomyBranch {
 }
 
 export interface CatalogRankCounts {
+  /** Species- and subspecies-level taxa only. */
   species: number;
   genusLevelRecords: number;
+  familyLevelRecords: number;
   classes: number;
   orders: number;
   families: number;
@@ -131,9 +133,14 @@ export function getCatalogModel(
     taxonCount: publishedTaxa.length,
     specimenCount: publishedSpecimens.length,
     rankCounts: {
-      species: publishedTaxa.filter((taxon) => taxon.rank !== "genus").length,
+      species: publishedTaxa.filter(
+        (taxon) => taxon.rank === "species" || taxon.rank === "subspecies",
+      ).length,
       genusLevelRecords: publishedTaxa.filter((taxon) => taxon.rank === "genus")
         .length,
+      familyLevelRecords: publishedTaxa.filter(
+        (taxon) => taxon.rank === "family",
+      ).length,
       classes: countRank("class"),
       orders: countRank("order"),
       families: countRank("family"),
@@ -459,11 +466,14 @@ export function getTaxonLineage(taxon: TaxonRecord): TaxonomyNodeRef[] {
           slug: taxon.hierarchy.familySlug,
         }
       : null,
-    {
-      rank: "genus" as const,
-      name: taxon.hierarchy.genusName,
-      slug: taxon.hierarchy.genusSlug,
-    },
+    // A family-level taxon has no genus and ends its lineage at the family.
+    taxon.hierarchy.genusName && taxon.hierarchy.genusSlug
+      ? {
+          rank: "genus" as const,
+          name: taxon.hierarchy.genusName,
+          slug: taxon.hierarchy.genusSlug,
+        }
+      : null,
   ].filter((value): value is TaxonomyNodeRef => value !== null);
 }
 
@@ -533,10 +543,18 @@ function getCatalogTaxonomyTree(
           )
           .map(buildBranch)
       : [];
+    // Taxa hang from their deepest rank: genus-level and species taxa from
+    // their genus, family-level taxa ("genus undetermined") from their family.
     const nodeTaxa =
       node.rank === "genus"
         ? cards.filter((card) => node.taxonIds.includes(card.taxon.taxonId))
-        : [];
+        : node.rank === "family"
+          ? cards.filter(
+              (card) =>
+                card.taxon.rank === "family" &&
+                node.taxonIds.includes(card.taxon.taxonId),
+            )
+          : [];
 
     return { node, children, taxa: nodeTaxa };
   };

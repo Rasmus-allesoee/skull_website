@@ -1,0 +1,153 @@
+{
+  "schema_version": 1,
+  "text_limits": {
+    "short": 120,
+    "medium": 600,
+    "long": 2000
+  },
+  "dates": {
+    "earliest_plausible_year": 1900
+  },
+  "location": {
+    "country_buffer_km": 25
+  },
+  "photos": {
+    "media_types": ["image/jpeg", "image/png", "image/webp"],
+    "min_long_edge_px": 1600,
+    "max_megapixels": 60,
+    "min_subject_long_edge_px": 1200,
+    "self_duplicate_distance": 10,
+    "published_duplicate_distance": 10,
+    "published_similar_distance": 20,
+    "quality": {
+      "max_blur": 0.58,
+      "max_clipped_share": 0.05,
+      "min_highlight_level": 150,
+      "max_edge_contact": 0.005,
+      "cast_reference": {
+        "a": -2.5,
+        "b": 9
+      },
+      "max_cast_distance": 12
+    },
+    "cutout": {
+      "assessment_long_edge": 2048,
+      "threshold": 0.5,
+      "min_foreground": 0.002,
+      "max_edge_contact": 0.005,
+      "min_agreement": 0.95,
+      "min_mirror": 0.75,
+      "ring_px": [2, 12],
+      "max_dark_ring_luminance": 40,
+      "safe_margin_px": 4
+    },
+    "checker": {
+      "file": "u2netp.onnx",
+      "sha256": "309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8",
+      "version": "309c846",
+      "input_px": 320,
+      "working_long_edge": 1024,
+      "crop_threshold": 0.35,
+      "crop_margin": 0.22,
+      "crop_max_share": 0.86,
+      "core_threshold": 0.5,
+      "broad_threshold": 0.1,
+      "broad_margin_px": 8,
+      "trim_margin_px": 16,
+      "island_min_core_share": 0.1,
+      "max_trim_share": 0.3
+    }
+  },
+  "measurements": {
+    "max_decimals": 2,
+    "absolute_maximum": {
+      "mammal": {
+        "length_mm": 7000,
+        "skull_mass_g": 10000000,
+        "body_mass_g": 200000000
+      },
+      "bird": {
+        "length_mm": 700,
+        "skull_mass_g": 20000,
+        "body_mass_g": 1000000
+      }
+    },
+    "relations": [
+      {
+        "part": "skull_mass_g",
+        "whole": "body_mass_g",
+        "severity": "block"
+      },
+      {
+        "part": "condylobasal_length_mm",
+        "whole": "skull_length_mm",
+        "severity": "warn"
+      },
+      {
+        "part": "maxillary_tooth_row_length_mm",
+        "whole": "skull_length_mm",
+        "severity": "warn"
+      },
+      {
+        "part": "mandibular_tooth_row_length_mm",
+        "whole": "mandible_length_mm",
+        "severity": "warn"
+      },
+      {
+        "part": "cranium_width_mm",
+        "whole": "skull_width_mm",
+        "severity": "warn"
+      },
+      {
+        "part": "postorbital_width_mm",
+        "whole": "skull_width_mm",
+        "severity": "warn"
+      },
+      {
+        "part": "interorbital_width_mm",
+        "whole": "skull_width_mm",
+        "severity": "warn"
+      },
+      {
+        "part": "rostrum_width_mm",
+        "whole": "skull_width_mm",
+        "severity": "warn"
+      },
+      {
+        "part": "bill_length_mm",
+        "whole": "skull_length_mm",
+        "severity": "warn"
+      }
+    ],
+    "photo_consistency": [
+      {
+        "view": "dorsal",
+        "measurement": "skull_width_mm",
+        "against": "skull_length_mm",
+        "min": 0.75,
+        "max": 1.25
+      },
+      {
+        "view": "lateral",
+        "measurement": "skull_height_mm",
+        "against": "skull_length_mm",
+        "min": 0.5,
+        "max": 1.25
+      }
+    ],
+    "plausibility": {
+      "min_specimens": 3,
+      "tolerance": {
+        "taxon": 0.25,
+        "genus": 0.35,
+        "family": 0.5,
+        "order": 0.75,
+        "class": 1
+      },
+      "unit_factors": {
+        "mm": 10,
+        "g": 1000
+      }
+    }
+  }
+}

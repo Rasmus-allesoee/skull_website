@@ -287,7 +287,7 @@ d = distance between picked reference landmarks in source scene units
 s = (canonical reference length in millimetres / 1000) / d
 ```
 
-Apply `s` uniformly so the calibrated scene uses metres. Centering changes position, not length. Store the reference measurement key, landmark coordinates, calculated factor, and an agent calibration note/status in machine-readable maintenance data. The canonical measured number stays in `specimens.csv`; the compiler recomputes/validates scale rather than creating a second independently editable measurement value in a model JSON.
+Apply `s` uniformly so the calibrated scene uses metres. Centering changes position, not length. Store the reference measurement key, landmark coordinates, calculated factor, and an agent calibration note/status in machine-readable maintenance data. The canonical measured number stays in the specimen record; the compiler recomputes/validates scale rather than creating a second independently editable measurement value in a model JSON.
 
 If the reference measurement changes, invalidate/review calibration and regenerate the model's derived manifest. If landmarks are ambiguous, keep scale unverified rather than manufacturing precision. The viewer can still show the model. A measured physical reference does not prove that all reconstructed surface distances are exact.
 

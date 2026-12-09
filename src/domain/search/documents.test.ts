@@ -19,10 +19,10 @@ describe("catalog search documents", () => {
     expect(buildCatalogSearchArtifact(getCollection())).toEqual(artifact);
     expect(
       artifact.documents.filter((document) => document.type === "taxon"),
-    ).toHaveLength(15);
+    ).toHaveLength(16);
     expect(
       artifact.documents.filter((document) => document.type === "specimen"),
-    ).toHaveLength(18);
+    ).toHaveLength(19);
     expect(
       artifact.documents.find(
         (document) => document.id === "rank:family:canidae",

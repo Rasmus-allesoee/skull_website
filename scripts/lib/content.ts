@@ -2,14 +2,9 @@ import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import { compileCollection } from "../../src/domain/content/compiler";
-import { parseStrictCsv } from "../../src/domain/content/csv";
 import { parseProfile } from "../../src/domain/content/profile";
 import {
   mediaSourceSchema,
-  rawSpecimenSchema,
-  rawTaxonSchema,
-  specimenHeaders,
-  taxonHeaders,
   taxonomySnapshotSchema,
 } from "../../src/domain/content/schemas";
 import type {
@@ -31,6 +26,8 @@ import { loadHomeMedia } from "./home-media";
 import { loadMeasurementReference } from "./measurements";
 import { fromRepositoryRoot } from "./paths";
 import { buildModels } from "./models";
+import { loadCanonicalRecords } from "./records";
+import { writeSubmissionArtifacts } from "./submission-artifacts";
 
 export interface ContentBuildResult {
   collection: CompiledCollection;
@@ -46,26 +43,8 @@ export interface ContentBuildResult {
 
 export async function buildContent(options?: {
   writeArtifact?: boolean;
-  specimenSourceText?: string;
 }): Promise<ContentBuildResult> {
-  const taxonPath = fromRepositoryRoot("content", "taxa", "taxa.csv");
-  const specimenPath = fromRepositoryRoot(
-    "content",
-    "specimens",
-    "specimens.csv",
-  );
-  const taxa = parseStrictCsv({
-    text: await readFile(taxonPath, "utf8"),
-    source: "content/taxa/taxa.csv",
-    headers: taxonHeaders,
-    schema: rawTaxonSchema,
-  });
-  const specimens = parseStrictCsv({
-    text: options?.specimenSourceText ?? (await readFile(specimenPath, "utf8")),
-    source: "content/specimens/specimens.csv",
-    headers: specimenHeaders,
-    schema: rawSpecimenSchema,
-  });
+  const { taxa, specimens } = await loadCanonicalRecords();
   const profiles = await loadProfiles();
   const mediaSources = await loadValidatedJsonDirectory(
     "content/media",
@@ -77,7 +56,6 @@ export async function buildContent(options?: {
   );
   const { assets, comparisonReferences } = await validatePublicMedia({
     writeManifest: true,
-    specimenSourceText: options?.specimenSourceText,
   });
   const {
     reference: measurementReference,
@@ -139,6 +117,7 @@ export async function buildContent(options?: {
       `${JSON.stringify(homeMedia, null, 2)}\n`,
       "utf8",
     );
+    await writeSubmissionArtifacts(result.collection);
   }
 
   return {

@@ -1,3 +1,16 @@
+import type {
+  AcquisitionSource,
+  CoordinateGeneralization,
+  CutoutSource,
+  IdentificationConfidence,
+  IdentificationQualifier,
+  Identifier,
+  MediaQuality,
+  RecordSource,
+  RightsState,
+  TaxonRank,
+} from "./vocabulary";
+
 export const publicationStatuses = [
   "draft",
   "review",
@@ -243,6 +256,7 @@ export type MeasurementStatus =
 export type ObservationStatus = "yes" | "no" | "not_recorded";
 
 export type AgeClass =
+  | "neonate"
   | "juvenile"
   | "subadult"
   | "young_adult"
@@ -279,17 +293,17 @@ export interface TaxonomicHierarchy {
   orderSlug: string | null;
   familyName: string | null;
   familySlug: string | null;
-  genusName: string;
-  genusSlug: string;
+  /** Null only for a family-level taxon (`rank = family`, qualifier `indet`). */
+  genusName: string | null;
+  genusSlug: string | null;
 }
 
 export interface TaxonRecord {
   taxonId: string;
   slug: string;
   scientificName: string;
-  rank: "subspecies" | "species" | "genus";
-  identificationQualifier: "confirmed" | "probable" | "uncertain" | "sp";
-  identificationConfidence: "high" | "medium" | "low" | "unassessed";
+  rank: TaxonRank;
+  identificationQualifier: IdentificationQualifier;
   taxonomicStatus: "accepted" | "synonym" | "unresolved" | "not_checked";
   names: {
     english: string | null;
@@ -317,6 +331,8 @@ export interface SpecimenLocation {
   longitude: number | null;
   precision: "exact" | "approximate" | "unknown";
   uncertaintyM: number | null;
+  /** Why the published point is coarser than the recorded one (P7), if it is. */
+  generalization: CoordinateGeneralization | null;
 }
 
 export interface PreparationStep {
@@ -335,16 +351,26 @@ export interface PreparationRecord {
 
 export interface RightsRecord {
   specimenCredit: string;
-  dataRights: "all_rights_reserved";
+  dataRights: RightsState;
   mediaCredit: string;
-  mediaRights: "all_rights_reserved";
+  mediaRights: RightsState;
+}
+
+/** Who identified a specimen and how certain that identification is (schema 8). */
+export interface SpecimenIdentification {
+  confidence: IdentificationConfidence;
+  identifiedBy: Identifier;
 }
 
 export interface SpecimenRecord {
   specimenId: string;
   taxonId: string;
+  recordSource: RecordSource;
+  /** The private review history's `SUB-` identifier, when the record came through a submission. */
+  submissionId: string | null;
   publicationStatus: PublicationStatus;
   isTypeOrReferenceSpecimen: boolean;
+  identification: SpecimenIdentification;
   condition: SpecimenCondition;
   conditionDescription: string | null;
   sex: "female" | "male" | "intersex" | "unknown" | "not_recorded";
@@ -360,18 +386,12 @@ export interface SpecimenRecord {
   };
   missingTeethCount: number | null;
   skeletonCompleteness: SkeletonCompleteness;
-  acquisitionSource:
-    | "roadkill"
-    | "beach_washup"
-    | "hunting"
-    | "found_remains"
-    | "captive"
-    | "donation"
-    | "other"
-    | "unknown";
+  acquisitionSource: AcquisitionSource;
   acquisitionDate: PartialDate;
   location: SpecimenLocation;
   collectorCredit: string | null;
+  /** Public credit name of the contributor of a community record. */
+  contributorCredit: string | null;
   ownerCredit: string;
   collectionHistory: string | null;
   preparation: PreparationRecord;
@@ -425,7 +445,12 @@ export interface MediaAsset {
   comparisonCalibration: ComparisonViewCalibration | null;
   alt: string;
   credit: string;
-  rights: "all_rights_reserved";
+  rights: RightsState;
+  /** `non_standard` photos carry a public note (plan section 11). */
+  quality: MediaQuality;
+  cutoutSource: CutoutSource;
+  /** `method@version` of an automatic cut-out; null otherwise. */
+  cutoutMethod: string | null;
   publicPath: string;
 }
 
@@ -482,7 +507,7 @@ export interface TaxonProfile {
 }
 
 export interface CompiledCollection {
-  schemaVersion: 7;
+  schemaVersion: 8;
   taxa: TaxonRecord[];
   specimens: SpecimenRecord[];
   media: MediaAsset[];

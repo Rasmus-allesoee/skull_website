@@ -1,4 +1,5 @@
 import { getSpecimenCardRecords } from "@/domain/catalog/queries";
+import { formatScientificIdentification } from "@/domain/content/display";
 import type { CompiledCollection, Measurement } from "@/domain/content/types";
 
 import {
@@ -23,10 +24,7 @@ export function buildMapProjection(
         taxonId: taxon.taxonId,
         taxonSlug: taxon.slug,
         commonName: taxon.names.english ?? taxon.scientificName,
-        scientificName:
-          taxon.identificationQualifier === "sp"
-            ? `${taxon.scientificName} sp.`
-            : taxon.scientificName,
+        scientificName: formatScientificIdentification(taxon),
         danishName: taxon.names.danish,
         className: taxon.hierarchy.className,
         classSlug: taxon.hierarchy.classSlug,
@@ -44,6 +42,9 @@ export function buildMapProjection(
           hasCoordinates && specimen.location.precision === "approximate"
             ? specimen.location.uncertaintyM
             : null,
+        coordinateGeneralization: hasCoordinates
+          ? specimen.location.generalization
+          : null,
         locationLabel: specimen.location.label,
         acquisitionDate: specimen.acquisitionDate,
         sex: specimen.sex,

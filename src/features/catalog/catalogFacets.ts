@@ -185,7 +185,7 @@ export function measurementBounds(
 /** Life-stage and preservation scales read in order; unknowns come last. */
 const preferredOrder: Record<FacetKey, readonly string[]> = {
   sex: ["female", "male", "intersex"],
-  age: ["juvenile", "subadult", "young_adult", "adult", "old_adult"],
+  age: ["neonate", "juvenile", "subadult", "young_adult", "adult", "old_adult"],
   condition: ["excellent", "good", "fair", "poor", "fragmentary"],
   preparation: [],
 };

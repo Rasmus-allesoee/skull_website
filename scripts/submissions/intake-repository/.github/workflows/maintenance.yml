@@ -1,0 +1,126 @@
+# Synced from the public website repository
+# (scripts/submissions/intake-repository); edit it there.
+#
+# Once a day in production (by hand in the test repository):
+# - sweep: re-runs processing whose dispatch was missed or failed (at most
+#   three attempts a revision);
+# - publish-deployed: marks submissions live that the site already has,
+#   in case published.yml missed a deployment;
+# - retention: deletes data on schedule (plan section 10.2);
+# - capacity: the circuit breaker (plan section 9.2). It pauses intake when
+#   a free monthly budget reaches its threshold and opens an issue.
+# Once a day keeps its own cost low: each run lists the store once (one
+# advanced Blob operation per thousand files) and takes about two minutes.
+name: Maintenance
+
+on:
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+    inputs:
+      task:
+        description: What to run
+        required: true
+        type: choice
+        default: all
+        options: [all, sweep, publish-deployed, retention, capacity, resume]
+
+permissions:
+  contents: read
+  actions: write
+  issues: write
+  id-token: write
+
+concurrency:
+  group: maintenance
+  cancel-in-progress: false
+
+env:
+  INTAKE_SITE_URL: ${{ vars.INTAKE_SITE_URL }}
+  GH_TOKEN: ${{ github.token }}
+  TASK: ${{ inputs.task || 'all' }}
+
+jobs:
+  maintain:
+    name: Sweep, retention and capacity
+    # Scheduled runs only in production, so the test repository spends no
+    # Actions minutes on its own.
+    if: github.event_name != 'schedule' || vars.INTAKE_ENVIRONMENT == 'production'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out the review repository
+        uses: actions/checkout@v7
+        with:
+          path: review
+          persist-credentials: false
+
+      - name: Set up the website
+        uses: ./review/.github/actions/website
+        with:
+          ref: ${{ vars.WEBSITE_REF || 'main' }}
+
+      - name: Sweep
+        if: env.TASK == 'all' || env.TASK == 'sweep'
+        id: sweep
+        working-directory: website
+        run: |
+          pnpm -s submissions:intake sweep
+
+      - name: Start the processing the sweep found
+        if: steps.sweep.outputs.prepare != '' && steps.sweep.outputs.prepare != '[]'
+        env:
+          DUE: ${{ steps.sweep.outputs.prepare }}
+        run: |
+          jq -r '.[] | "\(.submission_id) \(.revision)"' <<< "$DUE" | while read -r id revision; do
+            [[ "$id" =~ ^SUB-[0-9A-Z]{10}$ && "$revision" =~ ^[0-9]+$ ]] || continue
+            gh workflow run prepare.yml --repo "$GITHUB_REPOSITORY" --ref main \
+              -f submission_id="$id" -f revision="$revision"
+          done
+
+      - name: Mark live specimens published
+        if: env.TASK == 'all' || env.TASK == 'publish-deployed'
+        working-directory: website
+        run: pnpm -s submissions:intake publish-deployed
+
+      - name: Retention
+        if: env.TASK == 'all' || env.TASK == 'retention'
+        working-directory: website
+        run: pnpm -s submissions:intake retention
+
+      - name: Count this month's Actions minutes
+        if: env.TASK == 'all' || env.TASK == 'capacity'
+        run: |
+          # GitHub bills each job's run time rounded up to a whole minute.
+          # (The runs' timing API reports no billable time on this plan.)
+          since=$(date -u +%Y-%m-01)
+          minutes=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs?created=%3E%3D$since&per_page=100" \
+              --jq '.workflow_runs[].id' \
+            | while read -r run; do
+                gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?per_page=100" \
+                  --jq '.jobs[] | select(.started_at != null and .completed_at != null) | (((.completed_at | fromdateiso8601) - (.started_at | fromdateiso8601)) / 60 | ceil)'
+              done \
+            | awk '{ total += $1 } END { print total + 0 }')
+          echo "Billable minutes this month in $GITHUB_REPOSITORY: $minutes"
+          echo "MINUTES=$minutes" >> "$GITHUB_ENV"
+
+      - name: Capacity
+        if: env.TASK == 'all' || env.TASK == 'capacity'
+        id: capacity
+        working-directory: website
+        run: pnpm -s submissions:intake capacity --actions-minutes "$MINUTES"
+
+      - name: Resume intake by hand
+        if: env.TASK == 'resume'
+        working-directory: website
+        run: pnpm -s submissions:intake pause off --reason "Resumed by the curator"
+
+      - name: Tell the curator that intake paused
+        if: steps.capacity.outputs.tripped == 'true'
+        env:
+          REASON: ${{ steps.capacity.outputs.reason }}
+        run: |
+          gh label create capacity --repo "$GITHUB_REPOSITORY" --color fbca04 --force > /dev/null
+          gh issue create --repo "$GITHUB_REPOSITORY" --label capacity \
+            --title "Intake paused: a free monthly budget is nearly used" \
+            --body "The capacity check paused hosted intake: $REASON. Contributors see that intake is paused and can still save a package. It resumes on its own once usage falls below the thresholds (normally at the start of next month), or run the **Maintenance** workflow with the task \`resume\`. Thresholds live in \`content/submissions/capacity.json\` in the website repository."
