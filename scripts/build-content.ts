@@ -1,7 +1,23 @@
 import { buildContent, printContentError } from "./lib/content";
 
 try {
-  const result = await buildContent({ writeArtifact: true });
+  // Browser tests build the frozen reference collection
+  // (scripts/lib/reference-collection.ts); deployments never set this.
+  const testCollection = process.env.SKULL_TEST_COLLECTION;
+  if (testCollection !== undefined && testCollection !== "reference") {
+    throw new Error(
+      `SKULL_TEST_COLLECTION must be "reference" or unset, not "${testCollection}".`,
+    );
+  }
+  const result = await buildContent({
+    writeArtifact: true,
+    collection: testCollection === "reference" ? "reference" : "live",
+  });
+  if (testCollection === "reference") {
+    console.log(
+      "Built the tests' reference collection, for browser tests only.",
+    );
+  }
   for (const warning of result.warnings) {
     console.warn(`Warning: ${warning.rule}: ${JSON.stringify(warning.value)}`);
   }

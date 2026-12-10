@@ -850,6 +850,7 @@ Each gate ends with verified evidence and a local commit, following AGENTS.md §
   - The owner then submits **one** specimen on production with intake restricted to the owner, to check what only production has: Gmail, Cloudflare's real bot check, the production repository and a real publication. The steps are in the [setup record](specimen-submission-setup.md), "Production check".
 
   The first version asked the owner for at least three production submissions, one revised and one rejected; Q9 lowered it to at most two, and the owner then chose one (2026-12-09).
+- **Production check, first finding (2026-12-11):** the owner's submission `SUB-F1X82VM1RW` reached its publication pull request, whose CI failed: 13 unit-test files and 7 browser tests were written against the collection as it stood, so any new specimen broke them. The preview could not show this, because the test repository never pushes. Every test now runs on a frozen reference collection of the 19 specimens: unit tests through the loaders, browser tests against a build of it. CI still builds the live collection (architecture section 17), so a publication needs no test edits.
 
 ### Gate 6 — Media delivery at scale (P6)
 
@@ -1080,6 +1081,7 @@ Keep this plan current during implementation:
 - 2026-12-07 — Gate 5: the review repository's workflows, built (section 13, Gate 5). Publication is reported by the public repository, where waiting for a deployment is free (section 8.3, step 7). Retention is enforced by the website in one daily call (section 10.2). A Vercel Trusted Sources rule lets the test repository's `main` workflows reach Preview deployments. Owner decision Q9: the agent tests the beta on the preview, and the owner submits at most two specimens on production.
 - 2026-12-07 — Gate 5: the branch builds a Vercel preview with intake open for that branch only. Uploads to the private store, the status page and the dispatch work there. Builds type-check without tests, and functions run in Frankfurt beside the stores. Revisions and withdrawal built; withdrawal ends when publishing starts (section 4.7), and unchanged photos carry into the next revision.
 - 2026-12-09 — Gate 5: the security review of the whole intake (section 10.5) and P7's generalization. The server now asks GBIF for the identification and its Red List category instead of trusting the browser; ingest generalizes a threatened species' community point instead of refusing it. Owner decision Q9 amended: one production submission.
+- 2026-12-11 — Gate 5 production check: the first real publication pull request failed CI because tests were written against the collection as it stood. Every test now runs on a frozen reference collection (architecture section 17).
 
 ## 20. Research references
 

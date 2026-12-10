@@ -1,21 +1,14 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { readCompiledCollection } from "@/data/collectionSource";
 import { getCatalogModel } from "@/domain/catalog/queries";
-import type { CompiledCollection } from "@/domain/content/types";
 import { buildMapProjection } from "@/domain/map/projection";
 import { buildCatalogSearchArtifact } from "@/domain/search/documents";
 
 import { defaultMapState } from "./mapState";
 import { filterMapRecords } from "./mapFiltering";
 
-const collection = JSON.parse(
-  readFileSync(
-    path.join(process.cwd(), ".generated", "collection.json"),
-    "utf8",
-  ),
-) as CompiledCollection;
+const collection = readCompiledCollection();
 
 describe("map filtering", () => {
   it("resolves a higher-rank search to physical specimens", () => {

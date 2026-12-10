@@ -167,11 +167,14 @@ corepack install
 pnpm install --frozen-lockfile
 pnpm check
 pnpm build
+pnpm build:e2e
 pnpm exec playwright install chromium
 pnpm test:e2e
 ```
 
 Available focused commands are documented in `README.md`. `validate:content`, `validate:media`, and `test:fixtures` are real blocking checks; `content:build` emits replaceable ignored artifacts. Taxonomy refresh and media staging/processing are explicit maintainer commands, never implicit build steps.
+
+No test may need editing when the collection grows, because approved submissions publish themselves once CI passes. Every test runs on the frozen reference collection (`scripts/lib/reference-collection.ts`): unit tests through `src/test/setup.ts`, browser tests against `pnpm build:e2e`. Never write a live collection total into a test ([architecture](docs/architecture.md) section 17).
 
 Before a checkpoint:
 

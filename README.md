@@ -89,6 +89,7 @@ On macOS, find the computer's active LAN IPv4 address (commonly with `ipconfig g
 | `pnpm dev:network` | Start development on the local network for phone/tablet testing |
 | `pnpm preview:network` | Build and serve the production app on the local network |
 | `pnpm build` | Compile content and create the production Next.js build |
+| `pnpm build:e2e` | The same build of the tests' frozen reference collection (`SKULL_TEST_COLLECTION=reference`), which `pnpm test:e2e` needs; never deploy it. Run `pnpm build` or `pnpm content:build` afterwards to return to the live collection (architecture section 17) |
 | `pnpm start` | Serve the production build |
 | `pnpm content:build` | Validate and compile canonical sources into ignored `.generated/` artifacts |
 | `pnpm validate:content` | Validate CSV, MDX, links, taxonomy evidence, rights, and publication invariants |
@@ -116,7 +117,7 @@ On macOS, find the computer's active LAN IPv4 address (commonly with `ipconfig g
 | `pnpm format:check` | Verify formatting without modifying files |
 | `pnpm test` | Run unit and component tests once |
 | `pnpm test:watch` | Run Vitest in watch mode |
-| `pnpm test:e2e` | Run static-route, gallery, responsive, no-JS, performance, and accessibility journeys. A second server on `PLAYWRIGHT_PORT + 100` runs with hosted intake open for the hosted submission journey |
+| `pnpm test:e2e` | Run static-route, gallery, responsive, no-JS, performance, and accessibility journeys against `pnpm build:e2e`; it stops if the build holds later records. A second server on `PLAYWRIGHT_PORT + 100` runs with hosted intake open for the hosted submission journey |
 | `pnpm check` | Run the local non-browser CI checks |
 
 `pnpm build` currently requests Next.js's supported webpack compiler explicitly. The Phase 2 Turbopack production build did not terminate reliably in the pinned local environment; the deterministic webpack build passed locally and is the CI contract until a focused toolchain update proves that workaround unnecessary.
