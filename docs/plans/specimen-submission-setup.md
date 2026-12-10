@@ -106,6 +106,8 @@ Owner decision Q9 (plan section 16): the agent tested every path on the preview,
 3. Run `pnpm submissions:sync-intake --target production`, which installs the workflows and variables in `skull-collection-intake`.
 4. Check that `/api/submissions/intake` reports `owner` and the real Turnstile site key.
 
+Done in a different order: steps 2 and 3 on 2026-12-09, with production intake still closed; then step 1 on 2026-12-10 at the owner's request, followed by a production redeploy (a Vercel variable takes effect only at the next deployment), and step 4.
+
 **Then the owner:**
 
 1. Pick a skull from the collection that is not on the site yet, with its photos. Photos with a background are fine; the automatic cut-out takes about three minutes a photo.
