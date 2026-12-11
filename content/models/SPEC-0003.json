@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 2,
+  "modelId": "SPEC-0003",
+  "taxonId": "TAX-0003",
+  "specimenId": "SPEC-0003",
+  "publicationStatus": "published",
+  "revision": "452f0cdc1a5d-web1",
+  "sourceHash": "452f0cdc1a5d335f9930c951a12c379359f401bb38147b268b95866c636b287e",
+  "title": "Domestic cat skull",
+  "description": "Photogrammetric reconstruction of a domestic cat skull and articulated mandible.",
+  "credit": "Rasmus",
+  "rights": "all_rights_reserved",
+  "statistics": {
+    "sourceFormat": "glb",
+    "triangles": 1273628,
+    "vertices": 662620,
+    "meshes": 2,
+    "materials": 2,
+    "uvSets": 1,
+    "vertexColors": false,
+    "animations": 0,
+    "textures": [
+      {
+        "width": 8192,
+        "height": 8192,
+        "format": "jpeg"
+      },
+      {
+        "width": 8192,
+        "height": 8192,
+        "format": "jpeg"
+      }
+    ],
+    "captureImageCount": null
+  },
+  "poster": "/media/models/SPEC-0003.webp",
+  "turntable": {
+    "path": "/media/models/SPEC-0003-turntable.webp",
+    "frames": 36,
+    "columns": 6,
+    "rows": 6,
+    "frameWidth": 600,
+    "frameHeight": 348,
+    "bytes": 350292,
+    "sha256": "05fecf632059233c9facb580ac82c43f8ec1007bdff3a7c9fddd17adee806ea4"
+  },
+  "entry": "model.glb",
+  "resources": [
+    {
+      "path": "model.glb",
+      "bytes": 15121856,
+      "sha256": "452f0cdc1a5d335f9930c951a12c379359f401bb38147b268b95866c636b287e",
+      "mime": "model/gltf-binary"
+    }
+  ],
+  "requiredExtensions": ["KHR_draco_mesh_compression"],
+  "orientation": [
+    0.017863907899460546, 0.004585095066733279, 0, 0.999829914384336
+  ],
+  "translation": [0, 0, 0],
+  "orientationReference": null,
+  "calibration": {
+    "measurementKey": "skullLength",
+    "landmarks": [
+      [1.338175041275894, -0.08832100053897074, 0.05107196339289074],
+      [-1.2978136120950932, -0.07356333541897653, -0.010877793380052016]
+    ],
+    "note": "Anterior and posterior extremes of the cranium along the symmetry-corrected longitudinal axis in source scene-root space. Scale uses the recorded skull length."
+  },
+  "articulation": {
+    "skullNode": 1,
+    "mandibleNode": 0,
+    "hinge": [
+      [-0.240283, -0.34647, -0.567092],
+      [-0.236531, -0.316583, 0.558212]
+    ],
+    "maxOpenDegrees": 45,
+    "note": "Centres estimated from the posterior lobes of the two mandibular condyles in source scene-root space after applying the node transforms. Single-axis opening with the same 45 degree limit as the red fox."
+  },
+  "delivery": {
+    "verifiedOrigin": "https://skull-collection-models.skull-collection.workers.dev",
+    "inventoryHash": "ad56430c21f8d410858c274e42224aad6701d92875473cb698996f98ca975fe8"
+  }
+}

@@ -1,6 +1,6 @@
 # Specimen 3D viewer implementation plan
 
-**Status:** Approved by the owner on 2026-11-13 and implemented on `agent/specimen-3d-viewer`. On 2026-11-30 the owner authorized the free Cloudflare host; all five models are uploaded, verified and published (section 17.13). Real-device GPU acceptance remains open.
+**Status:** Approved by the owner on 2026-11-13 and implemented on `agent/specimen-3d-viewer`. On 2026-11-30 the owner authorized the free Cloudflare host; the first five models were published then (section 17.13). The domestic cat and harbour seal bring the total to seven (section 17.14). Real-device GPU acceptance remains open.
 
 **Created:** 2026-11-12. **Last reviewed:** 2026-11-21.
 
@@ -40,7 +40,7 @@ Include one reusable viewer, one specimen integration, full-quality pilot delive
 
 Future extensibility includes clipping planes, picking/annotations, measurement tools, multi-model comparisons, additional render backends, and alternative asset hosts. These are architectural extension points, not features implicitly promised in this first implementation. Do not build a generic plugin framework, public admin application, database, or backend to anticipate them.
 
-The owner later added model-only filtering and the 3D catalog. Sections 17.3 and 17.6 record the expanded scope. Public downloads, augmented reality, and jaw articulation remain deferred. Public assets are technically retrievable and existing reserved rights apply.
+The owner later added model-only filtering and the 3D catalog. Sections 17.3 and 17.6 record the expanded scope. Public downloads and augmented reality remain deferred. Sections 17.9 and 17.14 cover jaw articulation. Public assets are technically retrievable and existing reserved rights apply.
 
 ## 2. Evidence from the supplied files
 
@@ -584,6 +584,8 @@ The owner's `prompt_add_new_models.md` asks for short discovery paths for all sc
 | European badger | MODEL-0001 | TAX-0009, specimen pending | Checked exported orientation, scale unverified |
 | Raccoon dog | MODEL-0002 | TAX-0001, specimen pending | Checked exported orientation, scale unverified |
 | Red fox (added 2026-11-27) | SPEC-0018 | TAX-0015, SPEC-0018 | Separate skull and mandible nodes. Derived orientation, 164 mm calibration and condylar hinge (section 17.9) |
+| Domestic cat | SPEC-0003 | TAX-0003, SPEC-0003 | 93 mm calibration, cranium node 1 and mandible node 0 |
+| Harbour seal | SPEC-0015 | TAX-0012, SPEC-0015 | 205 mm calibration, cranium node 0 and mandible node 1 |
 
 The three additional packages preserve their 8K JPEG pixels and all 1,500,000, 1,505,126, and 1,500,308 source triangles respectively. Cover renders are captured with the same inspected geometry. New source-photo counts remain “Not recorded”. Package and browser evidence live in project status. Official Cloudflare documentation still lists free static asset storage and delivery with a 25 MiB file limit and a 20,000-file limit on Workers Free. [Static asset billing](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/) · [Platform limits](https://developers.cloudflare.com/workers/platform/limits/#static-assets)
 
@@ -665,6 +667,10 @@ The owner asked what "draft" meant and asked for a review of the foundation Code
   - Full-viewer browser tests now download models from the host in CI.
   - Host verification probes CORS with the production origin, which must change if the domain does.
 
+## 17.14 Domestic cat and harbour seal (2026-12-11)
+
+Both scans use the red fox controls from ADR 0015. The closed pose preserves each node's original transform. Each hinge joins the estimated centres of the two mandibular condyles after applying those transforms. The 45° limit is a shared display setting, not a measured maximum gape. The orientation aligns the cranium's transverse principal axis with Z. Calibration uses the anterior and posterior extremes of the aligned cranium and the recorded specimen length.
+
 ## 18. Living-plan update procedure and change log
 
 During implementation, update this file in the same coherent change as any deviation. Do not leave abandoned instructions in the active sections and rely on chat history to correct them.
@@ -677,6 +683,7 @@ During implementation, update this file in the same coherent change as any devia
 
 | Date | Change | Evidence / state |
 | --- | --- | --- |
+| 2026-12-11 | Published the articulated domestic cat and harbour seal scans | Section 17.14, ADR 0015 |
 | 2026-11-30 | Published all five models to the free Cloudflare host, added the one-step `models:publish` command, and recorded the foundation review | Owner authorization, section 17.13, ADR 0011 amendment |
 | 2026-11-30 | Gave `/3d` the Species search field, shared filter panel and sort controls, and removed the Specimen record select | Owner feedback 7, section 17.12, ADR 0013 amendment |
 | 2026-11-28 | Moved the gallery 3D entry after the lateral view, with a turntable thumbnail and stage that load the viewer only on click | Owner feedback 6, section 17.11, ADR 0012 amendment |

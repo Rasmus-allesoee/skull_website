@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 2,
+  "modelId": "SPEC-0015",
+  "taxonId": "TAX-0012",
+  "specimenId": "SPEC-0015",
+  "publicationStatus": "published",
+  "revision": "922f7e4a7005-web1",
+  "sourceHash": "922f7e4a7005b464b332901ece6afc293e2c7e3f4fc4304e02c19d279d7e849e",
+  "title": "Harbour seal skull",
+  "description": "Photogrammetric reconstruction of a harbour seal skull and articulated mandible.",
+  "credit": "Rasmus",
+  "rights": "all_rights_reserved",
+  "statistics": {
+    "sourceFormat": "glb",
+    "triangles": 1747015,
+    "vertices": 913398,
+    "meshes": 2,
+    "materials": 2,
+    "uvSets": 1,
+    "vertexColors": false,
+    "animations": 0,
+    "textures": [
+      {
+        "width": 8192,
+        "height": 8192,
+        "format": "jpeg"
+      },
+      {
+        "width": 8192,
+        "height": 8192,
+        "format": "jpeg"
+      }
+    ],
+    "captureImageCount": null
+  },
+  "poster": "/media/models/SPEC-0015.webp",
+  "turntable": {
+    "path": "/media/models/SPEC-0015-turntable.webp",
+    "frames": 36,
+    "columns": 6,
+    "rows": 6,
+    "frameWidth": 600,
+    "frameHeight": 348,
+    "bytes": 336430,
+    "sha256": "6ab72cadd488e66798c62230229f0e622d4d982c75d9d521573241be8b8ee87f"
+  },
+  "entry": "model.glb",
+  "resources": [
+    {
+      "path": "model.glb",
+      "bytes": 18715988,
+      "sha256": "922f7e4a7005b464b332901ece6afc293e2c7e3f4fc4304e02c19d279d7e849e",
+      "mime": "model/gltf-binary"
+    }
+  ],
+  "requiredExtensions": ["KHR_draco_mesh_compression"],
+  "orientation": [
+    -0.011467179769726103, 0.005352207930031118, 0, 0.9999199256232484
+  ],
+  "translation": [0, 0, 0],
+  "orientationReference": null,
+  "calibration": {
+    "measurementKey": "skullLength",
+    "landmarks": [
+      [1.9500471241980644, -0.29729439500623756, 0.051139817478219274],
+      [-1.500870507345213, -0.19553701055412492, 0.17952617452076755]
+    ],
+    "note": "Anterior and posterior extremes of the cranium along the symmetry-corrected longitudinal axis in source scene-root space. Scale uses the recorded skull length."
+  },
+  "articulation": {
+    "skullNode": 0,
+    "mandibleNode": 1,
+    "hinge": [
+      [-0.287417, -0.299043, -0.721138],
+      [-0.306368, -0.294765, 0.603107]
+    ],
+    "maxOpenDegrees": 45,
+    "note": "Centres estimated from the posterior lobes of the two mandibular condyles in source scene-root space after applying the node transforms. Single-axis opening with the same 45 degree limit as the red fox."
+  },
+  "delivery": {
+    "verifiedOrigin": "https://skull-collection-models.skull-collection.workers.dev",
+    "inventoryHash": "ad56430c21f8d410858c274e42224aad6701d92875473cb698996f98ca975fe8"
+  }
+}

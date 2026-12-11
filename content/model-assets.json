@@ -14,6 +14,12 @@
       "mime": "model/gltf-binary"
     },
     {
+      "path": "models/SPEC-0003/452f0cdc1a5d-web1/model.glb",
+      "bytes": 15121856,
+      "sha256": "452f0cdc1a5d335f9930c951a12c379359f401bb38147b268b95866c636b287e",
+      "mime": "model/gltf-binary"
+    },
+    {
       "path": "models/SPEC-0007/87e91f734e73-web1/model.glb",
       "bytes": 19715188,
       "sha256": "f8fb66982ec2377df4afc3c1bcb5ee4089b4f1b63bf4aa149fee3178c81fd904",
@@ -23,6 +29,12 @@
       "path": "models/SPEC-0008/eae3b19accb2-web1/model.glb",
       "bytes": 12615852,
       "sha256": "eae3b19accb2b31107f563df23b75813d7d3337a9865399806457432deb75f4c",
+      "mime": "model/gltf-binary"
+    },
+    {
+      "path": "models/SPEC-0015/922f7e4a7005-web1/model.glb",
+      "bytes": 18715988,
+      "sha256": "922f7e4a7005b464b332901ece6afc293e2c7e3f4fc4304e02c19d279d7e849e",
       "mime": "model/gltf-binary"
     },
     {
