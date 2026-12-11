@@ -18,5 +18,13 @@
   "SPEC-0018": {
     "path": "agent_context/3d_model/models/ræv_5_full_set_color_match_8K_draco.glb",
     "sha256": "f2c24908091f5db0ce990a46b62d2534b92103edde6594fd963236db7655a28f"
+  },
+  "SPEC-0003": {
+    "path": "agent_context/3d_model/models/kat_1_complete_mosaic_1.25M_draco.glb",
+    "sha256": "452f0cdc1a5d335f9930c951a12c379359f401bb38147b268b95866c636b287e"
+  },
+  "SPEC-0015": {
+    "path": "agent_context/3d_model/models/sæl_7_high_ultrahigh_1.75M_skull_mandible_mosaic_tex_final_draco.glb",
+    "sha256": "922f7e4a7005b464b332901ece6afc293e2c7e3f4fc4304e02c19d279d7e849e"
   }
 }
