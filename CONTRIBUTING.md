@@ -48,6 +48,7 @@ Run the checks relevant to the change; a normal application change should run:
 ```bash
 pnpm check
 pnpm build
+pnpm build:e2e
 pnpm exec playwright install chromium
 pnpm test:e2e
 ```

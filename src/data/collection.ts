@@ -1,6 +1,3 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
-
 import type {
   CompiledCollection,
   MediaAsset,
@@ -9,6 +6,8 @@ import type {
   TaxonRecord,
 } from "@/domain/content/types";
 import { resolvePublishedTaxonSlug } from "@/domain/catalog/queries";
+
+import { readCompiledCollection } from "@/data/collectionSource";
 
 let collectionCache: CompiledCollection | undefined;
 
@@ -21,12 +20,7 @@ export interface ExhibitRecord {
 }
 
 export function getCollection(): CompiledCollection {
-  collectionCache ??= JSON.parse(
-    readFileSync(
-      path.join(process.cwd(), ".generated", "collection.json"),
-      "utf8",
-    ),
-  ) as CompiledCollection;
+  collectionCache ??= readCompiledCollection();
   return collectionCache;
 }
 

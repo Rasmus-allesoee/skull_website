@@ -13,10 +13,14 @@ import {
   taxonSourceToRaw,
 } from "./sources";
 import { ValidationError } from "./types";
+import { toReferenceCollection } from "../../../scripts/lib/reference-collection";
 
 describe("content compiler", () => {
   it("compiles stable IDs, links, partial dates, missing values, rights, and media naming", async () => {
-    const { collection, warnings } = await buildContent();
+    const content = await buildContent();
+    const { warnings } = content;
+    // Later publications must not change these expectations.
+    const collection = toReferenceCollection(content.collection);
     const taxon = collection.taxa[0]!;
     const specimen = collection.specimens[0]!;
 

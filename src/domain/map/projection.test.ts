@@ -1,8 +1,6 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-import type { CompiledCollection } from "@/domain/content/types";
+import { readCompiledCollection } from "@/data/collectionSource";
 
 import {
   buildMapProjection,
@@ -10,14 +8,7 @@ import {
   isMappedRecord,
 } from "./projection";
 
-function collection() {
-  return JSON.parse(
-    readFileSync(
-      path.join(process.cwd(), ".generated", "collection.json"),
-      "utf8",
-    ),
-  ) as CompiledCollection;
-}
+const collection = readCompiledCollection;
 
 describe("map projection", () => {
   it("deterministically projects every published record and only usable points", () => {

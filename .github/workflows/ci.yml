@@ -61,6 +61,11 @@ jobs:
       - name: Build production application
         run: pnpm build
 
+      # Browser tests run on the tests' frozen collection, so an approved
+      # specimen's pull request needs no test edits (architecture section 17).
+      - name: Build the reference collection for browser tests
+        run: pnpm build:e2e
+
       - name: Install Chromium and system dependencies
         run: pnpm exec playwright install --with-deps chromium
 
