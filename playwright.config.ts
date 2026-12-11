@@ -8,6 +8,8 @@ const runBrowserMatrix = process.env.PLAYWRIGHT_BROWSER_MATRIX === "true";
 
 export default defineConfig({
   testDir: "./tests/e2e",
+  // The tests' frozen collection, built with `pnpm build:e2e`.
+  globalSetup: "./tests/e2e/support/reference-build.ts",
   // Next's on-demand image optimizer is intentionally exercised here. Running the
   // six-view image journeys serially keeps that acceptance signal deterministic on
   // low-resource CI runners instead of turning CPU contention into false failures.

@@ -27,6 +27,7 @@ import { loadMeasurementReference } from "./measurements";
 import { fromRepositoryRoot } from "./paths";
 import { buildModels } from "./models";
 import { loadCanonicalRecords } from "./records";
+import { toReferenceCollection } from "./reference-collection";
 import { writeSubmissionArtifacts } from "./submission-artifacts";
 
 export interface ContentBuildResult {
@@ -43,6 +44,11 @@ export interface ContentBuildResult {
 
 export async function buildContent(options?: {
   writeArtifact?: boolean;
+  /**
+   * `reference` builds only the tests' frozen collection, for browser tests
+   * (`scripts/lib/reference-collection.ts`). Never for a deployment.
+   */
+  collection?: "live" | "reference";
 }): Promise<ContentBuildResult> {
   const { taxa, specimens } = await loadCanonicalRecords();
   const profiles = await loadProfiles();
@@ -63,7 +69,7 @@ export async function buildContent(options?: {
   } = await loadMeasurementReference();
   const homeMedia = await loadHomeMedia();
   const preparationGuide = await loadPreparationGuide();
-  const result = compileCollection({
+  const compiled = compileCollection({
     taxa,
     specimens,
     profiles,
@@ -72,6 +78,10 @@ export async function buildContent(options?: {
     comparisonReferences,
     taxonomySnapshots,
   });
+  const result =
+    options?.collection === "reference"
+      ? { ...compiled, collection: toReferenceCollection(compiled.collection) }
+      : compiled;
   const searchArtifact = buildCatalogSearchArtifact(result.collection);
   const mapProjection = buildMapProjection(result.collection);
   await buildModels(result.collection, options?.writeArtifact ?? false);

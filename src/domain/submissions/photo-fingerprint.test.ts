@@ -5,6 +5,8 @@ import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 
 import { fingerprintBytes } from "../../../scripts/lib/submission-artifacts";
+import { isReferenceSpecimen } from "../../../scripts/lib/reference-collection";
+
 import { rulesConfig } from "../../../tests/fixtures/submissions/repository";
 import {
   fingerprintDistance,
@@ -97,16 +99,18 @@ describe("published photo fingerprints", () => {
   ) as PublishedPhotoFingerprints;
 
   it("keep every pair of distinct published photos apart, so none can block another", () => {
-    expect(generated.photos).toHaveLength(110);
+    // The reference photos the threshold was calibrated on; a later
+    // publication was already compared with them when it was processed.
+    const photos = generated.photos.filter((photo) =>
+      isReferenceSpecimen(photo.specimen_id),
+    );
+    expect(photos).toHaveLength(110);
     let closest = Infinity;
-    for (let left = 0; left < generated.photos.length; left += 1) {
-      for (let right = left + 1; right < generated.photos.length; right += 1) {
+    for (let left = 0; left < photos.length; left += 1) {
+      for (let right = left + 1; right < photos.length; right += 1) {
         closest = Math.min(
           closest,
-          fingerprintDistance(
-            generated.photos[left]!,
-            generated.photos[right]!,
-          ),
+          fingerprintDistance(photos[left]!, photos[right]!),
         );
       }
     }

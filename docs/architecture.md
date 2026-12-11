@@ -415,9 +415,19 @@ For same-network phone/tablet development, `dev:network` binds to `0.0.0.0`, whi
 - frozen lockfile install;
 - formatting, lint, and strict typecheck;
 - unit/component tests;
-- production build;
-- Chromium Playwright smoke/accessibility tests;
+- production build of the live collection;
+- production build of the reference collection, and Chromium Playwright smoke/accessibility tests against it;
 - content/media validation and invalid-fixture diagnostics.
+
+### Tests and a growing collection
+
+Publication adds specimens and taxa on its own: an approved submission arrives as a pull request that merges itself once CI passes (submission plan section 8.3). So no test may need editing when the collection grows. Every test runs on a frozen reference collection: the 16 taxa and 19 specimens published when the tests' counts, search results and layouts were written (`scripts/lib/reference-collection.ts`).
+
+- **Unit and component tests:** every loader reads the compiled collection through `src/data/collectionSource.ts`, which `src/test/setup.ts` replaces with the reference records. A test that reads content sources or generated files itself filters them with the same helpers.
+- **Browser tests** run against `pnpm build:e2e`, an ordinary production build of the reference collection (`SKULL_TEST_COLLECTION=reference`). Their global setup refuses a build with later records.
+- **The live collection** is checked by `pnpm validate:content`, `pnpm validate:media` and the ordinary `pnpm build`, which pre-renders every live page. CI runs both builds: the live one first, then the reference one for the browser tests.
+
+Move the reference forward only together with the expectations that depend on it. The golden ingest cases keep their own, older baseline (`goldenBaseline` in `tests/fixtures/submissions/repository.ts`).
 
 ### Phase and release gates
 

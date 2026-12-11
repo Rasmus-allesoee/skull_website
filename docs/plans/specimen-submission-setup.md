@@ -75,7 +75,7 @@ The workflows are canonical in `scripts/submissions/intake-repository/` and inst
 | `INTAKE_SITE_URL` | `https://skullwebsite-xi.vercel.app` | The branch's preview while Gate 5 is tested |
 | `WEBSITE_REF` | `main` | `agent/specimen-submission-system` while Gate 5 is tested |
 
-The test repository received the workflows on 2026-12-07. The production repository gets them when the branch is merged, because production has no workflow API before that and its daily maintenance would fail.
+The test repository received the workflows on 2026-12-07, and the production repository on 2026-12-09, right after Gate 5 was merged into `main` (#53) and deployed. A maintenance run started by hand that day passed every step against the production site (sweep, publication check, retention, capacity), with the store still empty. The `WEBSITE_REF` and `INTAKE_SITE_URL` above for the test repository still point at the Gate 5 branch's preview; move them to `main`'s when a new branch needs preview testing.
 
 ## Changes from the first version of this guide
 
@@ -105,6 +105,8 @@ Owner decision Q9 (plan section 16): the agent tested every path on the preview,
 2. Open the pull request from `agent/specimen-submission-system` to `main`, let CI pass, and merge it with a merge commit. Vercel deploys production from `main`, with the setting from step 1.
 3. Run `pnpm submissions:sync-intake --target production`, which installs the workflows and variables in `skull-collection-intake`.
 4. Check that `/api/submissions/intake` reports `owner` and the real Turnstile site key.
+
+Done in a different order: steps 2 and 3 on 2026-12-09, with production intake still closed; then step 1 on 2026-12-10 at the owner's request, followed by a production redeploy (a Vercel variable takes effect only at the next deployment), and step 4.
 
 **Then the owner:**
 
