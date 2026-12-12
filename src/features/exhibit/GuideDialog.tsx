@@ -1,5 +1,6 @@
 "use client";
 
+import { ExhibitIcon } from "./ExhibitIcon";
 import { type ReactNode, useId, useRef } from "react";
 
 export function GuideDialog({
@@ -26,9 +27,11 @@ export function GuideDialog({
         className="guide-trigger"
         type="button"
         aria-haspopup="dialog"
+        title={triggerLabel}
+        aria-label={triggerLabel}
         onClick={() => dialogRef.current?.showModal()}
       >
-        {triggerLabel}
+        <ExhibitIcon name="info" />
       </button>
       <dialog
         ref={dialogRef}

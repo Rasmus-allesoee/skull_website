@@ -48,8 +48,8 @@ export function ScaledSkullImage({
     <figure className={`scaled-skull scaled-skull-${position}`}>
       <figcaption>
         <span>
-          <strong>{record.specimenId ?? record.label}</strong>
-          {record.specimenId ? <small>{record.label}</small> : null}
+          <strong>{record.label}</strong>
+          {record.specimenId ? <small>{record.specimenId}</small> : null}
         </span>
         <b>{formatMeasurement(record.measurements.skullLength)}</b>
       </figcaption>
