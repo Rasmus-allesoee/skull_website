@@ -1,72 +1,54 @@
 import Link from "next/link";
-
 import { formatMeasurement, humanizeToken } from "@/domain/content/display";
 import type { SpecimenRecord } from "@/domain/content/types";
+import { ExhibitIcon } from "./ExhibitIcon";
 
 export function PreparationTimeline({
   specimen,
 }: {
   specimen: SpecimenRecord;
 }) {
-  const steps = [
-    {
-      label: "Defleshing",
-      methods: specimen.preparation.defleshing.method,
-      duration: specimen.preparation.defleshing.duration,
-    },
-    {
-      label: "Degreasing",
-      methods: specimen.preparation.degreasing.method,
-      duration: specimen.preparation.degreasing.duration,
-    },
-    {
-      label: "Whitening",
-      methods: specimen.preparation.whitening.method,
-      duration: specimen.preparation.whitening.duration,
-    },
-  ];
-
+  const { preparation } = specimen;
+  const concentration = preparation.whitening.hydrogenPeroxidePercent;
   return (
-    <section className="record-panel" aria-labelledby="preparation-title">
-      <p className="section-kicker">Preparation record</p>
-      <h2 id="preparation-title">Skull preparation</h2>
+    <section
+      className="spec-panel preparation-panel"
+      id="preparation"
+      aria-labelledby="preparation-title"
+    >
+      <h2 id="preparation-title">
+        <ExhibitIcon name="preparation" />
+        Skull preparation
+      </h2>
       <ol className="preparation-timeline">
-        {steps.map((step, index) => (
-          <li key={step.label}>
-            <span className="timeline-index" aria-hidden="true">
-              {String(index + 1).padStart(2, "0")}
-            </span>
-            <div>
-              <h3>{step.label}</h3>
-              <p>
-                {step.methods.length > 0
-                  ? step.methods.map(humanizeToken).join(" + ")
+        {(["defleshing", "degreasing", "whitening"] as const).map((step) => {
+          const { method, duration } = preparation[step];
+          return (
+            <li key={step}>
+              <Link href={`/guides/skull-preparation#${step}`}>
+                <ExhibitIcon name={step} />
+                {humanizeToken(step)} <span aria-hidden="true">↗</span>
+              </Link>
+              <div>
+                {method.length
+                  ? method.map(humanizeToken).join(" + ")
                   : "Not recorded"}
-              </p>
-              <small>Duration · {formatMeasurement(step.duration)}</small>
-            </div>
-          </li>
-        ))}
+                {step === "whitening" && concentration.value !== null && (
+                  <small>Peroxide · {formatMeasurement(concentration)}</small>
+                )}
+                {duration.value !== null && (
+                  <small>Duration · {formatMeasurement(duration)}</small>
+                )}
+              </div>
+            </li>
+          );
+        })}
       </ol>
-      <dl className="data-list compact-data-list">
-        <div>
-          <dt>Peroxide concentration</dt>
-          <dd>
-            {formatMeasurement(
-              specimen.preparation.whitening.hydrogenPeroxidePercent,
-            )}
-          </dd>
-        </div>
-      </dl>
-      {specimen.preparation.notes ? (
-        <p className="record-note">{specimen.preparation.notes}</p>
-      ) : null}
-      <Link
-        className="text-link preparation-guide-link"
-        href="/guides/skull-preparation"
-      >
-        Open the skull preparation guide <span aria-hidden="true">→</span>
-      </Link>
+      {preparation.notes && (
+        <p className="record-note">
+          <strong>Cleaning notes</strong> {preparation.notes}
+        </p>
+      )}
     </section>
   );
 }

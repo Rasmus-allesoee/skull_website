@@ -65,7 +65,11 @@ test("switching physical specimens preserves the current scroll position", async
   const selector = page.getByRole("navigation", {
     name: "Specimen selector",
   });
-  await selector.scrollIntoViewIfNeeded();
+  await page.evaluate(() => window.scrollTo({ top: 80, behavior: "instant" }));
+  await selector.getByRole("button", { name: /specimens/ }).click();
+  await expect(
+    selector.getByRole("link", { name: /SPEC-0013/ }).locator("img"),
+  ).toBeVisible();
   const scrollBefore = await page.evaluate(() => window.scrollY);
   expect(scrollBefore).toBeGreaterThan(0);
 
@@ -242,17 +246,17 @@ test("corrected lateral and oblique derivatives face right without escaping thei
   }
 });
 
-test("normal-window desktop layout uses a taller alpha-bounded frame and keeps controls with the rail", async ({
+test("normal-window desktop layout shows the gallery, measurements and controls on entry", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 696 });
   await page.goto(taxonPath);
-  await page
-    .locator(".gallery-stage")
-    .evaluate((stage) =>
-      stage.scrollIntoView({ block: "start", behavior: "instant" }),
-    );
-
+  await expect(
+    page.getByRole("heading", { name: "Measurements" }),
+  ).toBeInViewport();
+  await expect(
+    page.getByText("Maximum skull length", { exact: true }).first(),
+  ).toBeInViewport();
   const visibleBottom = await page.evaluate(() => innerHeight);
   const stageBox = await page.locator(".gallery-stage").boundingBox();
   const controlsBox = await page.locator(".gallery-controls").boundingBox();
@@ -261,8 +265,8 @@ test("normal-window desktop layout uses a taller alpha-bounded frame and keeps c
   expect(stageBox).not.toBeNull();
   expect(controlsBox).not.toBeNull();
   expect(thumbnailRailBox).not.toBeNull();
-  expect(stageBox!.height / visibleBottom).toBeGreaterThanOrEqual(0.72);
-  expect(stageBox!.height / visibleBottom).toBeLessThanOrEqual(0.76);
+  expect(stageBox!.height / visibleBottom).toBeGreaterThanOrEqual(0.54);
+  expect(stageBox!.height / visibleBottom).toBeLessThanOrEqual(0.62);
   expect(controlsBox!.y + controlsBox!.height).toBeLessThanOrEqual(
     visibleBottom,
   );
@@ -277,7 +281,9 @@ test("normal-window desktop layout uses a taller alpha-bounded frame and keeps c
     clientHeight: rail.clientHeight,
     scrollHeight: rail.scrollHeight,
   }));
-  expect(railGeometry.scrollHeight).toBeGreaterThan(railGeometry.clientHeight);
+  expect(railGeometry.scrollHeight).toBeLessThanOrEqual(
+    railGeometry.clientHeight + 1,
+  );
   await page
     .getByRole("button", { name: "Show mandible — dorsal view" })
     .scrollIntoViewIfNeeded();
@@ -313,8 +319,8 @@ test("normal-window desktop layout uses a taller alpha-bounded frame and keeps c
     });
   expect(geometry.image.x).toBeGreaterThanOrEqual(geometry.stage.x);
   expect(geometry.image.y).toBeGreaterThanOrEqual(geometry.stage.y);
-  expect(geometry.image.y - geometry.stage.y).toBeGreaterThanOrEqual(44);
-  expect(geometry.image.y - geometry.stage.y).toBeLessThanOrEqual(54);
+  expect(geometry.image.y - geometry.stage.y).toBeGreaterThanOrEqual(10);
+  expect(geometry.image.y - geometry.stage.y).toBeLessThanOrEqual(16);
   expect(geometry.image.x + geometry.image.width).toBeLessThanOrEqual(
     geometry.stage.x + geometry.stage.width,
   );
@@ -361,7 +367,7 @@ test("measurement, age, condition, and additional-record guides disclose the new
   await expect(
     page.getByRole("heading", { name: "Measurements" }),
   ).toBeVisible();
-  await expect(page.getByText("A sense of scale")).toBeVisible();
+  await expect(page.getByText("Size comparison")).toBeVisible();
   await expect(
     page.getByText("Adult human skull", { exact: true }),
   ).toBeVisible();
@@ -384,7 +390,7 @@ test("measurement, age, condition, and additional-record guides disclose the new
     2,
   );
 
-  await page.getByRole("button", { name: "Compare" }).click();
+  await page.getByRole("button", { name: "Compare with…" }).click();
   const comparisonDialog = page.getByRole("dialog", {
     name: "Compare with…",
   });
@@ -455,7 +461,7 @@ test("measurement, age, condition, and additional-record guides disclose the new
 
   await page.getByText("Show additional recorded data").click();
   await expect(
-    page.locator(".record-panel .section-kicker", { hasText: "Metadata" }),
+    page.getByText("Identification confidence", { exact: true }),
   ).toBeVisible();
   await expect(
     page
@@ -483,12 +489,75 @@ test("measurement, age, condition, and additional-record guides disclose the new
   ).toBeVisible();
 });
 
+test("overlay keeps the same relative dimensions and returns to a horizontal pair", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 696 });
+  await page.goto(specimenPath);
+  const pair = page.locator(".skull-pair");
+  const geometry = () =>
+    pair.locator(".scaled-skull-subject").evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const box = node.getBoundingClientRect();
+        return { width: box.width, centre: box.x + box.width / 2 };
+      }),
+    );
+  const [a, b] = await geometry();
+  expect(a!.centre).toBeLessThan(b!.centre);
+  await page.getByRole("button", { name: "Overlay" }).click();
+  const [first, second] = await geometry();
+  expect(first!.centre).toBeCloseTo(second!.centre, 0);
+  expect(first!.width / second!.width).toBeCloseTo(a!.width / b!.width, 2);
+  const slider = page.getByRole("slider", { name: "Blend skulls" });
+  await slider.press("End");
+  await expect(
+    pair.locator(".scaled-skull-primary .scaled-skull-track"),
+  ).toHaveCSS("opacity", "0");
+  await page.getByRole("button", { name: "Side by side" }).click();
+  await expect(slider).toHaveCount(0);
+  expect(
+    (await page.locator("#comparison").boundingBox())!.height,
+  ).toBeLessThan(696);
+});
+
+test("narrow records keep their shortcuts, locator and search within the viewport", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/species/common-guillemot");
+  const jumps = page.getByRole("navigation", { name: "On this page" });
+  await jumps.getByRole("link", { name: "Location" }).click();
+  await expect(
+    page.getByRole("link", { name: "View on map" }),
+  ).toBeInViewport();
+  await expect(page.locator(".locator svg")).toHaveCount(1);
+  await jumps.getByRole("link", { name: "Compare" }).click();
+  await page.getByRole("button", { name: "Compare with…" }).click();
+  await page.getByLabel("Sort by", { exact: true }).selectOption("longest");
+  const input = page.getByRole("combobox", { name: "Search skulls" });
+  await input.fill("spaettet sael");
+  const matches = page.getByRole("listbox").getByRole("option");
+  await expect(matches.first()).toContainText("230 mm");
+  await expect(matches.last()).toContainText("170 mm");
+  await input.press("ArrowUp");
+  await input.press("Enter");
+  await expect(page.locator(".scaled-skull-comparison")).toContainText(
+    "SPEC-0013",
+  );
+  await expect(
+    page.getByRole("button", { name: "Compare with…" }),
+  ).toBeFocused();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320);
+});
+
 test("double-clicking a compared specimen opens its exact record", async ({
   page,
 }) => {
   await page.goto(specimenPath);
   await expect(page.locator("a.scaled-skull-link")).toHaveCount(0);
-  await page.getByRole("button", { name: "Compare" }).click();
+  await page.getByRole("button", { name: "Compare with…" }).click();
 
   const comparisonDialog = page.getByRole("dialog", {
     name: "Compare with…",
@@ -512,8 +581,10 @@ test("newly measured secondary specimens expose true-scale comparison", async ({
   page,
 }) => {
   await page.goto("/species/harbour-seal/specimens/SPEC-0015");
-  await expect(page.getByText("A sense of scale")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Compare" })).toBeVisible();
+  await expect(page.getByText("Size comparison")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Compare with…" }),
+  ).toBeVisible();
   await expect(
     page.locator('[data-comparison-id="specimen:SPEC-0015"]'),
   ).toBeVisible();
@@ -593,7 +664,7 @@ test.describe("mobile touch behavior", () => {
     await expect(measurementDialog).toBeVisible();
     await measurementDialog.getByRole("button", { name: /close/i }).tap();
 
-    await page.getByRole("button", { name: "Compare" }).tap();
+    await page.getByRole("button", { name: "Compare with…" }).tap();
     const comparisonDialog = page.getByRole("dialog", {
       name: "Compare with…",
     });
@@ -776,10 +847,8 @@ test("preparation record links to the complete cited guide", async ({
   page,
 }) => {
   await page.goto(specimenPath);
-  await page
-    .getByRole("link", { name: /Open the skull preparation guide/ })
-    .click();
-  await expect(page).toHaveURL("/guides/skull-preparation");
+  await page.getByRole("link", { name: /Defleshing/ }).click();
+  await expect(page).toHaveURL("/guides/skull-preparation#defleshing");
   await expect(
     page.getByRole("heading", { level: 1, name: "Skull preparation" }),
   ).toBeVisible();

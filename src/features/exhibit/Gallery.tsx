@@ -108,7 +108,9 @@ export function Gallery({
         className="gallery gallery-empty"
         aria-labelledby="gallery-title"
       >
-        <h2 id="gallery-title">Specimen photography</h2>
+        <h2 className="visually-hidden" id="gallery-title">
+          Specimen views
+        </h2>
         <p>No reviewed media is available for this specimen.</p>
       </section>
     );
@@ -175,7 +177,9 @@ export function Gallery({
   return (
     <section className="gallery" aria-labelledby="gallery-title">
       <div className="gallery-heading">
-        <h2 id="gallery-title">Specimen photography</h2>
+        <h2 className="visually-hidden" id="gallery-title">
+          Specimen views
+        </h2>
         <div className="gallery-heading-meta">
           {model && (
             <a

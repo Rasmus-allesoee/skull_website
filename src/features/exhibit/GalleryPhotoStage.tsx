@@ -500,8 +500,8 @@ export function GalleryPhotoStage({
 
       <p className="gallery-hint">
         <span className="desktop-gallery-hint">
-          Pinch or hold {modifier} while scrolling to zoom. Drag to move;
-          double-click to zoom in or out; ← → change view.
+          Double-click or {modifier} + scroll to zoom · Drag to pan · ← → change
+          view
         </span>
         <span className="touch-gallery-hint">
           Pinch or double-tap to zoom. Swipe to change view.

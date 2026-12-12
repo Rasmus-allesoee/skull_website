@@ -1,5 +1,9 @@
 "use client";
 
+import Image from "next/image";
+import { ExhibitIcon } from "../exhibit/ExhibitIcon";
+import { formatMeasurement } from "@/domain/content/display";
+import { normalizeSearchText } from "@/domain/search/documents";
 import { type KeyboardEvent, useId, useMemo, useRef, useState } from "react";
 
 import { comparisonSearchText } from "@/domain/comparison/scale";
@@ -8,10 +12,12 @@ import type { SkullComparisonRecord } from "@/domain/comparison/types";
 export function ComparisonSelector({
   options,
   selectedId,
+  primaryLength,
   onSelect,
 }: {
   options: SkullComparisonRecord[];
   selectedId: string;
+  primaryLength: number;
   onSelect: (id: string) => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -19,23 +25,42 @@ export function ComparisonSelector({
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
+  const [order, setOrder] = useState("default");
   const titleId = useId();
   const listboxId = useId();
   const optionPrefix = useId();
   const filteredOptions = useMemo(() => {
-    const normalizedQuery = query.trim().toLocaleLowerCase("en");
-    return normalizedQuery.length === 0
-      ? options
-      : options.filter((option) =>
-          comparisonSearchText(option).includes(normalizedQuery),
-        );
-  }, [options, query]);
+    const terms = normalizeSearchText(query).split(" ");
+    const matches = options.filter((option) => {
+      const text = normalizeSearchText(comparisonSearchText(option));
+      return terms.every((term) => text.includes(term));
+    });
+    if (order === "default") return matches;
+    const score = (option: SkullComparisonRecord) => {
+      const length = option.measurements.skullLength.value!;
+      return order === "closest"
+        ? Math.abs(primaryLength - length)
+        : order === "shortest"
+          ? length
+          : -length;
+    };
+    return matches.sort((a, b) => score(a) - score(b));
+  }, [options, query, order, primaryLength]);
+
+  function activate(index: number) {
+    setActiveIndex(index);
+    const option = document.getElementById(listboxId)?.children[index];
+    option?.scrollIntoView?.({ block: "nearest", behavior: "instant" });
+  }
 
   function openDialog() {
     setQuery("");
     setActiveIndex(0);
     dialogRef.current?.showModal();
-    queueMicrotask(() => inputRef.current?.focus());
+    requestAnimationFrame(() => {
+      inputRef.current?.focus();
+      activate(0);
+    });
   }
 
   function closeDialog() {
@@ -51,14 +76,13 @@ export function ComparisonSelector({
     if (event.key === "ArrowDown") {
       event.preventDefault();
       if (filteredOptions.length > 0) {
-        setActiveIndex((index) => (index + 1) % filteredOptions.length);
+        activate((activeIndex + 1) % filteredOptions.length);
       }
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
       if (filteredOptions.length > 0) {
-        setActiveIndex(
-          (index) =>
-            (index - 1 + filteredOptions.length) % filteredOptions.length,
+        activate(
+          (activeIndex - 1 + filteredOptions.length) % filteredOptions.length,
         );
       }
     } else if (event.key === "Enter") {
@@ -81,11 +105,11 @@ export function ComparisonSelector({
         aria-haspopup="dialog"
         onClick={openDialog}
       >
-        Compare
+        <ExhibitIcon name="search" /> Compare with…
       </button>
       <dialog
         ref={dialogRef}
-        className="comparison-dialog"
+        className="comparison-dialog specimen-search-dialog"
         aria-labelledby={titleId}
         onClick={(event) => {
           if (event.target === event.currentTarget) closeDialog();
@@ -95,7 +119,6 @@ export function ComparisonSelector({
         <div className="comparison-dialog-frame">
           <header>
             <div>
-              <p className="data-label">True-to-scale reference</p>
               <h2 id={titleId}>Compare with…</h2>
             </div>
             <button type="button" onClick={closeDialog}>
@@ -110,7 +133,7 @@ export function ComparisonSelector({
               role="combobox"
               type="search"
               value={query}
-              placeholder="Common name, scientific name, or specimen ID"
+              placeholder="Name, alias or specimen ID"
               autoComplete="off"
               aria-autocomplete="list"
               aria-controls={listboxId}
@@ -122,10 +145,24 @@ export function ComparisonSelector({
               }
               onChange={(event) => {
                 setQuery(event.currentTarget.value);
-                setActiveIndex(0);
+                activate(0);
               }}
               onKeyDown={handleInputKeyDown}
             />
+            <label htmlFor={listboxId + "-order"}>Sort by</label>
+            <select
+              id={listboxId + "-order"}
+              value={order}
+              onChange={(event) => {
+                setOrder(event.target.value);
+                activate(0);
+              }}
+            >
+              <option value="default">Default order</option>
+              <option value="closest">Closest length</option>
+              <option value="longest">Longest first</option>
+              <option value="shortest">Shortest first</option>
+            </select>
           </div>
           <div
             className="comparison-options"
@@ -140,15 +177,25 @@ export function ComparisonSelector({
                   id={`${optionPrefix}-${option.id.replace(":", "-")}`}
                   type="button"
                   role="option"
+                  tabIndex={-1}
                   className={index === activeIndex ? "is-active" : undefined}
                   aria-selected={option.id === selectedId}
                   onPointerMove={() => setActiveIndex(index)}
                   onClick={() => choose(option)}
                 >
+                  <Image
+                    src={option.image.publicPath}
+                    width={option.image.width}
+                    height={option.image.height}
+                    alt=""
+                    sizes="84px"
+                  />
                   <span>
                     <strong>
                       {option.label}
-                      {option.isDefault ? " — default" : ""}
+                      {option.isDefault && option.kind === "reference"
+                        ? " — default"
+                        : ""}
                     </strong>
                     {option.scientificName ? (
                       <i>{option.scientificName}</i>
@@ -156,7 +203,10 @@ export function ComparisonSelector({
                       <small>Approximate adult reference</small>
                     )}
                   </span>
-                  {option.specimenId ? <b>{option.specimenId}</b> : null}
+                  <span className="option-size">
+                    {formatMeasurement(option.measurements.skullLength)}
+                    {option.specimenId && <b>{option.specimenId}</b>}
+                  </span>
                 </button>
               ))
             ) : (
