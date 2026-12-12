@@ -7,6 +7,9 @@ export const metadata = {
   title: "3D specimen",
   robots: { index: false, follow: false },
 };
+// Every page is pre-rendered; any other address is a 404.
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return getSpecimenModelParams();
 }

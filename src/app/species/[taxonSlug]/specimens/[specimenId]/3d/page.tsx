@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 
 import { getExhibit, getTaxonSlugResolution } from "@/data/collection";
-import { getSpecimenModel, getSpecimenModelParams } from "@/data/models";
+import { getSpecimenModel, getSpecimenModelPageParams } from "@/data/models";
 import {
   ModelExhibit,
   modelPageMetadata,
@@ -12,8 +12,11 @@ interface Props {
   params: Promise<{ taxonSlug: string; specimenId: string }>;
 }
 
+// Every page is pre-rendered; any other address is a 404.
+export const dynamicParams = false;
+
 export function generateStaticParams() {
-  return getSpecimenModelParams();
+  return getSpecimenModelPageParams();
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

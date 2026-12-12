@@ -132,3 +132,26 @@ test("metadata, structured data, robots, and every sitemap route are valid", asy
     expect(response.ok(), `${route} should resolve`).toBe(true);
   }
 });
+
+test("addresses outside the collection answer 404 with the not-found page", async ({
+  page,
+  request,
+}) => {
+  for (const route of [
+    "/species/no-such-taxon",
+    "/species/raccoon-dog/specimens/SPEC-9999",
+    "/species/raccoon-dog/specimens/SPEC-9999/3d",
+    "/species/raccoon-dog/specimens/SPEC-9999/3d/embed",
+    "/taxonomy/order/no-such-order",
+    "/3d/MODEL-9999",
+  ]) {
+    expect((await request.get(route)).status(), route).toBe(404);
+  }
+  await page.goto("/species/no-such-taxon");
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: "This path does not match a published record.",
+    }),
+  ).toBeVisible();
+});

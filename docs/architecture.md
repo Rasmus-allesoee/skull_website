@@ -60,7 +60,7 @@ Normal builds read committed local sources and snapshots only. The dotted extern
 
 ### Server/static by default
 
-Routes, layouts, metadata, taxonomy trees, record selection, and editorial content use React Server Components and static generation. Known dynamic segments expose `generateStaticParams`. This keeps HTML complete, JavaScript smaller, and records indexable.
+Routes, layouts, metadata, taxonomy trees, record selection, and editorial content use React Server Components and static generation. Every dynamic page exposes `generateStaticParams` and sets `dynamicParams = false`: the build pre-renders every published address, old taxon slugs' redirects included, and any other address is a 404. A page must not render on request, because `.generated` is not in the page functions on Vercel and the request would fail with a 500 (`src/app/dynamicPages.test.ts`). This keeps HTML complete, JavaScript smaller, and records indexable.
 
 ### Client islands only where interaction requires state
 

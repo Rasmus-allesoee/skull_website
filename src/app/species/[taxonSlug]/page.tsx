@@ -13,6 +13,9 @@ interface TaxonPageProps {
   params: Promise<{ taxonSlug: string }>;
 }
 
+// Every page is pre-rendered; any other address is a 404.
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return getPublishedTaxa().flatMap((taxon) =>
     [taxon.slug, ...taxon.previousSlugs].map((taxonSlug) => ({ taxonSlug })),
