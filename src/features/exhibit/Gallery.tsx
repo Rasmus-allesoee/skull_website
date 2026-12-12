@@ -1,8 +1,14 @@
 "use client";
 
 import Image from "next/image";
-import { type KeyboardEvent, useState, useSyncExternalStore } from "react";
+import {
+  type KeyboardEvent,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
+import { ExhibitIcon } from "./ExhibitIcon";
 import { EmbeddedModelFrame } from "./EmbeddedModelFrame";
 import { GalleryPhotoStage, type GalleryNavigation } from "./GalleryPhotoStage";
 import { canonicalViewLabels, type MediaAsset } from "@/domain/content/types";
@@ -55,6 +61,32 @@ export function Gallery({
     hasModelFragment,
     () => false,
   );
+  const gallery = useRef<HTMLElement>(null);
+  const [wide, setWide] = useState(false);
+  const layoutButton = (
+    <button
+      type="button"
+      className="gallery-width"
+      aria-pressed={wide}
+      title={
+        wide
+          ? "Restore the record beside the gallery"
+          : "Move the record below the gallery"
+      }
+      onClick={() => {
+        setWide(!wide);
+        requestAnimationFrame(() =>
+          gallery.current?.scrollIntoView({
+            block: "start",
+            behavior: "instant",
+          }),
+        );
+      }}
+    >
+      <ExhibitIcon name="wide" />
+      Wide view
+    </button>
+  );
   const [requestedPhoto, setRequestedPhoto] = useState(0);
   // The viewer downloads only after the visitor chooses to load it; once
   // loaded, returning to the 3D view shows it again directly.
@@ -74,6 +106,11 @@ export function Gallery({
   function selectIndex(index: number) {
     const next = (index + viewCount) % viewCount;
     const nextModel = next === modelSlot;
+    if (
+      nextModel &&
+      document.fullscreenElement?.classList.contains("gallery-main")
+    )
+      void document.exitFullscreen();
     if (model) setModelFragment(nextModel);
     if (!nextModel) setRequestedPhoto(photoAt(next));
   }
@@ -108,7 +145,9 @@ export function Gallery({
         className="gallery gallery-empty"
         aria-labelledby="gallery-title"
       >
-        <h2 id="gallery-title">Specimen photography</h2>
+        <h2 className="visually-hidden" id="gallery-title">
+          Specimen views
+        </h2>
         <p>No reviewed media is available for this specimen.</p>
       </section>
     );
@@ -173,9 +212,16 @@ export function Gallery({
     );
 
   return (
-    <section className="gallery" aria-labelledby="gallery-title">
+    <section
+      ref={gallery}
+      data-wide={wide || undefined}
+      className="gallery"
+      aria-labelledby="gallery-title"
+    >
       <div className="gallery-heading">
-        <h2 id="gallery-title">Specimen photography</h2>
+        <h2 className="visually-hidden" id="gallery-title">
+          Specimen views
+        </h2>
         <div className="gallery-heading-meta">
           {model && (
             <a
@@ -263,9 +309,7 @@ export function Gallery({
                 <button type="button" onClick={() => navigate("previous")}>
                   <span aria-hidden="true">←</span> Previous
                 </button>
-                <button type="button" onClick={() => selectIndex(0)}>
-                  Photographs
-                </button>
+                {layoutButton}
                 <button type="button" onClick={() => navigate("next")}>
                   Next <span aria-hidden="true">→</span>
                 </button>
@@ -276,6 +320,7 @@ export function Gallery({
               asset={activeAsset}
               commonName={commonName}
               onNavigate={navigate}
+              layoutButton={layoutButton}
             />
           )}
         </div>

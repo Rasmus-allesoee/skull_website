@@ -9,6 +9,10 @@ import { humanizeToken } from "@/domain/content/display";
 import { resolveMeasurementProfile } from "@/domain/content/types";
 import { RelatedTaxa } from "@/features/catalog/RelatedTaxa";
 
+import { ScaleComparison } from "@/features/comparison/ScaleComparison";
+import { ExhibitIcon } from "./ExhibitIcon";
+import { LocationPanel } from "./LocationPanel";
+import "./exhibit.css";
 import { CollectionRecord } from "./CollectionRecord";
 import { Gallery } from "./Gallery";
 import { MeasurementPanel } from "./MeasurementPanel";
@@ -26,7 +30,12 @@ export function ExhibitPage({
   const { taxon, specimen, specimens, media } = exhibit;
   const commonName = taxon.names.english ?? taxon.scientificName;
   const model = getSpecimenModel(specimen.specimenId);
-  const comparisonRecords = getEligibleSkullComparisons();
+  // Only the workbench needs extra views and silhouette paths. Keep them
+  // out of the comparison picker sent with every specimen page.
+  const comparisonRecords = getEligibleSkullComparisons().map((record) => {
+    const image = { ...record.image, hitPath: undefined };
+    return { ...record, image, views: [image] };
+  });
   const comparisonPrimary =
     comparisonRecords.find(
       (record) => record.specimenId === specimen.specimenId,
@@ -38,6 +47,12 @@ export function ExhibitPage({
     comparisonOptions.find((record) => record.isDefault)?.id ??
     comparisonOptions[0]?.id ??
     null;
+  const { confidence } = specimen.identification;
+  const rankLabel =
+    taxon.rank === "genus" || taxon.rank === "family"
+      ? humanizeToken(taxon.rank) + " only"
+      : humanizeToken(taxon.rank);
+  const qualifier = taxon.identificationQualifier;
   const suggestions = getRelatedTaxa(taxon.taxonId);
 
   return (
@@ -52,77 +67,117 @@ export function ExhibitPage({
       />
       <section className="exhibit-intro" aria-labelledby="exhibit-title">
         <div className="identity-block">
-          <p className="eyebrow">
-            {taxon.hierarchy.className} · {taxon.hierarchy.orderName}
-          </p>
           <h1 id="exhibit-title">{commonName}</h1>
-          <p className="scientific-name">
-            <ScientificIdentification taxon={taxon} />
-          </p>
-          {taxon.names.danish ? (
-            <p className="danish-name">Danish · {taxon.names.danish}</p>
-          ) : null}
-        </div>
-        <div className="status-block">
-          <span className="status-badge">
-            {humanizeToken(taxon.identificationQualifier)} identification
-          </span>
-          <span className="status-badge">
-            {humanizeToken(specimen.identification.confidence)} confidence
-          </span>
-          <p>
-            {exactSpecimen ? "Exact specimen record" : "Default taxon display"}
-            <strong>{specimen.specimenId}</strong>
-          </p>
-        </div>
-      </section>
-
-      <Gallery
-        key={specimen.specimenId}
-        assets={media}
-        commonName={commonName}
-        model={
-          model?.poster
-            ? {
-                href: model.href,
-                title: model.title,
-                poster: model.poster,
-                turntable: turntableMedia(model),
-                downloadBytes: model.resources.reduce(
-                  (total, resource) => total + resource.bytes,
-                  0,
-                ),
-              }
-            : null
-        }
-      />
-      <SpecimenSelector
-        taxon={taxon}
-        specimens={specimens}
-        selectedSpecimenId={specimen.specimenId}
-        exactSpecimen={exactSpecimen}
-      />
-      <MeasurementPanel
-        taxon={taxon}
-        specimen={specimen}
-        comparisonPrimary={comparisonPrimary}
-        comparisonOptions={comparisonOptions}
-        defaultComparisonId={defaultComparisonId}
-      />
-
-      <section
-        className="record-grid content-section"
-        aria-label="Specimen record"
-      >
-        <CollectionRecord
-          specimen={specimen}
-          measurementProfile={resolveMeasurementProfile(
-            taxon.hierarchy.classSlug,
-            taxon.hierarchy.className,
+          <div className="species-names">
+            <span>
+              <ScientificIdentification taxon={taxon} />
+            </span>
+            {taxon.names.danish && (
+              <span lang="da">
+                <small lang="en">Danish</small> {taxon.names.danish}
+              </span>
+            )}
+          </div>
+          {(taxon.identificationQualifier !== "confirmed" ||
+            confidence !== "high") && (
+            <p className="identification-notice">
+              {rankLabel}
+              {(qualifier === "probable" || qualifier === "uncertain") &&
+                " · " + humanizeToken(qualifier)}{" "}
+              ·{" "}
+              {confidence === "unassessed"
+                ? "Confidence unassessed"
+                : humanizeToken(confidence) + " confidence"}
+            </p>
           )}
+        </div>
+        <SpecimenSelector
+          taxon={taxon}
+          specimens={specimens}
+          selectedSpecimenId={specimen.specimenId}
+          exactSpecimen={exactSpecimen}
         />
-        <PreparationTimeline specimen={specimen} />
       </section>
+      <nav className="specimen-jumps" aria-label="On this page">
+        <a href="#views">
+          <ExhibitIcon name="specimen" />
+          Views
+        </a>
+        <a href="#record">
+          <ExhibitIcon name="record" />
+          Record
+        </a>
+        <a href="#measurements">
+          <ExhibitIcon name="ruler" />
+          Measures
+        </a>
+        <a href="#comparison">
+          <ExhibitIcon name="comparison" />
+          Compare
+        </a>
+        <a href="#location">
+          <ExhibitIcon name="pin" />
+          Location
+        </a>
+        <a href="#preparation">
+          <ExhibitIcon name="preparation" />
+          Prep
+        </a>
+      </nav>
+      <div className="specimen-overview" id="views">
+        <Gallery
+          key={specimen.specimenId}
+          assets={media}
+          commonName={commonName}
+          model={
+            model?.poster
+              ? {
+                  href: model.href,
+                  title: model.title,
+                  poster: model.poster,
+                  turntable: turntableMedia(model),
+                  downloadBytes: model.resources.reduce(
+                    (total, resource) => total + resource.bytes,
+                    0,
+                  ),
+                }
+              : null
+          }
+        />
+        <div className="specimen-facts">
+          <CollectionRecord
+            specimen={specimen}
+            measurementProfile={resolveMeasurementProfile(
+              taxon.hierarchy.classSlug,
+              taxon.hierarchy.className,
+            )}
+          />
+          <MeasurementPanel taxon={taxon} specimen={specimen} />
+        </div>
+      </div>
+      {comparisonPrimary && defaultComparisonId ? (
+        <ScaleComparison
+          key={specimen.specimenId}
+          primary={comparisonPrimary}
+          options={comparisonOptions}
+          defaultComparisonId={defaultComparisonId}
+        />
+      ) : (
+        <section
+          id="comparison"
+          className="spec-panel scale-comparison-unavailable"
+        >
+          <h2>Size comparison</h2>
+          <p>
+            True-to-scale comparison requires two skulls with reviewed lateral
+            images and maximum lengths.
+          </p>
+        </section>
+      )}
+      <div className="record-grid">
+        <LocationPanel specimen={specimen} />
+        <PreparationTimeline specimen={specimen} />
+      </div>
       <RelatedTaxa suggestions={suggestions} />
     </MuseumShell>
   );

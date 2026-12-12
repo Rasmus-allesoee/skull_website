@@ -732,6 +732,7 @@ body:has(.model-embed-document) {
     grid-template-columns: minmax(0, 1fr) auto;
     column-gap: 0.4rem;
     min-height: 2rem;
+    grid-template-rows: minmax(1.5rem, auto) 2rem;
   }
   .model-controls[data-layout="tabs"]
     .model-row
@@ -742,7 +743,17 @@ body:has(.model-embed-document) {
   .model-controls[data-layout="tabs"]
     .model-row
     > :is(input[type="color"], .model-zoom-buttons) {
-    grid-column: 2;
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  .model-controls[data-layout="tabs"] .model-color input {
+    width: 100%;
+    height: 2rem;
+  }
+  .model-controls[data-layout="tabs"]
+    .model-row:not(.model-range)
+    .model-row-label {
+    grid-column: 1 / -1;
   }
   .model-controls[data-layout="tabs"] .model-range output {
     grid-row: 1;
@@ -755,7 +766,7 @@ body:has(.model-embed-document) {
   .model-workspace .model-settings select {
     min-height: 2rem;
     padding: 0.1rem 0.3rem;
-    font-size: 1rem;
+    font-size: inherit;
   }
   .model-embedded .model-toolbar,
   .model-toolbar {

@@ -1,5 +1,6 @@
 "use client";
 
+import { ExhibitIcon } from "../exhibit/ExhibitIcon";
 import Link from "next/link";
 import { useId, useMemo, useState } from "react";
 
@@ -20,6 +21,8 @@ export function ScaleComparison({
   options: SkullComparisonRecord[];
   defaultComparisonId: string;
 }) {
+  const [overlay, setOverlay] = useState(false);
+  const [blend, setBlend] = useState(50);
   const titleId = useId();
   const [selectedId, setSelectedId] = useState(defaultComparisonId);
   const comparison = useMemo(
@@ -31,8 +34,7 @@ export function ScaleComparison({
   if (!comparison) {
     return (
       <section className="scale-comparison scale-comparison-unavailable">
-        <p className="data-label">Relative length</p>
-        <h3>A sense of scale</h3>
+        <h2>Size comparison</h2>
         <p>No eligible calibrated comparison is available.</p>
       </section>
     );
@@ -45,8 +47,7 @@ export function ScaleComparison({
   if (primaryLength === null || comparisonLength === null) {
     return (
       <section className="scale-comparison scale-comparison-unavailable">
-        <p className="data-label">Relative length</p>
-        <h3>A sense of scale</h3>
+        <h2>Size comparison</h2>
         <p>
           True-to-scale comparison is unavailable without a reviewed lateral
           image and maximum skull length.
@@ -56,44 +57,112 @@ export function ScaleComparison({
   }
 
   const largestLengthMm = Math.max(primaryLength, comparisonLength);
+  // Constrain the pair together, including tall skulls, so both tracks
+  // always use exactly the same number of pixels per millimetre.
+  const heightRatio = Math.max(
+    ...[primary, comparison].map(
+      ({ image, measurements }) =>
+        (image.subjectBounds.height / image.subjectBounds.width) *
+        (measurements.skullLength.value! / largestLengthMm),
+    ),
+  );
   return (
-    <section className="scale-comparison" aria-labelledby={titleId}>
+    <section
+      className="spec-panel scale-comparison"
+      id="comparison"
+      aria-labelledby={titleId}
+    >
       <header className="scale-comparison-heading">
-        <p className="data-label">Relative length</p>
-        <h3 id={titleId}>A sense of scale</h3>
+        <h2 id={titleId}>
+          <ExhibitIcon name="comparison" />
+          Size comparison
+        </h2>
+        <div
+          className="comparison-modes"
+          role="group"
+          aria-label="Comparison layout"
+        >
+          <button
+            type="button"
+            aria-pressed={!overlay}
+            onClick={() => setOverlay(false)}
+          >
+            <ExhibitIcon name="split" />
+            Side by side
+          </button>
+          <button
+            type="button"
+            aria-pressed={overlay}
+            onClick={() => setOverlay(true)}
+          >
+            <ExhibitIcon name="overlay" />
+            Overlay
+          </button>
+        </div>
+        <ComparisonSelector
+          options={options}
+          selectedId={comparison.id}
+          primaryLength={primaryLength}
+          onSelect={(id) => {
+            setBlend(50);
+            setSelectedId(id);
+          }}
+        />
       </header>
       <div className="scale-comparison-body">
         <div className="scale-visual-comparison">
-          <ScaledSkullImage
-            record={primary}
-            largestLengthMm={largestLengthMm}
-            targetOrientation={primary.image.orientation}
-            position="primary"
-          />
-          <p className="compared-with">Compared with</p>
-          <ScaledSkullImage
-            record={comparison}
-            largestLengthMm={largestLengthMm}
-            targetOrientation={primary.image.orientation}
-            position="comparison"
-          />
-          <ComparisonSelector
-            options={options}
-            selectedId={comparison.id}
-            onSelect={setSelectedId}
-          />
-          {comparison.note ? (
-            <p className="comparison-reference-note">{comparison.note}</p>
-          ) : null}
-          <Link
-            className="comparison-full-link"
-            href={buildComparisonHref(
-              [{ id: primary.id }, { id: comparison.id }],
-              [primary.id, comparison.id],
-            )}
+          <div
+            className="skull-pair"
+            data-overlay={overlay || undefined}
+            style={
+              {
+                "--pair-height": heightRatio,
+                "--blend": blend / 100,
+              } as React.CSSProperties
+            }
           >
-            Open full comparison →
-          </Link>
+            <ScaledSkullImage
+              record={primary}
+              largestLengthMm={largestLengthMm}
+              targetOrientation={primary.image.orientation}
+              position="primary"
+            />
+            <ScaledSkullImage
+              record={comparison}
+              largestLengthMm={largestLengthMm}
+              targetOrientation={primary.image.orientation}
+              position="comparison"
+            />
+          </div>
+          {overlay && (
+            <label className="blend-control">
+              <span>{primary.specimenId}</span>
+              <input
+                aria-label="Blend skulls"
+                aria-valuetext={`${100 - blend}% ${primary.label}, ${blend}% ${comparison.label}`}
+                type="range"
+                min="0"
+                max="100"
+                value={blend}
+                onChange={(event) => setBlend(event.target.valueAsNumber)}
+              />
+              <span>{comparison.specimenId ?? comparison.label}</span>
+            </label>
+          )}
+          <div className="comparison-foot">
+            {comparison.note && (
+              <p className="comparison-reference-note">{comparison.note}</p>
+            )}
+            <Link
+              className="comparison-full-link"
+              href={buildComparisonHref(
+                [{ id: primary.id }, { id: comparison.id }],
+                [primary.id, comparison.id],
+              )}
+            >
+              Open full comparison →
+            </Link>
+          </div>
         </div>
         <MeasurementDifferences primary={primary} comparison={comparison} />
       </div>

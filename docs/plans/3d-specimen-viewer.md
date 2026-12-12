@@ -102,7 +102,7 @@ Create `/species/{taxonSlug}/specimens/{specimenId}/3d` for published specimens 
 /species/european-hare/specimens/SPEC-0007/3d
 ```
 
-The specimen gallery gets a compact `3D` action on its heading row and a final interactive model thumbnail. Selecting the model creates the shared renderer in an isolated same-origin document, with the full inspection toolbar and on-demand settings. The heading action links natively to the dedicated viewer. Ordinary photo browsing creates no frame. Catalog cards add exact-specimen model links beside Compare. In `models=1`, both result modes use the model render as the card image and a native viewer link as the primary action. The gallery action resolves to the currently selected physical specimen. The [complete 3D catalog](../decisions/0013-model-catalog-and-independent-scans.md) adds independent scans from published taxa with specimen records pending.
+The specimen gallery places `Explore in 3D` beside the view count and an interactive model thumbnail after the lateral view. Activating its turntable preview creates the shared renderer in an isolated same-origin document, with the full inspection toolbar and on-demand settings. The heading action links natively to the dedicated viewer. Ordinary photo browsing creates no frame. Catalog cards add exact-specimen model links beside Compare. In `models=1`, both result modes use the model render as the card image and a native viewer link as the primary action. The gallery action resolves to the currently selected physical specimen. The [complete 3D catalog](../decisions/0013-model-catalog-and-independent-scans.md) adds independent scans from published taxa with specimen records pending.
 
 The child route keeps specimen identity, breadcrumbs, a return link, and the static poster in server-rendered HTML. Credits/statistics and navigation instructions are available through compact Model Info and help dialogs; the owner rejected permanent caption/instruction rows in feedback 1. Its large interactive stage is the route-local client island. Photo inspection stays photo-only; the model is a distinct gallery entry, and existing measurement data/URLs remain unchanged. Exhibit headings are 30% smaller and sit closer to breadcrumbs per feedback 2.
 
@@ -670,6 +670,10 @@ The owner asked what "draft" meant and asked for a review of the foundation Code
 ## 17.14 Domestic cat and harbour seal (2026-12-11)
 
 Both scans use the red fox controls from ADR 0015. The closed pose preserves each node's original transform. Each hinge joins the estimated centres of the two mandibular condyles after applying those transforms. The 45° limit is a shared display setting, not a measured maximum gape. The orientation aligns the cranium's transverse principal axis with Z. Calibration uses the anterior and posterior extremes of the aligned cranium and the recorded specimen length.
+
+## 17.15 Wider inspection on the specimen page (2026-12-12)
+
+Wide view moves the facts below the gallery without replacing the embedded viewer. The existing stage-width breakpoint selects the right drawer automatically. Compact settings use aligned label and control rows and matching type sizes. The turntable keeps the same dark backdrop on hover. The lateral thumbnail and previous/next controls replace the separate Photographs action.
 
 ## 18. Living-plan update procedure and change log
 

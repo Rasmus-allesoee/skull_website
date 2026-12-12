@@ -5,10 +5,12 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
+import { formatMeasurement } from "@/domain/content/display";
 import { getExhibit } from "@/data/collection";
 import { getEligibleSkullComparisons } from "@/data/comparison";
 import { ScaleComparison } from "@/features/comparison/ScaleComparison";
 
+import { LocationPanel } from "./LocationPanel";
 import { CollectionRecord } from "./CollectionRecord";
 import { Gallery } from "./Gallery";
 import { MeasurementPanel } from "./MeasurementPanel";
@@ -145,6 +147,9 @@ describe("exhibit components", () => {
     await user.click(screen.getByRole("button", { name: /next/i }));
     expect(screen.getByText("2 / 7 · 3D model")).toBeInTheDocument();
     expect(window.location.hash).toBe("#specimen-3d");
+    expect(
+      screen.queryByRole("button", { name: "Photographs" }),
+    ).not.toBeInTheDocument();
     expect(document.querySelector("iframe")).toBeNull();
 
     await user.click(
@@ -160,7 +165,7 @@ describe("exhibit components", () => {
     // Once loaded, the viewer returns without another load step.
     await user.click(screen.getByRole("button", { name: /previous/i }));
     expect(document.querySelector("iframe")).not.toBeNull();
-    await user.click(screen.getByRole("button", { name: "Photographs" }));
+    await user.click(screen.getByRole("button", { name: "Show lateral view" }));
     expect(screen.getByText("1 / 7 · Lateral")).toBeInTheDocument();
     window.history.replaceState(null, "", "/");
   });
@@ -187,11 +192,11 @@ describe("exhibit components", () => {
     );
 
     expect(screen.getByText("2 published skulls")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /SPEC-0001/ })).toHaveAttribute(
+    expect(screen.getByText("SPEC-0001").closest("a")).toHaveAttribute(
       "href",
       "/species/raccoon-dog/specimens/SPEC-0001",
     );
-    expect(screen.getByRole("link", { name: /SPEC-0002/ })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "SPEC-0002" })).toHaveAttribute(
       "aria-current",
       "page",
     );
@@ -207,11 +212,10 @@ describe("exhibit components", () => {
           selectedSpecimenId={exhibit.specimen.specimenId}
           exactSpecimen
         />
-        <MeasurementPanel
-          taxon={exhibit.taxon}
-          specimen={exhibit.specimen}
-          comparisonPrimary={comparisonPrimary}
-          comparisonOptions={comparisonOptions}
+        <MeasurementPanel taxon={exhibit.taxon} specimen={exhibit.specimen} />
+        <ScaleComparison
+          primary={comparisonPrimary}
+          options={comparisonOptions}
           defaultComparisonId={defaultComparisonId}
         />
         <CollectionRecord
@@ -234,7 +238,14 @@ describe("exhibit components", () => {
       screen
         .getByRole("heading", { name: "Skull preparation" })
         .closest("section"),
-    ).toHaveTextContent("DefleshingMacerationDuration · Not recorded");
+    ).toHaveTextContent("Maceration");
+    expect(
+      screen.queryByText("Duration · Not recorded"),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Defleshing/ })).toHaveAttribute(
+      "href",
+      "/guides/skull-preparation#defleshing",
+    );
     expect(screen.getByText("Owner").nextElementSibling).toHaveTextContent(
       "Rasmus",
     );
@@ -264,7 +275,7 @@ describe("exhibit components", () => {
 
   it("labels a location generalized to protect a threatened species (P7)", () => {
     render(
-      <CollectionRecord
+      <LocationPanel
         specimen={{
           ...exhibit.specimen,
           location: {
@@ -276,7 +287,6 @@ describe("exhibit components", () => {
             generalization: "threatened_species",
           },
         }}
-        measurementProfile="mammal"
       />,
     );
     expect(
@@ -284,6 +294,63 @@ describe("exhibit components", () => {
     ).toHaveTextContent(
       "Approximate location · generalized to about 10 km to protect the species · uncertainty radius 10,000 m",
     );
+  });
+
+  it("does not map an unlocated specimen", () => {
+    render(
+      <LocationPanel
+        specimen={{
+          ...exhibit.specimen,
+          location: {
+            ...exhibit.specimen.location,
+            latitude: null,
+            longitude: null,
+            precision: "unknown",
+          },
+        }}
+      />,
+    );
+    expect(
+      screen.queryByRole("link", { name: "View on map" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText("Coordinates").nextElementSibling,
+    ).toHaveTextContent("Not recorded");
+  });
+
+  it("searches Danish aliases and sorts by distance from the current skull length", async () => {
+    const user = userEvent.setup();
+    render(
+      <ScaleComparison
+        primary={comparisonPrimary}
+        options={comparisonOptions}
+        defaultComparisonId={defaultComparisonId}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Compare with…" }));
+    await user.selectOptions(screen.getByLabelText("Sort by"), "closest");
+    const length = comparisonPrimary.measurements.skullLength.value!;
+    const distance = (record: typeof comparisonPrimary) =>
+      Math.abs(length - record.measurements.skullLength.value!);
+    const sorted = [...comparisonOptions].sort(
+      (a, b) => distance(a) - distance(b),
+    );
+    const results = within(screen.getByRole("listbox")).getAllByRole("option");
+    sorted.forEach((record, index) => {
+      expect(results[index]).toHaveTextContent(
+        formatMeasurement(record.measurements.skullLength),
+      );
+      expect(results[index]).toHaveTextContent(
+        record.specimenId ?? record.label,
+      );
+    });
+    await user.type(
+      screen.getByRole("combobox", { name: "Search skulls" }),
+      "spaettet sael",
+    );
+    expect(
+      screen.getByRole("option", { name: /SPEC-0015/ }),
+    ).toBeInTheDocument();
   });
 
   it("renders the bird measurement profile without mammal-only rows", async () => {
@@ -353,15 +420,7 @@ describe("exhibit components", () => {
       },
     };
 
-    render(
-      <MeasurementPanel
-        taxon={birdTaxon}
-        specimen={birdSpecimen}
-        comparisonPrimary={null}
-        comparisonOptions={[]}
-        defaultComparisonId={null}
-      />,
-    );
+    render(<MeasurementPanel taxon={birdTaxon} specimen={birdSpecimen} />);
 
     expect(
       screen.getByText("Bill length").nextElementSibling,
@@ -443,7 +502,7 @@ describe("exhibit components", () => {
       screen.getByRole("link", { name: "Open full comparison →" }),
     ).toHaveAttribute("href", expect.stringContaining("%3ASPEC-0001"));
 
-    await user.click(screen.getByRole("button", { name: "Compare" }));
+    await user.click(screen.getByRole("button", { name: "Compare with…" }));
     const combobox = screen.getByRole("combobox", { name: "Search skulls" });
     await user.type(combobox, "vulpes");
     await user.keyboard("{Enter}");
@@ -482,11 +541,10 @@ describe("exhibit components", () => {
           selectedSpecimenId={exhibit.specimen.specimenId}
           exactSpecimen
         />
-        <MeasurementPanel
-          taxon={exhibit.taxon}
-          specimen={exhibit.specimen}
-          comparisonPrimary={comparisonPrimary}
-          comparisonOptions={comparisonOptions}
+        <MeasurementPanel taxon={exhibit.taxon} specimen={exhibit.specimen} />
+        <ScaleComparison
+          primary={comparisonPrimary}
+          options={comparisonOptions}
           defaultComparisonId={defaultComparisonId}
         />
         <CollectionRecord

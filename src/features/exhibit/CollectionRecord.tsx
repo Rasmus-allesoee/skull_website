@@ -1,6 +1,5 @@
 import {
   coordinateGeneralizationLabel,
-  formatCoordinate,
   formatPartialDate,
   humanizeToken,
 } from "@/domain/content/display";
@@ -9,8 +8,8 @@ import type {
   ObservationStatus,
   SpecimenRecord,
 } from "@/domain/content/types";
-
 import { AgeGuide, ConditionGuide } from "./RecordGuides";
+import { ExhibitIcon } from "./ExhibitIcon";
 
 export function CollectionRecord({
   specimen,
@@ -19,112 +18,133 @@ export function CollectionRecord({
   specimen: SpecimenRecord;
   measurementProfile: MeasurementProfile;
 }) {
-  const coordinates =
-    specimen.location.latitude !== null && specimen.location.longitude !== null
-      ? `${formatCoordinate(specimen.location.latitude, "latitude")}, ${formatCoordinate(specimen.location.longitude, "longitude")}`
-      : null;
-  const isMappable = coordinates && specimen.location.precision !== "unknown";
-
+  const {
+    ageClass,
+    ageDetail,
+    sex,
+    condition,
+    conditionDescription,
+    identification,
+  } = specimen;
   return (
-    <section className="record-panel" aria-labelledby="collection-record-title">
-      <p className="section-kicker">Metadata</p>
-      <h2 id="collection-record-title">Collection record</h2>
-      <dl className="data-list">
+    <section
+      className="spec-panel record-panel"
+      id="record"
+      aria-labelledby="collection-record-title"
+    >
+      <h2 id="collection-record-title">
+        <ExhibitIcon name="record" />
+        Collection record
+      </h2>
+      <dl className="record-facts">
         <div>
-          <dt>Specimen ID</dt>
-          <dd>{specimen.specimenId}</dd>
+          <dt>
+            <ExhibitIcon name="sex" />
+            Sex
+          </dt>
+          <dd>{humanizeToken(sex)}</dd>
         </div>
         <div>
-          <dt>Owner</dt>
+          <dt>
+            <ExhibitIcon name="age" />
+            Age
+            <AgeGuide />
+          </dt>
+          <dd>{humanizeToken(ageClass)}</dd>
+        </div>
+        <div>
+          <dt>
+            <ExhibitIcon name="condition" />
+            Condition
+            <ConditionGuide />
+          </dt>
+          <dd className="record-primary-value">{humanizeToken(condition)}</dd>
+        </div>
+      </dl>
+      {ageDetail && (
+        <p className="record-evidence">
+          <strong>Age</strong> {ageDetail}
+        </p>
+      )}
+      {conditionDescription && (
+        <p className="record-evidence">
+          <strong>Condition</strong> {conditionDescription}
+        </p>
+      )}
+      <dl className="data-list provenance">
+        <div>
+          <dt>
+            <ExhibitIcon name="owner" />
+            Owner
+          </dt>
           <dd>{specimen.ownerCredit}</dd>
         </div>
+        {specimen.contributorCredit && (
+          <div>
+            <dt>Contributor</dt>
+            <dd>{specimen.contributorCredit}</dd>
+          </div>
+        )}
         <div>
-          <dt>Acquisition source</dt>
+          <dt>
+            <ExhibitIcon name="source" />
+            Acquisition source
+          </dt>
           <dd>{humanizeToken(specimen.acquisitionSource)}</dd>
         </div>
         <div>
-          <dt>Acquisition date</dt>
+          <dt>
+            <ExhibitIcon name="calendar" />
+            Acquisition date
+          </dt>
           <dd>{formatPartialDate(specimen.acquisitionDate)}</dd>
         </div>
         <div>
-          <dt>Location</dt>
-          <dd>{specimen.location.label ?? "Not recorded"}</dd>
-        </div>
-        <div>
-          <dt>Coordinates</dt>
+          <dt>
+            <ExhibitIcon name="pin" />
+            Location
+          </dt>
           <dd>
-            {coordinates ?? "Not recorded"}
-            {coordinates ? (
+            <a href="#location">
+              {specimen.location.label ?? "Not recorded"} ↓
+            </a>
+            {specimen.location.generalization && (
               <small>
-                {specimen.location.precision === "exact"
-                  ? "Exact location"
-                  : "Approximate location"}
-                {specimen.location.generalization
-                  ? ` · ${coordinateGeneralizationLabel(specimen.location.generalization).toLowerCase()}`
-                  : ""}
-                {specimen.location.precision === "approximate" &&
-                specimen.location.uncertaintyM
-                  ? ` · uncertainty radius ${specimen.location.uncertaintyM.toLocaleString("en")} m`
-                  : ""}
+                {coordinateGeneralizationLabel(
+                  specimen.location.generalization,
+                )}
               </small>
-            ) : null}
-            {isMappable ? (
-              <a
-                className="record-map-link"
-                href={`/map?specimen=${specimen.specimenId}`}
-              >
-                View on map
-              </a>
-            ) : null}
-          </dd>
-        </div>
-        <div>
-          <dt>Sex</dt>
-          <dd>{humanizeToken(specimen.sex)}</dd>
-        </div>
-        <div>
-          <dt>Age</dt>
-          <dd>
-            <span className="record-primary-value">
-              {humanizeToken(specimen.ageClass)}
-            </span>
-            {specimen.ageDetail ? <small>{specimen.ageDetail}</small> : null}
-            <AgeGuide />
-          </dd>
-        </div>
-        <div>
-          <dt>Condition</dt>
-          <dd>
-            <span className="record-primary-value">
-              {humanizeToken(specimen.condition)}
-            </span>
-            {specimen.conditionDescription ? (
-              <small>{specimen.conditionDescription}</small>
-            ) : null}
-            <ConditionGuide />
+            )}
           </dd>
         </div>
       </dl>
-
       <details className="additional-record-data">
         <summary>Show additional recorded data</summary>
         <dl className="data-list">
           <div>
+            <dt>Identification confidence</dt>
+            <dd>{humanizeToken(identification.confidence)}</dd>
+          </div>
+          <div>
+            <dt>Identified by</dt>
+            <dd>{humanizeToken(identification.identifiedBy)}</dd>
+          </div>
+          <div>
             <dt>Pathology</dt>
             <dd>
               {formatObservation(specimen.pathology.status)}
-              {specimen.pathology.description ? (
+              {specimen.pathology.description && (
                 <small>{specimen.pathology.description}</small>
-              ) : null}
+              )}
             </dd>
           </div>
           <div>
             <dt>Trauma</dt>
             <dd>
               {formatObservation(specimen.trauma.status)}
-              {specimen.trauma.description ? (
+              {specimen.trauma.description && (
                 <small>{specimen.trauma.description}</small>
-              ) : null}
+              )}
             </dd>
           </div>
           <div>
@@ -148,7 +168,6 @@ export function CollectionRecord({
     </section>
   );
 }
-
 function formatObservation(status: ObservationStatus) {
   if (status === "not_recorded") return "Not recorded";
   return status === "yes" ? "Yes" : "No";

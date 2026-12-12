@@ -714,7 +714,7 @@ test.describe("full-quality local/published 3D pilot", () => {
       page.getByRole("link", { name: /Show 3D model/ }),
     ).toHaveAttribute("aria-current", "true");
     await page
-      .getByRole("button", { name: "Photographs", exact: true })
+      .getByRole("button", { name: "Show lateral view", exact: true })
       .click();
     await expect(page).toHaveURL(href.slice(0, -3));
     await expect(page.locator(".gallery-stage")).toBeVisible();
@@ -883,7 +883,7 @@ test.describe("full-quality local/published 3D pilot", () => {
       timeout: 15_000,
     });
     await page
-      .getByRole("button", { name: "Photographs", exact: true })
+      .getByRole("button", { name: "Show lateral view", exact: true })
       .click();
     await expect(page.locator(".gallery-model-stage iframe")).toHaveCount(0);
     await expect(page.locator(".gallery-stage")).toBeVisible();
