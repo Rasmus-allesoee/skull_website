@@ -818,7 +818,7 @@ Each gate ends with verified evidence and a local commit, following AGENTS.md §
 - Processing in ingest (done 2026-12-05) and in the future private workflow (Gate 5 reuses the worker and `cutout.ts`). No browser preview: no model is near 50 MB.
 - ~~Photo-consistency signal (section 5.3, item 4) evaluated.~~ Done 2026-12-06: adopted as the warning MEAS-PHOTO.
 
-### Gate 5 — Hosted intake, private beta
+### Gate 5 — Hosted intake, private beta (complete 2026-12-11)
 
 - ~~Services, accounts and secrets.~~ **Done 2026-12-07** ([setup record](specimen-submission-setup.md)). The owner authorized the agent to do the setup. The owner pasted the secrets the agent may not type and created the project mailbox. In place:
   - two private Blob stores in Frankfurt: production, and preview with development;
@@ -851,6 +851,7 @@ Each gate ends with verified evidence and a local commit, following AGENTS.md §
 
   The first version asked the owner for at least three production submissions, one revised and one rejected; Q9 lowered it to at most two, and the owner then chose one (2026-12-09).
 - **Production check, first finding (2026-12-11):** the owner's submission `SUB-F1X82VM1RW` reached its publication pull request, whose CI failed: 13 unit-test files and 7 browser tests were written against the collection as it stood, so any new specimen broke them. The preview could not show this, because the test repository never pushes. Every test now runs on a frozen reference collection of the 19 specimens: unit tests through the loaders, browser tests against a build of it. CI still builds the live collection (architecture section 17), so a publication needs no test edits.
+- ~~The owner's production check.~~ **Done 2026-12-11:** `SUB-F1X82VM1RW` went through the real bot check, the Gmail code, the production review repository and publication as `SPEC-0020`; the website then reported it published. Intake stays restricted to the owner until Gate 8.
 
 ### Gate 6 — Media delivery at scale (P6)
 
@@ -1082,6 +1083,7 @@ Keep this plan current during implementation:
 - 2026-12-07 — Gate 5: the branch builds a Vercel preview with intake open for that branch only. Uploads to the private store, the status page and the dispatch work there. Builds type-check without tests, and functions run in Frankfurt beside the stores. Revisions and withdrawal built; withdrawal ends when publishing starts (section 4.7), and unchanged photos carry into the next revision.
 - 2026-12-09 — Gate 5: the security review of the whole intake (section 10.5) and P7's generalization. The server now asks GBIF for the identification and its Red List category instead of trusting the browser; ingest generalizes a threatened species' community point instead of refusing it. Owner decision Q9 amended: one production submission.
 - 2026-12-11 — Gate 5 production check: the first real publication pull request failed CI because tests were written against the collection as it stood. Every test now runs on a frozen reference collection (architecture section 17).
+- 2026-12-11 — Gate 5 complete: the owner's production submission was published as `SPEC-0020` once the tests no longer depended on the collection's size.
 
 ## 20. Research references
 

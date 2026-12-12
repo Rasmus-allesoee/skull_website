@@ -120,6 +120,8 @@ Done in a different order: steps 2 and 3 on 2026-12-09, with production intake s
 
 The agent watches every run and fixes what fails. Intake stays restricted to the owner afterwards; opening it to everyone is Gate 8.
 
+**Done 2026-12-11:** the owner's `SUB-F1X82VM1RW` was published as `SPEC-0020`. Its publication pull request first failed CI, because the tests were written against the collection as it stood; every test now runs on a frozen reference collection (architecture section 17), so later publications need no test edits.
+
 ## Replacing a key
 
 Replace a key whenever it may have leaked. After changing a Vercel variable, redeploy for the change to take effect.

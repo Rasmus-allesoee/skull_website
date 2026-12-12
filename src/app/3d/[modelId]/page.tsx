@@ -15,6 +15,9 @@ function standaloneModels() {
   return getModels().filter(({ modelId }) => modelId.startsWith("MODEL-"));
 }
 
+// Every page is pre-rendered; any other address is a 404.
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return standaloneModels().map(({ modelId }) => ({ modelId }));
 }

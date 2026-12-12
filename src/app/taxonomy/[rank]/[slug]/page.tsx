@@ -19,6 +19,9 @@ interface TaxonomyPageProps {
   params: Promise<{ rank: string; slug: string }>;
 }
 
+// Every page is pre-rendered; any other address is a 404.
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return getTaxonomyStaticParams();
 }

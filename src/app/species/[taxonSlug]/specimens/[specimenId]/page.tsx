@@ -13,6 +13,9 @@ interface SpecimenPageProps {
   params: Promise<{ taxonSlug: string; specimenId: string }>;
 }
 
+// Every page is pre-rendered; any other address is a 404.
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   const collection = getCollection();
   return collection.specimens

@@ -27,6 +27,19 @@ export function getSpecimenModelParams() {
   );
 }
 
+/** The 3D pages, with the previous taxon slugs that redirect to them. */
+export function getSpecimenModelPageParams() {
+  const { taxa } = getCollection();
+  return getSpecimenModelParams().flatMap(({ taxonSlug, specimenId }) => {
+    const previous =
+      taxa.find((taxon) => taxon.slug === taxonSlug)?.previousSlugs ?? [];
+    return [taxonSlug, ...previous].map((slug) => ({
+      taxonSlug: slug,
+      specimenId,
+    }));
+  });
+}
+
 export function getModelCards() {
   const { taxa, specimens } = getCollection();
   const taxaById = new Map(taxa.map((taxon) => [taxon.taxonId, taxon]));
