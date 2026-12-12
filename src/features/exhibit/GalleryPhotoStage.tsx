@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  type ReactNode,
   type KeyboardEvent,
   type PointerEvent,
   useEffect,
@@ -10,6 +11,7 @@ import {
   useSyncExternalStore,
 } from "react";
 
+import { ExhibitIcon } from "./ExhibitIcon";
 import { canonicalViewLabels, type MediaAsset } from "@/domain/content/types";
 import {
   detailZoom,
@@ -60,6 +62,10 @@ interface GestureEventLike extends UIEvent {
   clientY: number;
 }
 
+function subscribeFullscreen(change: () => void) {
+  document.addEventListener("fullscreenchange", change);
+  return () => document.removeEventListener("fullscreenchange", change);
+}
 const noSubscription = () => () => {};
 function isApplePlatform() {
   const navigatorData = navigator as Navigator & {
@@ -89,11 +95,24 @@ export function GalleryPhotoStage({
   asset,
   commonName,
   onNavigate,
+  layoutButton,
 }: {
   asset: MediaAsset;
   commonName: string;
+  layoutButton: ReactNode;
   onNavigate: (to: GalleryNavigation) => void;
 }) {
+  const fullscreen = useSyncExternalStore(
+    subscribeFullscreen,
+    () => !!document.fullscreenElement?.classList.contains("gallery-main"),
+    () => false,
+  );
+  const available = useSyncExternalStore(
+    noSubscription,
+    () => !!document.fullscreenEnabled,
+    () => false,
+  );
+  const [denied, setDenied] = useState(false);
   const bounds = asset.subjectBounds;
   const apple = useSyncExternalStore(
     noSubscription,
@@ -461,7 +480,8 @@ export function GalleryPhotoStage({
         aria-label="Gallery controls"
       >
         <button type="button" onClick={() => onNavigate("previous")}>
-          <span aria-hidden="true">←</span> Previous
+          <span aria-hidden="true">←</span>{" "}
+          <span className="gallery-step-label">Previous</span>
         </button>
         <div className="gallery-zoom" role="group" aria-label="Zoom">
           <button
@@ -494,8 +514,29 @@ export function GalleryPhotoStage({
           </button>
         </div>
         <button type="button" onClick={() => onNavigate("next")}>
-          Next <span aria-hidden="true">→</span>
+          <span className="gallery-step-label">Next</span>{" "}
+          <span aria-hidden="true">→</span>
         </button>
+        {layoutButton}
+        {available && !denied && (
+          <button
+            className="gallery-fullscreen"
+            type="button"
+            title={fullscreen ? "Exit fullscreen" : "Fullscreen"}
+            aria-label={fullscreen ? "Exit fullscreen" : "Fullscreen"}
+            onClick={async (event) => {
+              const main = event.currentTarget.closest(".gallery-main");
+              try {
+                if (fullscreen) await document.exitFullscreen();
+                else await main?.requestFullscreen();
+              } catch {
+                setDenied(true);
+              }
+            }}
+          >
+            <ExhibitIcon name={fullscreen ? "shrink" : "fullscreen"} />
+          </button>
+        )}
       </div>
 
       <p className="gallery-hint">

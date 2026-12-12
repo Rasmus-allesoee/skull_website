@@ -1,4 +1,8 @@
 const paths = {
+  wide: "M2 5h20v14H2z M5 12h14M8 9l-3 3 3 3m8-6 3 3-3 3",
+  fullscreen: "M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6",
+  shrink: "M9 3v6H3m18 0h-6V3m0 18v-6h6M3 15h6v6",
+
   record: "M5 5h14v16H5z M9 3h6v4H9z M9 12h6m-6 4h4",
   specimen: "M3 5h14v11H3z M7 20h14V9 M6 13l3-4 3 3 2-2",
   sex: "M14 5h6v6m0-6-6 6 M16 14a5 5 0 1 1-10 0 5 5 0 0 1 10 0 M11 19v4m-3-2h6",

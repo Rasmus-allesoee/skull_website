@@ -671,6 +671,10 @@ The owner asked what "draft" meant and asked for a review of the foundation Code
 
 Both scans use the red fox controls from ADR 0015. The closed pose preserves each node's original transform. Each hinge joins the estimated centres of the two mandibular condyles after applying those transforms. The 45° limit is a shared display setting, not a measured maximum gape. The orientation aligns the cranium's transverse principal axis with Z. Calibration uses the anterior and posterior extremes of the aligned cranium and the recorded specimen length.
 
+## 17.15 Wider inspection on the specimen page (2026-12-12)
+
+Wide view moves the facts below the gallery without replacing the embedded viewer. The existing stage-width breakpoint selects the right drawer automatically. Compact settings use aligned label and control rows and matching type sizes. The turntable keeps the same dark backdrop on hover. The lateral thumbnail and previous/next controls replace the separate Photographs action.
+
 ## 18. Living-plan update procedure and change log
 
 During implementation, update this file in the same coherent change as any deviation. Do not leave abandoned instructions in the active sections and rely on chat history to correct them.

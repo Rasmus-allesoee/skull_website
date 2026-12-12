@@ -147,6 +147,9 @@ describe("exhibit components", () => {
     await user.click(screen.getByRole("button", { name: /next/i }));
     expect(screen.getByText("2 / 7 · 3D model")).toBeInTheDocument();
     expect(window.location.hash).toBe("#specimen-3d");
+    expect(
+      screen.queryByRole("button", { name: "Photographs" }),
+    ).not.toBeInTheDocument();
     expect(document.querySelector("iframe")).toBeNull();
 
     await user.click(
@@ -162,7 +165,7 @@ describe("exhibit components", () => {
     // Once loaded, the viewer returns without another load step.
     await user.click(screen.getByRole("button", { name: /previous/i }));
     expect(document.querySelector("iframe")).not.toBeNull();
-    await user.click(screen.getByRole("button", { name: "Photographs" }));
+    await user.click(screen.getByRole("button", { name: "Show lateral view" }));
     expect(screen.getByText("1 / 7 · Lateral")).toBeInTheDocument();
     window.history.replaceState(null, "", "/");
   });

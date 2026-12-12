@@ -81,6 +81,34 @@ test("switching physical specimens preserves the current scroll position", async
   await expect(page.getByText("Exact specimen record")).toBeVisible();
 });
 
+test("wide inspection keeps the photo and zoom while moving the record below", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1380, height: 900 });
+  await page.goto(specimenPath);
+  const gallery = page.locator(".gallery-stage");
+  const width = (await gallery.boundingBox())!.width;
+  await page.getByRole("button", { name: "Show dorsal view" }).click();
+  await page.getByRole("button", { name: "Zoom in" }).click();
+  const wide = page.getByRole("button", { name: "Wide view" });
+  await wide.click();
+  await expect(
+    page.getByRole("navigation", { name: "On this page" }),
+  ).toBeVisible();
+  expect((await gallery.boundingBox())!.width).toBeGreaterThan(width + 250);
+  expect((await page.locator("#record").boundingBox())!.y).toBeGreaterThan(
+    (await gallery.boundingBox())!.height,
+  );
+  await wide.click();
+  await expect(page.getByText("4 / 6 · Dorsal")).toBeVisible();
+  await expect(page.getByRole("status", { name: "Zoom level" })).toHaveText(
+    "150%",
+  );
+  await expect(
+    page.getByRole("navigation", { name: "On this page" }),
+  ).toBeHidden();
+});
+
 test("desktop gallery selects views and zooms the photograph in place", async ({
   page,
 }) => {
