@@ -526,10 +526,12 @@ test("bird measurements share numbers between views and link back to mammals", a
   const orbital = page.locator(
     '[data-diagram-id="dorsal-skull"][data-measurement-number="5"]',
   );
+  await expect(orbital.locator(".measurement-extension")).toHaveCount(1);
   await orbital.press("Enter");
   await expect(
     page.getByRole("dialog", { name: "Orbital width" }),
   ).toContainText("postorbital processes");
+  await expect(orbital.locator(".measurement-extension")).toHaveCount(1);
   await page.keyboard.press("Escape");
   await classes.getByText("Mammals").click();
   await expect(page.locator(".measurement-annotation")).toHaveCount(24);

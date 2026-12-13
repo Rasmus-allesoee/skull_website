@@ -60,6 +60,7 @@ export const measurementReferenceSourceSchema = z.strictObject({
               number: z.number().int().min(1).max(21),
               line: segmentSchema,
               extensions: z.array(segmentSchema),
+              label_leader: segmentSchema.optional(),
               label: pointSchema,
             }),
           )
@@ -239,6 +240,7 @@ export function compileMeasurementReference(options: {
       number: occurrence.number,
       line: occurrence.line,
       extensions: occurrence.extensions,
+      labelLeader: occurrence.label_leader,
       label: occurrence.label,
     })),
   }));
@@ -261,13 +263,23 @@ function validateOccurrenceGeometry(options: {
   diagnostics: Diagnostic[];
 }) {
   const { diagram, occurrence, diagnostics } = options;
-  const segments = [occurrence.line, ...occurrence.extensions];
-  for (const [index, segment] of segments.entries()) {
+  const segments: [string, MeasurementSegment][] = [
+    ["line", occurrence.line],
+    ...occurrence.extensions.map(
+      (segment, index): [string, MeasurementSegment] => [
+        `extensions.${index}`,
+        segment,
+      ],
+    ),
+  ];
+  if (occurrence.label_leader)
+    segments.push(["label_leader", occurrence.label_leader]);
+  for (const [field, segment] of segments) {
     if (segment[0] === segment[2] && segment[1] === segment[3]) {
       addGeometryDiagnostic(
         diagram.id,
         occurrence.number,
-        index === 0 ? "line" : `extensions.${index - 1}`,
+        field,
         segment,
         "Measurement segments must have two distinct endpoints",
         diagnostics,
@@ -283,7 +295,7 @@ function validateOccurrenceGeometry(options: {
       addGeometryDiagnostic(
         diagram.id,
         occurrence.number,
-        index === 0 ? "line" : `extensions.${index - 1}`,
+        field,
         segment,
         "Segment coordinates must remain inside the registered source canvas",
         diagnostics,

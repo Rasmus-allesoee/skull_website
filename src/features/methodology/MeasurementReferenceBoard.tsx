@@ -27,6 +27,8 @@ import type {
   MeasurementReference,
 } from "@/domain/methodology/types";
 
+import { MeasurementArrow, MeasurementArrowhead } from "./MeasurementArrow";
+
 type ActiveOccurrence = { diagramId: string; number: number };
 type FocusTarget = HTMLElement | SVGGElement;
 type SelectionOrigin = "diagram" | "table";
@@ -615,18 +617,7 @@ function MeasurementOverlay({
       aria-label={`${diagram.title} interactive measurement annotations`}
     >
       <defs>
-        <marker
-          id={markerId}
-          viewBox="0 0 12 12"
-          refX="11"
-          refY="6"
-          markerWidth={bird ? 5 : 6.5}
-          markerHeight={bird ? 5 : 6.5}
-          markerUnits="strokeWidth"
-          orient="auto-start-reverse"
-        >
-          <path d="M 11 6 L 1 1 L 1 11 Z" />
-        </marker>
+        <MeasurementArrowhead id={markerId} size={bird ? 5 : 6.5} />
       </defs>
       {diagram.occurrences.map((occurrence) => {
         const definition = definitions.get(occurrence.number)!;
@@ -638,6 +629,9 @@ function MeasurementOverlay({
         const extensions = selected
           ? standaloneExtensions(diagram, occurrence.number)
           : occurrence.extensions;
+        const guides = occurrence.labelLeader
+          ? [...extensions, occurrence.labelLeader]
+          : extensions;
         const radius = bird ? (birdLateral ? 78 : 60) : compactRing ? 112 : 135;
         return (
           <g
@@ -662,7 +656,7 @@ function MeasurementOverlay({
             }}
           >
             <title>{`${occurrence.number}. ${definition.name}`}</title>
-            {extensions.map((extension, index) => (
+            {guides.map((extension, index) => (
               <line
                 key={index}
                 className="measurement-extension"
@@ -673,15 +667,10 @@ function MeasurementOverlay({
                 vectorEffect="non-scaling-stroke"
               />
             ))}
-            <line
+            <MeasurementArrow
               className="measurement-line"
-              x1={occurrence.line[0]}
-              y1={occurrence.line[1]}
-              x2={occurrence.line[2]}
-              y2={occurrence.line[3]}
-              markerStart={`url(#${markerId})`}
-              markerEnd={`url(#${markerId})`}
-              vectorEffect="non-scaling-stroke"
+              line={occurrence.line}
+              markerId={markerId}
             />
             <line
               className="measurement-hit-line"

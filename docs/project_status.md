@@ -14,6 +14,7 @@
 - The Mammals and Birds links open static class views at `/methodology` and `/methodology/birds`. Both use the same keyboard, touch and table controls. Removed the small brass headings. Specimen guides, comparison links and submission field diagrams use the active profile.
 - Three SPEC-0004 WebPs carry 12 SVG annotations for nine methods. The owner’s dorsal numbers 1–6 are the starting point. Bill height, cranium height and maximum mandible length are 7–9. The [data model](content_data_model.md#measurement-methodology-reference) records the source methods and the distinction between orbital and cranium widths.
 - Checked all 22 bone contacts against the native WebP alpha boundaries, with the lateral diagram registered separately to account for its different framing. Headed Chromium review at 320–1440 px, `pnpm build:e2e` and 11 focused Chromium tests passed, including class switching without JavaScript, the bird submission journey and comparison links. Owner review of the illustrated caliper contacts is next.
+- Owner review follow-up committed locally. Standalone submission diagrams omit the bird label leaders, both classes use shafts that meet inside the arrowheads, and the two Measurements pages use a smaller gap below the breadcrumb. The build, six focused unit tests and 11 Chromium tests passed. Checked heading spacing at 390 and 1440 px and followed the Bill width link in the Compare table to the bird definition.
 
 ## 0.68 Unknown addresses answer 404 (2026-12-12)
 

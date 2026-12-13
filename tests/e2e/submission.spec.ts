@@ -521,15 +521,43 @@ test("a bird identified to family, with swapped coordinates and months, saves a 
   await page.getByLabel(/^Maximum skull length/).fill("86");
   await page.getByLabel(/^Maximum skull length/).blur();
   await expect(page.locator(".measurement-diagram-toggle")).toHaveCount(9);
-  await page
-    .getByRole("button", { name: "Where to measure bill length" })
-    .click();
+  const billToggle = page.getByRole("button", {
+    name: "Where to measure bill length",
+  });
+  await billToggle.click();
   const bill = page.locator(".measurement-diagram-panel");
   await expect(bill).toContainText("craniofacial hinge");
   await expect(bill.locator("a")).toHaveAttribute(
     "href",
     "/methodology/birds#measurement-definition-2",
   );
+  await expect(
+    bill.locator(".measurement-diagram-figure-extension"),
+  ).toHaveCount(2);
+  await billToggle.click();
+  await page.getByText("More measurements", { exact: true }).click();
+  for (const name of [
+    "bill width",
+    "bill height",
+    "orbital width",
+    "cranium width",
+    "interorbital width",
+  ]) {
+    const toggle = page.getByRole("button", {
+      name: `Where to measure ${name}`,
+      exact: true,
+    });
+    await expect(
+      toggle.locator(".measurement-diagram-figure-extension"),
+    ).toHaveCount(0);
+    await toggle.click();
+    const panel = page.locator(".measurement-diagram-panel");
+    await expect(panel).toBeVisible();
+    await expect(
+      panel.locator(".measurement-diagram-figure-extension"),
+    ).toHaveCount(0);
+    await toggle.click();
+  }
   await page.getByRole("button", { name: "Next" }).click();
 
   // 4. The new youngest age class.

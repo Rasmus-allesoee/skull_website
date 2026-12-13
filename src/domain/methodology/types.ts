@@ -24,6 +24,7 @@ export interface MeasurementOccurrence {
   number: number;
   line: MeasurementSegment;
   extensions: MeasurementSegment[];
+  labelLeader?: MeasurementSegment;
   label: MeasurementLabelPoint;
 }
 

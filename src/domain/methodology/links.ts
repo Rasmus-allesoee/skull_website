@@ -123,6 +123,7 @@ export function standaloneExtensions(
       const finish: Point = [extension[2], extension[3]];
       if (touchesLine(start) === touchesLine(finish)) continue;
       const landmark = touchesLine(start) ? finish : start;
+      if (samePoint(end, landmark)) continue;
       borrowed.push([end[0], end[1], landmark[0], landmark[1]]);
       break;
     }
