@@ -23,7 +23,10 @@ import { validatePublicMedia } from "./media";
 import type { PreparationGuide } from "../../src/domain/guides/guide";
 import { loadPreparationGuide } from "./preparation";
 import { loadHomeMedia } from "./home-media";
-import { loadMeasurementReference } from "./measurements";
+import {
+  loadBirdMeasurementReference,
+  loadMeasurementReference,
+} from "./measurements";
 import { fromRepositoryRoot } from "./paths";
 import { buildModels } from "./models";
 import { loadCanonicalRecords } from "./records";
@@ -36,6 +39,7 @@ export interface ContentBuildResult {
   mapRecordCount: number;
   mappedRecordCount: number;
   measurementReference: MeasurementReference;
+  birdMeasurementReference: MeasurementReference;
   measurementMediaBytes: number;
   homeMedia: HomeMediaManifest;
   preparationGuide: PreparationGuide;
@@ -82,6 +86,9 @@ export async function buildContent(options?: {
     options?.collection === "reference"
       ? { ...compiled, collection: toReferenceCollection(compiled.collection) }
       : compiled;
+  const birdMeasurementReference = await loadBirdMeasurementReference(
+    result.collection,
+  );
   const searchArtifact = buildCatalogSearchArtifact(result.collection);
   const mapProjection = buildMapProjection(result.collection);
   await buildModels(result.collection, options?.writeArtifact ?? false);
@@ -123,6 +130,11 @@ export async function buildContent(options?: {
       "utf8",
     );
     await writeFile(
+      path.join(generatedDirectory, "bird-measurement-reference-v1.json"),
+      `${JSON.stringify(birdMeasurementReference, null, 2)}\n`,
+      "utf8",
+    );
+    await writeFile(
       path.join(generatedDirectory, "home-media-v1.json"),
       `${JSON.stringify(homeMedia, null, 2)}\n`,
       "utf8",
@@ -136,6 +148,7 @@ export async function buildContent(options?: {
     mapRecordCount: mapProjection.records.length,
     mappedRecordCount: mapProjection.geoJson.features.length,
     measurementReference,
+    birdMeasurementReference,
     measurementMediaBytes,
     homeMedia,
     preparationGuide,

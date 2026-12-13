@@ -516,11 +516,20 @@ test("a bird identified to family, with swapped coordinates and months, saves a 
   await page.getByRole("radio", { name: "To the right →" }).check();
   await page.getByRole("button", { name: "Next" }).click();
 
-  // 3. The bird profile's measurements, with a diagram-free definition.
+  // 3. The bird profile's measurements, with the illustrated bill landmarks.
   await page.getByLabel(/^Bill length/).fill("48");
   await page.getByLabel(/^Maximum skull length/).fill("86");
   await page.getByLabel(/^Maximum skull length/).blur();
-  await expect(page.locator(".measurement-diagram-toggle")).toHaveCount(0);
+  await expect(page.locator(".measurement-diagram-toggle")).toHaveCount(9);
+  await page
+    .getByRole("button", { name: "Where to measure bill length" })
+    .click();
+  const bill = page.locator(".measurement-diagram-panel");
+  await expect(bill).toContainText("craniofacial hinge");
+  await expect(bill.locator("a")).toHaveAttribute(
+    "href",
+    "/methodology/birds#measurement-definition-2",
+  );
   await page.getByRole("button", { name: "Next" }).click();
 
   // 4. The new youngest age class.

@@ -1,10 +1,12 @@
+import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 
 import { buildContent } from "../../../scripts/lib/content";
 
 describe("measurement reference compiler", () => {
-  it("links 21 definitions to five diagrams and every registered occurrence", async () => {
-    const { measurementReference } = await buildContent();
+  it("links both classes to their registered views and landmarks", async () => {
+    const { measurementReference, birdMeasurementReference } =
+      await buildContent();
     expect(
       measurementReference.definitions.map(({ number }) => number),
     ).toEqual(Array.from({ length: 21 }, (_, index) => index + 1));
@@ -44,5 +46,37 @@ describe("measurement reference compiler", () => {
     )!;
     expect(mandibularToothrow.line[2]).toBe(3913);
     expect(mandibularToothrow.extensions).toEqual([[1198, 1514, 1198, 2110]]);
+
+    expect(
+      birdMeasurementReference.definitions.map(({ number }) => number),
+    ).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(birdMeasurementReference.occurrenceCount).toBe(12);
+    // Native WebP coordinates. Lengths use offset dashed guides, widths and
+    // bill height touch the bone directly. A recrop can break either kind.
+    for (const diagram of birdMeasurementReference.diagrams) {
+      expect(diagram.publicPath).toContain("/SPEC-0004/");
+      const alpha = await sharp(`public${diagram.publicPath}`)
+        .extractChannel("alpha")
+        .raw()
+        .toBuffer();
+      for (const { number, line, extensions } of diagram.occurrences) {
+        const points: [number, number][] = [3, 4, 5, 6, 7].includes(number)
+          ? [
+              [line[0], line[1]],
+              [line[2], line[3]],
+            ]
+          : extensions.map(([, , x, y]) => [x, y]);
+        for (const [x, y] of points) {
+          const label = `${diagram.id} #${number} (${x},${y})`;
+          const width = diagram.coordinateWidth;
+          const pixel = y * width + x;
+          expect(alpha[pixel], label).toBeGreaterThanOrEqual(128);
+          const bordersBackground = [-width, width, -1, 1].some(
+            (offset) => alpha[pixel + offset]! < 128,
+          );
+          expect(bordersBackground, label).toBe(true);
+        }
+      }
+    }
   }, 60_000);
 });

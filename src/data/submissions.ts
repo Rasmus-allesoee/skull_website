@@ -3,9 +3,6 @@ import path from "node:path";
 
 import { getCollection } from "@/data/collection";
 import { getMeasurementReference } from "@/data/measurements";
-import { measurementDefinitions } from "@/domain/content/types";
-import { methodologyDefinitionNumbers } from "@/domain/methodology/links";
-import type { MethodologyDefinitions } from "@/domain/methodology/links";
 import { parseRulesConfig } from "@/domain/submissions/config";
 import { collectionTaxaFromCollection } from "@/domain/submissions/identification";
 import type { PickerTaxon } from "@/domain/submissions/identification";
@@ -60,24 +57,14 @@ export function getSubmissionFormData() {
     "submission-photo-fingerprints-v1.json",
   ) as PublishedPhotoFingerprints;
 
-  const reference = getMeasurementReference();
-  const methodologyDefinitions: MethodologyDefinitions = {};
-  for (const [key, number] of Object.entries(methodologyDefinitionNumbers)) {
-    const definition = reference.definitions.find(
-      (entry) => entry.number === number,
-    );
-    if (definition && key in measurementDefinitions) {
-      methodologyDefinitions[key as keyof typeof measurementDefinitions] =
-        definition.description;
-    }
-  }
-
   return {
     config,
     pickerTaxa,
     ranges,
     publishedPhotos,
-    methodologyDefinitions,
-    methodologyDiagrams: reference.diagrams,
+    references: {
+      mammal: getMeasurementReference(),
+      bird: getMeasurementReference("bird"),
+    },
   };
 }

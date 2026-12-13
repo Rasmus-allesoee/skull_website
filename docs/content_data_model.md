@@ -43,7 +43,7 @@ Compiled JSON, search indexes, and GeoJSON are generated views. They are never e
 ### Spreadsheet views and other CSV files
 
 - `pnpm content:table` writes `.generated/tables/taxa.csv` and `.generated/tables/specimens.csv`: one row per record, columns in flat field order, with every derived missing value spelled out. They are ignored, read-only views, written as UTF-8 with BOM and CRLF; leading formula characters are neutralized while negative numbers stay numeric. They are never imported back.
-- The remaining canonical CSV, `content/methodology/measurement-definitions.csv`, is UTF-8 with a single header row and LF line endings, and its header order is validated exactly.
+- Both definition CSVs in `content/methodology/` use UTF-8, LF line endings and the same validated header order.
 - The `/compare` download is a derived, user-selected export rather than a new
   canonical CSV. It emits original source measurement column names and numeric
   values, with a measured/approximate status, in long or wide form; blanks are
@@ -219,7 +219,7 @@ All numeric values are non-negative decimal numbers in canonical units. A source
 | `maxillary_canine_length_mm` | mm | Mammal | Exposed/defined upper-canine measurement |
 | `mandibular_canine_length_mm` | mm | Mammal | Exposed/defined lower-canine measurement |
 | `cranium_height_mm` | mm | Bird | Approved vertical cranium-height record |
-| `orbital_width_mm` | mm | Bird | Recorded transverse orbit width |
+| `orbital_width_mm` | mm | Bird | Span across the outer tips of both postorbital processes |
 | `bill_length_mm` | mm | Bird | Approved bill-length landmark pair |
 | `bill_width_mm` | mm | Bird | Approved transverse bill-width record |
 | `bill_height_mm` | mm | Bird | Approved vertical bill-height record |
@@ -232,7 +232,7 @@ Profile rules:
 - Mammal primary presentation uses maximum length/width/height, cranium width, maximum mandible length, and prepared mass. Bird primary presentation uses maximum length, bill length/width/height, cranium width/height, orbital width, maximum mandible length, and prepared mass. Less central applicable values remain progressively disclosed.
 - `body_mass_g` remains biological context shared by all profiles and is not confused with prepared skull mass.
 
-These landmark names are executable field labels, not a complete anatomical protocol. Exact landmark illustrations and reproducible measurement instructions still require owner-supplied real-skull imagery plus cited methodology review.
+The illustrated reference below defines the landmarks used in each class.
 
 ### Rights, credit, and notes
 
@@ -464,7 +464,9 @@ Preparation media lives in `content/guides/preparation-media.json`: eighteen sta
 
 - `content/methodology/measurement-definitions.csv` is the canonical 21-row definition source for `/methodology`, with the exact ordered headers `Number`, `Measurement`, and `Exact landmarks / method`.
 - `content/methodology/measurement-reference.json` owns five stable diagram IDs, public media declarations, original canvas dimensions, one non-destructive in-bounds presentation viewport per diagram, and 24 independently addressable SVG occurrences. Definition numbers are unique; occurrences may repeat a number across distinct views.
-- Build validation requires definitions 1–21 exactly once, at least one occurrence for every definition, one definition for every occurrence, unique per-view numbers, non-zero in-bounds geometry and viewports, explicit credit/rights, and five declared WebP derivatives. Source verification additionally covers the owner-corrected lateral and mandible dashed guides.
+- Mammal build validation requires definitions 1–21 exactly once, at least one occurrence for every definition, one definition for every occurrence, unique per-view numbers, non-zero in-bounds geometry and viewports, explicit credit/rights, and five declared WebP derivatives. Source verification additionally covers the owner-corrected lateral and mandible dashed guides.
+- `bird-measurement-definitions.csv` and `bird-measurement-reference.json` in the same directory own the nine numbered bird methods and 12 occurrences on SPEC-0004. Compilation resolves each view from the specimen’s media, checks the native dimensions and rights, and enforces the same geometry and definition checks with numbers 1–9. The three JPEGs in ignored `agent_context/measurement_page/annotated/` supply the positions. Dorsal numbers 1–6 are retained. Lateral 3, 4 and 5 become 7, 8 and 9. The separate mandible’s 1 becomes 9. Coordinates refer to the public WebPs, especially for the differently framed lateral view.
+- The bird methods describe exposed bone and the caliper directions in those illustrations. Orbital width (5) spans the paired postorbital tips. Cranium width (6) is the posterior breadth at ear level. Mandible length (9) uses the axial projection in the supplied views. Comparison image calibration uses a separate landmark span. Method references are [Lebedel, M1–M8 and M20tot](https://www.oniris-nantes.fr/fileadmin/Etude/CAC/numero8/Lebe__del_C_C8.pdf#page=24) and [Mourer-Chauviré et al., Table 6](https://pdfs.semanticscholar.org/e7c8/a4fd0e934d7afa5b831640c7aa6b966058f0.pdf#page=24).
 - This reference model defines terminology and illustrated landmarks; it does not add or migrate specimen measurement values and never changes the specimen-record profile contract.
 - The profile-specific specimen guide remains the concise index of stored fields. A shared label does not by itself prove that a legacy stored value followed every more detailed landmark shown on `/methodology`; value-level reconciliation remains part of the audited migration when source evidence requires it.
 - Source-only parentheticals have been removed from the published definition descriptions; any future source attribution remains owner-provided context until it is promoted to a reviewed citation record. Do not invent URLs, authors, or stronger protocol claims without reviewed sources.
@@ -494,7 +496,7 @@ Preparation media lives in `content/guides/preparation-media.json`: eighteen sta
 - Lateral is mandatory. Missing optional views generate authoring warnings; unexpected view tokens are errors.
 - Every asset resolves to a specimen and has alt text, credit, rights, dimensions, and deterministic sort order.
 
-Methodology reference derivatives use stable diagram IDs under `public/media/methodology/`. They preserve the registered source aspect ratio, transparency, and sRGB pixels; strip EXIF/IPTC/XMP; stay within the 1200–3200 px longest-edge contract and 5 MB per-file budget; and are validated against the canonical methodology declaration. Their coordinate system remains the original raw/annotated canvas rather than the smaller public pixel dimensions; the declared presentation viewport crops only layout-time empty canvas and never rewrites the derivative.
+Mammal methodology reference derivatives use stable diagram IDs under `public/media/methodology/`. They preserve the registered source aspect ratio, transparency, and sRGB pixels; strip EXIF/IPTC/XMP; stay within the 1200–3200 px longest-edge contract and 5 MB per-file budget; and are validated against the canonical methodology declaration. Their coordinate system remains the original raw/annotated canvas rather than the smaller public pixel dimensions; the declared presentation viewport crops only layout-time empty canvas and never rewrites the derivative.
 
 Home editorial derivatives use stable IDs and declared paths under `public/media/home/`. The 3D models thumbnail uses an annotated wide render and a magnified render of the actual European hare scan. Its composite PNG master stays in ignored maintenance context. The owner-authorized Home thumbnail sources remain ignored staging input; `pnpm media:process:home` accepts the reviewed JPEG/PNG sources, normalizes orientation, converts to sRGB, fits each image inside a 1200 px longest edge without stretching or cropping, and strips EXIF/GPS/ICC/IPTC/XMP. Normal content and media validation checks all declared derivatives and generates the typed Home manifest; the browser never reads the source files or `agent_context`.
 

@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "source_note": "The diagrams show the exposed bone of Gavia sp. (SPEC-0004). A retained keratin sheath can extend beyond the bony tip. Check which surface was measured before comparing bills.",
+  "specimen_id": "SPEC-0004",
+  "diagrams": [
+    {
+      "id": "lateral-skull",
+      "view": "lateral",
+      "title": "Lateral skull and mandible",
+      "coordinate_width": 3200,
+      "coordinate_height": 2133,
+      "viewport": [30, 180, 3070, 1700],
+      "occurrences": [
+        {
+          "number": 1,
+          "line": [374, 360, 2897, 360],
+          "extensions": [
+            [374, 360, 374, 1010],
+            [2897, 360, 2897, 1290]
+          ],
+          "label": [1635, 360]
+        },
+        {
+          "number": 2,
+          "line": [1595, 680, 2897, 680],
+          "extensions": [[1595, 680, 1595, 1021]],
+          "label": [2246, 680]
+        },
+        {
+          "number": 7,
+          "line": [1595, 1021, 1595, 1255],
+          "extensions": [[1595, 1140, 1780, 919]],
+          "label": [1820, 870]
+        },
+        {
+          "number": 8,
+          "line": [196, 661, 196, 1154],
+          "extensions": [
+            [196, 661, 614, 661],
+            [196, 1154, 580, 1154]
+          ],
+          "label": [196, 907]
+        },
+        {
+          "number": 9,
+          "line": [392, 1700, 2856, 1700],
+          "extensions": [
+            [392, 1700, 392, 1326],
+            [2856, 1700, 2856, 1292]
+          ],
+          "label": [1625, 1700]
+        }
+      ]
+    },
+    {
+      "id": "dorsal-skull",
+      "view": "dorsal",
+      "title": "Dorsal skull",
+      "coordinate_width": 3200,
+      "coordinate_height": 2133,
+      "viewport": [735, 0, 1720, 2133],
+      "occurrences": [
+        {
+          "number": 1,
+          "line": [2270, 141, 2270, 1998],
+          "extensions": [
+            [2270, 141, 1547, 141],
+            [2270, 1998, 1561, 1998]
+          ],
+          "label": [2270, 1069]
+        },
+        {
+          "number": 2,
+          "line": [1960, 141, 1960, 1165],
+          "extensions": [[1960, 1165, 1692, 1165]],
+          "label": [1960, 653]
+        },
+        {
+          "number": 3,
+          "line": [1413, 1165, 1692, 1165],
+          "extensions": [[1413, 1165, 1060, 1165]],
+          "label": [1000, 1165]
+        },
+        {
+          "number": 4,
+          "line": [1460, 1270, 1651, 1270],
+          "extensions": [[1460, 1270, 905, 1270]],
+          "label": [845, 1270]
+        },
+        {
+          "number": 5,
+          "line": [1282, 1600, 1836, 1600],
+          "extensions": [[1282, 1600, 1060, 1600]],
+          "label": [1000, 1600]
+        },
+        {
+          "number": 6,
+          "line": [1308, 1760, 1813, 1760],
+          "extensions": [[1308, 1760, 1060, 1760]],
+          "label": [1000, 1760]
+        }
+      ]
+    },
+    {
+      "id": "mandible-dorsal",
+      "view": "mandible-dorsal",
+      "title": "Mandible (dorsal view)",
+      "coordinate_width": 3200,
+      "coordinate_height": 2182,
+      "viewport": [845, 44, 1720, 2133],
+      "occurrences": [
+        {
+          "number": 9,
+          "line": [2020, 200, 2020, 2065],
+          "extensions": [
+            [2020, 200, 1562, 200],
+            [2020, 2065, 1490, 2065]
+          ],
+          "label": [2020, 1132]
+        }
+      ]
+    }
+  ]
+}

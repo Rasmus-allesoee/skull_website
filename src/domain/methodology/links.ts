@@ -1,15 +1,15 @@
-import type { measurementDefinitions } from "@/domain/content/types";
+import type {
+  measurementDefinitions,
+  MeasurementProfile,
+} from "@/domain/content/types";
 
 import type { MeasurementDiagram, MeasurementSegment } from "./types";
 
-/**
- * The `/methodology` definition number for each measurement that has a
- * reviewed mammal definition and diagram. Bird measurements have none yet
- * (submission plan section 18, content dependency).
- */
-export const methodologyDefinitionNumbers: Partial<
+type DefinitionNumbers = Partial<
   Record<keyof typeof measurementDefinitions, number>
-> = {
+>;
+
+export const methodologyDefinitionNumbers: DefinitionNumbers = {
   skullLength: 1,
   condylobasalLength: 2,
   maxillaryToothRowLength: 3,
@@ -27,19 +27,30 @@ export const methodologyDefinitionNumbers: Partial<
   mandibularCanineLength: 21,
 };
 
+export const birdDefinitionNumbers: DefinitionNumbers = {
+  skullLength: 1,
+  billLength: 2,
+  billWidth: 3,
+  interorbitalWidth: 4,
+  orbitalWidth: 5,
+  craniumWidth: 6,
+  billHeight: 7,
+  craniumHeight: 8,
+  mandibleLength: 9,
+};
+
 export function methodologyHref(
   key: keyof typeof measurementDefinitions | null,
+  profile: MeasurementProfile | null,
 ): string {
-  const number = key ? methodologyDefinitionNumbers[key] : undefined;
+  const bird = profile === "bird";
+  const path = bird ? "/methodology/birds" : "/methodology";
+  const numbers = bird ? birdDefinitionNumbers : methodologyDefinitionNumbers;
+  const number = key ? numbers[key] : undefined;
   return number
-    ? `/methodology#measurement-definition-${number}`
-    : "/methodology#measurement-table-title";
+    ? `${path}#measurement-definition-${number}`
+    : `${path}#measurement-table-title`;
 }
-
-/** Reviewed definition text by measurement, for the submission form's ⓘ. */
-export type MethodologyDefinitions = Partial<
-  Record<keyof typeof measurementDefinitions, string>
->;
 
 /**
  * The diagram that shows a measurement best: skull length and condylobasal

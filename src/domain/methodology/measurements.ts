@@ -69,6 +69,17 @@ export const measurementReferenceSourceSchema = z.strictObject({
     .length(5),
 });
 
+const birdDiagramSchema =
+  measurementReferenceSourceSchema.shape.diagrams.element
+    .omit({ public_path: true, alt: true, credit: true, rights: true })
+    .extend({ view: z.enum(["lateral", "dorsal", "mandible-dorsal"]) });
+
+export const birdReferenceSourceSchema =
+  measurementReferenceSourceSchema.extend({
+    specimen_id: z.literal("SPEC-0004"),
+    diagrams: z.array(birdDiagramSchema).length(3),
+  });
+
 export type MeasurementDefinitionRow = z.infer<
   typeof measurementDefinitionRowSchema
 >;
@@ -79,14 +90,21 @@ export type MeasurementReferenceSource = z.infer<
 export function compileMeasurementReference(options: {
   definitions: ParsedRow<MeasurementDefinitionRow>[];
   source: MeasurementReferenceSource;
+  profile?: "bird" | "mammal";
 }): MeasurementReference {
   const { definitions: rows, source } = options;
+  const bird = options.profile === "bird";
+  const prefix = bird ? "bird-" : "";
+  const definitionCount = bird ? 9 : 21;
   const diagnostics: Diagnostic[] = [];
   const definitionNumbers = rows.map((row) => row.data.Number);
   const duplicateDefinitions = definitionNumbers.filter(
     (number, index) => definitionNumbers.indexOf(number) !== index,
   );
-  const expectedNumbers = Array.from({ length: 21 }, (_, index) => index + 1);
+  const expectedNumbers = Array.from(
+    { length: definitionCount },
+    (_, index) => index + 1,
+  );
 
   if (
     rows.length !== expectedNumbers.length ||
@@ -96,8 +114,8 @@ export function compileMeasurementReference(options: {
       source: "content/methodology/measurement-definitions.csv",
       field: "Number",
       value: definitionNumbers,
-      rule: "Measurement definitions must contain every number from 1 through 21 exactly once",
-      suggestion: "Restore the complete reviewed 21-row measurement source.",
+      rule: `Measurement definitions must contain every number from 1 through ${definitionCount} exactly once`,
+      suggestion: "Restore the complete measurement source.",
     });
   }
   if (duplicateDefinitions.length > 0) {
@@ -190,7 +208,13 @@ export function compileMeasurementReference(options: {
   if (diagnostics.length > 0) {
     throw new ValidationError(
       "Measurement reference validation failed",
-      diagnostics,
+      diagnostics.map((diagnostic) => ({
+        ...diagnostic,
+        source: diagnostic.source.replace(
+          "methodology/",
+          `methodology/${prefix}`,
+        ),
+      })),
     );
   }
 

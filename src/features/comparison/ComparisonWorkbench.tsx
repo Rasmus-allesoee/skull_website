@@ -21,10 +21,7 @@ import type {
   SkullComparisonRecord,
   SkullComparisonView,
 } from "@/domain/comparison/types";
-import type {
-  ComparisonMeasurementKey,
-  Measurement,
-} from "@/domain/content/types";
+import type { Measurement } from "@/domain/content/types";
 import { methodologyHref } from "@/domain/methodology/links";
 
 import {
@@ -1040,7 +1037,14 @@ function ComparisonTable({
             return (
               <tr key={row.key}>
                 <th scope="row">
-                  <Link href={getMethodologyHref(primaryKey)}>{row.label}</Link>
+                  <Link
+                    href={methodologyHref(
+                      primaryKey,
+                      primary.measurementProfile,
+                    )}
+                  >
+                    {row.label}
+                  </Link>
                 </th>
                 {selected.map((record) => {
                   const key = getComparisonRowMeasurementKey(
@@ -1113,10 +1117,6 @@ function formatComparisonMeasurement(measurement: Measurement) {
     maximumFractionDigits: 2,
   }).format(measurement.value ?? 0);
   return `${measurement.status === "approximate" ? "~" : ""}${value} ${measurement.unit}`;
-}
-
-function getMethodologyHref(key: ComparisonMeasurementKey | null) {
-  return methodologyHref(key);
 }
 
 function formatViewLabel(view: SkullComparisonView["view"]) {

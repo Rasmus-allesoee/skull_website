@@ -170,7 +170,8 @@ export const measurementDefinitions = {
   orbitalWidth: {
     label: "Orbital width",
     unit: "mm",
-    description: "The recorded transverse width of the orbit.",
+    description:
+      "The span between the outer tips of the left and right postorbital processes.",
     profiles: ["bird"],
   },
 } as const;

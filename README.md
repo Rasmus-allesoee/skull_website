@@ -4,7 +4,7 @@ Skull Collection is a visual-first online natural-history museum for animal skul
 
 **Current milestone:** v1.1.0 is released at <https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.1.0> and deployed at <https://skullwebsite-xi.vercel.app>. It adds the standalone `/compare` workbench and the owner-approved preparation-guide refinement; the exact tag target and verification evidence are recorded in [docs/project_status.md](docs/project_status.md).
 
-Start at `/`, browse the catalog at `/species`, compare calibrated skull views at `/compare`, explore public specimen locations at `/map`, inspect the measurement reference at `/methodology`, open the full beginner preparation guide at `/guides/skull-preparation`, or follow the static taxonomy from `/taxonomy/class/mammals` or `/taxonomy/class/birds`. The specimen submission form is at `/contribute/submit` (not linked from navigation). While hosted intake is closed (`SUBMISSIONS_OPEN` unset or `closed`) it saves a `.zip` for `pnpm submissions:ingest`. With `SUBMISSIONS_OPEN=open` or `owner` it confirms the email with a code and sends the submission, and `/contribute/status` shows its progress. Locally, intake uses ignored `.staging/intake-local/`, Cloudflare's Turnstile test keys and a code shown on the page. Published taxon displays include `/species/raccoon-dog` and `/species/razorbill`; exact physical records use nested URLs such as `/species/harbour-seal/specimens/SPEC-0013`.
+Start at `/`, browse the catalog at `/species`, compare calibrated skull views at `/compare`, explore public specimen locations at `/map`, switch between mammal (`/methodology`) and bird (`/methodology/birds`) measurement diagrams, open the full beginner preparation guide at `/guides/skull-preparation`, or follow the static taxonomy from `/taxonomy/class/mammals` or `/taxonomy/class/birds`. The specimen submission form is at `/contribute/submit` (not linked from navigation). While hosted intake is closed (`SUBMISSIONS_OPEN` unset or `closed`) it saves a `.zip` for `pnpm submissions:ingest`. With `SUBMISSIONS_OPEN=open` or `owner` it confirms the email with a code and sends the submission, and `/contribute/status` shows its progress. Locally, intake uses ignored `.staging/intake-local/`, Cloudflare's Turnstile test keys and a code shown on the page. Published taxon displays include `/species/raccoon-dog` and `/species/razorbill`; exact physical records use nested URLs such as `/species/harbour-seal/specimens/SPEC-0013`.
 
 ## Project principles
 
@@ -99,7 +99,7 @@ On macOS, find the computer's active LAN IPv4 address (commonly with `ipconfig g
 | `pnpm media:stage:phase3.1` | Copy the explicit 104-image Phase 3.1 review map from ignored local sources into ignored canonical staging names |
 | `pnpm media:process` | Build and validate public sRGB WebP derivatives from canonical staged PNGs |
 | `pnpm media:process:reference` | Rebuild a declared public comparison-reference WebP from its ignored local source |
-| `pnpm media:verify:methodology-sources` | Verify all five annotated/raw measurement pairs, identity registration, and encoded overlay positions |
+| `pnpm media:verify:methodology-sources` | Verify all five mammal annotated/raw measurement pairs, identity registration, and encoded overlay positions |
 | `pnpm media:process:methodology` | Rebuild and validate the five metadata-stripped measurement-reference WebPs from ignored raw sources |
 | `pnpm media:process:home` | Rebuild and validate the owner-authorized metadata-stripped Home thumbnail WebPs from ignored staging |
 | `pnpm content:table` | Write read-only spreadsheet views of every taxon and specimen record to ignored `.generated/tables/` |
@@ -206,7 +206,7 @@ The canonical content system includes:
 - `content/specimens/{specimen-id}.json`, one file per physical specimen, for record source, identification certainty, provenance, measurements, condition, observation fields, preparation, and rights. A file states only what is recorded; omitted fields mean "not recorded" ([content data model](docs/content_data_model.md) section 3). `pnpm content:table` writes read-only spreadsheet views to `.generated/tables/`;
 - `content/submissions/rules-config.json` for the reviewed thresholds of the specimen submission rules ([content data model](docs/content_data_model.md) section 20);
 - `content/references/*.json` for reviewed comparison-reference identity, measurements, orientation, asset metadata, and approximate-value semantics;
-- `content/methodology/measurement-definitions.csv` and `measurement-reference.json` for the 21 definition rows and registered five-view overlay/media model;
+- `content/methodology/measurement-definitions.csv` and `measurement-reference.json` for 21 mammal definitions and five views. The corresponding `bird-` files define nine measurements on three existing SPEC-0004 images, verified during content compilation;
 - `content/home/home-media.json` for the owner-authorized Home-only thumbnail derivative declarations;
 - review-gated MDX for future cited editorial profiles and guides; and
 - `public/media/specimens/` for validated derivatives named `{specimen-id}__{view}.webp`, `public/media/references/` for validated comparison assets, `public/media/methodology/` for the five unannotated reference derivatives, and `public/media/home/` for declared Home editorial media.

@@ -492,5 +492,45 @@ test("measurement definitions and figures remain useful without JavaScript", asy
   await expect(
     page.getByText("Maxillary canine length", { exact: true }),
   ).toBeVisible();
+  await page.getByRole("link", { name: "Birds", exact: true }).click();
+  await expect(page.locator(".measurement-figure")).toHaveCount(3);
+  await expect(
+    page.locator(".measurement-reference-table tbody tr"),
+  ).toHaveCount(9);
   await context.close();
+});
+
+test("bird measurements share numbers between views and link back to mammals", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/methodology");
+  const classes = page.getByRole("navigation", { name: "Measurement class" });
+  await classes.getByText("Birds").click();
+  await expect(classes.getByText("Birds")).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expect(page.locator(".measurement-annotation")).toHaveCount(12);
+  await expect(
+    page.locator('.measurement-diagram-stage > img[src*="SPEC-0004"]'),
+  ).toHaveCount(3);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(375);
+  await page.locator('[data-measurement-row="9"] button').click();
+  await expect(
+    page.locator('[data-measurement-number="9"][data-selected="true"]'),
+  ).toHaveCount(2);
+  await page.keyboard.press("Escape");
+  const orbital = page.locator(
+    '[data-diagram-id="dorsal-skull"][data-measurement-number="5"]',
+  );
+  await orbital.press("Enter");
+  await expect(
+    page.getByRole("dialog", { name: "Orbital width" }),
+  ).toContainText("postorbital processes");
+  await page.keyboard.press("Escape");
+  await classes.getByText("Mammals").click();
+  await expect(page.locator(".measurement-annotation")).toHaveCount(24);
 });
