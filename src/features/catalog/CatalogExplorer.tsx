@@ -1,13 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 
-import {
-  taxonomyHref,
-  type CatalogModel,
-  type TaxonomyNode,
-} from "@/domain/catalog/queries";
+import { type CatalogModel, type TaxonomyNode } from "@/domain/catalog/queries";
 import { humanizeToken } from "@/domain/content/display";
 import {
   catalogSearchArtifactVersion,
@@ -37,6 +32,7 @@ import {
   FamilyGroupedTaxonGallery,
 } from "./FamilyGroupedTaxonGallery";
 import {
+  catalogGroup,
   catalogStateIsActive,
   defaultCatalogState,
   normalizeCatalogState,
@@ -73,6 +69,8 @@ export function CatalogExplorer({
   const [taxonomyOpen, setTaxonomyOpen] = useState(false);
   const searchEngineRef = useRef<Promise<CatalogSearchEngine> | null>(null);
   const taxonomyTriggerRef = useRef<HTMLButtonElement>(null);
+  const controlsRef = useRef<HTMLElement>(null);
+  const workspaceRef = useRef<HTMLDivElement>(null);
   const filterTriggerRef = useRef<HTMLButtonElement>(null);
   const searchTaxonMeta = useMemo<CatalogSearchTaxonMeta[]>(
     () =>
@@ -95,6 +93,18 @@ export function CatalogExplorer({
       window.clearTimeout(initialize);
       window.removeEventListener("popstate", restore);
     };
+  }, []);
+
+  useEffect(() => {
+    const controls = controlsRef.current!;
+    const observer = new ResizeObserver(() => {
+      workspaceRef.current?.style.setProperty(
+        "--controls-height",
+        `${controls.offsetHeight}px`,
+      );
+    });
+    observer.observe(controls);
+    return () => observer.disconnect();
   }, []);
 
   const loadSearchEngine = useCallback(async () => {
@@ -239,21 +249,28 @@ export function CatalogExplorer({
       ? state.sort
       : undefined;
 
-  const selectTaxonomyNode = (node: TaxonomyNode) => {
-    if (node.rank === "class") {
-      commitState({ ...state, classSlug: node.slug, scope: null });
-    } else {
-      commitState({
-        ...state,
-        classSlug: null,
-        scope: { rank: node.rank, slug: node.slug },
-      });
-    }
+  const closeTaxonomy = useCallback(() => {
+    setTaxonomyOpen(false);
+    taxonomyTriggerRef.current?.focus({ preventScroll: true });
+  }, []);
+
+  const selectTaxonomyNode = (node: CatalogScope) => {
+    const active =
+      node.rank === "class"
+        ? state.classSlug === node.slug
+        : state.scope?.rank === node.rank && state.scope.slug === node.slug;
+    commitState({
+      ...state,
+      ...(active ? { classSlug: null, scope: null } : catalogGroup(node)),
+    });
+    if (taxonomyOpen && window.matchMedia("(max-width: 64rem)").matches)
+      closeTaxonomy();
   };
 
   return (
     <>
       <section
+        ref={controlsRef}
         id="catalog-search"
         className="catalog-control-region"
         aria-label="Catalog controls"
@@ -279,8 +296,7 @@ export function CatalogExplorer({
                 commitState({
                   ...state,
                   query: "",
-                  classSlug: scope.rank === "class" ? scope.slug : null,
-                  scope: scope.rank === "class" ? null : scope,
+                  ...catalogGroup(scope),
                 });
               } else {
                 const model = state.modelsOnly
@@ -448,8 +464,8 @@ export function CatalogExplorer({
                     })
                   }
                 >
-                  <option value="browse">Family groups</option>
                   <option value="common-name">Common name</option>
+                  <option value="browse">Family groups</option>
                   <option value="scientific-name">Scientific name</option>
                   <option value="skull-length">Skull length</option>
                   <option value="skull-mass">Skull mass</option>
@@ -520,23 +536,18 @@ export function CatalogExplorer({
       </section>
 
       <div
+        ref={workspaceRef}
         className={`catalog-workspace ${taxonomyOpen ? "taxonomy-is-open" : ""}`}
       >
-        <CatalogTaxonomyDrawer
-          branches={catalog.taxonomyBrowserTree}
-          open={taxonomyOpen}
-          selectedScope={state.scope}
-          classSlug={state.classSlug}
-          openerRef={taxonomyTriggerRef}
-          onClose={() => setTaxonomyOpen(false)}
-          onSelect={(node) => {
-            selectTaxonomyNode(node);
-            if (window.matchMedia("(max-width: 64rem)").matches) {
-              setTaxonomyOpen(false);
-              taxonomyTriggerRef.current?.focus();
-            }
-          }}
-        />
+        {taxonomyOpen && (
+          <CatalogTaxonomyDrawer
+            branches={catalog.taxonomyBrowserTree}
+            selectedScope={state.scope}
+            classSlug={state.classSlug}
+            onClose={closeTaxonomy}
+            onSelect={selectTaxonomyNode}
+          />
+        )}
 
         <section
           id="catalog-results"
@@ -606,6 +617,7 @@ export function CatalogExplorer({
                 metricSpecimens={filtered.taxonMetricSpecimens}
                 measurementSort={measurementSort}
                 direction={state.direction}
+                onSelectFamily={selectTaxonomyNode}
               />
             ) : (
               <TaxonCardGrid
@@ -623,6 +635,7 @@ export function CatalogExplorer({
             <FamilyGroupedSpecimenGallery
               cards={filtered.specimens}
               direction={state.direction}
+              onSelectFamily={selectTaxonomyNode}
               modelsOnly={state.modelsOnly}
             />
           ) : (
@@ -684,11 +697,11 @@ function ActiveStateChips({
       onChange({ ...state, ...filters }),
     ),
   );
-  if (state.sort !== "browse") {
+  if (state.sort !== defaultCatalogState.sort) {
     chips.push({
       key: "sort",
       label: `Sorted: ${sortDisplayName(state.sort)}`,
-      clear: () => onChange({ ...state, sort: "browse" }),
+      clear: () => onChange({ ...state, sort: defaultCatalogState.sort }),
     });
   }
   if (state.direction !== "ascending") {
@@ -699,17 +712,7 @@ function ActiveStateChips({
     });
   }
 
-  return (
-    <CatalogStateChips chips={chips}>
-      {selectedScopeNode ? (
-        <Link
-          href={taxonomyHref(selectedScopeNode.rank, selectedScopeNode.slug)}
-        >
-          Open {selectedScopeNode.rank} page
-        </Link>
-      ) : null}
-    </CatalogStateChips>
-  );
+  return <CatalogStateChips chips={chips} />;
 }
 
 function resultHeading(state: CatalogState): string {

@@ -4,11 +4,13 @@ import {
   groupSpecimenCardsByFamily,
   groupTaxonCardsByFamily,
   taxonomyHref,
+  type TaxonomyNodeRef,
   type SortDirection,
   type SpecimenCardRecord,
   type TaxonCardRecord,
 } from "@/domain/catalog/queries";
 
+import { FilterControlIcon } from "./CatalogControlIcons";
 import { SpecimenCard, TaxonCardGrid } from "./CatalogCards";
 import type {
   SpeciesMatchSummary,
@@ -26,6 +28,7 @@ export function FamilyGroupedTaxonGallery({
   modelSpecimens,
   modelsOnly = false,
   direction = "ascending",
+  onSelectFamily,
 }: {
   cards: TaxonCardRecord[];
   matchSummaries?: Record<string, SpeciesMatchSummary>;
@@ -36,28 +39,22 @@ export function FamilyGroupedTaxonGallery({
   modelSpecimens?: Record<string, SpecimenCardRecord | null>;
   modelsOnly?: boolean;
   direction?: SortDirection;
+  onSelectFamily?: (node: TaxonomyNodeRef) => void;
 }) {
   return (
     <div className="family-gallery-groups">
       {groupTaxonCardsByFamily(cards, direction).map((group) => {
-        const label = group.family?.name ?? "Family not recorded";
         const headingId = `family-gallery-${group.family?.slug ?? "unrecorded"}`;
         return (
           <section
             key={group.family?.slug ?? "unrecorded"}
             aria-labelledby={headingId}
           >
-            <header className="family-gallery-heading">
-              <div>
-                <p>Family</p>
-                <h3 id={headingId}>{label}</h3>
-              </div>
-              {group.family ? (
-                <Link href={taxonomyHref("family", group.family.slug)}>
-                  Open family →
-                </Link>
-              ) : null}
-            </header>
+            <FamilyHeading
+              id={headingId}
+              family={group.family}
+              onSelect={onSelectFamily}
+            />
             <TaxonCardGrid
               cards={group.cards}
               matchSummaries={matchSummaries}
@@ -78,33 +75,28 @@ export function FamilyGroupedTaxonGallery({
 export function FamilyGroupedSpecimenGallery({
   cards,
   direction = "ascending",
+  onSelectFamily,
   modelsOnly = false,
 }: {
   cards: SpecimenCardRecord[];
   direction?: SortDirection;
+  onSelectFamily?: (node: TaxonomyNodeRef) => void;
   modelsOnly?: boolean;
 }) {
   return (
     <div className="family-gallery-groups">
       {groupSpecimenCardsByFamily(cards, direction).map((group) => {
-        const label = group.family?.name ?? "Family not recorded";
         const headingId = `specimen-family-gallery-${group.family?.slug ?? "unrecorded"}`;
         return (
           <section
             key={group.family?.slug ?? "unrecorded"}
             aria-labelledby={headingId}
           >
-            <header className="family-gallery-heading">
-              <div>
-                <p>Family</p>
-                <h3 id={headingId}>{label}</h3>
-              </div>
-              {group.family ? (
-                <Link href={taxonomyHref("family", group.family.slug)}>
-                  Open family →
-                </Link>
-              ) : null}
-            </header>
+            <FamilyHeading
+              id={headingId}
+              family={group.family}
+              onSelect={onSelectFamily}
+            />
             <div className="catalog-grid">
               {group.cards.map((card) => (
                 <SpecimenCard
@@ -118,5 +110,38 @@ export function FamilyGroupedSpecimenGallery({
         );
       })}
     </div>
+  );
+}
+
+function FamilyHeading({
+  id,
+  family,
+  onSelect,
+}: {
+  id: string;
+  family: TaxonomyNodeRef | null;
+  onSelect?: (node: TaxonomyNodeRef) => void;
+}) {
+  const name = family?.name ?? "Family not recorded";
+  return (
+    <header className="family-gallery-heading">
+      <h3 id={id}>
+        {family && onSelect ? (
+          <button
+            type="button"
+            onClick={() => onSelect(family)}
+            title={`Toggle family filter · ${name}`}
+          >
+            {name}
+            <FilterControlIcon />
+          </button>
+        ) : (
+          name
+        )}
+      </h3>
+      {family && !onSelect && (
+        <Link href={taxonomyHref("family", family.slug)}>Open family →</Link>
+      )}
+    </header>
   );
 }

@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { ScientificIdentification } from "@/components/ScientificIdentification";
 import { getTaxonLineage, taxonomyHref } from "@/domain/catalog/queries";
+import { catalogGroupHref } from "@/features/catalog/catalogState";
 import type { TaxonRecord } from "@/domain/content/types";
 
 export function TaxonomyBreadcrumb({
@@ -24,9 +25,15 @@ export function TaxonomyBreadcrumb({
         </li>
         {ranks.map((rank) => (
           <li key={`${rank.rank}:${rank.slug}`}>
-            <BreadcrumbLink href={taxonomyHref(rank.rank, rank.slug)}>
+            <BreadcrumbLink
+              className="breadcrumb-group"
+              href={catalogGroupHref(rank)}
+            >
               {rank.name}
             </BreadcrumbLink>
+            <noscript>
+              <a href={taxonomyHref(rank.rank, rank.slug)}>{rank.name}</a>
+            </noscript>
           </li>
         ))}
         <li aria-current={specimenId ? undefined : "page"}>

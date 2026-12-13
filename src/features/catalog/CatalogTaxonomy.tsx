@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type RefObject } from "react";
+import { useLayoutEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 
 import {
@@ -10,130 +10,131 @@ import {
 } from "@/domain/catalog/queries";
 import { formatScientificIdentification } from "@/domain/content/display";
 
+import { ClassIcon, ResetControlIcon } from "./CatalogControlIcons";
 import type { CatalogScope } from "./catalogState";
 
 export function CatalogTaxonomyDrawer({
   branches,
-  open,
   selectedScope,
   classSlug,
-  openerRef,
   onClose,
   onSelect,
 }: {
   branches: CatalogTaxonomyBranch[];
-  open: boolean;
   selectedScope: CatalogScope | null;
   classSlug: string | null;
-  openerRef: RefObject<HTMLButtonElement | null>;
   onClose: () => void;
   onSelect: (node: TaxonomyNode) => void;
 }) {
   const headingId = useId();
-  const drawerRef = useRef<HTMLElement>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
-  const [expanded, setExpanded] = useState<Set<string>>(
-    () => new Set(branches.map((branch) => nodeKey(branch.node))),
-  );
-
-  useEffect(() => {
-    if (!open) return;
-    closeRef.current?.focus();
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        onClose();
-        openerRef.current?.focus();
-      }
+  const drawerRef = useRef<HTMLDialogElement>(null);
+  const [expanded, setExpanded] = useState(() => {
+    const keys = new Set(branches.map(({ node }) => nodeKey(node)));
+    // A group reached by search or breadcrumb should be visible on opening.
+    function reveal(branch: CatalogTaxonomyBranch): boolean {
       if (
-        event.key === "Tab" &&
-        window.matchMedia("(max-width: 64rem)").matches
+        selectedScope &&
+        (nodeKey(branch.node) === nodeKey(selectedScope) ||
+          branch.children.some(reveal))
       ) {
-        keepFocusInside(event, drawerRef.current);
+        keys.add(nodeKey(branch.node));
+        return true;
       }
-    };
-    document.addEventListener("keydown", closeOnEscape);
-    return () => document.removeEventListener("keydown", closeOnEscape);
-  }, [onClose, open, openerRef]);
+      return false;
+    }
+    branches.some(reveal);
+    return keys;
+  });
 
-  if (!open) return null;
+  useLayoutEffect(() => {
+    const drawer = drawerRef.current!;
+    const narrow = window.matchMedia("(max-width: 64rem)");
+    function present() {
+      drawer.close();
+      if (narrow.matches) drawer.showModal();
+      else drawer.show();
+      drawer
+        .querySelector<HTMLElement>(".catalog-taxonomy-close")
+        ?.focus({ preventScroll: true });
+    }
+    present();
+    narrow.addEventListener("change", present);
+    function escape(event: KeyboardEvent) {
+      if (
+        event.key === "Escape" &&
+        !event.defaultPrevented &&
+        !document.querySelector(":modal, :popover-open")
+      )
+        onClose();
+    }
+    document.addEventListener("keydown", escape);
+    return () => {
+      narrow.removeEventListener("change", present);
+      document.removeEventListener("keydown", escape);
+      drawer.close();
+    };
+  }, [onClose]);
 
   return (
-    <>
-      <button
-        className="catalog-taxonomy-scrim"
-        type="button"
-        aria-label="Close taxonomy drawer"
-        onClick={() => {
-          onClose();
-          openerRef.current?.focus();
-        }}
-      />
-      <aside
-        ref={drawerRef}
-        className="catalog-taxonomy-drawer"
-        aria-labelledby={headingId}
-        aria-modal={
-          typeof window === "undefined"
-            ? undefined
-            : window.matchMedia("(max-width: 64rem)").matches
-        }
-        role="dialog"
-      >
-        <header>
-          <div>
-            <p className="card-overline">Systematic browsing</p>
-            <h2 id={headingId}>Browse taxonomy</h2>
-            <p>Filter the catalog or open a stable taxonomy page.</p>
-          </div>
-          <div className="catalog-taxonomy-header-actions">
-            <button
-              type="button"
-              className="catalog-taxonomy-reset"
-              title="Collapse all taxonomy branches"
-              onClick={() => setExpanded(new Set())}
-            >
-              Reset
-            </button>
-            <button
-              ref={closeRef}
-              type="button"
-              className="dialog-close"
-              onClick={() => {
-                onClose();
-                openerRef.current?.focus();
+    <dialog
+      ref={drawerRef}
+      className="catalog-taxonomy-drawer"
+      aria-labelledby={headingId}
+      onCancel={onClose}
+      onClick={(event) => {
+        if (event.currentTarget === event.target) onClose();
+      }}
+    >
+      <header>
+        <h2 id={headingId}>Browse taxonomy</h2>
+        <button
+          type="button"
+          className="catalog-taxonomy-reset"
+          title="Collapse all taxonomy branches"
+          disabled={expanded.size === 0}
+          onClick={() => setExpanded(new Set())}
+        >
+          <ResetControlIcon /> Reset
+        </button>
+        <button
+          type="button"
+          className="catalog-taxonomy-close"
+          aria-label="Close taxonomy drawer"
+          onClick={onClose}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            className="catalog-control-icon"
+            aria-hidden="true"
+          >
+            <path d="m6 6 12 12M6 18 18 6" />
+          </svg>
+        </button>
+      </header>
+      <nav aria-label="Published collection taxonomy">
+        <ul className="catalog-taxonomy-list">
+          {branches.map((branch) => (
+            <TaxonomyBranch
+              key={nodeKey(branch.node)}
+              branch={branch}
+              expanded={expanded}
+              selectedScope={selectedScope}
+              classSlug={classSlug}
+              onToggle={(node) => {
+                setExpanded((current) => {
+                  const next = new Set(current);
+                  const key = nodeKey(node);
+                  if (next.has(key)) next.delete(key);
+                  else next.add(key);
+                  return next;
+                });
               }}
-            >
-              <span aria-hidden="true">×</span>
-              <span className="visually-hidden">Close taxonomy drawer</span>
-            </button>
-          </div>
-        </header>
-        <nav aria-label="Published collection taxonomy">
-          <ul className="catalog-taxonomy-list">
-            {branches.map((branch) => (
-              <TaxonomyBranch
-                key={nodeKey(branch.node)}
-                branch={branch}
-                expanded={expanded}
-                selectedScope={selectedScope}
-                classSlug={classSlug}
-                onToggle={(node) => {
-                  setExpanded((current) => {
-                    const next = new Set(current);
-                    const key = nodeKey(node);
-                    if (next.has(key)) next.delete(key);
-                    else next.add(key);
-                    return next;
-                  });
-                }}
-                onSelect={onSelect}
-              />
-            ))}
-          </ul>
-        </nav>
-      </aside>
-    </>
+              onSelect={onSelect}
+            />
+          ))}
+        </ul>
+      </nav>
+    </dialog>
   );
 }
 
@@ -186,7 +187,7 @@ function TaxonomyBranch({
 
   return (
     <li>
-      <div className="catalog-taxonomy-node">
+      <div className="catalog-taxonomy-node" data-rank={branch.node.rank}>
         {hasChildren ? (
           <button
             type="button"
@@ -195,7 +196,13 @@ function TaxonomyBranch({
             aria-controls={childId}
             onClick={() => onToggle(branch.node)}
           >
-            <span aria-hidden="true">{isExpanded ? "−" : "+"}</span>
+            <svg
+              viewBox="0 0 24 24"
+              className="catalog-control-icon"
+              aria-hidden="true"
+            >
+              <path d="m9 6 6 6-6 6" />
+            </svg>
             <span className="visually-hidden">
               {isExpanded ? "Collapse" : "Expand"} {branch.node.name}
             </span>
@@ -207,20 +214,21 @@ function TaxonomyBranch({
           type="button"
           className="catalog-taxonomy-filter"
           aria-pressed={selected}
+          title={`${selected ? "Clear" : "Filter by"} ${branch.node.rank} · ${branch.node.name}`}
           onClick={() => onSelect(branch.node)}
         >
+          {branch.node.rank === "class" && (
+            <ClassIcon slug={branch.node.slug} />
+          )}
           <span>{branch.node.name}</span>
+          <span className="taxonomy-rank" aria-hidden="true">
+            {branch.node.rank}
+          </span>
           <small>
             {branch.node.taxonCount}{" "}
             {branch.node.taxonCount === 1 ? "taxon" : "taxa"}
           </small>
         </button>
-        <Link
-          href={taxonomyHref(branch.node.rank, branch.node.slug)}
-          aria-label={`Open ${branch.node.name} ${branch.node.rank} page`}
-        >
-          Open
-        </Link>
       </div>
       {hasChildren ? (
         <ul id={childId} hidden={!isExpanded}>
@@ -275,25 +283,6 @@ function FallbackBranch({ branch }: { branch: CatalogTaxonomyBranch }) {
   );
 }
 
-function nodeKey(node: TaxonomyNode): string {
+function nodeKey(node: CatalogScope): string {
   return `${node.rank}:${node.slug}`;
-}
-
-function keepFocusInside(event: KeyboardEvent, container: HTMLElement | null) {
-  if (!container) return;
-  const focusable = [
-    ...container.querySelectorAll<HTMLElement>(
-      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
-    ),
-  ].filter((element) => !element.hidden);
-  const first = focusable[0];
-  const last = focusable.at(-1);
-  if (!first || !last) return;
-  if (event.shiftKey && document.activeElement === first) {
-    event.preventDefault();
-    last.focus();
-  } else if (!event.shiftKey && document.activeElement === last) {
-    event.preventDefault();
-    first.focus();
-  }
 }

@@ -130,7 +130,7 @@ Target: no more than three meaningful interactions from entry to a specimen disp
 
 1. Choose a class such as Mammalia or Aves.
 2. Open the catalog taxonomy drawer or its no-JavaScript nested-list alternative.
-3. Filter the grid at class/order/family/genus level, or explicitly open the corresponding stable rank landing.
+3. Filter the grid by class, order, family or genus. Without JavaScript, the list opens static rank pages.
 4. Select a taxon card or, when needed, open its compact physical-specimen chooser.
 
 The hierarchy, ordinary list, and gallery remain separate but synchronized through the same canonical records and routes: structure supports orientation; images support recognition.
@@ -182,12 +182,12 @@ The combined Phase 3.2/4 implementation makes `/species` the operational collect
 
 - A compact heading and sticky control region put the first lateral-image result row within the normal 1440 × 900 desktop viewport.
 - The labelled combobox searches scientific, English, Danish, ASCII-folded, alias, taxonomy, and specimen-ID fields. Suggestions are grouped as ranks, taxa, and physical specimens, retain display spelling, show canonical lateral thumbnails where available, announce status, support Arrow/Escape/Enter and touch, and offer honest loading/error/no-match states.
-- Choosing a taxon opens its canonical display; choosing a specimen opens its exact nested display; choosing a higher rank filters the catalog and exposes a separate stable rank-page link.
+- Choosing a taxon or a specimen opens its display. Rank suggestions, family headings and the taxonomy drawer filter in place. Exhibit breadcrumbs open the catalog with that group selected.
 - Species mode returns one taxon card when any linked specimen matches and reports matching specimen count plus recorded ranges. Specimen mode returns every matching physical record with immutable ID, maximum length, prepared mass, and concise location/date wording.
 - Compact All classes/Mammalia/Aves presets, the responsive taxonomy drawer, controlled-value facets (sex, age, condition, defleshing), and maximum-length/prepared-mass ranges all query the same canonical records. Unknown/non-applicable measurements are excluded only while a numeric range is active and are never zero.
-- The taxonomy component is a closed-by-default sticky sidebar at wide widths and focus-trapped drawer at narrow widths. Its semantic class → order → family → genus → taxon list has explicit expand/collapse, filter, and stable-route actions; a native `<details>` list remains available without JavaScript.
+- The taxonomy component is a closed-by-default sticky sidebar at wide widths and focus-trapped drawer at narrow widths. Its semantic class → order → family → genus → taxon list separates the expansion control from the rank filter. Taxon links open the exhibit. A native `<details>` list preserves rank and taxon links without JavaScript.
 - Meaningful state is encoded as `q`, `mode`, `class`, `scope`, controlled-value filters, numeric bounds, `sort`, and `direction`; it restores on direct load, reload, back, and forward. Transient panel open state is intentionally not serialized.
-- Family groups works in both result modes and remains selected when the visitor switches mode. Explicit common/scientific/numeric sorts flatten the results globally, and every sort has an ascending/descending direction. In Species mode, numeric sorts rank each taxon by its largest recorded matching specimen and use that identified specimen as the visible exact-linked representative. Unknown measurements remain last in either direction.
+- Common name is the default in a continuous grid. Family groups works in both result modes and remains selected when the visitor switches mode. Explicit common/scientific/numeric sorts flatten the results globally, and every sort has an ascending/descending direction. In Species mode, numeric sorts rank each taxon by its largest recorded matching specimen and use that identified specimen as the visible exact-linked representative. Unknown measurements remain last in either direction.
 - Results retain the lateral-image-led three/two/one-column grid, scientific/English/Danish labels, explicit uncertainty, and compact multi-specimen chooser with exact links.
 - Applied state appears as individually removable chips plus Clear all. Empty results explain measurement exclusion and offer clear/switch-mode recovery.
 - The default cards and complete taxonomy links remain in statically prerendered HTML. Search code/data load only after a query is entered. Pagination or virtualization remains unnecessary at 15 taxa/18 specimens.
@@ -268,7 +268,7 @@ The combined Phase 3.2/4 implementation makes `/species` the operational collect
 - Index taxon, taxonomic-rank, and specimen documents separately.
 - Rank exact scientific/common/specimen-ID matches above prefix, curated alias or synonym, fuzzy match, and profile text.
 - Normalize case, punctuation, whitespace, and diacritics for matching while preserving original display text.
-- Selecting a rank suggestion filters the catalog and exposes an explicit rank-page link; selecting a taxon or specimen opens its exact display.
+- Selecting a rank suggestion filters the catalog. Taxon and specimen suggestions open the corresponding display.
 
 ### Taxonomy and uncertainty
 

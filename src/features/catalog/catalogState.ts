@@ -50,7 +50,7 @@ export const defaultCatalogState: CatalogState = {
   lengthMax: null,
   massMin: null,
   massMax: null,
-  sort: "browse",
+  sort: "common-name",
   direction: "ascending",
 };
 
@@ -79,7 +79,7 @@ export function parseCatalogState(search: string): CatalogState {
     massMax: parseNumber(parameters.get("massMax")),
     sort: catalogSorts.includes(sort as CatalogViewSort)
       ? (sort as CatalogViewSort)
-      : "browse",
+      : defaultCatalogState.sort,
     direction: catalogSortDirections.includes(direction as SortDirection)
       ? (direction as SortDirection)
       : "ascending",
@@ -125,7 +125,8 @@ export function serializeCatalogState(state: CatalogState): string {
   setNumber(parameters, "lengthMax", normalized.lengthMax);
   setNumber(parameters, "massMin", normalized.massMin);
   setNumber(parameters, "massMax", normalized.massMax);
-  if (normalized.sort !== "browse") parameters.set("sort", normalized.sort);
+  if (normalized.sort !== defaultCatalogState.sort)
+    parameters.set("sort", normalized.sort);
   if (normalized.direction !== "ascending") {
     parameters.set("direction", normalized.direction);
   }
@@ -210,4 +211,14 @@ function setNumber(
   value: number | null,
 ) {
   if (value !== null) parameters.set(key, String(value));
+}
+
+export function catalogGroup(scope: CatalogScope) {
+  return scope.rank === "class"
+    ? { classSlug: scope.slug, scope: null }
+    : { classSlug: null, scope: { rank: scope.rank, slug: scope.slug } };
+}
+
+export function catalogGroupHref(scope: CatalogScope) {
+  return `/species?${serializeCatalogState({ ...defaultCatalogState, ...catalogGroup(scope) })}`;
 }

@@ -64,7 +64,7 @@ export function serializeMapState(state: MapState): string {
     serializeCatalogState({
       ...normalized,
       mode: "species",
-      sort: "browse",
+      sort: defaultCatalogState.sort,
       direction: "ascending",
     }),
   );

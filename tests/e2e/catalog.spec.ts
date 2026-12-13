@@ -25,6 +25,7 @@ test("catalog-first layout reaches a responsive three-column collection grid in 
     .evaluate((card) => card.getBoundingClientRect().top);
   expect(firstCardTop).toBeLessThan(900);
 
+  await page.getByLabel("Sort").selectOption("browse");
   const mustelidaeCards = page
     .getByRole("region", { name: "Mustelidae" })
     .locator(".taxon-card");
@@ -435,7 +436,7 @@ test("combobox keyboard selection filters a higher rank and opens an exact speci
   await expectCatalogCount(page, "3 taxa");
   await expect(
     page.getByRole("link", { name: "Open family page" }),
-  ).toHaveAttribute("href", "/taxonomy/family/mustelidae");
+  ).toHaveCount(0);
 
   await search.fill("SPEC-0013");
   await expect(listbox).toBeVisible();
@@ -695,11 +696,35 @@ test("the one canonical taxonomy drawer filters the grid, preserves route parity
   await expectCatalogCount(page, "3 taxa");
   await expect(
     drawer.getByRole("link", { name: "Open Mustelidae family page" }),
-  ).toHaveAttribute("href", "/taxonomy/family/mustelidae");
+  ).toHaveCount(0);
 
+  await expect(
+    drawer.getByRole("button", { name: "Mustelidae 3 taxa" }),
+  ).toHaveAttribute("aria-pressed", "true");
   await page.keyboard.press("Escape");
   await expect(drawer).not.toBeVisible();
   await expect(opener).toBeFocused();
+});
+
+test("taxonomic breadcrumbs open the filtered catalog and reveal the group in the tree", async ({
+  page,
+}) => {
+  await page.goto("/species/raccoon-dog/specimens/SPEC-0001");
+  const path = page.getByRole("navigation", { name: "Taxonomic breadcrumb" });
+  await expect(path.getByRole("link", { name: "Mammalia" })).toHaveAttribute(
+    "href",
+    "/species?class=mammals",
+  );
+  await path.getByRole("link", { name: "Canidae" }).click();
+  await expect(page).toHaveURL(/scope=family%3Acanidae/);
+  await expectCatalogCount(page, "2 taxa");
+  await page.getByRole("button", { name: "Browse taxonomy" }).click();
+  const panel = page.getByRole("dialog", { name: "Browse taxonomy" });
+  await expect(
+    panel.getByRole("button", { name: "Canidae 2 taxa" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await panel.getByRole("button", { name: "Canidae 2 taxa" }).click();
+  await expect(page).toHaveURL("/species");
 });
 
 test("mobile, effective 200 percent reflow, reduced motion, forced colors, and transient panels remain accessible", async ({

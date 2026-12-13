@@ -1,12 +1,25 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  catalogGroupHref,
   defaultCatalogState,
   parseCatalogState,
   serializeCatalogState,
 } from "./catalogState";
 
 describe("catalog URL state", () => {
+  it("starts with common names and preserves explicit family sections and rank links", () => {
+    expect(parseCatalogState("").sort).toBe("common-name");
+    expect(serializeCatalogState(parseCatalogState("?sort=browse"))).toBe(
+      "sort=browse",
+    );
+    expect(catalogGroupHref({ rank: "class", slug: "birds" })).toBe(
+      "/species?class=birds",
+    );
+    expect(catalogGroupHref({ rank: "family", slug: "canidae" })).toBe(
+      "/species?scope=family%3Acanidae",
+    );
+  });
   it("restores model availability with other filters and omits inactive defaults", () => {
     const state = parseCatalogState("?mode=specimens&models=1&sex=male");
     expect(state.modelsOnly).toBe(true);

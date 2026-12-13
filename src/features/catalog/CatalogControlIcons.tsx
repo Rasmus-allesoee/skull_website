@@ -111,3 +111,23 @@ export function FacetIcon({ name }: { name: FacetIconName }) {
     </svg>
   );
 }
+
+/** Side profiles keep the two class shortcuts recognizable at small sizes. */
+export function ClassIcon({ slug }: { slug: string }) {
+  if (slug !== "mammals" && slug !== "birds") return null;
+  return (
+    <svg viewBox="0 0 28 24" className="catalog-class-icon" aria-hidden="true">
+      {slug === "birds" ? (
+        <>
+          <path d="M2 19c4-3 5-6 7-11 1-3 3-5 7-5s6 2 7 5l4 2-5 1c-1 4-6 5-8 10M6 17c4-3 6-4 9-4-1 4-4 6-8 6" />
+          <circle cx="18" cy="8" r="1" fill="currentColor" />
+        </>
+      ) : (
+        <>
+          <path d="M2 20c1-5 3-9 7-12L8 2l6 4 5-3-1 5 3 4 5 2-2 4-7 1-2 3M8 16l2-3M20 15l4 1" />
+          <path d="m15 11 2 1" strokeWidth="2.4" />
+        </>
+      )}
+    </svg>
+  );
+}

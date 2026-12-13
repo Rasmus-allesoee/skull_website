@@ -16,8 +16,7 @@ import {
 
 /**
  * URL state for `/3d`. It shares the Species catalog's parameter names
- * (`q`, the filter facets and ranges, `sort`, `direction`), but sorts the
- * flat model grid by name by default rather than in family groups.
+ * (`q`, the filter facets and ranges, `sort`, `direction`), and excludes family groups.
  */
 export const modelCatalogSorts = [
   "common-name",
