@@ -491,6 +491,7 @@ Preparation media lives in `content/guides/preparation-media.json`: eighteen sta
 - Each asset records `cutout_source`: `curator`, `contributor`, or `automatic`. An automatic cut-out also records `cutout_method` as `method@version`; other sources must not. `quality: "non_standard"` marks a photo the curator accepted outside the photo guide; omitted quality is `standard`. Asset credit and rights come from the specimen record's `media_credit` and `media_rights`.
 - No common names, scientific names, spaces, Danish letters, or mutable slugs in filenames.
 - The processing command converts to sRGB, normalizes orientation, strips metadata, validates transparency and dimensions, calculates subject bounds, and writes a maximum 3200 px transparent WebP at quality 90/alpha 100.
+- For the current SPEC-0007 ventral WebP only, bounds use alpha above 50 instead of 8 to ignore faint residue along the right and lower margins. The 885 × 1,800 px frame starts at (1,131, 149). The catalog, gallery and reviewed height-based comparison share it. Recheck this exception if the derivative changes.
 - Lateral is mandatory. Missing optional views generate authoring warnings; unexpected view tokens are errors.
 - Every asset resolves to a specimen and has alt text, credit, rights, dimensions, and deterministic sort order.
 

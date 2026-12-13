@@ -1,12 +1,20 @@
 # Project status
 
-**Snapshot date:** 2026-12-13 (catalog redesign on `agent/species-catalog-redesign`, v1.2.0 released; specimen submission system on `main` with production intake open to the owner only; Gates 0–5 complete and closed; Gate 6 is next and not started)
+**Snapshot date:** 2026-12-13 (v1.2.0 released; bird measurements on `agent/bird-measurements`; specimen submission system on `main` with production intake open to the owner only; Gates 0–5 complete and closed; Gate 6 is next and not started)
 
 **Current phase:** v1.2.0 is released from `main`. It adds the specimen 3D viewer, the `/3d` catalog and five published scans, the compact live filter panel, in-place photograph zoom, the catalog refinements, the Dependabot updates and the WCAG 2.5.3 label-in-name fixes.
 
 **Overall state:** The released baseline is [v1.2.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.2.0) at `6d986d5b1003c78fc112afb39c9bd6c5f7165eed` (merge of #43). #37 (`4457c4a`) brought in the dependency updates. Model files are served from `https://skull-collection-models.skull-collection.workers.dev`. Local verification uses Node 24.18.0 and pnpm 11.21.0.
 
+**Catalog branch:** The local Species and 3D catalog work on `agent/species-catalog-redesign` remains separate from the bird measurement commits. See the [catalog checkpoints](#species-catalog-redesign-2026-12-13).
+
 **Next action:** Gate 5 of the [specimen submission plan](plans/specimen-submission-system.md) is complete (2026-12-11): the owner's production submission `SUB-F1X82VM1RW` was published as `SPEC-0020` through the whole hosted path (section 0.64). Production intake stays open to the owner only (`SUBMISSIONS_OPEN=owner`), so the owner can add the collection's own specimens through the form; opening it to everyone is Gate 8, after Gate 6 (media delivery off the image-transformation cap) and Gate 7 (the `/contribute` page and its header link, guides, privacy notice and contributor terms). **Gate 6 is the next job and is not started** (owner, 2026-12-12); start it only when the owner asks. Follow-ups: the 20 Dependabot alerts from Gate 5's own dependencies, which the owner deferred until Gate 5 was done (section 0.63); and, before the 31st published specimen, how Home's field shows them all, since its three arrangements of ten cover only 30 (`src/data/home.ts`). Still open: real-phone timing of the photo checker (plan limit 15 s a photo) and real-phone GPU evidence for the 3D viewer (3D plan section 17.13). The documentation restructure stays queued until every submission gate is done.
+
+## 0.68 Unknown addresses answer 404 (2026-12-12)
+
+- **Cause:** all six dynamic page types (species, specimen, specimen 3D, its embed, standalone 3D and taxonomy) rendered unknown addresses on request, and the page functions on Vercel do not contain `.generated`, so production answered 500. `next start` hides this, because the files are on disk.
+- **Fix:** every dynamic page sets `dynamicParams = false` (architecture section 4). The build already pre-renders every published address, so anything else is a 404 without running a function. Specimen 3D pages now also pre-render the redirects from a taxon's previous slugs, as the species and specimen pages did; no taxon has a previous slug today. `src/app/dynamicPages.test.ts` holds every present and future dynamic page to the rule, and `tests/e2e/release.spec.ts` checks the 404 page.
+- **Verification:** `pnpm check` (549 tests) and `pnpm build` pass. The build served from a folder without `.generated`, as on Vercel: the home, species, specimen, specimen 3D and taxonomy pages tried answer 200, and an unknown address of each of the six types answers 404 with the not-found page.
 
 ## Species catalog redesign (2026-12-13)
 
@@ -16,11 +24,10 @@
 - `pnpm check` passed (551 unit tests, five invalid fixtures, four existing optional frontal-view warnings). The first browser run found that rapid photo changes queued offscreen requests ahead of search. Alternate images now mount within 120 px of the viewport, and card links avoid speculative prefetch. Two geometry checks now measure the usable width excluding scrollbars. Focused lint, format and 41 catalog unit tests passed, followed by `pnpm build:e2e` and 26 passing headed Chromium checks (23 + 3). Coverage includes responsive layout, photo changes, keyboard, axe, no JavaScript, history, chooser, rank links, map isolation and 3D discovery through viewer activation.
 - `pnpm build` passed for all 20 specimens. In the local production build all 37 rank URLs returned HTTP 200. Searching SPEC-0020 returned that individual’s exact link, lateral photograph and Compare action. At 1440 × 696, Medium showed four complete cards in either mode. At 1440 × 900 the species grid showed 12 complete cards in Small, eight in Medium and three in Large. Checked down to 320 px in Chromium. Next is owner review of the local branch. No push, pull request or deployment.
 
-## 0.68 Unknown addresses answer 404 (2026-12-12)
+### Hare ventral framing
 
-- **Cause:** all six dynamic page types (species, specimen, specimen 3D, its embed, standalone 3D and taxonomy) rendered unknown addresses on request, and the page functions on Vercel do not contain `.generated`, so production answered 500. `next start` hides this, because the files are on disk.
-- **Fix:** every dynamic page sets `dynamicParams = false` (architecture section 4). The build already pre-renders every published address, so anything else is a 404 without running a function. Specimen 3D pages now also pre-render the redirects from a taxon's previous slugs, as the species and specimen pages did; no taxon has a previous slug today. `src/app/dynamicPages.test.ts` holds every present and future dynamic page to the rule, and `tests/e2e/release.spec.ts` checks the 404 page.
-- **Verification:** `pnpm check` (549 tests) and `pnpm build` pass. The build served from a folder without `.generated`, as on Vercel: the home, species, specimen, specimen 3D and taxonomy pages tried answer 200, and an unknown address of each of the six types answers 404 with the not-found page.
+- Committed locally on the catalog branch. The owner selected one corrected frame across the catalog, gallery and comparison. The compiler ignores the faint patch at the bottom right on this view alone. The shared span is 1,800 px instead of 1,984 px. The WebP, 98 mm length and height-based calibration rule are unchanged.
+- Inspected the alpha channel, verified the centered photo in Chromium, and checked the frame and calibration in the content compiler test. The full collection compiled with the four known optional frontal-view warnings. Next is review alongside the shared card styling.
 
 ## 0.67 Gallery inspection follow-up (2026-12-12)
 

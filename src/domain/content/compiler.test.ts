@@ -21,6 +21,16 @@ describe("content compiler", () => {
     const { warnings } = content;
     // Later publications must not change these expectations.
     const collection = toReferenceCollection(content.collection);
+    const hare = collection.media.find(
+      (asset) => asset.specimenId === "SPEC-0007" && asset.view === "ventral",
+    );
+    expect(hare?.subjectBounds).toEqual({
+      x: 1131,
+      y: 149,
+      width: 885,
+      height: 1800,
+    });
+    expect(hare?.comparisonCalibration?.pixelSpan).toBe(1800);
     const taxon = collection.taxa[0]!;
     const specimen = collection.specimens[0]!;
 
