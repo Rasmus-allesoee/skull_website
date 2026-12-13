@@ -411,12 +411,6 @@ export function ComparisonWorkbench({
     <>
       <header className="compare-heading">
         <div>
-          <nav aria-label="Breadcrumb">
-            <Link href="/">Home</Link>
-            <span aria-hidden="true">/</span>
-            <span aria-current="page">Compare skulls</span>
-          </nav>
-          <p className="eyebrow">Comparison workbench</p>
           <h1>Compare skulls</h1>
           <p>
             Arrange calibrated skull views and compare their recorded

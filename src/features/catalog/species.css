@@ -20,8 +20,7 @@
     .catalog-mode-control legend,
     .catalog-sort-control > span
   ),
-.species-catalog .catalog-active-state:not([data-active]),
-.species-catalog .collection-card-actions dt span {
+.species-catalog .catalog-active-state:not([data-active]) {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -465,386 +464,6 @@
 .species-catalog .catalog-empty-state button {
   font-size: 0.82rem;
 }
-/* Size tracks use the space left by the taxonomy rail, including at zoom. */
-.species-catalog .catalog-live-results {
-  --tile-min: max(17.5rem, calc(25% - 0.8rem));
-  --tile-gap: 0.85rem;
-  --stage: clamp(10rem, 14vw, 14.5rem);
-  --card-pad: 0.8rem;
-  --card-title: 1.53rem;
-  scroll-margin-top: calc(var(--controls-height, 10rem) + 1rem);
-}
-.species-catalog [data-size="small"] {
-  --tile-min: max(12.65rem, calc(100% / 6 - 0.5rem));
-  --tile-gap: 0.55rem;
-  --stage: clamp(7rem, 9.5vw, 10rem);
-  --card-pad: 0.58rem;
-  --card-title: 1.2rem;
-}
-.species-catalog [data-size="large"] {
-  --tile-min: 25.75rem;
-  --tile-gap: 1rem;
-  --stage: clamp(15rem, 21vw, min(43svh, 22rem));
-  --card-pad: 1rem;
-  --card-title: 1.9rem;
-}
-.species-catalog .catalog-grid {
-  display: grid;
-  grid-template-columns: repeat(
-    auto-fill,
-    minmax(min(100%, var(--tile-min)), 1fr)
-  );
-  gap: var(--tile-gap);
-}
-.species-catalog .collection-card {
-  container: skull / inline-size;
-  --collection-card-image-height: var(--stage);
-  border-radius: 0.45rem;
-  background: var(--color-surface);
-  min-width: 0;
-  scroll-margin-top: calc(var(--controls-height, 10rem) + 0.75rem);
-}
-.species-catalog .collection-card:is(:hover, :focus-within) {
-  border-color: #7b6e53;
-}
-.species-catalog .collection-card-link {
-  border-radius: 0.45rem 0.45rem 0 0;
-}
-.species-catalog .collection-card-image {
-  position: relative;
-  padding: 0.65rem 0.45rem;
-  border-radius: 0.45rem 0.45rem 0 0;
-  background: radial-gradient(ellipse at 50% 55%, #1b201d, #0c0f0d 78%);
-}
-.species-catalog .collection-card-image:has(.card-view-fallback) {
-  padding-bottom: 2rem;
-}
-.card-view-fallback {
-  position: absolute;
-  bottom: 0.25rem;
-  color: var(--color-text-muted);
-  font-size: 0.7rem;
-  text-align: center;
-}
-.species-catalog .collection-card-copy {
-  gap: 0.22rem;
-  padding: 0.4rem var(--card-pad) 0.55rem;
-  line-height: 1.25;
-}
-.species-catalog .card-overline-split {
-  min-height: 1.35rem;
-  gap: 0.1rem 0.25rem;
-  align-items: center;
-  text-transform: none;
-  font-size: 0.73rem;
-  font-weight: 500;
-  letter-spacing: 0.015em;
-  color: #b6b6a8;
-  overflow-wrap: anywhere;
-}
-.species-catalog .card-overline-split > span:last-child:not(:only-child) {
-  color: #c7af84;
-  font-variant-numeric: tabular-nums;
-}
-.species-catalog .card-overline-split > span:only-child {
-  color: inherit;
-  text-align: left;
-  white-space: normal;
-}
-.species-catalog .taxon-card-has-chooser .card-overline-split {
-  padding-right: 4.7rem;
-}
-.species-catalog .collection-card h3 {
-  max-width: none;
-  margin-top: 0.15rem;
-  font-size: var(--card-title);
-  letter-spacing: -0.02em;
-  line-height: 1.04;
-  text-wrap: pretty;
-}
-.species-catalog .card-scientific-name {
-  font-size: 0.82rem;
-  color: #bdb9ac;
-  overflow-wrap: anywhere;
-  line-height: 1.3;
-}
-.species-catalog .card-danish-name {
-  color: #b7afa2;
-  white-space: normal;
-}
-.species-catalog .card-match-summary {
-  font-size: 0.76rem;
-  color: #a6cbbd;
-  margin: 0.15rem 0;
-  padding-inline-start: 0.45rem;
-}
-.species-catalog .specimen-quick-trigger {
-  top: calc(var(--collection-card-image-height) + 0.1rem);
-  right: calc(var(--card-pad) - 0.25rem);
-  min-height: 1.95rem;
-  padding: 0 0.35rem;
-  border-radius: 0.3rem;
-  color: #e4c28b;
-}
-.species-catalog .specimen-quick-count {
-  text-transform: none;
-  letter-spacing: 0;
-  font-size: 0.74rem;
-  color: inherit;
-}
-.species-catalog .specimen-quick-trigger:hover {
-  background: #302b20;
-}
-.species-catalog .card-facts > div {
-  padding: 0.3rem 0.45rem;
-  min-height: 1.75rem;
-  gap: 0.4rem;
-  align-items: center;
-  font-size: 0.79rem;
-  border-bottom: 0;
-  line-height: 1.25;
-}
-.species-catalog .card-facts dt {
-  font-size: 0.65rem;
-  display: flex;
-  gap: 0.32rem;
-  align-items: center;
-  text-transform: none;
-  letter-spacing: 0;
-}
-.species-catalog .card-facts dt svg,
-.species-catalog .collection-card-actions > a svg {
-  display: block;
-  width: 1rem;
-  height: 1rem;
-}
-.species-catalog .specimen-card-facts {
-  margin: 0.3rem calc(-1 * var(--card-pad)) -0.55rem;
-}
-.species-catalog .specimen-card-facts > div {
-  padding-inline: var(--card-pad);
-  font-size: 0.74rem;
-}
-.species-catalog .specimen-card-facts > div:nth-child(n + 3) {
-  border-top: 1px solid var(--color-border);
-}
-.species-catalog .collection-card-actions {
-  flex-wrap: nowrap;
-  min-height: 2.45rem;
-  align-items: stretch;
-  background: rgb(0 0 0 / 12%);
-  border-radius: 0 0 0.45rem 0.45rem;
-}
-.species-catalog .collection-card-actions > .card-facts {
-  width: auto;
-  min-width: 0;
-  flex: 1;
-  margin: 0;
-  grid-template-columns: auto auto;
-  justify-content: start;
-}
-.species-catalog .collection-card-actions .card-facts > div {
-  padding-inline: var(--card-pad);
-  justify-content: start;
-  font-weight: 500;
-}
-.species-catalog .collection-card-actions .card-facts dt {
-  color: #97b5a9;
-  min-width: 1rem;
-}
-.species-catalog .card-fact-with-tooltip:first-child .card-fact-tooltip-bubble {
-  right: auto;
-  left: 0.3rem;
-}
-.species-catalog .collection-card-actions .card-facts dd {
-  text-align: left;
-}
-.species-catalog .collection-card-actions > a {
-  position: relative;
-  align-items: center;
-  justify-content: center;
-  padding: 0.25rem 0.6rem;
-  min-width: 2.35rem;
-  min-height: 2.35rem;
-  border-left: 1px solid var(--color-border);
-  text-decoration: none;
-  font-size: 0.75rem;
-  letter-spacing: 0;
-  color: #d5b682;
-  text-transform: none;
-}
-.species-catalog .collection-card-actions > a:hover {
-  color: #f3d9a8;
-  background: #2c281e;
-}
-.species-catalog .collection-card-actions .compare-id {
-  display: none;
-}
-.species-catalog .collection-card-compare:is(:hover, :focus-visible)::after {
-  content: attr(data-hint);
-  position: absolute;
-  bottom: calc(100% + 0.35rem);
-  right: 0.15rem;
-  padding: 0.3rem 0.5rem;
-  background: var(--color-surface-elevated);
-  border: 1px solid var(--color-accent);
-  color: var(--color-text);
-  border-radius: 0.2rem;
-  white-space: nowrap;
-}
-@container skull (max-width:22rem) {
-  .species-catalog .specimen-card-facts dt span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    clip: rect(0, 0, 0, 0);
-    overflow: hidden;
-  }
-  .species-catalog .specimen-card-facts > div {
-    justify-content: flex-start;
-  }
-  .species-catalog .specimen-card-facts dd {
-    text-align: left;
-  }
-  .species-catalog .specimen-card-facts dt {
-    min-width: 1rem;
-  }
-  .species-catalog .collection-card-actions .card-facts > div {
-    padding-inline: 0.6rem;
-    gap: 0.3rem;
-  }
-}
-@container skull (max-width:19rem) {
-  .species-catalog .collection-card-actions > a {
-    padding-inline: 0.35rem;
-  }
-  .species-catalog .collection-card-actions .card-facts > div {
-    padding-inline: 0.4rem;
-    gap: 0.25rem;
-    font-size: 0.75rem;
-  }
-}
-@container skull (max-width:17rem) {
-  .species-catalog .collection-card-actions .collection-card-compare span {
-    display: none;
-  }
-  .species-catalog .card-scientific-name {
-    font-size: 0.76rem;
-  }
-  .species-catalog .collection-card-actions > a {
-    padding-inline: 0.4rem;
-  }
-}
-@container skull (max-width:16rem) {
-  .species-catalog .collection-card-copy {
-    gap: 0.12rem;
-    padding-top: 0.28rem;
-  }
-  .species-catalog .card-overline-split {
-    font-size: 0.68rem;
-  }
-  .species-catalog .specimen-quick-trigger {
-    top: var(--collection-card-image-height);
-  }
-  .species-catalog .taxon-card-has-chooser .card-overline-split {
-    padding-right: 3.85rem;
-  }
-  .species-catalog .specimen-quick-count {
-    font-size: 0.7rem;
-  }
-  .species-catalog .collection-card-actions .card-facts > div {
-    padding-inline: 0.35rem;
-    gap: 0.23rem;
-    font-size: 0.72rem;
-  }
-  .species-catalog .collection-card-actions > a {
-    min-width: 2rem;
-    padding: 0.2rem 0.3rem;
-  }
-  .species-catalog .collection-card-actions .collection-card-model svg {
-    display: none;
-  }
-  .species-catalog .specimen-card-facts > div {
-    padding-inline: 0.4rem;
-    font-size: 0.69rem;
-    gap: 0.25rem;
-  }
-  .species-catalog .collection-card-image {
-    padding: 0.5rem 0.3rem;
-  }
-}
-@media (max-width: 48rem) {
-  .species-catalog .catalog-live-results {
-    --tile-gap: 0.65rem;
-  }
-  .species-catalog [data-size="medium"] {
-    --stage: clamp(10rem, 45vw, 13rem);
-  }
-  .species-catalog [data-size="large"] {
-    --stage: clamp(14rem, 64vw, 20rem);
-  }
-  .species-catalog [data-size="small"] {
-    --tile-min: 10rem;
-    --stage: clamp(6.6rem, 27vw, 9rem);
-    --card-pad: 0.45rem;
-  }
-}
-@container skull (max-width:12rem) {
-  .species-catalog .card-overline-split {
-    display: grid;
-    min-height: 1.9rem;
-    align-content: center;
-    justify-content: normal;
-  }
-  .species-catalog .card-overline-split > span:last-child:not(:only-child) {
-    text-align: left;
-  }
-  .species-catalog .taxon-card-has-chooser .card-overline-split {
-    align-content: start;
-    padding: 0;
-  }
-  .species-catalog .specimen-quick-trigger {
-    top: calc(var(--collection-card-image-height) + 0.98rem);
-    right: auto;
-    left: 0.12rem;
-    min-height: 1.5rem;
-  }
-  .species-catalog .collection-card h3 {
-    font-size: 1.1rem;
-  }
-  .species-catalog .collection-card-compare:is(:hover, :focus-visible)::after {
-    right: auto;
-    left: 0;
-  }
-  .species-catalog .collection-card-actions {
-    flex-wrap: wrap;
-  }
-  .species-catalog .collection-card-actions > .card-facts {
-    flex: 1 0 100%;
-    justify-content: stretch;
-    border-bottom: 1px solid var(--color-border);
-  }
-  .species-catalog .collection-card-actions > a {
-    flex: 1;
-    min-height: 2rem;
-  }
-  .species-catalog
-    .collection-card-actions
-    .collection-card-compare
-    span:first-of-type {
-    display: inline;
-  }
-  .species-catalog .specimen-card-facts {
-    grid-template-columns: 1fr;
-  }
-  .species-catalog .specimen-card-facts > div {
-    min-height: 1.5rem;
-    border-right: 0;
-  }
-  .species-catalog .specimen-card-facts > div:nth-child(2) {
-    border-top: 1px solid var(--color-border);
-  }
-}
 @media (forced-colors: active) {
   .card-size-track input {
     appearance: auto;
@@ -859,6 +478,50 @@
   }
   .species-catalog .catalog-primary-controls > :not(h1),
   .species-catalog .catalog-secondary-controls {
+    display: none;
+  }
+}
+.model-catalog-page .catalog-suggestion-image {
+  background: center / contain no-repeat;
+  mix-blend-mode: lighten;
+}
+.model-catalog-page .catalog-suggestions-surface {
+  max-height: min(60dvh, 30rem);
+}
+.model-count {
+  font-size: 0.87rem;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.model-catalog-actions .catalog-sort-controls {
+  margin-left: auto;
+}
+@media (max-width: 64rem) {
+  .model-catalog-page .catalog-secondary-controls {
+    display: flex;
+  }
+}
+@media (max-width: 48rem) {
+  .model-catalog-page .catalog-primary-controls {
+    grid-template-columns: auto 1fr auto;
+  }
+  .model-catalog-page .model-count {
+    font-size: 0.72rem;
+    text-align: center;
+  }
+  .model-catalog-page .catalog-action-controls {
+    display: grid;
+    flex: 1 1 100%;
+    grid-template-columns: 2.4rem 2.4rem minmax(0, 1fr);
+    gap: 0.35rem;
+  }
+  .model-catalog-page .catalog-sort-controls {
+    grid-column: 3;
+    margin: 0;
+  }
+}
+@media (scripting: none) {
+  .model-catalog-page .catalog-secondary-controls {
     display: none;
   }
 }

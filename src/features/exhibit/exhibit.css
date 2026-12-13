@@ -5,14 +5,6 @@
   --spec-sage: #a3c6b7;
   font-variant-numeric: tabular-nums;
 }
-.exhibit-shell .taxonomy-breadcrumb {
-  padding-block: 0.65rem;
-  border: 0;
-}
-.exhibit-shell .taxonomy-breadcrumb a:hover {
-  color: var(--spec-gold);
-  text-decoration: underline;
-}
 .exhibit-intro,
 .identity-block,
 .species-names,
@@ -994,13 +986,6 @@
   }
   .skull-pair .scaled-skull-track {
     padding: 0.25rem 0;
-  }
-  .exhibit-shell .taxonomy-breadcrumb {
-    font-size: 0.7rem;
-    line-height: 1.45;
-  }
-  .exhibit-shell .taxonomy-breadcrumb li:not(:last-child)::after {
-    margin-inline: 0.35rem;
   }
 }
 @media (max-width: 38rem) {

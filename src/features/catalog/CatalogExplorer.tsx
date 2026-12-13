@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { CatalogModel, TaxonomyNode } from "@/domain/catalog/queries";
 import type { CanonicalView, MediaAsset } from "@/domain/content/types";
@@ -19,7 +12,12 @@ import {
   type CatalogSearchDocument,
 } from "@/domain/search/documents";
 
-import { CardSizeSlider, CatalogPhotoSelect } from "./CatalogDisplay";
+import {
+  ClassPresets,
+  useCatalogToolbar,
+  CardSizeSlider,
+  CatalogPhotoSelect,
+} from "./CatalogDisplay";
 import { CatalogSearchBox } from "./CatalogSearchBox";
 import { CatalogFilters } from "./CatalogFilters";
 import {
@@ -30,7 +28,6 @@ import {
 } from "./catalogFacets";
 import { CatalogStateChips } from "./CatalogStateChips";
 import {
-  ClassIcon,
   ModelControlIcon,
   ResetControlIcon,
   SortDirectionControlIcon,
@@ -51,7 +48,6 @@ import {
   serializeCatalogState,
   sortDirectionText,
   sortDisplayName,
-  type CardSize,
   type CatalogScope,
   type CatalogState,
   type CatalogViewSort,
@@ -109,18 +105,7 @@ export function CatalogExplorer({
     };
   }, []);
 
-  useEffect(() => {
-    const controls = controlsRef.current!;
-    const observer = new ResizeObserver(() => {
-      workspaceRef.current?.style.setProperty(
-        "--controls-height",
-        `${controls.offsetHeight}px`,
-      );
-    });
-    observer.observe(controls);
-    return () => observer.disconnect();
-  }, []);
-
+  useCatalogToolbar(controlsRef, workspaceRef);
   const loadSearchEngine = useCallback(async () => {
     searchEngineRef.current ??= (async () => {
       const [response, module] = await Promise.all([
@@ -200,31 +185,6 @@ export function CatalogExplorer({
     },
     [],
   );
-
-  // Keep the first visible skull in view when changing density mid-collection.
-  const anchor = useRef<{ element: Element; top: number } | null>(null);
-  function resizeCards(cardSize: CardSize) {
-    if (cardSize === state.cardSize) return;
-    const edge = controlsRef.current!.getBoundingClientRect().bottom;
-    const cards = workspaceRef.current!.querySelectorAll(".collection-card");
-    for (const element of cards) {
-      const box = element.getBoundingClientRect();
-      if (box.bottom > edge + box.height * 0.5) {
-        anchor.current = { element, top: box.top };
-        break;
-      }
-    }
-    commitState({ ...state, cardSize }, "replace");
-  }
-  useLayoutEffect(() => {
-    if (!anchor.current) return;
-    const { element, top } = anchor.current;
-    anchor.current = null;
-    window.scrollBy({
-      top: element.getBoundingClientRect().top - top,
-      behavior: "instant",
-    });
-  }, [state.cardSize]);
 
   const photography = {
     view: state.photoView,
@@ -409,7 +369,14 @@ export function CatalogExplorer({
               </span>
             </label>
           </fieldset>
-          <CardSizeSlider size={state.cardSize} onChange={resizeCards} />
+          <CardSizeSlider
+            size={state.cardSize}
+            controlsRef={controlsRef}
+            workspaceRef={workspaceRef}
+            onChange={(cardSize) =>
+              commitState({ ...state, cardSize }, "replace")
+            }
+          />
         </div>
 
         <div className="catalog-secondary-controls">
@@ -456,38 +423,13 @@ export function CatalogExplorer({
               </select>
             </label>
           </div>
-          <div className="catalog-class-presets" aria-label="Filter by class">
-            <button
-              type="button"
-              aria-pressed={state.classSlug === null}
-              onClick={() =>
-                commitState({ ...state, classSlug: null, scope: null })
-              }
-            >
-              <span>All classes</span>
-            </button>
-            {catalog.classEntries.map((entry) => (
-              <button
-                key={entry.node.slug}
-                title={`${entry.node.taxonCount} taxa · ${entry.node.specimenCount} skulls`}
-                type="button"
-                aria-pressed={state.classSlug === entry.node.slug}
-                onClick={() =>
-                  commitState({
-                    ...state,
-                    classSlug:
-                      state.classSlug === entry.node.slug
-                        ? null
-                        : entry.node.slug,
-                    scope: null,
-                  })
-                }
-              >
-                <ClassIcon slug={entry.node.slug} />
-                <span>{entry.node.name}</span>
-              </button>
-            ))}
-          </div>
+          <ClassPresets
+            entries={catalog.classEntries}
+            selected={state.classSlug}
+            change={(classSlug) =>
+              commitState({ ...state, classSlug, scope: null })
+            }
+          />
           <div className="catalog-action-controls">
             <button
               ref={taxonomyTriggerRef}
@@ -642,7 +584,7 @@ export function CatalogExplorer({
         <section
           id="catalog-results"
           data-size={state.cardSize}
-          className="catalog-live-results"
+          className="catalog-live-results catalog-cards"
           aria-labelledby="catalog-results-title"
           aria-busy={searchLoading}
         >

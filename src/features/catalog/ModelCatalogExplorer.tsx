@@ -9,8 +9,22 @@ import {
   useState,
 } from "react";
 
+import { ScientificIdentification } from "@/components/ScientificIdentification";
+import {
+  getTaxonLineage,
+  type CatalogTaxonomyBranch,
+} from "@/domain/catalog/queries";
+
+import { CatalogTaxonomyDrawer } from "./CatalogTaxonomy";
+import {
+  CardSizeSlider,
+  ClassPresets,
+  useCatalogToolbar,
+} from "./CatalogDisplay";
+
 import { ModelCatalogCard, type ModelCatalogCardRecord } from "./CatalogCards";
 import {
+  TaxonomyControlIcon,
   ResetControlIcon,
   SortDirectionControlIcon,
 } from "./CatalogControlIcons";
@@ -23,7 +37,11 @@ import {
   type FilterableSpecimen,
   type StateChip,
 } from "./catalogFacets";
-import { sortDirectionText, sortDisplayName } from "./catalogState";
+import {
+  catalogGroup,
+  sortDirectionText,
+  sortDisplayName,
+} from "./catalogState";
 import {
   defaultModelCatalogState,
   matchesModelQuery,
@@ -44,12 +62,26 @@ import {
  */
 export function ModelCatalogExplorer({
   cards,
+  branches,
 }: {
+  branches: CatalogTaxonomyBranch[];
   cards: ModelCatalogCardRecord[];
 }) {
   const [state, setState] = useState(defaultModelCatalogState);
   const filterTriggerRef = useRef<HTMLButtonElement>(null);
   const searchId = useId();
+  const [taxonomyOpen, setTaxonomyOpen] = useState(false);
+  const controlsRef = useRef<HTMLElement>(null);
+  const workspaceRef = useRef<HTMLDivElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const close = useCallback(() => {
+    setTaxonomyOpen(false);
+    opener.current?.focus();
+  }, []);
+  useCatalogToolbar(controlsRef, workspaceRef);
+  const [suggesting, setSuggesting] = useState(false);
+  const [active, setActive] = useState(-1);
+  const showSuggestions = suggesting && !!state.query.trim();
 
   useEffect(() => {
     const restore = () =>
@@ -83,9 +115,20 @@ export function ModelCatalogExplorer({
   const queried = useMemo(
     () =>
       indexed
-        .filter(({ text }) => matchesModelQuery(text, state.query))
+        .filter(
+          ({ text, card }) =>
+            matchesModelQuery(text, state.query) &&
+            (!state.classSlug ||
+              card.taxon.hierarchy.classSlug === state.classSlug) &&
+            (!state.scope ||
+              getTaxonLineage(card.taxon).some(
+                (node) =>
+                  node.rank === state.scope?.rank &&
+                  node.slug === state.scope.slug,
+              )),
+        )
         .map(({ card }) => card),
-    [indexed, state.query],
+    [indexed, state.query, state.classSlug, state.scope],
   );
   const result = sortModelCards(
     queried.filter((card) => modelMatchesFilters(card, state)),
@@ -118,6 +161,19 @@ export function ModelCatalogExplorer({
       clear: () => commitState({ ...state, query: "" }),
     });
   }
+  const group =
+    state.scope ??
+    (state.classSlug ? { rank: "class", slug: state.classSlug } : null);
+  if (group)
+    chips.push({
+      key: "group",
+      label:
+        queried
+          .flatMap((card) => getTaxonLineage(card.taxon))
+          .find((n) => n.rank === group.rank && n.slug === group.slug)?.name ??
+        group.slug,
+      clear: () => commitState({ ...state, scope: null, classSlug: null }),
+    });
   chips.push(
     ...featureFilterChips(state, (filters) =>
       commitState({ ...state, ...filters }),
@@ -137,33 +193,87 @@ export function ModelCatalogExplorer({
       clear: () => commitState({ ...state, direction: "ascending" }),
     });
   }
-  const clearAll = () => commitState(defaultModelCatalogState);
+  const clearAll = () =>
+    commitState({ ...defaultModelCatalogState, cardSize: state.cardSize });
   const direction = sortDirectionText(state.sort, state.direction);
 
   return (
     <>
       <section
+        ref={controlsRef}
         className="catalog-control-region model-catalog-controls"
         aria-label="3D catalog controls"
       >
-        <div className="model-catalog-primary">
+        <div className="catalog-primary-controls">
+          <h1>3D models</h1>
           <div className="catalog-search-box">
             <label htmlFor={searchId}>Search names, taxonomy, or ID</label>
             <div className="catalog-search-input-wrap">
-              <span aria-hidden="true">⌕</span>
+              <span aria-hidden="true">
+                <svg className="catalog-control-icon" viewBox="0 0 24 24">
+                  <circle cx="10" cy="10" r="7" />
+                  <path d="m15 15 6 6" />
+                </svg>
+              </span>
               <input
                 id={searchId}
                 type="search"
                 value={state.query}
                 autoComplete="off"
                 spellCheck="false"
-                placeholder="Badger, Vulpes, Mårhund, MODEL-0002…"
-                onChange={(event) =>
+                placeholder="Search names, taxonomy or ID…"
+                role="combobox"
+                aria-autocomplete="list"
+                aria-expanded={showSuggestions}
+                aria-controls={
+                  showSuggestions ? searchId + "-models" : undefined
+                }
+                aria-activedescendant={
+                  showSuggestions && result[active]
+                    ? searchId + "-" + active
+                    : undefined
+                }
+                onFocus={() => setSuggesting(true)}
+                onClick={() => setSuggesting(true)}
+                onBlur={() => {
+                  setSuggesting(false);
+                  setActive(-1);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape" && showSuggestions) {
+                    e.preventDefault();
+                    setSuggesting(false);
+                    setActive(-1);
+                  }
+                  if (!state.query.trim()) return;
+                  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                    e.preventDefault();
+                    setSuggesting(true);
+                    const next = Math.max(
+                      0,
+                      Math.min(
+                        result.length - 1,
+                        active + (e.key === "ArrowDown" ? 1 : -1),
+                      ),
+                    );
+                    setActive(next);
+                    requestAnimationFrame(() =>
+                      document
+                        .getElementById(searchId + "-" + next)
+                        ?.scrollIntoView({ block: "nearest" }),
+                    );
+                  }
+                  if (e.key === "Enter" && showSuggestions && result[active])
+                    window.location.assign(result[active].model.href);
+                }}
+                onChange={(event) => {
+                  setActive(-1);
+                  setSuggesting(true);
                   commitState(
                     { ...state, query: event.target.value.slice(0, 120) },
                     "replace",
-                  )
-                }
+                  );
+                }}
               />
               {state.query ? (
                 <button
@@ -177,8 +287,78 @@ export function ModelCatalogExplorer({
                 </button>
               ) : null}
             </div>
+            {showSuggestions && (
+              <div className="catalog-suggestions-surface">
+                <ul
+                  id={searchId + "-models"}
+                  role="listbox"
+                  aria-label="Model suggestions"
+                >
+                  {result.map(({ taxon, model, specimen }, index) => (
+                    <li
+                      role="option"
+                      key={model.modelId}
+                      id={searchId + "-" + index}
+                      aria-selected={active === index}
+                      className={active === index ? "is-active" : ""}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onMouseEnter={() => setActive(index)}
+                      onClick={() => window.location.assign(model.href)}
+                    >
+                      <div className="catalog-suggestion-copy">
+                        <strong>
+                          {taxon.names.english ?? taxon.scientificName}
+                        </strong>
+                        <small>
+                          <ScientificIdentification taxon={taxon} />
+                        </small>
+                        <small>{taxon.names.danish}</small>
+                        <b>{specimen?.specimenId ?? model.modelId} · 3D</b>
+                      </div>
+                      <span
+                        className="catalog-suggestion-image"
+                        style={{ backgroundImage: `url("${model.poster}")` }}
+                      />
+                    </li>
+                  ))}
+                </ul>
+                {!result.length && <p>No matching models</p>}
+              </div>
+            )}
           </div>
+          <span className="model-count" role="status">
+            {resultLabel}
+          </span>
+          <CardSizeSlider
+            controlsRef={controlsRef}
+            workspaceRef={workspaceRef}
+            size={state.cardSize}
+            onChange={(cardSize) =>
+              commitState({ ...state, cardSize }, "replace")
+            }
+          />
+        </div>
+        <div className="catalog-secondary-controls">
+          <ClassPresets
+            entries={branches}
+            selected={state.classSlug}
+            change={(classSlug) =>
+              commitState({ ...state, classSlug, scope: null })
+            }
+          />
           <div className="catalog-action-controls model-catalog-actions">
+            <button
+              type="button"
+              className="catalog-icon-button catalog-action-button"
+              ref={opener}
+              aria-expanded={taxonomyOpen}
+              aria-label="Browse taxonomy"
+              title="Browse taxonomy"
+              onClick={() => setTaxonomyOpen(!taxonomyOpen)}
+            >
+              <TaxonomyControlIcon />
+              <span className="catalog-control-label">Browse taxonomy</span>
+            </button>
             <CatalogFilters
               filters={state}
               options={filterOptions}
@@ -246,12 +426,11 @@ export function ModelCatalogExplorer({
         <noscript>
           <p>Enable JavaScript to search, filter and sort the models.</p>
         </noscript>
-        <div className="catalog-active-state">
-          <p role="status" aria-live="polite">
-            <strong>{result.length}</strong>{" "}
-            {result.length === 1 ? "model" : "models"}
-          </p>
-          <CatalogStateChips chips={chips} empty="All 3D models" />
+        <div
+          className="catalog-active-state"
+          data-active={chips.length > 0 || undefined}
+        >
+          {chips.length > 0 && <CatalogStateChips chips={chips} />}
           {modelCatalogStateIsActive(state) ? (
             <button
               type="button"
@@ -267,28 +446,51 @@ export function ModelCatalogExplorer({
           ) : null}
         </div>
       </section>
-      <section
-        className="catalog-live-results model-catalog-results"
-        aria-labelledby="model-catalog-results-heading"
+      <div
+        ref={workspaceRef}
+        className={`catalog-workspace ${taxonomyOpen ? "taxonomy-is-open" : ""}`}
       >
-        <h2 id="model-catalog-results-heading" className="sr-only">
-          Available 3D models
-        </h2>
-        {result.length > 0 ? (
-          <div className="catalog-grid">
-            {result.map((card) => (
-              <ModelCatalogCard key={card.model.modelId} {...card} />
-            ))}
-          </div>
-        ) : (
-          <div className="catalog-empty-state">
-            <h3>No 3D models match these controls.</h3>
-            <button type="button" onClick={clearAll}>
-              Clear search and filters
-            </button>
-          </div>
+        {taxonomyOpen && (
+          <CatalogTaxonomyDrawer
+            branches={branches}
+            selectedScope={state.scope}
+            classSlug={state.classSlug}
+            onClose={close}
+            onSelect={(node) => {
+              commitState({
+                ...state,
+                ...(group?.rank === node.rank && group.slug === node.slug
+                  ? { classSlug: null, scope: null }
+                  : catalogGroup(node)),
+              });
+              if (window.matchMedia("(max-width:64rem)").matches) close();
+            }}
+          />
         )}
-      </section>
+        <section
+          data-size={state.cardSize}
+          className="catalog-live-results catalog-cards model-catalog-results"
+          aria-labelledby="model-catalog-results-heading"
+        >
+          <h2 id="model-catalog-results-heading" className="sr-only">
+            Available 3D models
+          </h2>
+          {result.length > 0 ? (
+            <div className="catalog-grid">
+              {result.map((card) => (
+                <ModelCatalogCard key={card.model.modelId} {...card} />
+              ))}
+            </div>
+          ) : (
+            <div className="catalog-empty-state">
+              <h3>No 3D models match these controls.</h3>
+              <button type="button" onClick={clearAll}>
+                Clear search and filters
+              </button>
+            </div>
+          )}
+        </section>
+      </div>
     </>
   );
 }

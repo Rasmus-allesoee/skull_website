@@ -24,6 +24,7 @@
   --page-gutter: clamp(1rem, 4vw, 4rem);
   --section-space: clamp(5rem, 10vw, 10rem);
   --content-max: 100rem;
+  --tool-heading-space: clamp(1.25rem, 2.5vw, 2.5rem);
   --prose-max: 68ch;
   /*
    * A dark outline for measurement drawings, so brass and pale lines read
@@ -405,31 +406,40 @@ h3 {
 
 /* Exhibit identity */
 
-.taxonomy-breadcrumb {
-  padding-block: 1.15rem;
-  border-bottom: 1px solid var(--color-border);
+.site-breadcrumb {
+  padding-block: 0.65rem;
   color: var(--color-text-muted);
   font-size: 0.78rem;
+  line-height: 1.55;
 }
-
-.taxonomy-breadcrumb ol {
+.site-breadcrumb ol {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
-  gap: 0.35rem 0;
+  gap: 0.25rem 0;
   padding: 0;
   margin: 0;
   list-style: none;
 }
-
-.taxonomy-breadcrumb li:not(:last-child)::after {
-  margin-inline: 0.55rem;
-  color: var(--color-border);
+.site-breadcrumb li {
+  overflow-wrap: anywhere;
+}
+.site-breadcrumb li:not(:last-child)::after {
+  margin-inline: clamp(0.35rem, 1vw, 0.55rem);
+  color: var(--color-text-muted);
   content: "/";
 }
-
-.taxonomy-breadcrumb p {
-  margin: 0.35rem 0 0;
-  font-size: 0.72rem;
+.site-breadcrumb a:hover {
+  color: var(--color-accent);
+  text-decoration: underline;
+}
+.site-breadcrumb [aria-current="page"] {
+  color: var(--color-text);
+}
+@media (max-width: 48rem) {
+  .site-breadcrumb {
+    font-size: 0.72rem;
+  }
 }
 
 /* Gallery */
@@ -1311,17 +1321,12 @@ h3 {
 /* Supporting guide shell */
 
 .guide-page {
-  padding-block: clamp(2rem, 5vw, 4rem) var(--section-space);
-}
-
-.guide-page > nav {
-  color: var(--color-text-muted);
-  font-size: 0.8rem;
+  padding-bottom: var(--section-space);
 }
 
 .guide-page-intro {
   max-width: 58rem;
-  padding-block: clamp(4rem, 9vw, 8rem);
+  padding-block: 1rem 2rem;
 }
 
 .guide-page-intro h1 {
@@ -1509,10 +1514,6 @@ h3 {
 }
 
 @media (max-width: 30rem) {
-  .taxonomy-breadcrumb p {
-    display: none;
-  }
-
   .gallery {
     --gallery-stage-height: 21rem;
   }
@@ -2480,7 +2481,15 @@ h3 {
   }
 }
 
-/* Illustrated measurement methodology */
+/* Measurements is a top-level tool, including the class-specific boards. */
+.methodology-page > .methodology-breadcrumb,
+.measurement-board-heading .section-kicker {
+  display: none;
+}
+.methodology-page .measurement-board-section {
+  padding-top: var(--tool-heading-space);
+  border-top: 0;
+}
 
 .methodology-page {
   min-width: 0;
@@ -5666,27 +5675,6 @@ h3 {
   text-align: center;
 }
 
-.catalog-breadcrumb {
-  padding-block: 1.15rem;
-  border-bottom: 1px solid var(--color-border);
-  color: var(--color-text-muted);
-  font-size: 0.78rem;
-}
-
-.catalog-breadcrumb ol {
-  display: flex;
-  flex-wrap: wrap;
-  padding: 0;
-  margin: 0;
-  list-style: none;
-}
-
-.catalog-breadcrumb li:not(:last-child)::after {
-  margin-inline: 0.55rem;
-  color: var(--color-border);
-  content: "/";
-}
-
 .rank-children {
   padding-bottom: var(--section-space);
   border-bottom: 1px solid var(--color-border);
@@ -6026,27 +6014,6 @@ h3 {
   font-size: clamp(0.9rem, 1.3vw, 1.05rem);
 }
 
-.model-catalog-page .catalog-heading {
-  grid-template-columns: auto minmax(0, 1fr);
-  padding-block: clamp(1.35rem, 3vw, 2.5rem);
-}
-
-.model-catalog-page .catalog-heading h1 {
-  font-size: clamp(2.8rem, 5.4vw, 4.75rem);
-}
-
-/* /3d puts its search and actions on one row, like the Species catalog. */
-.model-catalog-primary {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.75rem;
-  align-items: end;
-}
-
-.model-catalog-results {
-  margin-block-start: 1rem;
-}
-
 .model-catalog-card .model-catalog-image {
   position: relative;
   background: #0b0d0c;
@@ -6136,26 +6103,6 @@ h3 {
   padding: 0.45rem 1rem;
   color: var(--color-data);
   font-size: 0.75rem;
-}
-
-@media (max-width: 48rem) {
-  .model-catalog-page .catalog-heading {
-    grid-template-columns: 1fr;
-    gap: 0.75rem;
-  }
-
-  .model-catalog-controls {
-    position: static;
-  }
-
-  .model-catalog-primary {
-    grid-template-columns: 1fr;
-    gap: 0.35rem;
-  }
-
-  .catalog-action-controls.model-catalog-actions {
-    grid-template-columns: 2.75rem minmax(0, 1fr);
-  }
 }
 
 .catalog-control-region {
@@ -6408,7 +6355,6 @@ h3 {
   place-items: center;
   overflow: hidden;
   padding-block: 0.3rem;
-  background: #080a09;
 }
 
 .catalog-suggestion-image .subject-image {

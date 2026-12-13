@@ -7,24 +7,8 @@
 
 .submission-page {
   width: min(100%, var(--content-max));
-  padding: clamp(1.5rem, 4vw, 3rem) var(--page-gutter) var(--section-space);
+  padding-bottom: var(--section-space);
   margin-inline: auto;
-}
-
-.submission-breadcrumb ol {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  padding: 0;
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: 0.8rem;
-  list-style: none;
-}
-
-.submission-breadcrumb li + li::before {
-  margin-right: 0.5rem;
-  content: "/";
 }
 
 .submission-intro {

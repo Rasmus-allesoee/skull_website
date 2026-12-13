@@ -373,6 +373,10 @@ test("fuzzy search rejects unrelated lineages and keeps exact identifiers strict
 
   await search.fill("Canidae");
   await expect(listbox).toBeVisible();
+  await expect(listbox.locator(".catalog-suggestion-image").first()).toHaveCSS(
+    "background-color",
+    "rgba(0, 0, 0, 0)",
+  );
   await expect(listbox.getByText("Laridae", { exact: true })).not.toBeVisible();
   await expect(listbox.getByText("Gull", { exact: true })).not.toBeVisible();
   await expectCatalogCount(page, "2 taxa");
@@ -917,3 +921,67 @@ async function horizontalOverflow(page: Page): Promise<number> {
     () => document.documentElement.scrollWidth - window.innerWidth,
   );
 }
+
+test("3D models share the density slider, taxonomy filters and URL restoration", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/3d");
+  const slider = page.getByRole("slider", { name: "Card size" });
+  await expect(slider).toHaveAttribute("aria-valuetext", "Medium");
+  await slider.press("Home");
+  await expect(page).toHaveURL(/size=small/);
+  await page.getByRole("button", { name: "Browse taxonomy" }).click();
+  await page.getByRole("button", { name: /^Carnivora/ }).click();
+  await expect(
+    page.locator(".model-catalog-card", { hasText: "European hare" }),
+  ).toHaveCount(0);
+  await page.reload();
+  await expect(slider).toHaveAttribute("aria-valuetext", "Small");
+  await page.getByRole("button", { name: "Clear all" }).click();
+  await expect(
+    page.locator(".model-catalog-card", { hasText: "European hare" }),
+  ).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+});
+
+test("primary tools align with the wordmark and deeper records share a trail", async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  for (const path of [
+    "/species",
+    "/3d",
+    "/compare",
+    "/methodology",
+    "/guides/skull-preparation",
+  ]) {
+    await page.goto(path);
+    await expect(
+      page.getByRole("navigation", { name: /breadcrumb/i }),
+    ).toHaveCount(0);
+    const left = await page
+      .locator(".wordmark")
+      .evaluate((e) => e.getBoundingClientRect().left);
+    expect(
+      await page
+        .locator("h1")
+        .first()
+        .evaluate((e) => e.getBoundingClientRect().left),
+    ).toBeCloseTo(left, 0);
+    if (path.startsWith("/guides"))
+      expect(
+        await page
+          .locator(".prep-workflow")
+          .evaluate((e) => e.getBoundingClientRect().left),
+      ).toBeCloseTo(left, 0);
+  }
+  await page.goto("/species/european-hare/specimens/SPEC-0007");
+  await expect(page.locator(".site-breadcrumb [aria-current]")).toHaveText(
+    "SPEC-0007",
+  );
+  await expect(
+    page.locator(".related-taxa .collection-card-actions .card-facts").first(),
+  ).toBeVisible();
+});

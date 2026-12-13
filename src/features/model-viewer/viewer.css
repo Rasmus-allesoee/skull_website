@@ -1,7 +1,7 @@
 .model-page {
   max-width: 112rem;
   margin-inline: auto;
-  padding: 1rem clamp(1rem, 3vw, 3rem) 3rem;
+  padding-bottom: 3rem;
 }
 .model-intro {
   display: flex;
@@ -521,12 +521,6 @@ body:has(.model-dialog[open]) {
   white-space: pre-wrap;
 }
 @media (min-width: 48.01rem) and (max-height: 50rem) {
-  .model-page {
-    padding-top: 0.5rem;
-  }
-  .model-page .taxonomy-breadcrumb {
-    padding-block: 0.5rem;
-  }
   .model-intro {
     margin-block: 0.75rem;
   }
@@ -535,9 +529,6 @@ body:has(.model-dialog[open]) {
   }
 }
 @media (max-width: 48rem) {
-  .model-page {
-    padding-inline: 1rem;
-  }
   .model-intro {
     align-items: start;
     flex-direction: column;

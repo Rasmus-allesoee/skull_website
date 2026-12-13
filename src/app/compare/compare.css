@@ -1,5 +1,5 @@
 .compare-page {
-  padding-block: clamp(2rem, 5vw, 4.5rem);
+  padding-block: var(--tool-heading-space) clamp(2rem, 5vw, 4.5rem);
 }
 
 .compare-heading {
@@ -12,18 +12,6 @@
 
 .compare-heading > div:first-child {
   max-width: 58rem;
-}
-
-.compare-heading nav {
-  display: flex;
-  gap: 0.55rem;
-  margin-bottom: 1.25rem;
-  color: var(--color-text-muted);
-  font-size: 0.78rem;
-}
-
-.compare-heading .eyebrow {
-  margin-bottom: 0.35rem;
 }
 
 .compare-heading h1 {
@@ -1467,10 +1455,6 @@
 }
 
 @media (max-width: 48rem) {
-  .compare-page {
-    padding-top: 1.5rem;
-  }
-
   .compare-heading {
     display: grid;
     gap: 1rem;

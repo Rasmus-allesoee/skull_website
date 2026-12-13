@@ -1,3 +1,7 @@
+import {
+  getCatalogTaxonomyTree,
+  getTaxonomyNodes,
+} from "@/domain/catalog/queries";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -82,5 +86,15 @@ export function getModelCards() {
         },
       ];
     },
+  );
+}
+
+export function getModelTree(cards: ReturnType<typeof getModelCards>) {
+  const collection = getCollection();
+  const ids = new Set(cards.map(({ taxon }) => taxon.taxonId));
+  const taxa = collection.taxa.filter((taxon) => ids.has(taxon.taxonId));
+  return getCatalogTaxonomyTree(
+    getTaxonomyNodes({ ...collection, taxa }),
+    taxa.map((taxon) => ({ taxon, href: `/species/${taxon.slug}` })),
   );
 }

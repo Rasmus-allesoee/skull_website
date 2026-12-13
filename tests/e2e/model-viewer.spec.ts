@@ -110,12 +110,17 @@ test("lists eligible scans with their own records and defers graphics on catalog
     ({ modelId, specimenId }) => modelId === "MODEL-0002" && !specimenId,
   );
   if (standalone) {
-    const search = page.getByRole("searchbox", {
+    const search = page.getByRole("combobox", {
       name: "Search names, taxonomy, or ID",
     });
     await search.fill("Mårhund");
     await expect(page).toHaveURL(/q=/);
     await expect(cards).toHaveCount(1);
+    await expect(
+      page.getByRole("option", { name: /Raccoon dog/ }),
+    ).toBeVisible();
+    await search.press("Escape");
+    await expect(search).toHaveValue("Mårhund");
     const link = cards.locator("a.collection-card-link");
     await expect(link).toHaveAccessibleName(/Raccoon dog/);
     await expect(link).toHaveAttribute("href", standalone.href);

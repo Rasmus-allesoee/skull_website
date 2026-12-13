@@ -1,3 +1,4 @@
+import "./cards.css";
 import Link from "next/link";
 
 import { ScientificIdentification } from "@/components/ScientificIdentification";

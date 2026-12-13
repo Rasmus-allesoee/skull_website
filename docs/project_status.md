@@ -29,6 +29,12 @@
 - Committed locally on the catalog branch. The owner selected one corrected frame across the catalog, gallery and comparison. The compiler ignores the faint patch at the bottom right on this view alone. The shared span is 1,800 px instead of 1,984 px. The WebP, 98 mm length and height-based calibration rule are unchanged.
 - Inspected the alpha channel, verified the centered photo in Chromium, and checked the frame and calibration in the content compiler test. The full collection compiled with the four known optional frontal-view warnings. Next is review alongside the shared card styling.
 
+### Shared catalog layout and site navigation
+
+- Committed locally on `agent/species-catalog-redesign` after the hare correction (`f3b233e`). The 3D catalog shares the class shortcuts, taxonomy drawer, compact facts and three card sizes. Scan suggestions use actual posters and link to the matching viewer. Related cards use the same presentation, and transparent thumbnails in Species and Map inherit the suggestion background.
+- Owner decision on 2026-12-13. The six top-level destinations have no visible breadcrumb. Deeper trails start with Home, align to the wordmark and share their spacing, separators and current-page treatment. Compare, Measurements and Preparation share a top inset. The preparation workflow uses the shell gutter once. Shared styling suppresses the obsolete Measurements trail on both versions of the board so the independent bird branch can retain its class-specific component.
+- Changed-file lint and 56 focused unit tests passed. `pnpm build:e2e` and 17 headed Chromium checks passed, covering catalog sizing and scope, model suggestions, turntable interaction, search on Species and Map, gallery fit, navigation, comparison, measurement and preparation layouts and accessibility. Manual checks at 320, 390, 900, 1080 and 1440 px found no horizontal overflow in any 3D grid size. Next is owner review of both catalogs and navigation. No branch integration or deployment.
+
 ## 0.67 Gallery inspection follow-up (2026-12-12)
 
 - Committed locally on `agent/specimen-page-redesign`. The record stays beside the gallery by default. Wide view restores the section links, moves the record below and gives the 3D settings drawer room. Native photo fullscreen is offered on supporting browsers. Compact settings have aligned labels, controls and smaller selects. Removed the Photographs action and corrected the preview hover background.

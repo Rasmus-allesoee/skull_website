@@ -18,8 +18,11 @@ export function TaxonomyBreadcrumb({
   const BreadcrumbLink = documentNavigation ? "a" : Link;
 
   return (
-    <nav className="taxonomy-breadcrumb" aria-label="Taxonomic breadcrumb">
+    <nav className="site-breadcrumb" aria-label="Taxonomic breadcrumb">
       <ol>
+        <li>
+          <BreadcrumbLink href="/">Home</BreadcrumbLink>
+        </li>
         <li>
           <BreadcrumbLink href="/species">Species</BreadcrumbLink>
         </li>
@@ -36,8 +39,10 @@ export function TaxonomyBreadcrumb({
             </noscript>
           </li>
         ))}
-        <li aria-current={specimenId ? undefined : "page"}>
-          {specimenId ? (
+        <li
+          aria-current={specimenId || documentNavigation ? undefined : "page"}
+        >
+          {specimenId || documentNavigation ? (
             <BreadcrumbLink href={`/species/${taxon.slug}`}>
               <ScientificIdentification taxon={taxon} />
             </BreadcrumbLink>
@@ -45,7 +50,19 @@ export function TaxonomyBreadcrumb({
             <ScientificIdentification taxon={taxon} />
           )}
         </li>
-        {specimenId ? <li aria-current="page">{specimenId}</li> : null}
+        {specimenId &&
+          (documentNavigation ? (
+            <li>
+              <BreadcrumbLink
+                href={`/species/${taxon.slug}/specimens/${specimenId}`}
+              >
+                {specimenId}
+              </BreadcrumbLink>
+            </li>
+          ) : (
+            <li aria-current="page">{specimenId}</li>
+          ))}
+        {documentNavigation && <li aria-current="page">3D model</li>}
       </ol>
     </nav>
   );

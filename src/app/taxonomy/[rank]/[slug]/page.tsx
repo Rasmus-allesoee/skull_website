@@ -54,7 +54,7 @@ export default async function TaxonomyPage({ params }: TaxonomyPageProps) {
       footerContext={`${landing.node.name} · ${humanizeRank(landing.node.rank)} landing`}
       mainClassName="taxonomy-page"
     >
-      <nav className="catalog-breadcrumb" aria-label="Breadcrumb">
+      <nav className="site-breadcrumb" aria-label="Breadcrumb">
         <ol>
           <li>
             <Link href="/">Home</Link>

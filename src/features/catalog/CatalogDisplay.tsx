@@ -1,3 +1,7 @@
+import { useEffect } from "react";
+import type { TaxonomyNode } from "@/domain/catalog/queries";
+import { ClassIcon } from "./CatalogControlIcons";
+import { useLayoutEffect, useRef, type RefObject } from "react";
 import {
   canonicalViewLabels,
   canonicalViews,
@@ -8,11 +12,40 @@ import { cardSizes, type CardSize } from "./catalogState";
 
 export function CardSizeSlider({
   size,
+  controlsRef,
+  workspaceRef,
   onChange,
 }: {
   size: CardSize;
+  controlsRef: RefObject<HTMLElement | null>;
+  workspaceRef: RefObject<HTMLElement | null>;
   onChange: (size: CardSize) => void;
 }) {
+  // Keep the first visible skull in view when changing density mid-collection.
+  const anchor = useRef<{ element: Element; top: number } | null>(null);
+  function resizeCards(cardSize: CardSize) {
+    if (cardSize === size) return;
+    const edge = controlsRef.current!.getBoundingClientRect().bottom;
+    const cards = workspaceRef.current!.querySelectorAll(".collection-card");
+    for (const element of cards) {
+      const box = element.getBoundingClientRect();
+      if (box.bottom > edge + box.height * 0.5) {
+        anchor.current = { element, top: box.top };
+        break;
+      }
+    }
+    onChange(cardSize);
+  }
+  useLayoutEffect(() => {
+    if (!anchor.current) return;
+    const { element, top } = anchor.current;
+    anchor.current = null;
+    window.scrollBy({
+      top: element.getBoundingClientRect().top - top,
+      behavior: "instant",
+    });
+  }, [size]);
+
   const label = humanizeToken(size);
   return (
     <label className="card-size-slider" title={`Card size · ${label}`}>
@@ -28,7 +61,9 @@ export function CardSizeSlider({
           step="1"
           value={cardSizes.indexOf(size)}
           aria-valuetext={label}
-          onChange={(event) => onChange(cardSizes[event.target.valueAsNumber]!)}
+          onChange={(event) =>
+            resizeCards(cardSizes[event.target.valueAsNumber]!)
+          }
         />
         <span className="card-size-label" aria-hidden="true">
           {label}
@@ -73,5 +108,56 @@ export function CatalogPhotoSelect({
         ))}
       </select>
     </label>
+  );
+}
+
+export function useCatalogToolbar(
+  controlsRef: RefObject<HTMLElement | null>,
+  workspaceRef: RefObject<HTMLElement | null>,
+) {
+  useEffect(() => {
+    const controls = controlsRef.current!;
+    const observer = new ResizeObserver(() => {
+      workspaceRef.current?.style.setProperty(
+        "--controls-height",
+        `${controls.offsetHeight}px`,
+      );
+    });
+    observer.observe(controls);
+    return () => observer.disconnect();
+  }, [controlsRef, workspaceRef]);
+}
+
+export function ClassPresets({
+  entries,
+  selected,
+  change,
+}: {
+  entries: { node: TaxonomyNode }[];
+  selected: string | null;
+  change: (slug: string | null) => void;
+}) {
+  return (
+    <div className="catalog-class-presets" aria-label="Filter by class">
+      <button
+        type="button"
+        aria-pressed={selected === null}
+        onClick={() => change(null)}
+      >
+        <span>All classes</span>
+      </button>
+      {entries.map(({ node }) => (
+        <button
+          type="button"
+          key={node.slug}
+          aria-pressed={selected === node.slug}
+          title={`${node.taxonCount} ${node.taxonCount === 1 ? "taxon" : "taxa"}`}
+          onClick={() => change(selected === node.slug ? null : node.slug)}
+        >
+          <ClassIcon slug={node.slug} />
+          <span>{node.name}</span>
+        </button>
+      ))}
+    </div>
   );
 }

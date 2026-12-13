@@ -18,7 +18,7 @@ export default function PrivacyPage() {
       footerContext="Privacy and analytics"
       mainClassName="guide-page privacy-page"
     >
-      <nav aria-label="Breadcrumb">
+      <nav className="site-breadcrumb" aria-label="Breadcrumb">
         <ol>
           <li>
             <Link href="/">Home</Link>

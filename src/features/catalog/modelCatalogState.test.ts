@@ -71,6 +71,12 @@ describe("3D catalog state", () => {
     expect(serializeModelCatalogState(defaultModelCatalogState)).toBe("");
   });
 
+  it("round trips card size and taxonomy without changing sort or search", () => {
+    const query = "size=small&scope=family%3Acanidae";
+    expect(
+      serializeModelCatalogState(parseModelCatalogState("?" + query)),
+    ).toBe(query);
+  });
   it("matches every query word and hides pending scans only while filters are active", () => {
     expect(matchesModelQuery(modelSearchText(fox), "red VULPES")).toBe(true);
     expect(matchesModelQuery(modelSearchText(fox), "red badger")).toBe(false);
