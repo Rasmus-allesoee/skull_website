@@ -5202,6 +5202,17 @@ h3 {
   justify-content: flex-end;
   border-top: 1px solid var(--color-border);
 }
+.collection-card-actions > .card-facts {
+  width: 100%;
+  border-top: 0;
+}
+.collection-card-actions > a {
+  gap: 0.3rem;
+}
+.card-facts dt svg,
+.collection-card-actions > a svg {
+  display: none;
+}
 .collection-card-model {
   display: inline-flex;
   align-items: center;
@@ -6885,33 +6896,6 @@ h3 {
   scroll-margin-top: 14.5rem;
 }
 
-.catalog-live-results-heading {
-  display: flex;
-  min-height: 4.5rem;
-  align-items: end;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 1rem;
-  padding-bottom: 0.75rem;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.catalog-live-results-heading .section-kicker,
-.catalog-live-results-heading h2 {
-  margin-bottom: 0;
-}
-
-.catalog-live-results-heading h2 {
-  font-size: clamp(1.8rem, 3vw, 2.8rem);
-}
-
-.catalog-live-results-heading > p {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: 0.7rem;
-  text-align: right;
-}
-
 .catalog-live-results .family-gallery-groups > section + section {
   margin-top: 1.25rem;
 }
@@ -7572,16 +7556,6 @@ h3 {
 
   .catalog-suggestion-specimen-list {
     margin-left: 0.65rem !important;
-  }
-
-  .catalog-live-results-heading {
-    min-height: 0;
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .catalog-live-results-heading > p {
-    text-align: left;
   }
 
   .catalog-filter-panel {

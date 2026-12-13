@@ -42,7 +42,6 @@ export function SpecimenQuickView({
         <div className="specimen-quick-dialog-inner">
           <header>
             <div>
-              <p className="card-overline">Physical skulls</p>
               <h2 id={`specimen-dialog-${defaultSpecimenId}`}>
                 Choose a specimen
               </h2>

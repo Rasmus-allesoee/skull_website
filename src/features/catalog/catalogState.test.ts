@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   catalogGroupHref,
+  catalogStateIsActive,
   defaultCatalogState,
   parseCatalogState,
   serializeCatalogState,
@@ -18,6 +19,18 @@ describe("catalog URL state", () => {
     );
     expect(catalogGroupHref({ rank: "family", slug: "canidae" })).toBe(
       "/species?scope=family%3Acanidae",
+    );
+  });
+  it("keeps card size and photograph angle independent of filter state", () => {
+    const display = parseCatalogState(
+      "?mode=specimens&size=small&view=mandible-dorsal",
+    );
+    expect(serializeCatalogState(display)).toBe(
+      "mode=specimens&size=small&view=mandible-dorsal",
+    );
+    expect(catalogStateIsActive(display)).toBe(false);
+    expect(parseCatalogState("?size=giant&view=unknown")).toEqual(
+      defaultCatalogState,
     );
   });
   it("restores model availability with other filters and omits inactive defaults", () => {

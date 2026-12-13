@@ -140,7 +140,12 @@ export function CatalogSearchBox({
     <div className="catalog-search-box">
       <label htmlFor={inputId}>Search names, taxonomy, or specimen ID</label>
       <div className="catalog-search-input-wrap">
-        <span aria-hidden="true">⌕</span>
+        <span aria-hidden="true">
+          <svg className="catalog-control-icon" viewBox="0 0 24 24">
+            <circle cx="10" cy="10" r="7" />
+            <path d="m15 15 6 6" />
+          </svg>
+        </span>
         <input
           id={inputId}
           type="search"
@@ -148,7 +153,7 @@ export function CatalogSearchBox({
           role="combobox"
           autoComplete="off"
           spellCheck="false"
-          placeholder="Raccoon dog, Nyctereutes, Mårhund, SPEC-0013…"
+          placeholder="Search names, taxonomy or ID…"
           aria-expanded={open && query.trim().length > 0}
           aria-controls={listboxId}
           aria-activedescendant={

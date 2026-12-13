@@ -178,19 +178,19 @@ The home page establishes the collection as a museum entrance and compact naviga
 
 ### Species catalog
 
-The combined Phase 3.2/4 implementation makes `/species` the operational collection catalog:
+The Species catalog at `/species` is the main way to browse every photographed skull.
 
-- A compact heading and sticky control region put the first lateral-image result row within the normal 1440 × 900 desktop viewport.
+- The sticky controls combine the title, multilingual search, mode counts, card size, class, taxonomy, filters, 3D, photograph view and sorting. A full medium row fits at 1440 × 696.
 - The labelled combobox searches scientific, English, Danish, ASCII-folded, alias, taxonomy, and specimen-ID fields. Suggestions are grouped as ranks, taxa, and physical specimens, retain display spelling, show canonical lateral thumbnails where available, announce status, support Arrow/Escape/Enter and touch, and offer honest loading/error/no-match states.
 - Choosing a taxon or a specimen opens its display. Rank suggestions, family headings and the taxonomy drawer filter in place. Exhibit breadcrumbs open the catalog with that group selected.
-- Species mode returns one taxon card when any linked specimen matches and reports matching specimen count plus recorded ranges. Specimen mode returns every matching physical record with immutable ID, maximum length, prepared mass, and concise location/date wording.
+- Species mode returns one taxon card when any linked specimen matches and reports matching specimen count plus recorded ranges. Specimen mode returns every matching physical record with immutable ID, maximum length, prepared mass, age, sex, condition and date.
 - Compact All classes/Mammalia/Aves presets, the responsive taxonomy drawer, controlled-value facets (sex, age, condition, defleshing), and maximum-length/prepared-mass ranges all query the same canonical records. Unknown/non-applicable measurements are excluded only while a numeric range is active and are never zero.
 - The taxonomy component is a closed-by-default sticky sidebar at wide widths and focus-trapped drawer at narrow widths. Its semantic class → order → family → genus → taxon list separates the expansion control from the rank filter. Taxon links open the exhibit. A native `<details>` list preserves rank and taxon links without JavaScript.
-- Meaningful state is encoded as `q`, `mode`, `class`, `scope`, controlled-value filters, numeric bounds, `sort`, and `direction`; it restores on direct load, reload, back, and forward. Transient panel open state is intentionally not serialized.
+- The URL stores the query, mode, size, photo view, 3D toggle, class, group, filters, numeric bounds, sort and direction. Direct load, reload and browser history restore these choices. Transient panel open state is intentionally not serialized.
 - Common name is the default in a continuous grid. Family groups works in both result modes and remains selected when the visitor switches mode. Explicit common/scientific/numeric sorts flatten the results globally, and every sort has an ascending/descending direction. In Species mode, numeric sorts rank each taxon by its largest recorded matching specimen and use that identified specimen as the visible exact-linked representative. Unknown measurements remain last in either direction.
-- Results retain the lateral-image-led three/two/one-column grid, scientific/English/Danish labels, explicit uncertainty, and compact multi-specimen chooser with exact links.
-- Applied state appears as individually removable chips plus Clear all. Empty results explain measurement exclusion and offer clear/switch-mode recovery.
-- The default cards and complete taxonomy links remain in statically prerendered HTML. Search code/data load only after a query is entered. Pagination or virtualization remains unnecessary at 15 taxa/18 specimens.
+- The Small, Medium and Large slider changes grid density while keeping the current skull in view where scrolling allows. Lateral is the default photograph. The photo selector changes all visible cards together. A missing angle leaves a labelled lateral view. Cards retain scientific, English and Danish labels, identification uncertainty and the multi-specimen chooser with exact links.
+- Removable chips summarize active filters, search and sorting. Clear all preserves mode, card size and photograph angle. Empty results explain measurement exclusion and offer clear/switch-mode recovery.
+- The default cards and complete taxonomy links remain in statically prerendered HTML. Search code/data load only after a query is entered. The complete result set remains in one scrollable grid.
 
 ### Taxonomy landing pages
 

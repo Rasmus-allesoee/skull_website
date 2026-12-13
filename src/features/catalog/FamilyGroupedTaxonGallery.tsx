@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ComponentProps } from "react";
 
 import {
   groupSpecimenCardsByFamily,
@@ -7,37 +8,21 @@ import {
   type TaxonomyNodeRef,
   type SortDirection,
   type SpecimenCardRecord,
-  type TaxonCardRecord,
 } from "@/domain/catalog/queries";
 
 import { FilterControlIcon } from "./CatalogControlIcons";
-import { SpecimenCard, TaxonCardGrid } from "./CatalogCards";
-import type {
-  SpeciesMatchSummary,
-  TaxonMetricSpecimens,
-} from "./catalogFiltering";
-import type { CatalogViewSort } from "./catalogState";
+import {
+  SpecimenCard,
+  TaxonCardGrid,
+  type CatalogPhotography,
+} from "./CatalogCards";
 
 export function FamilyGroupedTaxonGallery({
   cards,
-  matchSummaries,
-  showMatchSummary = false,
-  representatives,
-  metricSpecimens,
-  measurementSort,
-  modelSpecimens,
-  modelsOnly = false,
   direction = "ascending",
   onSelectFamily,
-}: {
-  cards: TaxonCardRecord[];
-  matchSummaries?: Record<string, SpeciesMatchSummary>;
-  showMatchSummary?: boolean;
-  representatives?: Record<string, SpecimenCardRecord>;
-  metricSpecimens?: Record<string, TaxonMetricSpecimens>;
-  measurementSort?: Extract<CatalogViewSort, "skull-length" | "skull-mass">;
-  modelSpecimens?: Record<string, SpecimenCardRecord | null>;
-  modelsOnly?: boolean;
+  ...presentation
+}: ComponentProps<typeof TaxonCardGrid> & {
   direction?: SortDirection;
   onSelectFamily?: (node: TaxonomyNodeRef) => void;
 }) {
@@ -55,16 +40,7 @@ export function FamilyGroupedTaxonGallery({
               family={group.family}
               onSelect={onSelectFamily}
             />
-            <TaxonCardGrid
-              cards={group.cards}
-              matchSummaries={matchSummaries}
-              showMatchSummary={showMatchSummary}
-              representatives={representatives}
-              metricSpecimens={metricSpecimens}
-              measurementSort={measurementSort}
-              modelSpecimens={modelSpecimens}
-              modelsOnly={modelsOnly}
-            />
+            <TaxonCardGrid cards={group.cards} {...presentation} />
           </section>
         );
       })}
@@ -76,11 +52,13 @@ export function FamilyGroupedSpecimenGallery({
   cards,
   direction = "ascending",
   onSelectFamily,
+  photography,
   modelsOnly = false,
 }: {
   cards: SpecimenCardRecord[];
   direction?: SortDirection;
   onSelectFamily?: (node: TaxonomyNodeRef) => void;
+  photography?: CatalogPhotography;
   modelsOnly?: boolean;
 }) {
   return (
@@ -102,6 +80,7 @@ export function FamilyGroupedSpecimenGallery({
                 <SpecimenCard
                   key={card.specimen.specimenId}
                   card={card}
+                  photography={photography}
                   modelsOnly={modelsOnly}
                 />
               ))}

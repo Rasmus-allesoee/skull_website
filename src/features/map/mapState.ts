@@ -49,6 +49,8 @@ export function normalizeMapState(state: MapState): MapState {
   });
   return {
     ...catalog,
+    cardSize: defaultCatalogState.cardSize,
+    photoView: defaultCatalogState.photoView,
     selectedSpecimenId:
       state.selectedSpecimenId && /^SPEC-\d{4,}$/.test(state.selectedSpecimenId)
         ? state.selectedSpecimenId

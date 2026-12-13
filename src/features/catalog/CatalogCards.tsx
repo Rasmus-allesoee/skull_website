@@ -13,9 +13,17 @@ import {
   formatPartialDate,
   humanizeToken,
 } from "@/domain/content/display";
-import type { SpecimenRecord, TaxonRecord } from "@/domain/content/types";
+import {
+  canonicalViewLabels,
+  type CanonicalView,
+  type MediaAsset,
+  type SpecimenRecord,
+  type TaxonRecord,
+} from "@/domain/content/types";
 import type { ModelCardMedia } from "@/domain/models/model";
 
+import { AlternatePhoto } from "./AlternatePhoto";
+import { FacetIcon, ModelControlIcon } from "./CatalogControlIcons";
 import { ModelTurntablePreview } from "./ModelTurntablePreview";
 import { SpecimenQuickView } from "./SpecimenQuickView";
 import {
@@ -27,6 +35,52 @@ import type { CatalogViewSort } from "./catalogState";
 
 type MeasurementSort = Extract<CatalogViewSort, "skull-length" | "skull-mass">;
 
+export type CatalogPhotography = {
+  view: CanonicalView;
+  photos?: Record<string, MediaAsset>;
+  sizes: string;
+};
+
+function CardImage({
+  image,
+  photography,
+}: {
+  image: MediaAsset | null;
+  photography?: CatalogPhotography;
+}) {
+  const view = photography?.view ?? "lateral";
+  const alternate = image && photography?.photos?.[image.specimenId];
+  if (alternate && photography) {
+    return (
+      <AlternatePhoto
+        key={alternate.publicPath}
+        asset={alternate}
+        sizes={photography.sizes}
+      />
+    );
+  }
+  return (
+    <div className="collection-card-image">
+      {image ? (
+        <SubjectImage
+          asset={image}
+          sizes={
+            photography?.sizes ??
+            "(max-width: 48rem) 92vw, (max-width: 80rem) 45vw, 30vw"
+          }
+        />
+      ) : (
+        <span className="media-placeholder">Lateral view not available</span>
+      )}
+      {image && image.view !== view && (
+        <span className="card-view-fallback">
+          {canonicalViewLabels[view]} unavailable · Lateral shown
+        </span>
+      )}
+    </div>
+  );
+}
+
 export function TaxonCardGrid({
   cards,
   matchSummaries,
@@ -35,6 +89,7 @@ export function TaxonCardGrid({
   metricSpecimens,
   measurementSort,
   modelSpecimens,
+  photography,
   modelsOnly = false,
 }: {
   cards: TaxonCardRecord[];
@@ -44,6 +99,7 @@ export function TaxonCardGrid({
   metricSpecimens?: Record<string, TaxonMetricSpecimens>;
   measurementSort?: MeasurementSort;
   modelSpecimens?: Record<string, SpecimenCardRecord | null>;
+  photography?: CatalogPhotography;
   modelsOnly?: boolean;
 }) {
   return (
@@ -58,6 +114,7 @@ export function TaxonCardGrid({
           metricSpecimens={metricSpecimens?.[card.taxon.taxonId]}
           measurementSort={measurementSort}
           modelSpecimen={modelSpecimens?.[card.taxon.taxonId]}
+          photography={photography}
           modelsOnly={modelsOnly}
         />
       ))}
@@ -73,6 +130,7 @@ export function TaxonCard({
   metricSpecimens,
   measurementSort,
   modelSpecimen: matchedModelSpecimen,
+  photography,
   modelsOnly = false,
 }: {
   card: TaxonCardRecord;
@@ -82,14 +140,17 @@ export function TaxonCard({
   metricSpecimens?: TaxonMetricSpecimens;
   measurementSort?: MeasurementSort;
   modelSpecimen?: SpecimenCardRecord | null;
+  photography?: CatalogPhotography;
   modelsOnly?: boolean;
 }) {
   const { taxon } = card;
-  const displayImage =
-    measurementSort || representative?.model
-      ? (representative?.image ?? card.image)
-      : card.image;
-  const displayHref = measurementSort ? representative?.href : card.href;
+  const displayImage = representative ? representative.image : card.image;
+  const displayHref =
+    measurementSort ||
+    (representative &&
+      representative.specimen.specimenId !== card.defaultSpecimen.specimenId)
+      ? representative?.href
+      : card.href;
   const commonName = taxon.names.english ?? taxon.scientificName;
   const metricLengthSpecimen =
     metricSpecimens !== undefined
@@ -130,19 +191,12 @@ export function TaxonCard({
         .filter(Boolean)
         .join(" ")}
     >
-      <Link href={cardHref} className="collection-card-link">
-        <div className="collection-card-image">
-          {displayImage ? (
-            <SubjectImage
-              asset={displayImage}
-              sizes="(max-width: 48rem) 92vw, (max-width: 80rem) 45vw, 30vw"
-            />
-          ) : (
-            <span className="media-placeholder">
-              Lateral view not available
-            </span>
-          )}
-        </div>
+      <Link
+        href={cardHref}
+        className="collection-card-link"
+        prefetch={photography ? false : null}
+      >
+        <CardImage image={displayImage} photography={photography} />
         <div className="collection-card-copy">
           <div className="card-overline card-overline-split">
             <span>
@@ -165,45 +219,31 @@ export function TaxonCard({
               {formatSpeciesMatchSummary(matchSummary)}
             </p>
           ) : null}
-          <dl className="card-facts taxon-card-facts">
-            <CardFact
-              label="Skull length"
-              value={
-                metricLength ? formatMeasurement(metricLength) : "Not recorded"
-              }
-              tooltip={metricLengthSpecimen?.specimen.specimenId}
-              tooltipId={`${taxon.taxonId}-skull-length-specimen`}
-            />
-            <CardFact
-              label="Skull mass"
-              value={
-                metricMass ? formatMeasurement(metricMass) : "Not recorded"
-              }
-              tooltip={metricMassSpecimen?.specimen.specimenId}
-              tooltipId={`${taxon.taxonId}-skull-mass-specimen`}
-            />
-          </dl>
         </div>
       </Link>
       <div className="collection-card-actions">
-        <Link
-          className="collection-card-compare"
-          href={buildComparisonHref([
-            { id: `specimen:${comparisonSpecimen.specimenId}` },
-          ])}
-        >
-          Compare {comparisonSpecimen.specimenId}{" "}
-          <span aria-hidden="true">→</span>
-        </Link>
+        <dl className="card-facts taxon-card-facts">
+          <CardFact
+            label="Skull length"
+            value={
+              metricLength ? formatMeasurement(metricLength) : "Not recorded"
+            }
+            tooltip={metricLengthSpecimen?.specimen.specimenId}
+            tooltipId={`${taxon.taxonId}-skull-length-specimen`}
+          />
+          <CardFact
+            label="Skull mass"
+            value={metricMass ? formatMeasurement(metricMass) : "Not recorded"}
+            tooltip={metricMassSpecimen?.specimen.specimenId}
+            tooltipId={`${taxon.taxonId}-skull-mass-specimen`}
+          />
+        </dl>
+        <SpecimenCompareLink specimenId={comparisonSpecimen.specimenId} />
         {modelSpecimen?.model && (
-          <a
-            className="collection-card-model"
+          <ModelLink
+            specimenId={modelSpecimen.specimen.specimenId}
             href={modelSpecimen.model.href}
-            aria-label={`View ${modelSpecimen.specimen.specimenId} in 3D`}
-            title={`3D model · ${modelSpecimen.specimen.specimenId}`}
-          >
-            3D ↗
-          </a>
+          />
         )}
       </div>
       {card.specimenCount > 1 ? (
@@ -239,9 +279,11 @@ function formatRange([minimum, maximum]: [number, number]): string {
 
 export function SpecimenCard({
   card,
+  photography,
   modelsOnly = false,
 }: {
   card: SpecimenCardRecord;
+  photography?: CatalogPhotography;
   modelsOnly?: boolean;
 }) {
   if (modelsOnly && card.model)
@@ -255,19 +297,12 @@ export function SpecimenCard({
   const commonName = card.taxon.names.english ?? card.taxon.scientificName;
   return (
     <article className="collection-card specimen-card">
-      <Link href={card.href} className="collection-card-link">
-        <div className="collection-card-image">
-          {card.image ? (
-            <SubjectImage
-              asset={card.image}
-              sizes="(max-width: 48rem) 92vw, (max-width: 80rem) 45vw, 30vw"
-            />
-          ) : (
-            <span className="media-placeholder">
-              Lateral view not available
-            </span>
-          )}
-        </div>
+      <Link
+        href={card.href}
+        className="collection-card-link"
+        prefetch={photography ? false : null}
+      >
+        <CardImage image={card.image} photography={photography} />
         <div className="collection-card-copy">
           <p className="card-overline card-overline-split">
             <span>
@@ -290,15 +325,13 @@ export function SpecimenCard({
         </div>
       </Link>
       <div className="collection-card-actions">
+        <SpecimenMeasurements specimen={card.specimen} />
         <SpecimenCompareLink specimenId={card.specimen.specimenId} />
         {card.model && (
-          <a
-            className="collection-card-model"
+          <ModelLink
+            specimenId={card.specimen.specimenId}
             href={card.model.href}
-            aria-label={`View ${card.specimen.specimenId} in 3D`}
-          >
-            3D ↗
-          </a>
+          />
         )}
       </div>
     </article>
@@ -362,6 +395,7 @@ export function ModelCatalogCard({
         </div>
       </a>
       <div className="collection-card-actions">
+        <SpecimenMeasurements specimen={specimen} />
         {specimen ? (
           <SpecimenCompareLink specimenId={specimen.specimenId} />
         ) : (
@@ -374,10 +408,10 @@ export function ModelCatalogCard({
   );
 }
 
-function SpecimenCardFacts({ specimen }: { specimen: CardSpecimen | null }) {
+function SpecimenMeasurements({ specimen }: { specimen: CardSpecimen | null }) {
   const missing = "Not recorded";
   return (
-    <dl className="card-facts specimen-card-facts">
+    <dl className="card-facts specimen-measurements">
       <CardFact
         label="Skull length"
         value={
@@ -394,6 +428,14 @@ function SpecimenCardFacts({ specimen }: { specimen: CardSpecimen | null }) {
             : missing
         }
       />
+    </dl>
+  );
+}
+
+function SpecimenCardFacts({ specimen }: { specimen: CardSpecimen | null }) {
+  const missing = "Not recorded";
+  return (
+    <dl className="card-facts specimen-card-facts">
       <CardFact
         label="Age"
         value={specimen ? humanizeToken(specimen.ageClass) : missing}
@@ -414,16 +456,50 @@ function SpecimenCardFacts({ specimen }: { specimen: CardSpecimen | null }) {
   );
 }
 
+function ModelLink({ specimenId, href }: { specimenId: string; href: string }) {
+  return (
+    <a
+      className="collection-card-model"
+      href={href}
+      aria-label={`View ${specimenId} in 3D`}
+      title={`View ${specimenId} in 3D`}
+    >
+      <ModelControlIcon />
+      3D
+    </a>
+  );
+}
+
 function SpecimenCompareLink({ specimenId }: { specimenId: string }) {
   return (
     <Link
+      prefetch={false}
       className="collection-card-compare"
+      aria-label={`Compare ${specimenId}`}
+      title={`Compare ${specimenId} with other skulls`}
+      data-hint={`Compare ${specimenId}`}
       href={buildComparisonHref([{ id: `specimen:${specimenId}` }])}
     >
-      Compare {specimenId} <span aria-hidden="true">→</span>
+      <svg
+        className="catalog-control-icon"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+      >
+        <path d="M3 5h7v14H3zM14 5h7v14h-7zM5 8h2m10 0h2M5 11h1m11 0h1" />
+      </svg>
+      <span>Compare</span> <span className="compare-id">{specimenId}</span>
     </Link>
   );
 }
+
+const factIcons = {
+  "Skull length": "length",
+  "Skull mass": "mass",
+  Age: "age",
+  Sex: "sex",
+  Condition: "condition",
+  Date: "date",
+} as const;
 
 function CardFact({
   label,
@@ -431,14 +507,17 @@ function CardFact({
   tooltip,
   tooltipId,
 }: {
-  label: string;
+  label: keyof typeof factIcons;
   value: string;
   tooltip?: string;
   tooltipId?: string;
 }) {
   return (
     <div className={tooltip ? "card-fact-with-tooltip" : undefined}>
-      <dt>{label}</dt>
+      <dt title={label}>
+        <FacetIcon name={factIcons[label]} />
+        <span>{label}</span>
+      </dt>
       <dd>
         {tooltip && tooltipId ? (
           <span

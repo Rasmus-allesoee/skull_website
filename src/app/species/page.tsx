@@ -1,9 +1,10 @@
 import { MuseumShell } from "@/components/MuseumShell";
 import { createPageMetadata } from "@/config/metadata";
-import { getCatalog } from "@/data/catalog";
+import { getSpeciesCatalog } from "@/data/catalog";
 import { getModels } from "@/data/models";
 import { CatalogExplorer } from "@/features/catalog/CatalogExplorer";
 import { CatalogTaxonomyFallback } from "@/features/catalog/CatalogTaxonomy";
+import "@/features/catalog/species.css";
 
 export const metadata = createPageMetadata({
   title: "Species catalog",
@@ -13,27 +14,16 @@ export const metadata = createPageMetadata({
 });
 
 export default function SpeciesCatalogPage() {
-  const catalog = getCatalog();
+  const { catalog, alternatives } = getSpeciesCatalog();
   return (
     <MuseumShell
       activePath="/species"
       footerContext="Species catalog · Published records only"
-      mainClassName="catalog-page"
+      mainClassName="catalog-page species-catalog"
     >
-      <header className="catalog-heading">
-        <div>
-          <p className="eyebrow">Collection catalog</p>
-          <h1>Species</h1>
-        </div>
-        <p>
-          Search and browse {catalog.taxonCount} photographed taxa represented
-          by {catalog.specimenCount} physical specimens. Switch modes to inspect
-          one taxon per card or every individually recorded skull.
-        </p>
-      </header>
-
       <CatalogExplorer
         catalog={catalog}
+        alternatives={alternatives}
         modelCatalogAvailable={getModels().some(
           ({ poster }) => poster !== null,
         )}
@@ -43,7 +33,7 @@ export default function SpeciesCatalogPage() {
         <div className="catalog-no-script-note">
           <p>
             Interactive search and filters require JavaScript. Every published
-            card and permanent record link remains available below.
+            card and permanent record link remains available.
           </p>
           <CatalogTaxonomyFallback branches={catalog.taxonomyBrowserTree} />
         </div>

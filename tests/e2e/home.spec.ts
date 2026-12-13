@@ -699,7 +699,12 @@ test("family galleries form a three-column desktop grid and the compact specimen
   const dialogBox = await dialog.boundingBox();
   expect(dialogBox).not.toBeNull();
   expect(dialogBox!.width).toBeLessThan(800);
-  expect(Math.abs(dialogBox!.x + dialogBox!.width / 2 - 720)).toBeLessThan(2);
+  const centerX = await page.evaluate(
+    () => document.documentElement.clientWidth / 2,
+  );
+  expect(Math.abs(dialogBox!.x + dialogBox!.width / 2 - centerX)).toBeLessThan(
+    2,
+  );
   expect(Math.abs(dialogBox!.y + dialogBox!.height / 2 - 450)).toBeLessThan(2);
 
   await dialog

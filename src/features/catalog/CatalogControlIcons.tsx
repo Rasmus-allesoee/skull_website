@@ -11,6 +11,22 @@ export function FilterControlIcon() {
   );
 }
 
+export function ModelControlIcon({ compact = false }: { compact?: boolean }) {
+  return (
+    <svg
+      className={
+        compact
+          ? "catalog-control-icon catalog-control-label"
+          : "catalog-control-icon"
+      }
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+    >
+      <path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10" />
+    </svg>
+  );
+}
+
 export function TaxonomyControlIcon() {
   return (
     <svg
@@ -69,6 +85,7 @@ export function ResetControlIcon() {
 }
 
 const facetIconPaths = {
+  date: <path d="M4 5h16v16H4zM4 10h16M8 3v4m8-4v4M8 14h2m4 0h2m-8 3h2" />,
   sex: (
     <>
       <circle cx="11" cy="10" r="4.5" />

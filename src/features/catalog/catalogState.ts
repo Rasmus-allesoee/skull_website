@@ -1,5 +1,10 @@
 import type { SortDirection, TaxonomyRank } from "@/domain/catalog/queries";
 
+import { canonicalViews, type CanonicalView } from "@/domain/content/types";
+
+export const cardSizes = ["small", "medium", "large"] as const;
+export type CardSize = (typeof cardSizes)[number];
+
 export const catalogModes = ["species", "specimens"] as const;
 export const catalogSorts = [
   "browse",
@@ -19,6 +24,8 @@ export interface CatalogScope {
 }
 
 export interface CatalogState {
+  cardSize: CardSize;
+  photoView: CanonicalView;
   modelsOnly: boolean;
   query: string;
   mode: CatalogMode;
@@ -37,6 +44,8 @@ export interface CatalogState {
 }
 
 export const defaultCatalogState: CatalogState = {
+  cardSize: "medium",
+  photoView: "lateral",
   modelsOnly: false,
   query: "",
   mode: "species",
@@ -62,6 +71,12 @@ export function parseCatalogState(search: string): CatalogState {
   const scope = parseScope(parameters.get("scope"));
 
   return normalizeCatalogState({
+    cardSize:
+      cardSizes.find((size) => size === parameters.get("size")) ??
+      defaultCatalogState.cardSize,
+    photoView:
+      canonicalViews.find((view) => view === parameters.get("view")) ??
+      defaultCatalogState.photoView,
     modelsOnly: parameters.get("models") === "1",
     query: parameters.get("q")?.trim() ?? "",
     mode: catalogModes.includes(mode as CatalogMode)
@@ -110,6 +125,10 @@ export function serializeCatalogState(state: CatalogState): string {
   if (normalized.query.trim()) parameters.set("q", normalized.query.trim());
   if (normalized.mode !== "species") parameters.set("mode", normalized.mode);
   if (normalized.modelsOnly) parameters.set("models", "1");
+  if (normalized.cardSize !== defaultCatalogState.cardSize)
+    parameters.set("size", normalized.cardSize);
+  if (normalized.photoView !== defaultCatalogState.photoView)
+    parameters.set("view", normalized.photoView);
   if (normalized.classSlug) parameters.set("class", normalized.classSlug);
   if (normalized.scope) {
     parameters.set(
@@ -157,7 +176,14 @@ export function sortDirectionText(
 }
 
 export function catalogStateIsActive(state: CatalogState): boolean {
-  return serializeCatalogState(state).length > 0;
+  return (
+    serializeCatalogState({
+      ...state,
+      mode: defaultCatalogState.mode,
+      cardSize: defaultCatalogState.cardSize,
+      photoView: defaultCatalogState.photoView,
+    }).length > 0
+  );
 }
 
 function parseScope(value: string | null): CatalogScope | null {

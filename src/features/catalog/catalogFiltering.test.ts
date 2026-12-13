@@ -128,6 +128,9 @@ describe("catalog filtering", () => {
     expect(species.taxa.map((card) => card.taxon.taxonId)).toEqual([
       "TAX-0012",
     ]);
+    expect(species.taxonRepresentatives["TAX-0012"]?.specimen.specimenId).toBe(
+      "SPEC-0013",
+    );
     expect(specimens.specimens.map((card) => card.specimen.specimenId)).toEqual(
       ["SPEC-0013"],
     );
