@@ -9,12 +9,15 @@ import {
   measurementProfileLayouts,
 } from "@/domain/content/types";
 import {
+  birdDefinitionNumbers,
   methodologyDefinitionNumbers,
   methodologyHref,
   preferredDiagram,
 } from "@/domain/methodology/links";
-import type { MethodologyDefinitions } from "@/domain/methodology/links";
-import type { MeasurementDiagram } from "@/domain/methodology/types";
+import type {
+  MeasurementDiagram,
+  MeasurementReference,
+} from "@/domain/methodology/types";
 import { isIncomplete } from "@/domain/submissions/rules/measurements";
 import { MeasurementDiagramFigure } from "@/features/methodology/MeasurementDiagramFigure";
 
@@ -80,12 +83,10 @@ function DiagramToggle({
 
 function MeasurementRow({
   measurementKey,
-  definitions,
-  diagrams,
+  reference,
 }: {
   measurementKey: MeasurementKey;
-  definitions: MethodologyDefinitions;
-  diagrams: readonly MeasurementDiagram[];
+  reference: MeasurementReference;
 }) {
   const { draft, updateAnswers, touch, profile } = useSubmissionForm();
   const panelId = useId();
@@ -101,12 +102,15 @@ function MeasurementRow({
     : field === "skull_mass_g"
       ? "recommended"
       : "optional";
-  const reviewed = definitions[measurementKey];
-  const number = methodologyDefinitionNumbers[measurementKey];
-  const diagram =
-    profile === "mammal" && reviewed && number
-      ? preferredDiagram(diagrams, number)
-      : undefined;
+  const numbers =
+    profile === "bird" ? birdDefinitionNumbers : methodologyDefinitionNumbers;
+  const number = numbers[measurementKey];
+  const reviewed = reference.definitions.find(
+    (entry) => entry.number === number,
+  )?.description;
+  const diagram = number
+    ? preferredDiagram(reference.diagrams, number)
+    : undefined;
   const setValue = (value: number | undefined, approximate: boolean) =>
     updateAnswers((answers) => {
       const values = { ...answers.measurements?.values };
@@ -132,14 +136,7 @@ function MeasurementRow({
             ? "The whole animal's weight, if it was known. Not the skull."
             : undefined
       }
-      info={
-        <>
-          <p>{reviewed ?? definition.description}</p>
-          {profile === "bird" && reviewed === undefined ? (
-            <p>Bird measurement diagrams are not published yet.</p>
-          ) : null}
-        </>
-      }
+      info={<p>{reviewed ?? definition.description}</p>}
       infoTopic={definition.label}
       className={
         diagram ? "measurement-field has-diagram" : "measurement-field"
@@ -194,7 +191,10 @@ function MeasurementRow({
               <figcaption>
                 <p>{reviewed}</p>
                 <p>
-                  <a href={methodologyHref(measurementKey)} target="_blank">
+                  <a
+                    href={methodologyHref(measurementKey, profile)}
+                    target="_blank"
+                  >
                     All measurements on the Measurements page
                     <span className="visually-hidden">
                       {" "}
@@ -212,11 +212,9 @@ function MeasurementRow({
 }
 
 export function MeasurementsStep({
-  definitions,
-  diagrams,
+  references,
 }: {
-  definitions: MethodologyDefinitions;
-  diagrams: readonly MeasurementDiagram[];
+  references: Record<"mammal" | "bird", MeasurementReference>;
 }) {
   const { profile, goTo, draft } = useSubmissionForm();
   const values = draft.answers.measurements?.values ?? {};
@@ -253,8 +251,7 @@ export function MeasurementsStep({
           <MeasurementRow
             key={key}
             measurementKey={key}
-            definitions={definitions}
-            diagrams={diagrams}
+            reference={references[profile]}
           />
         ))}
       </div>
@@ -265,8 +262,7 @@ export function MeasurementsStep({
             <MeasurementRow
               key={key}
               measurementKey={key}
-              definitions={definitions}
-              diagrams={diagrams}
+              reference={references[profile]}
             />
           ))}
         </div>

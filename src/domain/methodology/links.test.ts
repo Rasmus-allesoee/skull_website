@@ -3,7 +3,10 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { measurementReferenceSourceSchema } from "./measurements";
+import {
+  birdReferenceSourceSchema,
+  measurementReferenceSourceSchema,
+} from "./measurements";
 import {
   methodologyDefinitionNumbers,
   preferredDiagram,
@@ -74,5 +77,30 @@ describe("a measurement shown alone", () => {
       }
     }
     expect(borrowers).toEqual(["lateral-skull 2", "mandible-lateral 11"]);
+  });
+
+  it("omits bird label leaders and keeps real landmark guides", () => {
+    const bird = birdReferenceSourceSchema.parse(
+      JSON.parse(
+        readFileSync(
+          "content/methodology/bird-measurement-reference.json",
+          "utf8",
+        ),
+      ),
+    );
+    const lateral = bird.diagrams.find(({ view }) => view === "lateral")!;
+    const dorsal = bird.diagrams.find(({ view }) => view === "dorsal")!;
+
+    for (const number of [3, 4, 5, 6])
+      expect(standaloneExtensions(dorsal, number)).toEqual([]);
+    expect(standaloneExtensions(lateral, 7)).toEqual([]);
+    expect(standaloneExtensions(lateral, 2)).toEqual([
+      [1595, 680, 1595, 1021],
+      [2897, 680, 2897, 1290],
+    ]);
+    expect(standaloneExtensions(dorsal, 2)).toEqual([
+      [1960, 1165, 1692, 1165],
+      [1960, 141, 1547, 141],
+    ]);
   });
 });

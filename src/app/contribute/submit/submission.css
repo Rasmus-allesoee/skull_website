@@ -1121,11 +1121,11 @@
 }
 
 .measurement-diagram-figure-line {
-  stroke-width: 2.5;
+  --measurement-arrow-width: 2.5px;
 }
 
 .measurement-diagram-panel .measurement-diagram-figure-line {
-  stroke-width: 3.5;
+  --measurement-arrow-width: 3.5px;
 }
 
 .measurement-diagram-figure-extension {

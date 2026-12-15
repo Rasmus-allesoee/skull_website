@@ -2518,7 +2518,10 @@ h3 {
   content: "/";
 }
 
-.measurement-board-section,
+.measurement-board-section {
+  padding-block: clamp(1.25rem, 3vw, 2.5rem) clamp(2.5rem, 6vw, 6rem);
+}
+
 .measurement-table-section {
   padding-block: clamp(2.5rem, 6vw, 6rem);
   border-top: 1px solid var(--color-border);
@@ -2545,6 +2548,50 @@ h3 {
   color: var(--color-text-muted);
 }
 
+.measurement-board-heading {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.measurement-classes {
+  display: inline-flex;
+  border: 1px solid var(--color-border);
+  padding: 0.25rem;
+  background: var(--color-surface);
+}
+
+.measurement-classes a {
+  display: grid;
+  place-items: center;
+  min-height: 2.75rem;
+  padding-inline: 1.25rem;
+  color: var(--color-text-muted);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.measurement-classes a:hover {
+  color: var(--color-accent);
+}
+
+.measurement-classes [aria-current="page"],
+.measurement-classes [aria-current="page"]:hover {
+  background: var(--color-accent);
+  color: var(--color-bg);
+}
+
+.measurement-sources {
+  margin-block: 1.25rem 0;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.measurement-sources a {
+  color: var(--color-accent);
+  text-decoration: underline;
+}
+
 .measurement-how-to {
   padding: 1rem 1.25rem;
   margin-bottom: 1.25rem;
@@ -2568,6 +2615,15 @@ h3 {
   gap: clamp(1rem, 2.5vw, 2rem);
 }
 
+.measurement-board[data-profile="bird"] {
+  --measurement-number-fill: var(--color-bg);
+  --measurement-number-size: 69px;
+}
+
+.measurement-board[data-profile="bird"] .measurement-figure--lateral-skull {
+  --measurement-number-size: 90px;
+}
+
 .measurement-figure {
   position: relative;
   min-width: 0;
@@ -2577,6 +2633,7 @@ h3 {
 }
 
 .measurement-figure--dorsal-skull,
+.measurement-figure--mandible-dorsal,
 .measurement-figure--ventral-skull {
   grid-column: span 6;
 }
@@ -2675,8 +2732,13 @@ h3 {
 }
 
 .measurement-line {
-  stroke-width: 2.25;
+  --measurement-arrow-width: 2.25px;
+}
+
+.measurement-arrow-shaft {
+  stroke-width: var(--measurement-arrow-width);
   stroke-linecap: butt;
+  stroke-dasharray: 0 calc(var(--measurement-arrow-width) * 1.3) 10000;
 }
 
 .measurement-extension {
@@ -2694,7 +2756,7 @@ h3 {
 }
 
 .measurement-number-backdrop {
-  fill: rgb(11 13 12 / 76%);
+  fill: var(--measurement-number-fill, rgb(11 13 12 / 76%));
   stroke: var(--color-accent);
   stroke-width: 1.5;
   vector-effect: non-scaling-stroke;
@@ -2703,7 +2765,7 @@ h3 {
 .measurement-number {
   fill: var(--color-accent);
   font-family: var(--font-sans);
-  font-size: 142px;
+  font-size: var(--measurement-number-size, 142px);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   pointer-events: none;
@@ -2722,6 +2784,12 @@ h3 {
 .measurement-annotation[data-selected="true"] .measurement-extension {
   stroke: var(--color-accent);
   stroke-width: 3.5;
+}
+
+.measurement-annotation:hover .measurement-line,
+.measurement-annotation:focus-visible .measurement-line,
+.measurement-annotation[data-selected="true"] .measurement-line {
+  --measurement-arrow-width: 3.5px;
 }
 
 .measurement-annotation:hover .measurement-number-backdrop,
@@ -2757,6 +2825,30 @@ h3 {
 
 .measurement-annotation[data-selected="true"] {
   opacity: 1;
+}
+
+/* Short bill dimensions need room for both arrowheads on a phone. */
+@media (max-width: 35rem) {
+  .measurement-board[data-profile="bird"] .measurement-figure--lateral-skull {
+    --measurement-number-size: 132px;
+
+    .measurement-number-backdrop {
+      r: 116px;
+    }
+
+    .measurement-focus-ring {
+      r: 135px;
+    }
+
+    .measurement-line {
+      --measurement-arrow-width: 1.75px;
+    }
+
+    .measurement-extension {
+      stroke-width: 1.5;
+      stroke-dasharray: 3 5;
+    }
+  }
 }
 
 .measurement-tooltip {
@@ -2975,6 +3067,7 @@ h3 {
   }
 
   .measurement-figure--dorsal-skull,
+  .measurement-figure--mandible-dorsal,
   .measurement-figure--ventral-skull,
   .measurement-figure--lateral-skull,
   .measurement-figure--mandible-lateral,

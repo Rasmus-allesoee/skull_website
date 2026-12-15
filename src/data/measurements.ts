@@ -3,14 +3,17 @@ import path from "node:path";
 
 import type { MeasurementReference } from "@/domain/methodology/types";
 
-let measurementReferenceCache: MeasurementReference | undefined;
+type Profile = "mammal" | "bird";
+const references: Partial<Record<Profile, MeasurementReference>> = {};
 
-export function getMeasurementReference(): MeasurementReference {
-  measurementReferenceCache ??= JSON.parse(
-    readFileSync(
-      path.join(process.cwd(), ".generated", "measurement-reference-v1.json"),
-      "utf8",
-    ),
-  ) as MeasurementReference;
-  return measurementReferenceCache;
+export function getMeasurementReference(
+  profile: Profile = "mammal",
+): MeasurementReference {
+  const file =
+    profile === "bird"
+      ? "bird-measurement-reference-v1.json"
+      : "measurement-reference-v1.json";
+  return (references[profile] ??= JSON.parse(
+    readFileSync(path.join(process.cwd(), ".generated", file), "utf8"),
+  ) as MeasurementReference);
 }

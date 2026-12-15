@@ -3,6 +3,8 @@ import { getImageProps } from "next/image";
 import { standaloneExtensions } from "@/domain/methodology/links";
 import type { MeasurementDiagram } from "@/domain/methodology/types";
 
+import { MeasurementArrow, MeasurementArrowhead } from "./MeasurementArrow";
+
 /**
  * One measurement drawn on its reviewed `/methodology` diagram: the
  * registered viewport of the photograph, with only that measurement's line,
@@ -53,7 +55,6 @@ export function MeasurementDiagramFigure({
     quality: 70,
   });
   const markerId = `${idPrefix}-arrow`;
-  const [x1, y1, x2, y2] = occurrence.line;
   const viewBox = `${x} ${y} ${width} ${height}`;
   // Two layers: the photograph, and the drawing above it, whose CSS drop
   // shadow outlines the brass line in dark so it reads on pale bone. A CSS
@@ -93,18 +94,7 @@ export function MeasurementDiagramFigure({
         focusable="false"
       >
         <defs>
-          <marker
-            id={markerId}
-            viewBox="0 0 12 12"
-            refX="11"
-            refY="6"
-            markerWidth="4"
-            markerHeight="4"
-            markerUnits="strokeWidth"
-            orient="auto-start-reverse"
-          >
-            <path d="M 11 6 L 1 1 L 1 11 Z" />
-          </marker>
+          <MeasurementArrowhead id={markerId} size={4} />
         </defs>
         {standaloneExtensions(diagram, number).map((extension, index) => (
           <line
@@ -117,15 +107,10 @@ export function MeasurementDiagramFigure({
             vectorEffect="non-scaling-stroke"
           />
         ))}
-        <line
+        <MeasurementArrow
           className="measurement-diagram-figure-line"
-          x1={x1}
-          y1={y1}
-          x2={x2}
-          y2={y2}
-          markerStart={`url(#${markerId})`}
-          markerEnd={`url(#${markerId})`}
-          vectorEffect="non-scaling-stroke"
+          line={occurrence.line}
+          markerId={markerId}
         />
       </svg>
     </span>

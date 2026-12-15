@@ -132,6 +132,7 @@ export function getPublicRoutePaths(): string[] {
     "/map",
     "/compare",
     "/methodology",
+    "/methodology/birds",
     "/guides/skull-preparation",
     "/privacy",
     ...catalog.taxonomyNodes.map((node) => taxonomyHref(node.rank, node.slug)),

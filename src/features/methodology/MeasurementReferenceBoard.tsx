@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import {
   type CSSProperties,
   type FocusEvent,
@@ -15,13 +16,18 @@ import {
   useState,
 } from "react";
 
-import { preferredDiagram } from "@/domain/methodology/links";
+import {
+  preferredDiagram,
+  standaloneExtensions,
+} from "@/domain/methodology/links";
 import type {
   MeasurementDefinition,
   MeasurementDiagram,
   MeasurementOccurrence,
   MeasurementReference,
 } from "@/domain/methodology/types";
+
+import { MeasurementArrow, MeasurementArrowhead } from "./MeasurementArrow";
 
 type ActiveOccurrence = { diagramId: string; number: number };
 type FocusTarget = HTMLElement | SVGGElement;
@@ -37,7 +43,9 @@ const diagramDisplayOrder = [
 
 export function MeasurementReferenceBoard({
   reference,
+  profile,
 }: {
+  profile: "mammal" | "bird";
   reference: MeasurementReference;
 }) {
   const [selectedNumber, setSelectedNumber] = useState<number | null>(null);
@@ -66,15 +74,18 @@ export function MeasurementReferenceBoard({
   );
   const detail =
     detailNumber === null ? null : (definitions.get(detailNumber) ?? null);
-  const diagrams = [...reference.diagrams].sort(
-    (first, second) =>
-      diagramDisplayOrder.indexOf(
-        first.id as (typeof diagramDisplayOrder)[number],
-      ) -
-      diagramDisplayOrder.indexOf(
-        second.id as (typeof diagramDisplayOrder)[number],
-      ),
-  );
+  const bird = profile === "bird";
+  const diagrams = bird
+    ? reference.diagrams
+    : [...reference.diagrams].sort(
+        (first, second) =>
+          diagramDisplayOrder.indexOf(
+            first.id as (typeof diagramDisplayOrder)[number],
+          ) -
+          diagramDisplayOrder.indexOf(
+            second.id as (typeof diagramDisplayOrder)[number],
+          ),
+      );
 
   function openDetails(options: {
     number: number;
@@ -284,10 +295,18 @@ export function MeasurementReferenceBoard({
         aria-labelledby="measurement-board-title"
       >
         <div className="measurement-board-heading">
-          <div>
-            <p className="section-kicker">Illustrated reference</p>
-            <h1 id="measurement-board-title">Measurement diagrams</h1>
-          </div>
+          <h1 id="measurement-board-title">Measurement diagrams</h1>
+          <nav className="measurement-classes" aria-label="Measurement class">
+            <Link href="/methodology" aria-current={bird ? undefined : "page"}>
+              Mammals
+            </Link>
+            <Link
+              href="/methodology/birds"
+              aria-current={bird ? "page" : undefined}
+            >
+              Birds
+            </Link>
+          </nav>
         </div>
 
         <div
@@ -295,15 +314,14 @@ export function MeasurementReferenceBoard({
           aria-label="How to use the diagrams"
         >
           <p>
-            <strong>How to use:</strong> Numbers match the reference table.
-            Hover or focus for the name; click or press Enter for the complete
-            method. On touch, tap once for a preview and again—or tap the
-            preview name—to open it.
+            Hover or focus a number to see its name. Click or press Enter for
+            the method. On touch, tap once to preview and again for details.
           </p>
         </div>
 
         <div
           className="measurement-board"
+          data-profile={profile}
           data-isolated={selectionOrigin === "table"}
         >
           {diagrams.map((diagram, index) => {
@@ -323,7 +341,9 @@ export function MeasurementReferenceBoard({
                 <figcaption>
                   <span>{diagram.title}</span>
                   <span>
-                    Measurements{" "}
+                    {diagram.occurrences.length === 1
+                      ? "Measurement"
+                      : "Measurements"}{" "}
                     {diagram.occurrences.map(({ number }) => number).join(", ")}
                   </span>
                 </figcaption>
@@ -365,6 +385,7 @@ export function MeasurementReferenceBoard({
                         />
                         <MeasurementOverlay
                           diagram={diagram}
+                          bird={bird}
                           definitions={definitions}
                           selectedNumber={selectedNumber}
                           onPointerUp={(event, occurrence) => {
@@ -458,20 +479,18 @@ export function MeasurementReferenceBoard({
         aria-labelledby="measurement-table-title"
       >
         <div className="measurement-table-heading">
-          <div>
-            <p className="section-kicker">Complete index</p>
-            <h2 id="measurement-table-title">Measurement definitions</h2>
-          </div>
+          <h2 id="measurement-table-title">Measurement definitions</h2>
           <p>
-            These are the collection’s current measurement reference notes. They
-            do not claim one universal protocol for every species.
+            {bird
+              ? reference.sourceNote
+              : "These are the collection’s current measurement reference notes. They do not claim one universal protocol for every species."}
           </p>
         </div>
         <div className="measurement-table-wrap">
           <table className="measurement-reference-table">
             <caption className="visually-hidden">
-              Twenty-one numbered skull measurement names and exact landmark or
-              method descriptions
+              {bird ? "Bird" : "Mammal"} skull measurements and their anatomical
+              landmarks
             </caption>
             <thead>
               <tr>
@@ -516,6 +535,20 @@ export function MeasurementReferenceBoard({
             </tbody>
           </table>
         </div>
+        {bird && (
+          <p className="measurement-sources">
+            The collection’s landmarks follow the illustrated specimen. For
+            comparable caliper methods, see{" "}
+            <a href="https://www.oniris-nantes.fr/fileadmin/Etude/CAC/numero8/Lebe__del_C_C8.pdf#page=24">
+              Lebedel, avian osteometry (M1–M8 and M20tot)
+            </a>{" "}
+            and{" "}
+            <a href="https://pdfs.semanticscholar.org/e7c8/a4fd0e934d7afa5b831640c7aa6b966058f0.pdf#page=24">
+              Mourer-Chauviré et al., bill length and depth (Table 6)
+            </a>
+            .
+          </p>
+        )}
       </section>
 
       {detail ? (
@@ -549,6 +582,7 @@ export function MeasurementReferenceBoard({
 }
 
 function MeasurementOverlay({
+  bird,
   diagram,
   definitions,
   selectedNumber,
@@ -557,6 +591,7 @@ function MeasurementOverlay({
   onHover,
   onFocus,
 }: {
+  bird: boolean;
   diagram: MeasurementDiagram;
   definitions: Map<number, MeasurementDefinition>;
   selectedNumber: number | null;
@@ -572,6 +607,7 @@ function MeasurementOverlay({
   onFocus: (occurrence: MeasurementOccurrence | null) => void;
 }) {
   const markerId = `measurement-arrow-${diagram.id}`;
+  const birdLateral = bird && diagram.id === "lateral-skull";
   return (
     <svg
       className="measurement-overlay"
@@ -581,18 +617,7 @@ function MeasurementOverlay({
       aria-label={`${diagram.title} interactive measurement annotations`}
     >
       <defs>
-        <marker
-          id={markerId}
-          viewBox="0 0 12 12"
-          refX="11"
-          refY="6"
-          markerWidth="6.5"
-          markerHeight="6.5"
-          markerUnits="strokeWidth"
-          orient="auto-start-reverse"
-        >
-          <path d="M 11 6 L 1 1 L 1 11 Z" />
-        </marker>
+        <MeasurementArrowhead id={markerId} size={bird ? 5 : 6.5} />
       </defs>
       {diagram.occurrences.map((occurrence) => {
         const definition = definitions.get(occurrence.number)!;
@@ -601,6 +626,13 @@ function MeasurementOverlay({
         const [labelX, labelY] = occurrence.label;
         const compactRing =
           diagram.id === "dorsal-skull" && occurrence.number === 12;
+        const extensions = selected
+          ? standaloneExtensions(diagram, occurrence.number)
+          : occurrence.extensions;
+        const guides = occurrence.labelLeader
+          ? [...extensions, occurrence.labelLeader]
+          : extensions;
+        const radius = bird ? (birdLateral ? 78 : 60) : compactRing ? 112 : 135;
         return (
           <g
             key={occurrence.number}
@@ -624,7 +656,7 @@ function MeasurementOverlay({
             }}
           >
             <title>{`${occurrence.number}. ${definition.name}`}</title>
-            {occurrence.extensions.map((extension, index) => (
+            {guides.map((extension, index) => (
               <line
                 key={index}
                 className="measurement-extension"
@@ -635,15 +667,10 @@ function MeasurementOverlay({
                 vectorEffect="non-scaling-stroke"
               />
             ))}
-            <line
+            <MeasurementArrow
               className="measurement-line"
-              x1={occurrence.line[0]}
-              y1={occurrence.line[1]}
-              x2={occurrence.line[2]}
-              y2={occurrence.line[3]}
-              markerStart={`url(#${markerId})`}
-              markerEnd={`url(#${markerId})`}
-              vectorEffect="non-scaling-stroke"
+              line={occurrence.line}
+              markerId={markerId}
             />
             <line
               className="measurement-hit-line"
@@ -657,13 +684,13 @@ function MeasurementOverlay({
               className="measurement-number-backdrop"
               cx={labelX}
               cy={labelY}
-              r={compactRing ? "112" : "135"}
+              r={radius}
             />
             <circle
               className="measurement-focus-ring"
               cx={labelX}
               cy={labelY}
-              r={compactRing ? "130" : "155"}
+              r={radius + (compactRing ? 18 : 20)}
               vectorEffect="non-scaling-stroke"
             />
             <text

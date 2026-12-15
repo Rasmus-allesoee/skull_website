@@ -98,14 +98,17 @@ export function useSubmissionForm(): SubmissionFormApi {
  * terms arrive with Gate 7; until then their links are left out rather than
  * pointing at a missing page.
  */
-export function guideHref(guide: GuideLink | undefined): string | null {
+export function guideHref(
+  guide: GuideLink | undefined,
+  profile: SubmissionProfile | null,
+): string | null {
   if (!guide) return null;
   switch (guide.page) {
     case "methodology": {
       const key = guide.anchor
         ? measurementFields[guide.anchor as MeasurementField]
         : undefined;
-      return key ? methodologyHref(key) : "/methodology";
+      return methodologyHref(key ?? null, profile);
     }
     case "preparation-guide":
       return "/guides/skull-preparation";
