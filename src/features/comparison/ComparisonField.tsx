@@ -1,5 +1,6 @@
 "use client";
 
+import { ExhibitIcon } from "../exhibit/ExhibitIcon";
 import Image from "next/image";
 import {
   type CSSProperties,
@@ -830,43 +831,50 @@ export function ComparisonField({
               Fit all
             </button>
           </div>
-          <details className="compare-field-more">
-            <summary aria-label="More field controls">•••</summary>
-            <div>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={showScaleBar}
-                  onChange={(event) => {
-                    const checked = event.currentTarget.checked;
-                    setShowScaleBar(checked);
-                    if (checked) {
-                      setScaleBarPosition(
-                        getScaleBarBottomLeft(viewportSize, camera.zoom),
-                      );
-                    }
-                  }}
-                />
-                Show 100 mm scale bar
-              </label>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={showLayerLabels}
-                  onChange={(event) =>
-                    setShowLayerLabels(event.currentTarget.checked)
-                  }
-                />
-                Show view labels
-              </label>
-              <button type="button" onClick={resetLayout}>
-                Reset layout
-              </button>
-              <button type="button" onClick={onClear}>
-                Clear all
-              </button>
-            </div>
-          </details>
+          <div className="field-actions">
+            <button
+              type="button"
+              aria-label="Show 100 mm scale bar"
+              title={showScaleBar ? "Hide scale bar" : "Show 100 mm scale bar"}
+              aria-pressed={showScaleBar}
+              onClick={() => {
+                if (!showScaleBar)
+                  setScaleBarPosition(
+                    getScaleBarBottomLeft(viewportSize, camera.zoom),
+                  );
+                setShowScaleBar(!showScaleBar);
+              }}
+            >
+              <ExhibitIcon name="scaleBar" />
+            </button>
+            <button
+              type="button"
+              aria-label="Show view labels"
+              title={showLayerLabels ? "Hide view labels" : "Show view labels"}
+              aria-pressed={showLayerLabels}
+              onClick={() => setShowLayerLabels(!showLayerLabels)}
+            >
+              <ExhibitIcon name="tag" />
+            </button>
+            <button
+              type="button"
+              aria-label="Reset layout"
+              title="Reset layout and image edits"
+              onClick={resetLayout}
+              disabled={!layers.length}
+            >
+              <ExhibitIcon name="restore" />
+            </button>
+            <button
+              type="button"
+              aria-label="Clear all"
+              title="Clear all skulls"
+              onClick={onClear}
+              disabled={!layers.length}
+            >
+              <ExhibitIcon name="trash" />
+            </button>
+          </div>
         </div>
       </div>
       <div className="comparison-stage">
@@ -965,11 +973,11 @@ export function ComparisonField({
           <div>
             <p>
               Select a skull or its view chip to edit the image, rotate it or
-              change stacking. Drag a skull to move it. Copy link includes
-              positions and edits. The camera fits each screen. Scroll normally
-              to move the page. Hold Ctrl or Command while dragging empty space
-              to pan, or while scrolling to zoom the field without moving the
-              page.
+              change stacking. Double-click an adjustment or press Delete to
+              reset it. Drag a skull to move it. Copy link includes positions
+              and edits. The camera fits each screen. Scroll normally to move
+              the page. Hold Ctrl or Command while dragging empty space to pan,
+              or while scrolling to zoom the field without moving the page.
             </p>
             <p>
               On touch screens, start on a skull to move it, start on empty
@@ -1141,11 +1149,13 @@ function ComparisonFieldLayer({
           />
         </svg>
       </button>
-      <span
+      <svg
         className="comparison-layer-outline"
         style={{ transform: rotation.transform }}
         aria-hidden="true"
-      />
+      >
+        <rect width="100%" height="100%" rx={3 / zoom} fill="none" />
+      </svg>
       {showLabel ? (
         <figcaption title={`${layer.record.label} · ${viewLabel}`}>
           <span

@@ -1,4 +1,8 @@
 const paths = {
+  scaleBar: "M2 6h20v12H2z M6 6v5m4-5v3m4-3v5m4-5v3",
+  tag: "M3 3h9l10 10-9 9L3 12z M9 7.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0",
+  restore: "M3 4v6h6M3 10a9 9 0 1 1 1 7",
+  trash: "M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7",
   adjust:
     "M3 6h5m4 0h9M3 12h11m4 0h3M3 18h3m4 0h11 M8 4h4v4H8z M14 10h4v4h-4z M6 16h4v4H6z",
   link: "M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2",

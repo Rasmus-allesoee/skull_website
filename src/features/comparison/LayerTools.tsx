@@ -114,6 +114,14 @@ export function LayerTools({
                 max={max}
                 step={step}
                 value={edit[key]}
+                title={`Double-click to reset ${title.toLowerCase()}`}
+                onDoubleClick={() => onEdit({ ...edit, [key]: original[key] })}
+                onKeyDown={(event) => {
+                  if (event.key === "Delete" || event.key === "Backspace") {
+                    event.preventDefault();
+                    onEdit({ ...edit, [key]: original[key] });
+                  }
+                }}
                 onChange={(event) =>
                   onEdit({ ...edit, [key]: event.target.valueAsNumber })
                 }

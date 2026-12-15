@@ -1,7 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { type DragEvent, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Fragment,
+  type DragEvent,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import {
   calculateMeasurementDifference,
@@ -15,7 +22,7 @@ import type {
   SkullComparisonView,
 } from "@/domain/comparison/types";
 import type { Measurement } from "@/domain/content/types";
-import { methodologyHref } from "@/domain/methodology/links";
+import { MeasurementPreview, type References } from "./MeasurementPreview";
 
 import {
   ComparisonField,
@@ -48,7 +55,9 @@ const subjectMarkers = ["●", "■", "▲", "◆", "⬟"] as const;
 
 export function ComparisonWorkbench({
   records,
+  references,
 }: {
+  references: References;
   records: SkullComparisonRecord[];
 }) {
   const defaults = useMemo(() => getDefaultComparisonState(records), [records]);
@@ -770,56 +779,62 @@ export function ComparisonWorkbench({
               </button>
             ) : null}
             {pair?.[0] && pair[1] && (
-              <div className="comparison-pair-control">
-                <label htmlFor="comparison-difference-pair">
-                  Difference pair
-                </label>
-                <select
-                  id="comparison-difference-pair"
-                  value={state.difference?.join("|") ?? ""}
-                  onChange={(event) => {
-                    const [primaryId, comparisonId] =
-                      event.currentTarget.value.split("|");
-                    if (!primaryId || !comparisonId) return;
+              <div
+                className="comparison-pair-control"
+                role="group"
+                aria-label="Difference pair"
+              >
+                <span>Difference</span>
+                {([0, 1] as const).map((side) => {
+                  const ids = state.difference!;
+                  const reverse = () =>
                     commit(
-                      {
-                        ...state,
-                        difference: [primaryId, comparisonId],
-                      },
-                      "Difference pair updated.",
+                      { ...state, difference: [ids[1], ids[0]] },
+                      "Difference reversed.",
                     );
-                  }}
-                >
-                  {selected.flatMap(({ record: primaryRecord }, primaryIndex) =>
-                    selected.flatMap(
-                      ({ record: comparisonRecord }, comparisonIndex) =>
-                        primaryRecord.id === comparisonRecord.id
-                          ? []
-                          : [
-                              <option
-                                value={`${primaryRecord.id}|${comparisonRecord.id}`}
-                                key={`${primaryRecord.id}|${comparisonRecord.id}`}
-                              >
-                                {primaryIndex + 1} · {primaryRecord.label} −{" "}
-                                {comparisonIndex + 1} · {comparisonRecord.label}
-                              </option>,
-                            ],
-                    ),
-                  )}
-                </select>
-                <button
-                  type="button"
-                  title="Reverse difference"
-                  aria-label="Reverse difference"
-                  onClick={() =>
-                    commit({
-                      ...state,
-                      difference: [state.difference![1], state.difference![0]],
-                    })
-                  }
-                >
-                  <ExhibitIcon name="swap" />
-                </button>
+                  return (
+                    <Fragment key={side}>
+                      {side === 1 && (
+                        <button
+                          type="button"
+                          aria-label="Reverse difference"
+                          title="Reverse difference"
+                          onClick={reverse}
+                        >
+                          <ExhibitIcon name="swap" />
+                        </button>
+                      )}
+                      <select
+                        aria-label={
+                          side === 0 ? "First skull" : "Subtract skull"
+                        }
+                        title={
+                          side === 0 ? "First skull" : "Subtract this skull"
+                        }
+                        value={ids[side]}
+                        onChange={(event) => {
+                          const id = event.target.value;
+                          if (id === ids[1 - side]) {
+                            reverse();
+                            return;
+                          }
+                          const difference: [string, string] = [...ids];
+                          difference[side] = id;
+                          commit(
+                            { ...state, difference },
+                            "Difference pair updated.",
+                          );
+                        }}
+                      >
+                        {selected.map(({ record }, index) => (
+                          <option value={record.id} key={record.id}>
+                            {index + 1} · {record.label}
+                          </option>
+                        ))}
+                      </select>
+                    </Fragment>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -836,6 +851,7 @@ export function ComparisonWorkbench({
               </p>
             ) : null}
             <ComparisonTable
+              references={references}
               selected={selected.map(({ record }) => record)}
               rows={visibleRows}
               primary={pair[0]}
@@ -868,12 +884,14 @@ export function ComparisonWorkbench({
 }
 
 function ComparisonTable({
+  references,
   selected,
   rows,
   primary,
   comparison,
   onReorderSubjects,
 }: {
+  references: References;
   selected: SkullComparisonRecord[];
   rows: ComparisonDifferenceRow[];
   primary: SkullComparisonRecord;
@@ -983,7 +1001,7 @@ function ComparisonTable({
               </small>
               <details>
                 <summary aria-label="How difference and ratio are calculated">
-                  i
+                  <ExhibitIcon name="info" />
                 </summary>
                 <p>
                   Difference is Skull {selected.indexOf(primary) + 1} minus
@@ -1027,14 +1045,13 @@ function ComparisonTable({
             return (
               <tr key={row.key}>
                 <th scope="row">
-                  <Link
-                    href={methodologyHref(
-                      primaryKey,
-                      primary.measurementProfile,
+                  <MeasurementPreview
+                    row={row}
+                    profiles={selected.map(
+                      (record) => record.measurementProfile,
                     )}
-                  >
-                    {row.label}
-                  </Link>
+                    references={references}
+                  />
                 </th>
                 {selected.map((record, index) => {
                   const key = getComparisonRowMeasurementKey(

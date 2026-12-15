@@ -29,10 +29,7 @@ test("default comparison is static, semantic, accessible, and error-free", async
     )
     .toEqual(expect.arrayContaining([3200]));
   await expect(page.getByRole("table")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Max length" })).toHaveAttribute(
-    "href",
-    "/methodology#measurement-definition-1",
-  );
+  await expect(page.getByRole("button", { name: "Max length" })).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Compare", exact: true }).first(),
   ).toHaveAttribute("href", "/compare");
@@ -241,30 +238,13 @@ test("desktop field keeps page scrolling separate from zoom, precise hits, and c
     )
     .not.toBe(moved);
 
-  await page.locator(".compare-field-more summary").click();
-  const moreMenu = page.locator(".compare-field-more > div");
-  await expect(moreMenu).toBeVisible();
-  const moreMenuMetrics = await moreMenu.evaluate((element) => {
-    const toolbar = element.closest(".compare-field-toolbar");
-    const toolbarBounds = toolbar?.getBoundingClientRect();
-    const menuBounds = element.getBoundingClientRect();
-    const controls = element.parentElement?.parentElement;
-    return {
-      menuTop: menuBounds.top,
-      toolbarBottom: toolbarBounds?.bottom ?? 0,
-      controlsOverflowY: controls ? getComputedStyle(controls).overflowY : "",
-      controlsScrollHeight: controls?.scrollHeight ?? 0,
-      controlsClientHeight: controls?.clientHeight ?? 0,
-    };
-  });
-  expect(moreMenuMetrics.menuTop).toBeGreaterThanOrEqual(
-    moreMenuMetrics.toolbarBottom,
-  );
-  expect(moreMenuMetrics.controlsOverflowY).not.toBe("auto");
-  expect(moreMenuMetrics.controlsScrollHeight).toBeLessThanOrEqual(
-    moreMenuMetrics.controlsClientHeight + 1,
-  );
-  await page.getByLabel("Show 100 mm scale bar").check();
+  await expect(
+    page.getByRole("button", { name: "Clear all" }),
+  ).toBeInViewport();
+  await expect(
+    page.getByRole("button", { name: "Reset layout" }),
+  ).toBeInViewport();
+  await page.getByRole("button", { name: "Show 100 mm scale bar" }).click();
   const scaleBar = page.locator(".comparison-scale-bar");
   const scaleBarBounds = await scaleBar.boundingBox();
   expect(scaleBarBounds).not.toBeNull();
@@ -293,13 +273,12 @@ test("desktop field keeps page scrolling separate from zoom, precise hits, and c
   expect(afterScaleBarMove!.y).toBeGreaterThan(beforeScaleBarMove!.y);
 
   await field.click({ position: { x: 20, y: 20 } });
-  await expect(page.locator(".compare-field-more[open]")).toHaveCount(0);
+
   await page.locator(".compare-view-menu summary").first().click();
   await page.getByRole("heading", { name: "Compare skulls" }).click();
   await expect(page.locator(".compare-page details[open]")).toHaveCount(0);
 
-  await page.locator(".compare-field-more summary").click();
-  await page.getByLabel("Show view labels").uncheck();
+  await page.getByRole("button", { name: "Show view labels" }).click();
   await expect(page.locator(".comparison-layer figcaption")).toHaveCount(0);
 });
 
@@ -410,9 +389,7 @@ test("multi-view field enforces limits and preserves directed table semantics", 
   );
   expect(after).not.toBe(before);
 
-  await page
-    .getByLabel("Difference pair")
-    .selectOption("specimen:SPEC-0001|specimen:SPEC-0002");
+  await page.getByLabel("Subtract skull").selectOption("specimen:SPEC-0002");
   await expect(page.locator(".comparison-difference-heading small")).toHaveText(
     "S1 − S3",
   );
@@ -622,8 +599,7 @@ test("field guidance stays collapsed until opened and the scale bar has no box",
       "monitor is not calibrated",
     );
 
-    await page.locator(".compare-field-more summary").click();
-    await page.getByLabel("Show 100 mm scale bar").check();
+    await page.getByRole("button", { name: "Show 100 mm scale bar" }).click();
     await page.mouse.click(5, 5);
     await expect(help).toHaveJSProperty("open", true);
     const scaleBar = page.locator(".comparison-scale-bar");
@@ -713,23 +689,24 @@ test("five-subject rail stays bounded and supports card and table-column reorder
 
   const secondCard = page.locator(".compare-subject-card").nth(1);
   const secondName = await secondCard.locator("h2").innerText();
-  const differencePair = page.getByLabel("Difference pair");
+  const firstSlot = page.getByLabel("First skull", { exact: true });
+  const secondSlot = page.getByLabel("Subtract skull");
+  await expect(firstSlot.locator("option")).toHaveCount(5);
+  await expect(secondSlot.locator("option")).toHaveCount(5);
   const initialDifferenceText = await page
     .locator(".comparison-difference")
     .first()
     .innerText();
-  await expect(differencePair).toHaveValue(
-    "specimen:SPEC-0001|specimen:SPEC-0002",
-  );
+  await expect(firstSlot).toHaveValue("specimen:SPEC-0001");
+  await expect(secondSlot).toHaveValue("specimen:SPEC-0002");
   await secondCard
     .getByRole("button", { name: "Move Skull 2 before Skull 1" })
     .click();
   await expect(
     page.locator(".compare-subject-card").first().locator("h2"),
   ).toHaveText(secondName);
-  await expect(differencePair).toHaveValue(
-    "specimen:SPEC-0002|specimen:SPEC-0001",
-  );
+  await expect(firstSlot).toHaveValue("specimen:SPEC-0002");
+  await expect(secondSlot).toHaveValue("specimen:SPEC-0001");
   await expect(page.locator(".comparison-difference-heading small")).toHaveText(
     "S1 − S2",
   );
@@ -737,10 +714,11 @@ test("five-subject rail stays bounded and supports card and table-column reorder
     .poll(() => page.locator(".comparison-difference").first().innerText())
     .not.toBe(initialDifferenceText);
 
-  await differencePair.selectOption("specimen:SPEC-0001|specimen:SPEC-0003");
-  await expect(differencePair).toHaveValue(
-    "specimen:SPEC-0001|specimen:SPEC-0003",
-  );
+  await firstSlot.selectOption("specimen:SPEC-0001");
+  await expect(secondSlot).toHaveValue("specimen:SPEC-0002");
+  await secondSlot.selectOption("specimen:SPEC-0003");
+  await expect(firstSlot).toHaveValue("specimen:SPEC-0001");
+  await expect(secondSlot).toHaveValue("specimen:SPEC-0003");
   await expect(page.locator(".comparison-difference-heading small")).toHaveText(
     "S2 − S3",
   );
@@ -751,9 +729,8 @@ test("five-subject rail stays bounded and supports card and table-column reorder
   await headers.nth(0).dragTo(headers.nth(1));
   await expect(headers.nth(0).locator("strong")).toHaveText(secondHeader);
   await expect(headers.nth(1).locator("strong")).toHaveText(firstHeader);
-  await expect(differencePair).toHaveValue(
-    "specimen:SPEC-0002|specimen:SPEC-0003",
-  );
+  await expect(firstSlot).toHaveValue("specimen:SPEC-0002");
+  await expect(secondSlot).toHaveValue("specimen:SPEC-0003");
   await expect(page.locator(".comparison-difference-heading small")).toHaveText(
     "S2 − S3",
   );
@@ -1104,6 +1081,11 @@ test("custom placement and independent image edits survive a copied link", async
   await page.getByLabel("Rotation", { exact: true }).fill("45");
   await page.getByLabel("Exposure", { exact: true }).fill("0.5");
   await page.getByLabel("Opacity", { exact: true }).fill("40");
+  const contrast = page.getByRole("slider", { name: "Contrast" });
+  await contrast.fill("130");
+  await contrast.dblclick({ position: { x: 10, y: 6 } });
+  await expect(contrast).toHaveValue("100");
+  await expect(page.getByLabel("Rotation", { exact: true })).toHaveValue("45");
   await page.getByRole("button", { name: "Copy link" }).click();
   await expect(page).toHaveURL(/field=/);
   await page.reload();
@@ -1151,4 +1133,40 @@ test("mobile image controls leave the skull visible and reset independently", as
   await page.getByLabel("White balance").fill("-40");
   await page.getByRole("button", { name: "Reset edits" }).click();
   await expect(page.getByLabel("White balance")).toHaveValue("0");
+});
+
+test("measurement previews use the available classes regardless of pair order", async ({
+  page,
+}) => {
+  await page.goto("/compare?subjects=specimen:SPEC-0002,specimen:SPEC-0001");
+  const width = page.getByRole("button", { name: "Width (orbital ↔ max)" });
+  await width.hover();
+  const preview = page.locator(".method-preview");
+  await expect(preview.getByRole("button", { name: "Mammal" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(preview.locator(".measurement-diagram-figure-line")).toHaveCount(
+    1,
+  );
+  await width.click();
+  await preview.getByRole("button", { name: "Bird" }).click();
+  await expect(preview).toContainText("postorbital processes");
+  await page.keyboard.press("Escape");
+  await expect(preview).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "Prepared skull mass" })
+    .press("Enter");
+  await expect(preview).toContainText("prepared skull");
+  await expect(preview.getByRole("img")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("/compare?subjects=specimen:SPEC-0002,specimen:SPEC-0004");
+  await expect(page.getByRole("button", { name: "Bill length" })).toBeVisible();
+  await page.getByRole("button", { name: "Max length" }).click();
+  await expect(preview).toContainText("upper bill");
+  await expect(preview.locator(".method-classes")).not.toContainText("Mammal");
+  await expect(preview).toBeInViewport({ ratio: 1 });
+  await preview.getByRole("button", { name: "Close preview" }).click();
+  await expect(preview).toHaveCount(0);
 });

@@ -1,3 +1,4 @@
+import "./figure.css";
 import { getImageProps } from "next/image";
 
 import { standaloneExtensions } from "@/domain/methodology/links";
