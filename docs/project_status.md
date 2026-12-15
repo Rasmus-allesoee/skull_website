@@ -16,6 +16,10 @@
 - **Fix:** every dynamic page sets `dynamicParams = false` (architecture section 4). The build already pre-renders every published address, so anything else is a 404 without running a function. Specimen 3D pages now also pre-render the redirects from a taxon's previous slugs, as the species and specimen pages did; no taxon has a previous slug today. `src/app/dynamicPages.test.ts` holds every present and future dynamic page to the rule, and `tests/e2e/release.spec.ts` checks the 404 page.
 - **Verification:** `pnpm check` (549 tests) and `pnpm build` pass. The build served from a folder without `.generated`, as on Vercel: the home, species, specimen, specimen 3D and taxonomy pages tried answer 200, and an unknown address of each of the six types answers 404 with the not-found page.
 
+## Compare redesign (2026-12-15)
+
+Committed locally on `agent/species-catalog-redesign`. Automatic spacing and overlay centres use visible subject bounds, preserving calibrated image dimensions. All seven workbench layout tests passed, including rotation and asymmetric padding. Next, connect per-view adjustments and verify the responsive workbench.
+
 ## Species catalog redesign (2026-12-13)
 
 - Navigation committed locally as `41c5b38` on `agent/species-catalog-redesign` from `main` at `7ab44c5`. The owner chose a continuous common-name grid with optional Family groups. Rank choices filter the catalog, including family headings. Exhibit breadcrumbs link to that group in the catalog. Original rank addresses remain available for indexing, bookmarks and navigation without JavaScript.

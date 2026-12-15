@@ -42,12 +42,50 @@ export function arrangeComparisonLayers(
   difference: [string, string] | null,
 ): Record<string, ComparisonLayerPlacement> {
   if (layers.length === 0) return {};
+  // Lay out silhouettes, then translate back to each calibrated image origin.
+  const boxes = layers.map((layer) => ({
+    ...layer,
+    width: layer.subjectWidth,
+    height: layer.subjectHeight,
+  }));
+  const positions = arrangeBoxes(boxes, arrangement, difference);
+  for (const layer of layers) {
+    const position = positions[layer.key]!;
+    position.x -= layer.subjectX;
+    position.y -= layer.subjectY;
+  }
+  return positions;
+}
 
+export function rotatedBounds<T extends ComparisonLayerGeometry>(
+  layer: T,
+  angle: number,
+): T {
+  if (!angle) return layer;
+  const radians = (angle * Math.PI) / 180;
+  const c = Math.abs(Math.cos(radians)),
+    s = Math.abs(Math.sin(radians));
+  const width = layer.subjectWidth * c + layer.subjectHeight * s;
+  const height = layer.subjectWidth * s + layer.subjectHeight * c;
+  return {
+    ...layer,
+    subjectX: layer.subjectX + (layer.subjectWidth - width) / 2,
+    subjectY: layer.subjectY + (layer.subjectHeight - height) / 2,
+    subjectWidth: width,
+    subjectHeight: height,
+  };
+}
+
+function arrangeBoxes(
+  layers: ComparisonLayerGeometry[],
+  arrangement: ComparisonArrangement,
+  difference: [string, string] | null,
+) {
   if (arrangement === "vertical-stack") {
-    return placeLinear(layers, "vertical", 34);
+    return placeLinear(layers, "vertical", 24);
   }
   if (arrangement === "side-by-side") {
-    return placeWrapped(layers, 28);
+    return placeWrapped(layers, 16);
   }
   if (arrangement === "by-view") {
     return placeGrouped(layers, (layer) => layer.view);
@@ -187,8 +225,8 @@ function placeGrouped(
     groups.set(key, [...(groups.get(key) ?? []), layer]);
   }
   const groupEntries = [...groups.values()];
-  const groupGap = 54;
-  const itemGap = 18;
+  const groupGap = 20;
+  const itemGap = 24;
   const widths = groupEntries.map((group) =>
     Math.max(...group.map((layer) => layer.width)),
   );
@@ -237,8 +275,8 @@ function placeOverlayGroups(
     .filter(({ layers: groupLayers }) => groupLayers.length > 0);
   if (groups.length === 0) return {};
 
-  const groupGap = 44;
-  const rowGap = 54;
+  const groupGap = 20;
+  const rowGap = 24;
   const targetWidth = comparisonWorldWidth - 120;
   const rows: (typeof groups)[] = [];
   let row: typeof groups = [];
