@@ -1,4 +1,10 @@
 const paths = {
+  adjust:
+    "M3 6h5m4 0h9M3 12h11m4 0h3M3 18h3m4 0h11 M8 4h4v4H8z M14 10h4v4h-4z M6 16h4v4H6z",
+  link: "M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2",
+  download: "M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5",
+  grip: "M9 5h.5M9 12h.5M9 19h.5M15 5h.5M15 12h.5M15 19h.5",
+  swap: "M3 8h17l-4-4M21 16H4l4 4",
   wide: "M2 5h20v14H2z M5 12h14M8 9l-3 3 3 3m8-6 3 3-3 3",
   fullscreen: "M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6",
   shrink: "M9 3v6H3m18 0h-6V3m0 18v-6h6M3 15h6v6",

@@ -5,6 +5,7 @@ import {
   type CSSProperties,
   type KeyboardEvent,
   type PointerEvent,
+  useId,
   useEffect,
   useImperativeHandle,
   useMemo,
@@ -20,6 +21,7 @@ import type {
 } from "@/domain/comparison/types";
 
 import {
+  rotatedBounds,
   arrangeComparisonLayers,
   clamp,
   comparisonWorldHeight,
@@ -39,6 +41,15 @@ import {
 } from "./workbenchState";
 import type { FieldPngBackground, FieldPngSnapshot } from "./fieldPngExport";
 
+import { LayerTools } from "./LayerTools";
+import {
+  changed,
+  colorMatrix,
+  encodeScene,
+  original,
+  type Scene,
+  type Edits,
+} from "./fieldEdits";
 const subjectMarkers = ["●", "■", "▲", "◆", "⬟"] as const;
 
 export interface SelectedComparisonSubject {
@@ -47,6 +58,8 @@ export interface SelectedComparisonSubject {
 }
 
 export interface ComparisonFieldHandle {
+  scene: () => string;
+  select: (key: string) => void;
   exportPng: (background: FieldPngBackground) => Promise<Blob>;
 }
 
@@ -86,20 +99,20 @@ export function ComparisonField({
   selected,
   arrangement,
   difference,
-  opacityBySubject,
+  initialScene,
   onArrangementChange,
   onRemoveView,
-  onResetOpacity,
+
   onClear,
 }: {
   ref?: React.Ref<ComparisonFieldHandle>;
   selected: SelectedComparisonSubject[];
   arrangement: ComparisonArrangement;
   difference: [string, string] | null;
-  opacityBySubject: Record<string, number>;
+  initialScene: Scene;
   onArrangementChange: (arrangement: ComparisonArrangement) => void;
   onRemoveView: (subjectId: string, view: ComparisonView) => void;
-  onResetOpacity: () => void;
+
   onClear: () => void;
 }) {
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -120,9 +133,6 @@ export function ComparisonField({
     startClientY: number;
     origin: ComparisonLayerPlacement;
   } | null>(null);
-  const hasInitialFit = useRef(false);
-  const previousArrangement = useRef(arrangement);
-  const previousDifference = useRef(difference?.join("|") ?? "");
   const [selectedLayerKey, setSelectedLayerKey] = useState<string | null>(null);
   const [showLayerLabels, setShowLayerLabels] = useState(true);
   const [showScaleBar, setShowScaleBar] = useState(false);
@@ -133,22 +143,54 @@ export function ComparisonField({
     zoom: 1,
   });
   const [viewportSize, setViewportSize] = useState({ width: 0, height: 0 });
-  const layers = useMemo(() => buildFieldLayers(selected), [selected]);
-  const layerSignature = layers.map(({ key }) => key).join("|");
-  const previousLayerSignature = useRef(layerSignature);
-  const differenceSignature = difference?.join("|") ?? "";
-  const initialPlacements = useMemo(
-    () => arrangeComparisonLayers(layers, arrangement, difference),
-    // The stable signature intentionally owns recalculation when layers change.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [layerSignature],
+  const [edits, setEdits] = useState(initialScene.edits);
+  const rawLayers = useMemo(() => buildFieldLayers(selected), [selected]);
+  const layers = useMemo(
+    () => rawLayers.map((l) => rotatedBounds(l, edits[l.key]?.rotation ?? 0)),
+    [rawLayers, edits],
   );
-  const [placements, setPlacements] =
-    useState<Record<string, ComparisonLayerPlacement>>(initialPlacements);
+  const layerSignature = layers.map(({ key }) => key).join("|");
+  const [placements, setPlacements] = useState<
+    Record<string, ComparisonLayerPlacement>
+  >(() =>
+    Object.keys(initialScene.positions).length
+      ? initialScene.positions
+      : arrangeComparisonLayers(
+          layers,
+          arrangement === "custom" ? "by-specimen" : arrangement,
+          difference,
+        ),
+  );
+  const snapshot = useMemo(
+    () => encodeScene({ positions: placements, edits }),
+    [placements, edits],
+  );
+  // Keep a saved field current on reload and Forward without a history entry per slider tick.
+  useEffect(() => {
+    if (
+      arrangement !== "custom" &&
+      !Object.keys(edits).length &&
+      !window.location.search.includes("field=")
+    )
+      return;
+    const timer = setTimeout(() => {
+      const url = new URL(window.location.href);
+      if (snapshot) url.searchParams.set("field", snapshot);
+      else url.searchParams.delete("field");
+      if (url.href !== window.location.href)
+        window.history.replaceState(null, "", url);
+    }, 160);
+    return () => clearTimeout(timer);
+  }, [arrangement, edits, snapshot]);
   const [status, setStatus] = useState("");
   const printState = useRef({ camera, layers, placements, viewportSize });
 
   useImperativeHandle(ref, () => ({
+    scene: () => snapshot,
+    select: (key) => {
+      setSelectedLayerKey(key);
+      viewportRef.current?.scrollIntoView({ block: "nearest" });
+    },
     exportPng: async (background) => {
       const snapshot: FieldPngSnapshot = {
         viewport: { ...viewportSize },
@@ -166,10 +208,10 @@ export function ComparisonField({
                   subjectWidth: layer.subjectWidth,
                   subjectHeight: layer.subjectHeight,
                   placement: { ...placement },
-                  opacity: (opacityBySubject[layer.subjectId] ?? 100) / 100,
+                  edit: edits[layer.key] ?? original,
                   flipped: layer.media.orientation === "left",
                   subjectIndex: layer.subjectIndex,
-                  label: `Skull ${layer.subjectIndex + 1} · ${formatViewLabel(layer.media.view)}`,
+                  label: fieldLabel(layer),
                 },
               ]
             : [];
@@ -236,82 +278,53 @@ export function ComparisonField({
       fieldViewport.removeEventListener("wheel", handleModifiedWheel);
   }, []);
 
-  useEffect(() => {
-    const arranged = arrangeComparisonLayers(layers, arrangement, difference);
-    const layersChanged = previousLayerSignature.current !== layerSignature;
-    previousLayerSignature.current = layerSignature;
-    const arrangementChanged = previousArrangement.current !== arrangement;
-    const overlayPairChanged =
-      arrangement === "overlay-pair" &&
-      previousDifference.current !== differenceSignature;
-    previousDifference.current = differenceSignature;
-    if (layersChanged || arrangementChanged || overlayPairChanged) {
-      const preserveCustomPositions =
-        arrangement === "custom" && layersChanged && !arrangementChanged;
-      const nextPlacements = preserveCustomPositions
+  // Reconcile before paint so new views never flash at stale positions.
+  const [layout, setLayout] = useState({
+    layerSignature,
+    arrangement,
+    viewportSize,
+  });
+  const changedViews = layout.layerSignature !== layerSignature;
+  const changedPreset = layout.arrangement !== arrangement;
+  if (changedViews || changedPreset || layout.viewportSize !== viewportSize) {
+    setLayout({ layerSignature, arrangement, viewportSize });
+    let next = placements;
+    if (changedViews || changedPreset) {
+      const custom = arrangement === "custom";
+      const arranged = arrangeComparisonLayers(layers, arrangement, difference);
+      next = custom
         ? mergeCustomPlacements(layers, placements, arranged)
         : arranged;
-      const arrangementMessage = layersChanged
-        ? preserveCustomPositions
-          ? "Field updated; existing positions preserved and new views start at center."
-          : "Field updated and fitted to all active views."
-        : `${formatArrangement(arrangement)} arrangement applied.`;
-      previousArrangement.current = arrangement;
-      setPlacements(nextPlacements);
-      setSelectedLayerKey(null);
-      if (layers.length === 0) {
-        hasInitialFit.current = false;
-        setCamera({ x: 0, y: 0, zoom: 1 });
-      } else if (preserveCustomPositions) {
-        // Custom mode is the intentional exception to automatic re-layout:
-        // existing manual positions and the current camera remain untouched.
-        hasInitialFit.current = viewportSize.width > 0;
-      } else {
-        if (viewportSize.width > 0) {
-          setCamera(
-            getFittedComparisonCamera(layers, nextPlacements, viewportSize),
-          );
-          hasInitialFit.current = true;
-        } else {
-          hasInitialFit.current = false;
-        }
-      }
-      setStatus(arrangementMessage);
-      return;
+      setPlacements(next);
+      if (changedViews)
+        setEdits(
+          Object.fromEntries(
+            Object.entries(edits).filter(([key]) =>
+              layers.some((layer) => layer.key === key),
+            ),
+          ),
+        );
+      if (changedViews || !custom) setSelectedLayerKey(null);
+      setStatus(
+        changedViews
+          ? custom
+            ? "Existing positions preserved."
+            : "Fitted all active views."
+          : `${formatArrangement(arrangement)} arrangement applied.`,
+      );
     }
-    setPlacements((current) => {
-      const next: Record<string, ComparisonLayerPlacement> = {};
-      for (const layer of layers) {
-        next[layer.key] = current[layer.key] ?? arranged[layer.key]!;
-      }
-      return next;
-    });
-    setSelectedLayerKey((current) =>
-      current && layers.some(({ key }) => key === current) ? current : null,
-    );
-    if (layers.length === 0) {
-      hasInitialFit.current = false;
-      setCamera({ x: 0, y: 0, zoom: 1 });
-    }
-    // Arrangement and pair changes have their own deliberate toolbar behavior.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [layerSignature, arrangement, differenceSignature]);
-
-  useEffect(() => {
     if (
-      hasInitialFit.current ||
-      layers.length === 0 ||
-      viewportSize.width <= 0 ||
-      Object.keys(placements).length === 0
+      changedViews ||
+      arrangement !== "custom" ||
+      layout.viewportSize !== viewportSize
     ) {
-      return;
+      setCamera(getFittedComparisonCamera(layers, next, viewportSize));
     }
-    hasInitialFit.current = true;
-    setCamera(getFittedComparisonCamera(layers, placements, viewportSize));
-  }, [layers, placements, viewportSize]);
+  }
   useEffect(() => {
     function clearSelection(event: globalThis.KeyboardEvent) {
-      if (event.key === "Escape") setSelectedLayerKey(null);
+      if (event.key === "Escape" && !event.defaultPrevented)
+        setSelectedLayerKey(null);
     }
     window.addEventListener("keydown", clearSelection);
     return () => window.removeEventListener("keydown", clearSelection);
@@ -364,12 +377,14 @@ export function ComparisonField({
   }
 
   function resetLayout() {
-    const arranged = arrangeComparisonLayers(layers, arrangement, difference);
+    const preset = arrangement === "custom" ? "by-specimen" : arrangement;
+    if (arrangement !== preset) onArrangementChange(preset);
+    const arranged = arrangeComparisonLayers(rawLayers, preset, difference);
     setPlacements(arranged);
     setSelectedLayerKey(null);
-    onResetOpacity();
-    setCamera(getFittedComparisonCamera(layers, arranged, viewportSize));
-    setStatus("Layout, stacking, opacity, and field view reset.");
+    setEdits({});
+    setCamera(getFittedComparisonCamera(rawLayers, arranged, viewportSize));
+    setStatus("Layout and image edits reset.");
   }
 
   function setZoom(nextZoom: number, focalPoint?: { x: number; y: number }) {
@@ -642,6 +657,12 @@ export function ComparisonField({
     const gesture = activeGesture.current;
     if (!gesture || gesture.pointerId !== event.pointerId) return;
     if (gesture.mode === "layer") {
+      if (
+        arrangement !== "custom" &&
+        (gesture.latest.x !== gesture.origin.x ||
+          gesture.latest.y !== gesture.origin.y)
+      )
+        onArrangementChange("custom");
       setPlacements((current) => ({
         ...current,
         [gesture.key]: gesture.latest,
@@ -659,6 +680,7 @@ export function ComparisonField({
   }
 
   function moveLayer(key: string, deltaX: number, deltaY: number) {
+    if (arrangement !== "custom") onArrangementChange("custom");
     setPlacements((current) => {
       const placement = current[key];
       if (!placement) return current;
@@ -702,13 +724,31 @@ export function ComparisonField({
     setStatus(direction > 0 ? "Layer moved forward." : "Layer moved back.");
   }
 
+  const active = layers.find((l) => l.key === selectedLayerKey);
+  const position = active && placements[active.key];
+  const top =
+    active && position
+      ? viewportSize.height / 2 +
+        camera.y +
+        (position.y + active.subjectY - comparisonWorldHeight / 2) * camera.zoom
+      : 0;
+  const center =
+    active && position
+      ? viewportSize.width / 2 +
+        camera.x +
+        (position.x +
+          active.subjectX +
+          active.subjectWidth / 2 -
+          comparisonWorldWidth / 2) *
+          camera.zoom
+      : 0;
   const worldStyle = {
     "--camera-x": `${camera.x}px`,
     "--camera-y": `${camera.y}px`,
     "--camera-zoom": camera.zoom,
-    "--camera-ui-scale": Math.min(1.75, Math.max(0.05, 0.9 / camera.zoom)),
+    "--camera-ui-scale": 1 / camera.zoom,
     "--camera-label-gap": `${4 / camera.zoom}px`,
-    "--camera-toolbar-offset": `${24 / camera.zoom}px`,
+
     "--comparison-world-width": `${comparisonWorldWidth}px`,
     "--comparison-world-height": `${comparisonWorldHeight}px`,
   } as CSSProperties;
@@ -719,7 +759,7 @@ export function ComparisonField({
       aria-labelledby="comparison-field-title"
     >
       <div className="compare-field-toolbar">
-        <div className="compare-field-title">
+        <div className="compare-field-title visually-hidden">
           <p className="data-label">Shared physical scale</p>
           <h2 id="comparison-field-title">Comparison field</h2>
         </div>
@@ -729,9 +769,6 @@ export function ComparisonField({
               <span>Arrange</span>
               <select
                 value={arrangement}
-                onClick={(event) => {
-                  if (event.currentTarget.value === arrangement) resetLayout();
-                }}
                 onChange={(event) =>
                   onArrangementChange(
                     event.currentTarget.value as ComparisonArrangement,
@@ -832,86 +869,107 @@ export function ComparisonField({
           </details>
         </div>
       </div>
-      <div
-        ref={viewportRef}
-        className="comparison-field"
-        style={worldStyle}
-        data-arrangement={arrangement}
-        onPointerDown={beginCameraPan}
-        onPointerMove={handlePointerMove}
-        onPointerUp={endPointerGesture}
-        onPointerCancel={endPointerGesture}
-        onClick={(event) => {
-          const target = event.target;
-          const insideLayerInteraction =
-            target instanceof Element &&
-            (target.closest(".comparison-layer-hit") ||
-              target.closest(".comparison-layer-toolbar") ||
-              target.closest("[data-comparison-scale-bar]"));
-          if (!insideLayerInteraction) {
-            setSelectedLayerKey(null);
-          }
-        }}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") setSelectedLayerKey(null);
-        }}
-        tabIndex={0}
-        aria-label="Interactive comparison field"
-      >
-        {layers.length > 0 ? (
-          <div className="comparison-camera">
-            <div className="comparison-world">
-              {layers.map((layer) => {
-                const placement = placements[layer.key];
-                return placement ? (
-                  <ComparisonFieldLayer
-                    key={layer.key}
-                    layer={layer}
-                    placement={placement}
-                    opacity={opacityBySubject[layer.subjectId] ?? 100}
-                    showLabel={showLayerLabels}
-                    selected={selectedLayerKey === layer.key}
-                    register={(element) => {
-                      if (element) layerRefs.current.set(layer.key, element);
-                      else layerRefs.current.delete(layer.key);
-                    }}
-                    onSelect={() => setSelectedLayerKey(layer.key)}
-                    onPointerDown={(event) => beginLayerDrag(event, layer)}
-                    onMove={(x, y) => moveLayer(layer.key, x, y)}
-                    onStack={(direction) =>
-                      changeLayerStack(layer.key, direction)
-                    }
-                    onRemove={() =>
-                      onRemoveView(layer.subjectId, layer.media.view)
-                    }
-                  />
-                ) : null;
-              })}
+      <div className="comparison-stage">
+        <div
+          ref={viewportRef}
+          className="comparison-field"
+          style={worldStyle}
+          data-arrangement={arrangement}
+          onPointerDown={beginCameraPan}
+          onPointerMove={handlePointerMove}
+          onPointerUp={endPointerGesture}
+          onPointerCancel={endPointerGesture}
+          onClick={(event) => {
+            const target = event.target;
+            const insideLayerInteraction =
+              target instanceof Element &&
+              (target.closest(".comparison-layer-hit") ||
+                target.closest(".comparison-layer-toolbar") ||
+                target.closest("[data-comparison-scale-bar]"));
+            if (!insideLayerInteraction) {
+              setSelectedLayerKey(null);
+            }
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && !event.defaultPrevented)
+              setSelectedLayerKey(null);
+          }}
+          tabIndex={0}
+          aria-label="Interactive comparison field"
+        >
+          {layers.length > 0 ? (
+            <div className="comparison-camera">
+              <div className="comparison-world">
+                {layers.map((layer) => {
+                  const placement = placements[layer.key];
+                  return placement ? (
+                    <ComparisonFieldLayer
+                      key={layer.key}
+                      layer={layer}
+                      placement={placement}
+                      edit={edits[layer.key] ?? original}
+                      zoom={camera.zoom}
+                      showLabel={showLayerLabels}
+                      selected={selectedLayerKey === layer.key}
+                      register={(element) => {
+                        if (element) layerRefs.current.set(layer.key, element);
+                        else layerRefs.current.delete(layer.key);
+                      }}
+                      onSelect={() => setSelectedLayerKey(layer.key)}
+                      onPointerDown={(event) => beginLayerDrag(event, layer)}
+                      onMove={(x, y) => moveLayer(layer.key, x, y)}
+                      onStack={(direction) =>
+                        changeLayerStack(layer.key, direction)
+                      }
+                    />
+                  ) : null;
+                })}
+              </div>
             </div>
-          </div>
-        ) : (
-          <div className="comparison-empty-state">
-            <h2>Add a skull to begin</h2>
-            <p>Select up to five calibrated specimens or references.</p>
-          </div>
-        )}
-        {showScaleBar ? (
-          <ComparisonScaleBar
-            position={scaleBarPosition}
-            zoom={camera.zoom}
-            onPointerDown={beginScaleBarDrag}
-            onMove={moveScaleBar}
+          ) : (
+            <div className="comparison-empty-state">
+              <h2>Add a skull to begin</h2>
+              <p>Select up to five calibrated specimens or references.</p>
+            </div>
+          )}
+          {showScaleBar ? (
+            <ComparisonScaleBar
+              position={scaleBarPosition}
+              zoom={camera.zoom}
+              onPointerDown={beginScaleBarDrag}
+              onMove={moveScaleBar}
+            />
+          ) : null}
+        </div>
+        {active && position && (
+          <LayerTools
+            key={active.key}
+            label={fieldLabel(active)}
+            x={center}
+            y={top}
+            below={top + active.subjectHeight * camera.zoom}
+            right={center < viewportSize.width / 2}
+            edit={edits[active.key] ?? original}
+            onEdit={(edit) =>
+              setEdits((current) => ({ ...current, [active.key]: edit }))
+            }
+            onStack={(d) => changeLayerStack(active.key, d)}
+            onRemove={() => onRemoveView(active.subjectId, active.media.view)}
+            onClose={() => setSelectedLayerKey(null)}
           />
-        ) : null}
-      </div>
+        )}
+      </div>{" "}
       <div className="comparison-field-footer">
         <details className="comparison-field-help">
           <summary>How to use the field</summary>
           <div>
             <p>
-              Drag a skull to move it in any direction. Scroll normally to move
-              the page. Hold Ctrl or Command while dragging empty space to pan,
-              or while scrolling to zoom the field without moving the page.
+              Select a skull or its view chip to edit the image, rotate it or
+              change stacking. Drag a skull to move it. Copy link includes
+              positions and edits. The camera fits each screen. Scroll normally
+              to move the page. Hold Ctrl or Command while dragging empty space
+              to pan, or while scrolling to zoom the field without moving the
+              page.
             </p>
             <p>
               On touch screens, start on a skull to move it, start on empty
@@ -940,7 +998,8 @@ export function ComparisonField({
 function ComparisonFieldLayer({
   layer,
   placement,
-  opacity,
+  edit,
+  zoom,
   selected,
   showLabel,
   register,
@@ -948,11 +1007,11 @@ function ComparisonFieldLayer({
   onPointerDown,
   onMove,
   onStack,
-  onRemove,
 }: {
   layer: FieldLayer;
   placement: ComparisonLayerPlacement;
-  opacity: number;
+  edit: Edits;
+  zoom: number;
   selected: boolean;
   showLabel: boolean;
   register: (element: HTMLElement | null) => void;
@@ -960,9 +1019,16 @@ function ComparisonFieldLayer({
   onPointerDown: (event: PointerEvent<HTMLButtonElement>) => void;
   onMove: (x: number, y: number) => void;
   onStack: (direction: -1 | 1) => void;
-  onRemove: () => void;
 }) {
   const { media, subjectIndex } = layer;
+  const filterId = useId();
+  const opacity = edit.opacity;
+  const rotation = {
+    transformOrigin: `${layer.subjectX + layer.subjectWidth / 2}px ${layer.subjectY + layer.subjectHeight / 2}px`,
+    transform: `rotate(${edit.rotation}deg)`,
+  };
+  const tone = changed({ ...edit, rotation: 0, opacity: 100 });
+
   const [imageFailed, setImageFailed] = useState(false);
   const flip = media.orientation === "left";
   const subjectX = flip
@@ -975,6 +1041,9 @@ function ComparisonFieldLayer({
     "--layer-width": `${layer.width}px`,
     "--layer-height": `${layer.height}px`,
     "--layer-opacity": opacity / 100,
+    "--caption-left": `${layer.subjectX + layer.subjectWidth / 2}px`,
+    "--caption-top": `${layer.subjectY + layer.subjectHeight}px`,
+    "--caption-width": `${Math.max(58, layer.subjectWidth * zoom + 10)}px`,
     "--subject-left": `${(subjectX / media.width) * 100}%`,
     "--subject-top": `${(media.subjectBounds.y / media.height) * 100}%`,
     "--subject-width": `${(media.subjectBounds.width / media.width) * 100}%`,
@@ -992,8 +1061,13 @@ function ComparisonFieldLayer({
     else if (event.key === "ArrowDown") onMove(0, step);
     else if (event.key === "[") onStack(-1);
     else if (event.key === "]") onStack(1);
-    else if (event.key === "Enter" || event.key === " ") onSelect();
-    else return;
+    else if (event.key === "Enter" || event.key === " ") {
+      onSelect();
+      event.currentTarget
+        .closest(".comparison-stage")
+        ?.querySelector<HTMLButtonElement>(".layer-actions button")
+        ?.focus();
+    } else return;
     event.preventDefault();
   }
 
@@ -1006,7 +1080,23 @@ function ComparisonFieldLayer({
       data-selected={selected ? "true" : undefined}
       data-hidden={opacity === 0 ? "true" : undefined}
     >
-      <div className="comparison-layer-image" aria-hidden="true">
+      {tone && (
+        <svg width="0" height="0" aria-hidden="true">
+          <defs>
+            <filter id={filterId} colorInterpolationFilters="sRGB">
+              <feColorMatrix
+                type="matrix"
+                values={colorMatrix(edit).join(" ")}
+              />
+            </filter>
+          </defs>
+        </svg>
+      )}
+      <div
+        className="comparison-layer-image"
+        style={{ ...rotation, filter: tone ? `url(#${filterId})` : undefined }}
+        aria-hidden="true"
+      >
         <Image
           src={media.publicPath}
           alt=""
@@ -1027,6 +1117,7 @@ function ComparisonFieldLayer({
       <button
         type="button"
         className="comparison-layer-hit"
+        style={rotation}
         aria-label={`${accessibleLabel}. Drag or use arrow keys to move; Shift plus arrow moves farther.`}
         title={`${layer.record.label} · ${viewLabel}`}
         aria-pressed={selected}
@@ -1050,7 +1141,11 @@ function ComparisonFieldLayer({
           />
         </svg>
       </button>
-      <span className="comparison-layer-outline" aria-hidden="true" />
+      <span
+        className="comparison-layer-outline"
+        style={{ transform: rotation.transform }}
+        aria-hidden="true"
+      />
       {showLabel ? (
         <figcaption title={`${layer.record.label} · ${viewLabel}`}>
           <span
@@ -1059,41 +1154,12 @@ function ComparisonFieldLayer({
           >
             {subjectMarkers[subjectIndex]}
           </span>
-          {label}
+          <span>
+            {layer.subjectWidth * zoom < fieldLabel(layer).length * 5.6 + 20
+              ? layer.record.label
+              : fieldLabel(layer)}
+          </span>
         </figcaption>
-      ) : null}
-      {selected ? (
-        <div
-          className="comparison-layer-toolbar"
-          aria-label={`${accessibleLabel} controls`}
-          title={layer.record.label}
-        >
-          <strong>{`S${subjectIndex + 1} · ${formatShortViewLabel(media.view)}`}</strong>
-          <button
-            type="button"
-            title="Move layer back"
-            aria-label={`Move ${label} back`}
-            onClick={() => onStack(-1)}
-          >
-            ↓
-          </button>
-          <button
-            type="button"
-            title="Move layer forward"
-            aria-label={`Move ${label} forward`}
-            onClick={() => onStack(1)}
-          >
-            ↑
-          </button>
-          <button
-            type="button"
-            title="Remove view"
-            aria-label={`Remove ${label} view`}
-            onClick={onRemove}
-          >
-            ×
-          </button>
-        </div>
       ) : null}
       {opacity === 0 ? (
         <span className="comparison-layer-hidden-note">Hidden</span>
@@ -1199,11 +1265,23 @@ function mergeCustomPlacements(
     if (placement) activeCurrent[layer.key] = placement;
   }
   let nextZ = getNextLayerZ(activeCurrent);
+  const retained = layers.filter((l) => activeCurrent[l.key]);
+  let edge = retained.length
+    ? Math.max(
+        ...retained.map(
+          (l) => activeCurrent[l.key]!.x + l.subjectX + l.subjectWidth,
+        ),
+      ) + 20
+    : null;
   for (const layer of layers) {
-    next[layer.key] = activeCurrent[layer.key] ?? {
-      ...centered[layer.key]!,
-      z: nextZ++,
-    };
+    const existing = activeCurrent[layer.key];
+    if (existing) {
+      next[layer.key] = existing;
+      continue;
+    }
+    const x = edge === null ? centered[layer.key]!.x : edge - layer.subjectX;
+    next[layer.key] = { ...centered[layer.key]!, x, z: nextZ++ };
+    edge = x + layer.subjectX + layer.subjectWidth + 20;
   }
   return next;
 }
@@ -1232,9 +1310,8 @@ function formatViewLabel(view: ComparisonView) {
     : `${view.charAt(0).toUpperCase()}${view.slice(1)}`;
 }
 
-function formatShortViewLabel(view: ComparisonView) {
-  if (view === "mandible-dorsal") return "Mandible";
-  return view.charAt(0).toUpperCase() + view.slice(1);
+function fieldLabel(layer: FieldLayer) {
+  return `${layer.record.label} · ${formatViewLabel(layer.media.view)}`;
 }
 
 function pointDistance(

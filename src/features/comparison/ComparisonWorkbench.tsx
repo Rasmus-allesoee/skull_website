@@ -1,14 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import {
-  type DragEvent,
-  type MouseEvent,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { type DragEvent, useEffect, useMemo, useRef, useState } from "react";
 
 import {
   calculateMeasurementDifference,
@@ -32,11 +25,11 @@ import {
   type ComparisonFieldHandle,
   type SelectedComparisonSubject,
 } from "./ComparisonField";
-import { WorkbenchSubjectPicker } from "./WorkbenchSubjectPicker";
-import {
-  getComparisonStartingPoints,
-  getContextualComparisonSuggestions,
-} from "./comparisonSuggestions";
+import Image from "next/image";
+import { ComparisonSelector } from "./ComparisonSelector";
+import { ExhibitIcon } from "../exhibit/ExhibitIcon";
+import { decodeScene, type Scene } from "./fieldEdits";
+import { lengthExtremes } from "./comparisonSuggestions";
 import { downloadBlob, downloadComparisonCsv } from "./comparisonExport";
 import type { FieldPngBackground } from "./fieldPngExport";
 import {
@@ -71,9 +64,15 @@ export function ComparisonWorkbench({
   const [activeSubjectId, setActiveSubjectId] = useState(
     defaults.subjects[0]?.id ?? null,
   );
-  const [opacityBySubject, setOpacityBySubject] = useState<
-    Record<string, number>
-  >(() => Object.fromEntries(defaults.subjects.map(({ id }) => [id, 100])));
+  const [initialScene, setInitialScene] = useState<Scene>({
+    positions: {},
+    edits: {},
+  });
+  const [revision, setRevision] = useState(0);
+  function restoreScene(scene: Scene = { positions: {}, edits: {} }) {
+    setInitialScene(scene);
+    setRevision((n) => n + 1);
+  }
   const hydrated = useRef(false);
   const draggedSubjectId = useRef<string | null>(null);
   const draggedSubjectPreview = useRef<HTMLElement | null>(null);
@@ -82,24 +81,27 @@ export function ComparisonWorkbench({
     () => new Map(records.map((record) => [record.id, record])),
     [records],
   );
-  const startingPoints = useMemo(
-    () => getComparisonStartingPoints(records),
-    [records],
-  );
-
+  const extremes = useMemo(() => lengthExtremes(records), [records]);
+  useEffect(() => {
+    if (!copyStatus || exportingField) return;
+    const timer = setTimeout(() => setCopyStatus(""), 3600);
+    return () => clearTimeout(timer);
+  }, [copyStatus, exportingField]);
   useEffect(() => {
     const restore = () => {
       const parsed = parseComparisonState(window.location.search, records);
       setState(parsed.state);
       setWarnings(parsed.warnings);
       setActiveSubjectId(parsed.state.subjects[0]?.id ?? null);
-      setOpacityBySubject((current) =>
-        Object.fromEntries(
-          parsed.state.subjects.map(({ id }) => [id, current[id] ?? 100]),
+      restoreScene(
+        decodeScene(
+          new URLSearchParams(window.location.search).get("field"),
+          parsed.state.subjects,
+          parsed.warnings,
         ),
       );
     };
-    restore();
+    if (window.location.search) restore();
     hydrated.current = true;
     window.addEventListener("popstate", restore);
     return () => window.removeEventListener("popstate", restore);
@@ -112,6 +114,28 @@ export function ComparisonWorkbench({
   }, []);
 
   useEffect(() => {
+    function dismiss(event: Event) {
+      document
+        .querySelectorAll<HTMLDetailsElement>(
+          ".compare-page details[open]:not(.comparison-field-help)",
+        )
+        .forEach((el) => {
+          if (
+            event.type === "keydown" &&
+            (event as KeyboardEvent).key === "Escape"
+          ) {
+            el.open = false;
+            el.querySelector("summary")?.focus();
+          }
+          if (
+            el.matches(".compare-view-menu") &&
+            (event.type === "resize" ||
+              (event.type === "scroll" &&
+                !(event.target instanceof Node && el.contains(event.target))))
+          )
+            positionRailPopup(el);
+        });
+    }
     function closeOpenDetails(event: PointerEvent) {
       const target = event.target;
       if (!(target instanceof Node)) return;
@@ -124,7 +148,15 @@ export function ComparisonWorkbench({
         });
     }
     document.addEventListener("pointerdown", closeOpenDetails);
-    return () => document.removeEventListener("pointerdown", closeOpenDetails);
+    window.addEventListener("resize", dismiss);
+    document.addEventListener("scroll", dismiss, true);
+    document.addEventListener("keydown", dismiss);
+    return () => {
+      window.removeEventListener("resize", dismiss);
+      document.removeEventListener("scroll", dismiss, true);
+      document.removeEventListener("keydown", dismiss);
+      document.removeEventListener("pointerdown", closeOpenDetails);
+    };
   }, []);
 
   const selected: SelectedComparisonSubject[] = state.subjects.flatMap(
@@ -134,14 +166,6 @@ export function ComparisonWorkbench({
     },
   );
   const layerCount = getComparisonLayerCount(state);
-  const contextualSuggestions = useMemo(
-    () =>
-      getContextualComparisonSuggestions(
-        records,
-        state.subjects.map(({ id }) => id),
-      ),
-    [records, state.subjects],
-  );
   const pair = state.difference
     ? ([
         recordsById.get(state.difference[0]),
@@ -168,35 +192,13 @@ export function ComparisonWorkbench({
     setActionStatus(message);
     if (!hydrated.current) return;
     const query = serializeComparisonState(next);
+    const previous = new URL(window.location.href);
+    const snapshot = fieldRef.current?.scene();
+    if (snapshot) {
+      previous.searchParams.set("field", snapshot);
+      window.history.replaceState(null, "", previous);
+    }
     window.history.pushState(null, "", `${window.location.pathname}?${query}`);
-  }
-
-  function positionRailPopup(
-    event: MouseEvent<HTMLElement>,
-    widthInRem: number,
-  ) {
-    if (
-      !window.matchMedia("(min-width: 48.01rem) and (max-width: 64rem)").matches
-    )
-      return;
-    const details = event.currentTarget.closest("details");
-    if (!details) return;
-    const trigger = event.currentTarget.getBoundingClientRect();
-    const rootFontSize = Number.parseFloat(
-      window.getComputedStyle(document.documentElement).fontSize,
-    );
-    const width = Math.min(widthInRem * rootFontSize, window.innerWidth - 24);
-    const left = Math.max(
-      12,
-      Math.min(trigger.left, window.innerWidth - width - 12),
-    );
-    const top = trigger.bottom + 6;
-    details.style.setProperty("--compare-menu-left", `${left}px`);
-    details.style.setProperty("--compare-menu-top", `${top}px`);
-    details.style.setProperty(
-      "--compare-menu-max-height",
-      `${Math.max(32, window.innerHeight - top - 12)}px`,
-    );
   }
 
   function addSubject(id: string) {
@@ -222,7 +224,7 @@ export function ComparisonWorkbench({
     }
     const next = addComparisonSubject(state, id, initialView);
     if (next === state) return;
-    setOpacityBySubject((current) => ({ ...current, [id]: 100 }));
+
     setActiveSubjectId(id);
     commit(
       next,
@@ -233,11 +235,6 @@ export function ComparisonWorkbench({
   function removeSubject(id: string) {
     const next = removeComparisonSubject(state, id);
     if (next === state) return;
-    setOpacityBySubject((current) => {
-      const remaining = { ...current };
-      delete remaining[id];
-      return remaining;
-    });
     setActiveSubjectId(next.subjects[0]?.id ?? null);
     commit(
       next,
@@ -331,11 +328,6 @@ export function ComparisonWorkbench({
     const removesSubject = subject.views.length === 1;
     const next = removeComparisonView(state, id, view);
     if (removesSubject) {
-      setOpacityBySubject((current) => {
-        const remaining = { ...current };
-        delete remaining[id];
-        return remaining;
-      });
       setActiveSubjectId(next.subjects[0]?.id ?? null);
     }
     commit(
@@ -347,7 +339,7 @@ export function ComparisonWorkbench({
   }
 
   function clearAll() {
-    setOpacityBySubject({});
+    restoreScene();
     setActiveSubjectId(null);
     commit(
       { ...state, subjects: [], difference: null },
@@ -367,9 +359,7 @@ export function ComparisonWorkbench({
       subjects.length >= 2
         ? ([subjects[0]!.id, subjects[1]!.id] as [string, string])
         : null;
-    setOpacityBySubject(
-      Object.fromEntries(subjects.map(({ id }) => [id, 100])),
-    );
+    restoreScene();
     setActiveSubjectId(subjects[0]?.id ?? null);
     commit(
       { ...state, subjects, difference, arrangement: "by-specimen" },
@@ -378,7 +368,10 @@ export function ComparisonWorkbench({
   }
 
   async function copyLink() {
-    const query = serializeComparisonState(state);
+    const query = new URLSearchParams(serializeComparisonState(state));
+    const scene = fieldRef.current?.scene();
+    if (scene) query.set("field", scene);
+    window.history.replaceState(null, "", "?" + query);
     const url = `${window.location.origin}${window.location.pathname}?${query}`;
     try {
       await navigator.clipboard.writeText(url);
@@ -412,17 +405,17 @@ export function ComparisonWorkbench({
       <header className="compare-heading">
         <div>
           <h1>Compare skulls</h1>
-          <p>
-            Arrange calibrated skull views and compare their recorded
-            measurements at one shared physical scale.
-          </p>
         </div>
         <div className="compare-page-actions">
           <button type="button" onClick={copyLink}>
+            <ExhibitIcon name="link" />
             Copy link
           </button>
           <details className="compare-download-menu">
-            <summary>Download CSV</summary>
+            <summary>
+              <ExhibitIcon name="download" />
+              CSV
+            </summary>
             <div>
               <button
                 type="button"
@@ -459,7 +452,10 @@ export function ComparisonWorkbench({
             </div>
           </details>
           <details className="compare-field-export-menu">
-            <summary>More</summary>
+            <summary>
+              <ExhibitIcon name="specimen" />
+              PNG
+            </summary>
             <div>
               <span>Export field PNG</span>
               <button
@@ -507,7 +503,10 @@ export function ComparisonWorkbench({
           </ul>
           <button
             type="button"
-            onClick={() => commit(getDefaultComparisonState(records))}
+            onClick={() => {
+              restoreScene();
+              commit(getDefaultComparisonState(records));
+            }}
           >
             Reset comparison
           </button>
@@ -519,6 +518,38 @@ export function ComparisonWorkbench({
         aria-label="Skull comparison workspace"
       >
         <aside className="compare-subject-rail" aria-label="Selected skulls">
+          <div className="compare-rail-actions">
+            <ComparisonSelector
+              adding
+              options={records.filter(
+                (r) => !state.subjects.some((s) => s.id === r.id),
+              )}
+              primaryLength={
+                selected[0]?.record.measurements.skullLength.value ?? 0
+              }
+              disabledReason={
+                selected.length >= maximumComparisonSubjects
+                  ? "5-skull limit reached"
+                  : layerCount >= maximumComparisonLayers
+                    ? "10-view field limit reached"
+                    : undefined
+              }
+              onSelect={addSubject}
+            />
+            {extremes && (
+              <button
+                type="button"
+                className="compare-extremes"
+                title="Replace selection with shortest and longest recorded skulls"
+                onClick={() =>
+                  applyStartingPoint(extremes, "Smallest vs largest")
+                }
+              >
+                <ExhibitIcon name="ruler" />
+                Smallest vs largest
+              </button>
+            )}
+          </div>
           <div className="compare-rail-heading">
             <p className="data-label">Selected skulls</p>
             <span>
@@ -551,19 +582,13 @@ export function ComparisonWorkbench({
                     {subjectMarkers[index]}
                   </span>
                   <div>
-                    <p>Skull {index + 1}</p>
-                    <h2>
+                    <h2 title={record.scientificName ?? undefined}>
                       {record.href ? (
                         <Link href={record.href}>{record.label}</Link>
                       ) : (
                         record.label
                       )}
                     </h2>
-                    {record.scientificName ? (
-                      <i className="compare-subject-scientific">
-                        {record.scientificName}
-                      </i>
-                    ) : null}
                     <p className="compare-subject-meta">
                       <span>{record.specimenId ?? "Reviewed reference"}</span>
                       {record.measurements.skullLength.status !==
@@ -612,7 +637,15 @@ export function ComparisonWorkbench({
                 >
                   {subject.views.map((view) => (
                     <li key={view}>
-                      <span>{formatViewLabel(view)}</span>
+                      <button
+                        type="button"
+                        title="Select in field to edit"
+                        onClick={() =>
+                          fieldRef.current?.select(record.id + ":" + view)
+                        }
+                      >
+                        {formatViewLabel(view)}
+                      </button>
                       <button
                         type="button"
                         aria-label={`Remove Skull ${index + 1} ${formatViewLabel(view)} view`}
@@ -628,7 +661,11 @@ export function ComparisonWorkbench({
                     <summary
                       aria-label={`Add view to Skull ${index + 1}`}
                       title="Add view"
-                      onClick={(event) => positionRailPopup(event, 14)}
+                      onClick={(event) =>
+                        positionRailPopup(
+                          event.currentTarget.closest("details")!,
+                        )
+                      }
                     >
                       <span className="compare-control-label">Add view</span>
                       <span
@@ -665,44 +702,6 @@ export function ComparisonWorkbench({
                       ) : null}
                     </div>
                   </details>
-                  <details className="compare-opacity-control">
-                    <summary
-                      aria-label={`Adjust Skull ${index + 1} opacity`}
-                      title="Adjust opacity"
-                      onClick={(event) => positionRailPopup(event, 14)}
-                    >
-                      <span className="compare-control-label">Opacity</span>
-                      <span
-                        className="compare-control-symbol"
-                        aria-hidden="true"
-                      >
-                        ◐
-                      </span>
-                    </summary>
-                    <label>
-                      <span>Skull {index + 1} opacity</span>
-                      <input
-                        type="range"
-                        min={0}
-                        max={100}
-                        step={5}
-                        value={opacityBySubject[record.id] ?? 100}
-                        onChange={(event) => {
-                          const value = Number(event.currentTarget.value);
-                          setOpacityBySubject((current) => ({
-                            ...current,
-                            [record.id]: value,
-                          }));
-                          setActionStatus(
-                            value === 0
-                              ? `Skull ${index + 1} hidden in field.`
-                              : `Skull ${index + 1} opacity ${value}%.`,
-                          );
-                        }}
-                      />
-                      <output>{opacityBySubject[record.id] ?? 100}%</output>
-                    </label>
-                  </details>
                   <button
                     type="button"
                     className="compare-remove-skull"
@@ -718,65 +717,8 @@ export function ComparisonWorkbench({
                 </div>
               </article>
             ))}
-            <WorkbenchSubjectPicker
-              records={records}
-              selectedIds={state.subjects.map(({ id }) => id)}
-              disabled={
-                state.subjects.length >= maximumComparisonSubjects ||
-                layerCount >= maximumComparisonLayers
-              }
-              disabledReason={
-                state.subjects.length >= maximumComparisonSubjects
-                  ? "5-skull limit reached"
-                  : "10-view field limit reached"
-              }
-              onSelect={addSubject}
-            />
-            <details className="compare-suggestions">
-              <summary onClick={(event) => positionRailPopup(event, 17)}>
-                Quick comparisons
-              </summary>
-              <div>
-                <p>Starting points</p>
-                {startingPoints.map((suggestion) => (
-                  <button
-                    type="button"
-                    key={suggestion.id}
-                    onClick={() =>
-                      applyStartingPoint(
-                        suggestion.subjectIds,
-                        suggestion.label,
-                      )
-                    }
-                  >
-                    {suggestion.label}
-                  </button>
-                ))}
-                {contextualSuggestions.length > 0 &&
-                state.subjects.length < maximumComparisonSubjects ? (
-                  <>
-                    <p>Suggested additions</p>
-                    {contextualSuggestions
-                      .slice(
-                        0,
-                        maximumComparisonSubjects - state.subjects.length,
-                      )
-                      .map((record) => (
-                        <button
-                          type="button"
-                          key={record.id}
-                          onClick={() => addSubject(record.id)}
-                        >
-                          {record.label}
-                          <small>{record.specimenId ?? "Reference"}</small>
-                        </button>
-                      ))}
-                  </>
-                ) : null}
-              </div>
-            </details>
           </div>
-          <p className="compare-rail-status" aria-live="polite">
+          <p className="compare-rail-status visually-hidden" aria-live="polite">
             {actionStatus}
           </p>
         </aside>
@@ -786,16 +728,12 @@ export function ComparisonWorkbench({
           selected={selected}
           arrangement={state.arrangement}
           difference={state.difference}
-          opacityBySubject={opacityBySubject}
+          initialScene={initialScene}
+          key={revision}
           onArrangementChange={(arrangement) =>
             commit({ ...state, arrangement })
           }
           onRemoveView={removeView}
-          onResetOpacity={() =>
-            setOpacityBySubject(
-              Object.fromEntries(state.subjects.map(({ id }) => [id, 100])),
-            )
-          }
           onClear={clearAll}
         />
       </section>
@@ -806,7 +744,6 @@ export function ComparisonWorkbench({
       >
         <div className="comparison-measurements-heading">
           <div>
-            <p className="section-kicker">Recorded dimensions</p>
             <h2 id="comparison-measurements-title">Measurements</h2>
           </div>
           <div className="comparison-measurement-actions">
@@ -835,48 +772,63 @@ export function ComparisonWorkbench({
                   : `Show all measurements (+${measurementSections.additional.length})`}
               </button>
             ) : null}
+            {pair?.[0] && pair[1] && (
+              <div className="comparison-pair-control">
+                <label htmlFor="comparison-difference-pair">
+                  Difference pair
+                </label>
+                <select
+                  id="comparison-difference-pair"
+                  value={state.difference?.join("|") ?? ""}
+                  onChange={(event) => {
+                    const [primaryId, comparisonId] =
+                      event.currentTarget.value.split("|");
+                    if (!primaryId || !comparisonId) return;
+                    commit(
+                      {
+                        ...state,
+                        difference: [primaryId, comparisonId],
+                      },
+                      "Difference pair updated.",
+                    );
+                  }}
+                >
+                  {selected.flatMap(({ record: primaryRecord }, primaryIndex) =>
+                    selected.flatMap(
+                      ({ record: comparisonRecord }, comparisonIndex) =>
+                        primaryRecord.id === comparisonRecord.id
+                          ? []
+                          : [
+                              <option
+                                value={`${primaryRecord.id}|${comparisonRecord.id}`}
+                                key={`${primaryRecord.id}|${comparisonRecord.id}`}
+                              >
+                                {primaryIndex + 1} · {primaryRecord.label} −{" "}
+                                {comparisonIndex + 1} · {comparisonRecord.label}
+                              </option>,
+                            ],
+                    ),
+                  )}
+                </select>
+                <button
+                  type="button"
+                  title="Reverse difference"
+                  aria-label="Reverse difference"
+                  onClick={() =>
+                    commit({
+                      ...state,
+                      difference: [state.difference![1], state.difference![0]],
+                    })
+                  }
+                >
+                  <ExhibitIcon name="swap" />
+                </button>
+              </div>
+            )}
           </div>
         </div>
         {pair?.[0] && pair[1] ? (
           <>
-            <div className="comparison-pair-control">
-              <label htmlFor="comparison-difference-pair">
-                Difference pair
-              </label>
-              <select
-                id="comparison-difference-pair"
-                value={state.difference?.join("|") ?? ""}
-                onChange={(event) => {
-                  const [primaryId, comparisonId] =
-                    event.currentTarget.value.split("|");
-                  if (!primaryId || !comparisonId) return;
-                  commit(
-                    {
-                      ...state,
-                      difference: [primaryId, comparisonId],
-                    },
-                    "Difference pair updated.",
-                  );
-                }}
-              >
-                {selected.flatMap(({ record: primaryRecord }, primaryIndex) =>
-                  selected.flatMap(
-                    ({ record: comparisonRecord }, comparisonIndex) =>
-                      primaryRecord.id === comparisonRecord.id
-                        ? []
-                        : [
-                            <option
-                              value={`${primaryRecord.id}|${comparisonRecord.id}`}
-                              key={`${primaryRecord.id}|${comparisonRecord.id}`}
-                            >
-                              Skull {primaryIndex + 1} − Skull{" "}
-                              {comparisonIndex + 1}
-                            </option>,
-                          ],
-                  ),
-                )}
-              </select>
-            </div>
             {isCrossClassMeasurementPair(
               pair[0].measurementProfile,
               pair[1].measurementProfile,
@@ -931,6 +883,10 @@ function ComparisonTable({
   comparison: SkullComparisonRecord;
   onReorderSubjects: (sourceId: string, targetId: string) => void;
 }) {
+  const [dragging, setDragging] = useState<string | null>(null);
+  const [over, setOver] = useState<string | null>(null);
+  const dragClass = (id: string) =>
+    dragging === id ? "source" : over === id ? "target" : undefined;
   const draggedTableSubjectId = useRef<string | null>(null);
 
   function beginTableColumnDrag(
@@ -938,6 +894,7 @@ function ComparisonTable({
     id: string,
   ) {
     draggedTableSubjectId.current = id;
+    setDragging(id);
     event.dataTransfer.effectAllowed = "move";
     event.dataTransfer.setData("text/plain", id);
   }
@@ -949,6 +906,8 @@ function ComparisonTable({
     event.preventDefault();
     const sourceId = draggedTableSubjectId.current;
     draggedTableSubjectId.current = null;
+    setDragging(null);
+    setOver(null);
     if (sourceId) onReorderSubjects(sourceId, targetId);
   }
 
@@ -959,33 +918,60 @@ function ComparisonTable({
       aria-label="Measurement comparison table"
       tabIndex={0}
     >
-      <table className="comparison-table">
+      <table
+        className="comparison-table"
+        style={{ "--subject-count": selected.length } as React.CSSProperties}
+      >
         <caption className="visually-hidden">
           Recorded skull measurements and the directed difference between the
           selected pair
         </caption>
         <thead>
           <tr>
-            <th scope="col">Measurement</th>
+            <th scope="col">
+              Measurement
+              <small className="drag-tip">
+                <ExhibitIcon name="grip" />
+                Drag columns to reorder
+              </small>
+            </th>
             {selected.map((record, index) => (
               <th
                 scope="col"
                 key={record.id}
                 draggable
+                className={`marker-${index + 1}`}
+                data-drag={dragClass(record.id)}
+                onDragEnter={() => setOver(record.id)}
                 onDragStart={(event) => beginTableColumnDrag(event, record.id)}
                 onDragOver={(event) => event.preventDefault()}
                 onDrop={(event) => dropTableColumn(event, record.id)}
                 onDragEnd={() => {
                   draggedTableSubjectId.current = null;
+                  setDragging(null);
+                  setOver(null);
                 }}
                 title="Drag to change skull order"
               >
-                <span>
-                  Skull {index + 1}
-                  <span className="comparison-table-heading-separator">
-                    {" "}
-                    ·{" "}
+                <div className="column-heading">
+                  <ExhibitIcon name="grip" />
+                  <Image
+                    src={record.image.publicPath}
+                    width={54}
+                    height={32}
+                    alt=""
+                    draggable={false}
+                  />
+                  <span>
+                    S{index + 1} ·{" "}
+                    {record.measurementProfile === "bird"
+                      ? "Bird"
+                      : record.measurementProfile === "mammal"
+                        ? "Mammal"
+                        : "Other"}
                   </span>
+                </div>
+                <span>
                   <strong>{record.label}</strong>
                 </span>
                 {record.scientificName ? <i>{record.scientificName}</i> : null}
@@ -1031,18 +1017,51 @@ function ComparisonTable({
                     row.key,
                   )
                 : null;
+            const maximum = Math.max(
+              0,
+              ...selected.map((record) => {
+                const key = getComparisonRowMeasurementKey(
+                  row,
+                  record.measurementProfile,
+                );
+                return key ? (record.measurements[key].value ?? 0) : 0;
+              }),
+            );
             return (
               <tr key={row.key}>
                 <th scope="row">
                   <Link href={getMethodologyHref(primaryKey)}>{row.label}</Link>
                 </th>
-                {selected.map((record) => {
+                {selected.map((record, index) => {
                   const key = getComparisonRowMeasurementKey(
                     row,
                     record.measurementProfile,
                   );
                   return (
-                    <td key={record.id}>
+                    <td
+                      key={record.id}
+                      className={`marker-${index + 1}`}
+                      data-drag={dragClass(record.id)}
+                      data-missing={
+                        !key ||
+                        !isUsableMeasurement(record.measurements[key]) ||
+                        undefined
+                      }
+                    >
+                      {key &&
+                        maximum > 0 &&
+                        isUsableMeasurement(record.measurements[key]) && (
+                          <span
+                            className="value-bar"
+                            aria-hidden="true"
+                            style={{
+                              width:
+                                (100 * record.measurements[key].value!) /
+                                  maximum +
+                                "%",
+                            }}
+                          />
+                        )}
                       {key
                         ? formatComparisonMeasurement(record.measurements[key])
                         : "Not applicable"}
@@ -1117,4 +1136,44 @@ function formatViewLabel(view: SkullComparisonView["view"]) {
   return view === "mandible-dorsal"
     ? "Mandible — dorsal"
     : `${view.charAt(0).toUpperCase()}${view.slice(1)}`;
+}
+
+function positionRailPopup(details: HTMLDetailsElement) {
+  const trigger = details.querySelector("summary")!.getBoundingClientRect();
+  const strip = details
+    .closest(".compare-subject-strip")!
+    .getBoundingClientRect();
+  if (
+    trigger.bottom < Math.max(0, strip.top) ||
+    trigger.top > Math.min(window.innerHeight, strip.bottom) ||
+    trigger.right < strip.left ||
+    trigger.left > strip.right
+  ) {
+    details.open = false;
+    return;
+  }
+  const rootFontSize = Number.parseFloat(
+    window.getComputedStyle(document.documentElement).fontSize,
+  );
+  const width = Math.min(14 * rootFontSize, window.innerWidth - 24);
+  const left = Math.max(
+    12,
+    Math.min(trigger.left, window.innerWidth - width - 12),
+  );
+  const down = window.innerHeight - trigger.bottom - 18;
+  const up = trigger.top - 18;
+  const above = down < 220 && up > down;
+  details.style.setProperty("--compare-menu-left", left + "px");
+  details.style.setProperty(
+    "--compare-menu-top",
+    above ? "auto" : trigger.bottom + 5 + "px",
+  );
+  details.style.setProperty(
+    "--compare-menu-bottom",
+    above ? window.innerHeight - trigger.top + 5 + "px" : "auto",
+  );
+  details.style.setProperty(
+    "--compare-menu-max-height",
+    Math.max(32, above ? up : down) + "px",
+  );
 }

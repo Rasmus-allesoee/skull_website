@@ -6,7 +6,7 @@
 
 **Overall state:** The released baseline is [v1.2.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.2.0) at `6d986d5b1003c78fc112afb39c9bd6c5f7165eed` (merge of #43). #37 (`4457c4a`) brought in the dependency updates. Model files are served from `https://skull-collection-models.skull-collection.workers.dev`. Local verification uses Node 24.18.0 and pnpm 11.21.0.
 
-**Catalog branch:** The local Species and 3D catalog work on `agent/species-catalog-redesign` remains separate from the bird measurement commits. See the [catalog checkpoints](#species-catalog-redesign-2026-12-13).
+**Catalog branch:** The local Compare, Species and 3D catalog work on `agent/species-catalog-redesign` remains separate from the bird measurement commits. See the [Compare redesign](#compare-redesign-2026-12-15) and [catalog checkpoints](#species-catalog-redesign-2026-12-13).
 
 **Next action:** Gate 5 of the [specimen submission plan](plans/specimen-submission-system.md) is complete (2026-12-11): the owner's production submission `SUB-F1X82VM1RW` was published as `SPEC-0020` through the whole hosted path (section 0.64). Production intake stays open to the owner only (`SUBMISSIONS_OPEN=owner`), so the owner can add the collection's own specimens through the form; opening it to everyone is Gate 8, after Gate 6 (media delivery off the image-transformation cap) and Gate 7 (the `/contribute` page and its header link, guides, privacy notice and contributor terms). **Gate 6 is the next job and is not started** (owner, 2026-12-12); start it only when the owner asks. Follow-ups: the 20 Dependabot alerts from Gate 5's own dependencies, which the owner deferred until Gate 5 was done (section 0.63); and, before the 31st published specimen, how Home's field shows them all, since its three arrangements of ten cover only 30 (`src/data/home.ts`). Still open: real-phone timing of the photo checker (plan limit 15 s a photo) and real-phone GPU evidence for the 3D viewer (3D plan section 17.13). The documentation restructure stays queued until every submission gate is done.
 
@@ -18,7 +18,11 @@
 
 ## Compare redesign (2026-12-15)
 
-Committed locally on `agent/species-catalog-redesign`. Automatic spacing and overlay centres use visible subject bounds, preserving calibrated image dimensions. All seven workbench layout tests passed, including rotation and asymmetric padding. Next, connect per-view adjustments and verify the responsive workbench.
+Committed locally as `3d5f6f7` on `agent/species-catalog-redesign`. Automatic spacing and overlay centres use visible subject bounds, preserving calibrated image dimensions. All seven workbench layout tests passed, including rotation and asymmetric padding.
+
+The workbench redesign is committed locally on the same branch. The [updated contract](skull_comparison_page.md#current-redesign-contract) and [ADR 0020](decisions/0020-shareable-comparison-edits.md) cover the shared picker, compact selection, named views, per-view adjustments and saved layout, reversible difference pair and measurement bars.
+
+Verification on Node 24.18.0 and pnpm 11.21.0 covered focused ESLint and Prettier, TypeScript, 22 comparison unit tests and the frozen `pnpm build:e2e`. All 25 Chromium checks passed together (22 comparison journeys plus three specimen journeys). The final laptop table width adjustment was verified on the live-collection build (`pnpm build`, 111 pages, four existing optional frontal warnings). At 1100 × 768 the five lateral cards and the full table each fit without internal scrolling, with five decoded header thumbnails. Next, review the redesigned comparison locally. The bird work remains separate and there is no remote change.
 
 ## Species catalog redesign (2026-12-13)
 

@@ -134,9 +134,7 @@ test("desktop field keeps page scrolling separate from zoom, precise hits, and c
   expect(transparentLayerTarget.every(({ blocked }) => !blocked)).toBe(true);
   await firstHit.locator("path").click({ force: true });
   await expect(page.locator(".comparison-layer-toolbar")).toHaveCount(1);
-  const toolbarBounds = await page
-    .locator(".comparison-layer-toolbar")
-    .boundingBox();
+  const toolbarBounds = await page.locator(".layer-actions").boundingBox();
   expect(toolbarBounds).not.toBeNull();
   expect(toolbarBounds!.width).toBeLessThan(160);
   expect(toolbarBounds!.height).toBeLessThan(36);
@@ -229,7 +227,12 @@ test("desktop field keeps page scrolling separate from zoom, precise hits, and c
     element.style.getPropertyValue("--layer-x"),
   );
   expect(moved).not.toBe(beforeMove);
-  await page.locator(".compare-arrangement-control select").click();
+  await expect(page.locator(".compare-arrangement-control select")).toHaveValue(
+    "custom",
+  );
+  await page
+    .locator(".compare-arrangement-control select")
+    .selectOption("by-specimen");
   await expect
     .poll(() =>
       firstLayer.evaluate((element) =>
@@ -291,7 +294,7 @@ test("desktop field keeps page scrolling separate from zoom, precise hits, and c
 
   await field.click({ position: { x: 20, y: 20 } });
   await expect(page.locator(".compare-field-more[open]")).toHaveCount(0);
-  await page.locator(".compare-opacity-control summary").first().click();
+  await page.locator(".compare-view-menu summary").first().click();
   await page.getByRole("heading", { name: "Compare skulls" }).click();
   await expect(page.locator(".compare-page details[open]")).toHaveCount(0);
 
@@ -300,7 +303,7 @@ test("desktop field keeps page scrolling separate from zoom, precise hits, and c
   await expect(page.locator(".comparison-layer figcaption")).toHaveCount(0);
 });
 
-test("custom arrangement keeps manual positions while new views start centred", async ({
+test("custom arrangement keeps manual positions while new views are added alongside", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -364,9 +367,7 @@ test("multi-view field enforces limits and preserves directed table semantics", 
   }
   await expect(page.locator(".comparison-layer")).toHaveCount(6);
 
-  await page
-    .getByRole("button", { name: /Add skull Search collection/ })
-    .click();
+  await page.getByRole("button", { name: "Add skull" }).click();
   const picker = page.getByRole("dialog", { name: "Add a skull" });
   await picker
     .getByRole("combobox", { name: "Search skulls" })
@@ -420,11 +421,12 @@ test("multi-view field enforces limits and preserves directed table semantics", 
   );
   await expect(page.locator(".comparison-table tbody tr")).toHaveCount(6);
 
-  await firstCard.locator(".compare-opacity-control summary").click();
-  await firstCard.getByRole("slider", { name: "Skull 1 opacity" }).fill("0");
+  await firstCard.getByRole("button", { name: "Lateral", exact: true }).click();
+  await page.getByRole("button", { name: /Edit image/ }).click();
+  await page.getByRole("slider", { name: "Opacity" }).fill("0");
   await expect(
     page.locator('.comparison-layer[data-hidden="true"]'),
-  ).toHaveCount(5);
+  ).toHaveCount(1);
   await expect(page).toHaveURL(
     /difference=specimen%3ASPEC-0001%2Cspecimen%3ASPEC-0002/,
   );
@@ -442,9 +444,7 @@ test("invalid shared state recovers valid entries and browser history restores s
   await expect(page.locator(".compare-subject-card")).toHaveCount(1);
   await expect(page.locator(".comparison-layer")).toHaveCount(1);
 
-  await page
-    .getByRole("button", { name: /Add skull Search collection/ })
-    .click();
+  await page.getByRole("button", { name: "Add skull" }).click();
   const picker = page.getByRole("dialog", { name: "Add a skull" });
   await picker.getByRole("combobox", { name: "Search skulls" }).fill("human");
   await picker.getByRole("option", { name: /Adult human skull/ }).click();
@@ -594,14 +594,9 @@ test("medium-width skull menus open below their controls over the field", async 
       cards.nth(index).locator(".compare-view-menu > div"),
     );
   }
-  await expectMenuBelowControl(
-    cards.nth(4).locator(".compare-opacity-control summary"),
-    cards.nth(4).locator(".compare-opacity-control > label"),
-  );
-  await expectMenuBelowControl(
-    page.locator(".compare-suggestions summary"),
-    page.locator(".compare-suggestions > div"),
-  );
+  await expect(
+    page.getByRole("button", { name: "Smallest vs largest" }),
+  ).toBeInViewport();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth - innerWidth,
@@ -1088,4 +1083,72 @@ test("default comparison remains useful without JavaScript", async ({
   await expect(page.getByRole("table")).toBeVisible();
   await expect(page.getByText("119 mm", { exact: true })).toBeVisible();
   await context.close();
+});
+
+test("custom placement and independent image edits survive a copied link", async ({
+  page,
+}) => {
+  await page.goto(defaultRoute);
+  const hit = page.locator(".comparison-layer-hit").first();
+  await hit.focus();
+  await hit.press("ArrowRight");
+  await expect(page.locator(".comparison-field")).toHaveAttribute(
+    "data-arrangement",
+    "custom",
+  );
+  const first = page.locator(".comparison-layer").first();
+  const x = await first.evaluate((e) =>
+    getComputedStyle(e).getPropertyValue("--layer-x"),
+  );
+  await page.getByRole("button", { name: /Edit image/ }).click();
+  await page.getByLabel("Rotation", { exact: true }).fill("45");
+  await page.getByLabel("Exposure", { exact: true }).fill("0.5");
+  await page.getByLabel("Opacity", { exact: true }).fill("40");
+  await page.getByRole("button", { name: "Copy link" }).click();
+  await expect(page).toHaveURL(/field=/);
+  await page.reload();
+  await expect(first).toHaveCSS("--layer-opacity", "0.4");
+  expect(
+    parseFloat(
+      await first.evaluate((e) =>
+        getComputedStyle(e).getPropertyValue("--layer-x"),
+      ),
+    ),
+  ).toBeCloseTo(parseFloat(x), 1);
+  await expect(first.locator(".comparison-layer-image")).toHaveAttribute(
+    "style",
+    /rotate\(45deg\)/,
+  );
+  await expect(page.locator(".comparison-layer").nth(1)).toHaveCSS(
+    "--layer-opacity",
+    "1",
+  );
+  await page.getByText("PNG", { exact: true }).click();
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Pure black background" }).click();
+  expect((await download).suggestedFilename()).toContain("black.png");
+});
+
+test("mobile image controls leave the skull visible and reset independently", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(defaultRoute);
+  await page.getByRole("button", { name: "Smallest vs largest" }).click();
+  const first = page.locator(".compare-subject-card").first();
+  await expect(first).toContainText("European mole");
+  await first.getByRole("button", { name: "Lateral", exact: true }).click();
+  await page.getByRole("button", { name: /Edit image/ }).click();
+  const editor = page.locator(".layer-editor");
+  // Read both rectangles in the same frame while the editor scrolls into view.
+  const gap = await editor.evaluate(
+    (element) =>
+      element.getBoundingClientRect().top -
+      document.querySelector(".comparison-field")!.getBoundingClientRect()
+        .bottom,
+  );
+  expect(gap).toBeGreaterThanOrEqual(-1);
+  await page.getByLabel("White balance").fill("-40");
+  await page.getByRole("button", { name: "Reset edits" }).click();
+  await expect(page.getByLabel("White balance")).toHaveValue("0");
 });

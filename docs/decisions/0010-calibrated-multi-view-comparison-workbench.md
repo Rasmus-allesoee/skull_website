@@ -1,6 +1,6 @@
 # ADR 0010 — Calibrated multi-view comparison workbench
 
-**Status:** Accepted
+**Status:** Accepted, amended by [ADR 0020](0020-shareable-comparison-edits.md) for per-view adjustments and sharing
 
 **Date:** 2026-09-11
 
