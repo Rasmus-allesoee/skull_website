@@ -41,6 +41,7 @@ ADR 0003 kept every published specimen photograph in Git under `public/media/spe
 
 - **Keep Vercel optimization and add a paid plan:** removes the cap, not the Git growth or the takedown problem, and costs money.
 - **Cloudflare R2 or Images:** R2 needs a payment method on file, and Cloudflare Images is paid.
+- **AVIF as well as WebP:** Vercel served AVIF at about half the bytes to browsers that accept it (13.3 KB against 26.5 KB WebP for the raccoon dog's lateral photo at 640 px). A static host cannot choose a format per request, a `<picture>` element for every image would double the files and halve the specimens one host holds, and the WebP variants match Vercel's WebP output in bytes (27.0 KB). Pages that showed AVIF thumbnails load somewhat more bytes; revisit if a page's budget suffers.
 - **Build variants into the Vercel deployment:** removes transformations but keeps photographs in Git.
 - **No archive, rebuild from the host:** a lost account would lose every published photograph.
 
@@ -48,4 +49,4 @@ ADR 0003 kept every published specimen photograph in Git under `public/media/spe
 
 - The archive repository passes 1 GB, or a host passes 15,000 files.
 - Cloudflare changes static-asset pricing or limits.
-- A photograph needs a format other than WebP.
+- A photograph needs a format other than WebP, or a page's image bytes threaten its performance budget.

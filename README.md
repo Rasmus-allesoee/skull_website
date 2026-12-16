@@ -173,7 +173,7 @@ Orientation maintenance can include three reviewed non-collinear midline points 
 ```text
 src/                 Next.js routes, museum/Home/catalog/exhibit/methodology UI, domain/compiler, and data loading
 content/             per-record taxon/specimen JSON, cited MDX, Home/media/reference/methodology declarations, taxonomy snapshots
-public/media/        curated validated WebP specimen, Home, comparison, and methodology derivatives
+public/media/        curated Home, comparison, methodology and preparation WebPs (specimen photos are on their host, ADR 0021)
 scripts/             content, taxonomy, fixture, staging, and image tooling
 tests/e2e/           browser and accessibility journeys
 docs/                canonical product, design, architecture, and status docs
