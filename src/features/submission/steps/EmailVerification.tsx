@@ -120,7 +120,9 @@ export function EmailVerification() {
                 value={email}
                 aria-invalid={invalid || undefined}
                 aria-describedby={
-                  [describedBy, statusId].filter(Boolean).join(" ") || undefined
+                  [describedBy, challenge ? null : `${id}-how`, statusId]
+                    .filter(Boolean)
+                    .join(" ") || undefined
                 }
                 onChange={(event) => {
                   setEmail(event.target.value);
@@ -181,6 +183,11 @@ export function EmailVerification() {
                 </div>
               ) : (
                 <>
+                  <p className="step-note email-how" id={`${id}-how`}>
+                    Press <strong>Send code</strong> and we email you a 6-digit
+                    code. Type it here to confirm that the address is yours;
+                    until then this answer is not complete.
+                  </p>
                   <TurnstileWidget
                     siteKey={intake.turnstile_site_key}
                     action="send-code"

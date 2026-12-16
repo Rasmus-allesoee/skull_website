@@ -126,9 +126,9 @@ export function LocationStep() {
       </Field>
       <Field
         field="location.found_by"
-        label="Found by someone else?"
+        label="Collected by someone else?"
         tier="optional"
-        hint="Public credit for the person who found it, if not you."
+        hint="Public credit for whoever collected the animal or skull, if not you, such as a relative who gave you the body."
       >
         {({ id, describedBy, invalid }) => (
           <TextInput

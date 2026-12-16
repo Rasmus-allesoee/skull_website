@@ -34,12 +34,12 @@ export function FindingList({
   findings: readonly Finding[];
   id?: string;
 }) {
-  const { updateAnswers, touch } = useSubmissionForm();
+  const { updateAnswers, touch, profile } = useSubmissionForm();
   if (findings.length === 0) return null;
   return (
     <ul className="finding-list" id={id}>
       {findings.map((finding) => {
-        const href = guideHref(finding.guide);
+        const href = guideHref(finding.guide, profile);
         return (
           <li
             key={`${finding.rule}|${finding.field ?? ""}|${finding.message}`}

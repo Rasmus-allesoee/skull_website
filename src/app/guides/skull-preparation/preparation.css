@@ -1,14 +1,8 @@
 .prep-page {
-  width: min(100% - 2 * var(--page-gutter), 82rem);
-  margin-inline: auto;
-  padding-block: 1.5rem 5rem;
-}
-.prep-breadcrumb {
-  color: var(--color-text-muted);
-  font-size: 0.875rem;
+  padding-block: var(--tool-heading-space) 5rem;
 }
 .prep-intro {
-  margin-block: 2.5rem 2rem;
+  margin-bottom: 2rem;
 }
 .prep-intro h1 {
   margin-block: 0 0.6rem;
@@ -701,9 +695,6 @@
   }
 }
 @media (max-width: 42rem) {
-  .prep-intro {
-    margin-top: 1.75rem;
-  }
   .prep-workflow > ol {
     grid-template-columns: 1fr;
     gap: 0.75rem;

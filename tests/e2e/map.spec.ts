@@ -12,13 +12,9 @@ test("map-first desktop layout renders the provider map and complete synchronize
   await page.goto("/map");
 
   await expect(
-    page.getByRole("heading", { level: 1, name: "Explore the collection map" }),
+    page.getByRole("heading", { level: 1, name: "Collection map" }),
   ).toBeVisible();
-  await expect(page.locator(".map-canvas-frame")).toHaveAttribute(
-    "data-map-ready",
-    "true",
-    { timeout: 15_000 },
-  );
+  await expectMapReady(page);
   await expect(page.locator(".maplibregl-canvas")).toBeVisible();
   await expect(
     page.getByRole("heading", { level: 2, name: "19 matching specimens" }),
@@ -43,11 +39,7 @@ test("client navigation waits for the map container before initializing", async 
   await page.goto("/");
   await page.locator('a[href="/map"]').first().click();
   await expect(page).toHaveURL(/\/map$/);
-  await expect(page.locator(".map-canvas-frame")).toHaveAttribute(
-    "data-map-ready",
-    "true",
-    { timeout: 15_000 },
-  );
+  await expectMapReady(page);
   const canvas = await page.locator(".maplibregl-canvas").boundingBox();
   expect(canvas?.width).toBeGreaterThan(0);
   expect(canvas?.height).toBeGreaterThan(0);
@@ -79,17 +71,20 @@ test("published record rows use the compact bilingual layout", async ({
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/map");
   const first = page.locator(".map-result-group li").first();
-  const footer = first.locator(".map-result-footer");
+  const link = first.getByRole("link");
 
   await expect(first.getByText("Mårhund", { exact: false })).toBeVisible();
   await expect(
     first.getByText("Approximate location", { exact: true }),
   ).toHaveCount(0);
-  await expect(footer.locator("time")).toHaveText("November 2025");
-  await expect(
-    footer.getByRole("link", { name: "View specimen" }),
-  ).toBeVisible();
-  await expect(first.locator(".map-thumbnail")).toHaveCSS("width", "96px");
+  await expect(link.locator("time")).toHaveText("November 2025");
+  await expect(link).toHaveAttribute("href", /specimens\/SPEC-0001$/);
+  await expect(link).toContainText("Wadden Sea");
+  await expect(first.locator(".map-thumbnail")).toHaveCSS(
+    "background-color",
+    "rgba(0, 0, 0, 0)",
+  );
+  await expect(first.getByText("View specimen")).toHaveCount(0);
 });
 
 test("the map key remains visible and interactive on mobile", async ({
@@ -106,14 +101,11 @@ test("the map key remains visible and interactive on mobile", async ({
   expect(panelBox).not.toBeNull();
   expect(panelBox!.x).toBeGreaterThanOrEqual(0);
   expect(panelBox!.x + panelBox!.width).toBeLessThanOrEqual(390);
-  await expect(key.locator(".map-key-marker").first()).toHaveAttribute(
-    "src",
-    /mammal-marker/,
-  );
-  await expect(key.locator(".map-key-marker-bird")).toHaveAttribute(
-    "src",
-    /bird-marker/,
-  );
+  const markers = key.locator(".map-key-marker");
+  await expect(markers).toHaveCount(2);
+  expect(
+    await markers.first().locator("path").first().getAttribute("d"),
+  ).not.toEqual(await markers.last().locator("path").first().getAttribute("d"));
   await expect(key.getByText("Exact location", { exact: true })).toHaveCount(0);
   await expect(key.locator(".map-key-location-marker img")).toHaveCount(0);
   await expect(key.locator(".map-key-location-marker")).toHaveCSS(
@@ -175,19 +167,18 @@ test("exact specimen deep links synchronize popup, list, URL, and uncertainty se
   page,
 }) => {
   await page.goto("/map?specimen=SPEC-0013");
-  await expect(page.locator(".map-canvas-frame")).toHaveAttribute(
-    "data-map-ready",
-    "true",
-    { timeout: 15_000 },
-  );
+  await expectMapReady(page);
   const popup = page.getByRole("region", { name: "Harbour seal map record" });
   await expect(popup).toBeVisible();
-  await expect(popup.getByText("SPEC-0013")).toBeVisible();
+  await expect(
+    popup.locator(".collection-card-link").getByText("SPEC-0013"),
+  ).toBeVisible();
   await expect(popup.getByText("Approximate location")).toBeVisible();
   await expect(popup.getByText("100 m")).toBeVisible();
-  await expect(
-    popup.getByRole("link", { name: "View specimen" }),
-  ).toHaveAttribute("href", "/species/harbour-seal/specimens/SPEC-0013");
+  await expect(popup.locator(".collection-card-link")).toHaveAttribute(
+    "href",
+    "/species/harbour-seal/specimens/SPEC-0013",
+  );
   await expect(
     page.getByRole("button", {
       name: /^Show Harbour seal .*SPEC-0013 on map$/,
@@ -207,18 +198,19 @@ test("exact specimen deep links synchronize popup, list, URL, and uncertainty se
 
 test("individual map popups use a centered subject crop", async ({ page }) => {
   await page.goto("/map?specimen=SPEC-0018");
+  await expectMapReady(page);
   const popup = page.locator(".map-popup-card");
   await expect(popup).toBeVisible();
-  const subject = popup.locator(".map-thumbnail-subject-svg");
+  const subject = popup.locator(".collection-card-image .subject-image");
   await expect(subject).toBeVisible();
-  await expect(subject.locator("image")).toHaveAttribute(
-    "preserveAspectRatio",
-    "xMidYMid meet",
-  );
-  const viewBox = await subject.getAttribute("viewBox");
-  expect(viewBox).toMatch(
-    /^\d+(?:\.\d+)? \d+(?:\.\d+)? \d+(?:\.\d+)? \d+(?:\.\d+)?$/,
-  );
+  expect(
+    await subject.evaluate((element) =>
+      element.style.getPropertyValue("--subject-aspect"),
+    ),
+  ).toMatch(/^\d/);
+  await expect(
+    popup.getByRole("link", { name: "Compare SPEC-0018" }),
+  ).toBeVisible();
 });
 
 test("cluster inspection opens a complete anchored scrollable specimen panel", async ({
@@ -226,11 +218,7 @@ test("cluster inspection opens a complete anchored scrollable specimen panel", a
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/map");
-  await expect(page.locator(".map-canvas-frame")).toHaveAttribute(
-    "data-map-ready",
-    "true",
-    { timeout: 15_000 },
-  );
+  await expectMapReady(page);
   const clusterButton = page
     .getByRole("button", { name: /Inspect cluster of \d+ specimens/ })
     .first();
@@ -245,9 +233,7 @@ test("cluster inspection opens a complete anchored scrollable specimen panel", a
   });
   const count = Number.parseInt((await heading.textContent()) ?? "0", 10);
   expect(count).toBeGreaterThan(1);
-  await expect(
-    cluster.getByRole("link", { name: "View specimen" }),
-  ).toHaveCount(count);
+  await expect(cluster.getByRole("link")).toHaveCount(count);
   const popupBox = await cluster.boundingBox();
   const mapBox = await page.locator(".map-region").boundingBox();
   expect(popupBox!.x).toBeGreaterThanOrEqual(mapBox!.x);
@@ -261,6 +247,15 @@ test("cluster inspection opens a complete anchored scrollable specimen panel", a
   await expect(cluster.locator("ul")).toHaveCSS("overflow-y", "auto");
   await cluster.getByRole("button", { name: "Close map popup" }).click();
   await expect(clusterButton).toBeFocused();
+  await expect(clusterButton).toHaveAttribute("title", /bird|mammal/);
+  const frame = page.locator(".map-canvas-frame");
+  const original = Number(await frame.getAttribute("data-map-zoom"));
+  await clusterButton.press("Enter");
+  await cluster.getByRole("button", { name: "Zoom" }).click();
+  await expect(cluster).not.toBeVisible();
+  await expect
+    .poll(async () => Number(await frame.getAttribute("data-map-zoom")))
+    .toBeGreaterThan(original);
 });
 
 test("wheel input over an accessible cluster zooms the map", async ({
@@ -269,9 +264,7 @@ test("wheel input over an accessible cluster zooms the map", async ({
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/map");
   const frame = page.locator(".map-canvas-frame");
-  await expect(frame).toHaveAttribute("data-map-ready", "true", {
-    timeout: 15_000,
-  });
+  await expectMapReady(page);
   await expect(frame).toHaveAttribute("data-cluster-radius", "24");
   await expect(frame).toHaveAttribute("data-cluster-max-zoom", "16");
   const clusterButton = page
@@ -305,10 +298,7 @@ test("style and uncertainty controls preserve the collection state", async ({
       "data-map-style",
       style,
     );
-    await expect(page.locator(".map-canvas-frame")).toHaveAttribute(
-      "data-map-ready",
-      "true",
-    );
+    await expectMapReady(page);
     await expect
       .poll(() => new URL(page.url()).searchParams.get("q"))
       .toBe("fox");
@@ -332,14 +322,14 @@ test("switching basemap styles preserves the current camera", async ({
 }) => {
   await page.goto("/map");
   const frame = page.locator(".map-canvas-frame");
-  await expect(frame).toHaveAttribute("data-map-ready", "true");
+  await expectMapReady(page);
   await page.locator(".maplibregl-ctrl-zoom-in").click();
   await page.waitForTimeout(600);
   const beforeCenter = await frame.getAttribute("data-map-center");
   const beforeZoom = Number(await frame.getAttribute("data-map-zoom"));
   await page.getByLabel("Base map style").selectOption("dark");
   await expect(frame).toHaveAttribute("data-map-style", "dark");
-  await expect(frame).toHaveAttribute("data-map-ready", "true");
+  await expectMapReady(page);
   await expect
     .poll(() => frame.getAttribute("data-map-center"))
     .toBe(beforeCenter);
@@ -353,6 +343,7 @@ test("closing an unfiltered popup preserves the manually explored camera", async
 }) => {
   await page.goto("/map");
   const frame = page.locator(".map-canvas-frame");
+  await expectMapReady(page);
   const result = page.getByRole("button", { name: /Show .* on map/ }).first();
   await result.click();
   const popup = page.locator(".map-popup-card");
@@ -374,6 +365,7 @@ test("closing a filtered popup returns to the filtered collection view", async (
   await expect(
     page.getByRole("heading", { level: 2, name: "1 matching specimen" }),
   ).toBeVisible();
+  await expectMapReady(page);
   const result = page.getByRole("button", { name: /Show .* on map/ }).first();
   await result.click();
   const popup = page.locator(".map-popup-card");
@@ -390,6 +382,7 @@ test("wheel input over an individual popup does not scroll the page", async ({
   page,
 }) => {
   await page.goto("/map?specimen=SPEC-0018");
+  await expectMapReady(page);
   const popup = page.locator(".map-popup-card");
   await expect(popup).toBeVisible();
   await page.waitForTimeout(650);
@@ -445,7 +438,7 @@ test("MapLibre remains isolated from non-map route bundles", async ({
   ).toBe(true);
 });
 
-test("mobile keeps the map primary and exposes the complete result sheet", async ({
+test("mobile keeps the map above a swipeable strip of all records", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -455,7 +448,7 @@ test("mobile keeps the map primary and exposes the complete result sheet", async
   const geometry = await canvas.boundingBox();
   expect(geometry!.height).toBeGreaterThan(430);
   const trigger = page.getByRole("button", {
-    name: "View 19 specimen records",
+    name: /View specimen records 19/i,
   });
   await expect(trigger).toBeVisible();
   await trigger.click();
@@ -464,6 +457,19 @@ test("mobile keeps the map primary and exposes the complete result sheet", async
   await expect(
     sheet.getByRole("button", { name: /Show .* on map/ }),
   ).toHaveCount(19);
+  await expect
+    .poll(async () => (await canvas.boundingBox())!.height)
+    .toBeLessThan(geometry!.height);
+  const resized = await canvas.boundingBox();
+  const panel = await sheet.boundingBox();
+  expect(resized!.height).toBeGreaterThan(300);
+  expect(resized!.y + resized!.height).toBeLessThanOrEqual(panel!.y + 1);
+  expect(
+    await sheet
+      .locator(".map-results-scroll")
+      .evaluate((el) => el.scrollWidth > el.clientWidth),
+  ).toBe(true);
+  expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
   await sheet.locator(".map-results-close").click();
   await expect(sheet).not.toHaveClass(/is-open/);
   expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
@@ -517,14 +523,12 @@ test("no-JavaScript output retains every exact record link", async ({
   const page = await context.newPage();
   await page.goto("/map");
   await expect(
-    page.getByRole("heading", { level: 1, name: "Explore the collection map" }),
+    page.getByRole("heading", { level: 1, name: "Collection map" }),
   ).toBeVisible();
   await expect(
     page.getByText(/interactive map requires JavaScript/i),
   ).toBeVisible();
-  await expect(page.getByRole("link", { name: "View specimen" })).toHaveCount(
-    19,
-  );
+  await expect(page.locator(".map-result-group a")).toHaveCount(19);
   await expect(page.locator(".maplibregl-canvas")).toHaveCount(0);
   await context.close();
 });
@@ -547,9 +551,7 @@ test("no-WebGL and provider failure retain the semantic collection", async ({
   });
   await noWebGlPage.goto("/map");
   await expect(noWebGlPage.getByText(/cannot start WebGL/i)).toBeVisible();
-  await expect(
-    noWebGlPage.getByRole("link", { name: "View specimen" }),
-  ).toHaveCount(19);
+  await expect(noWebGlPage.locator(".map-result-group a")).toHaveCount(19);
   await noWebGlContext.close();
 
   const providerContext = await browser.newContext();
@@ -565,9 +567,7 @@ test("no-WebGL and provider failure retain the semantic collection", async ({
   await expect(
     providerPage.getByText(/basemap provider did not respond/i),
   ).toBeVisible({ timeout: 15_000 });
-  await expect(
-    providerPage.getByRole("link", { name: "View specimen" }),
-  ).toHaveCount(19);
+  await expect(providerPage.locator(".map-result-group a")).toHaveCount(19);
   expect(
     providerConsoleErrors.filter((message) =>
       /AJAXError|openfreemap/i.test(message),
@@ -609,16 +609,71 @@ test("map workspace reflows across desktop, drawer, mobile, landscape, and acces
   expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
 });
 
+test("recorded places intersect class counts, survive reload and clear independently", async ({
+  page,
+}) => {
+  await page.goto("/map");
+  await page.getByRole("button", { name: "Places" }).click();
+  const search = page.getByRole("searchbox", {
+    name: "Search countries and localities",
+  });
+  await search.fill("fano beach");
+  await search.press("Enter");
+  await expect(page).toHaveURL(/country=DK&locality=Fan%C3%B8\+beach/);
+  await page.reload();
+  await expect(page.locator(".map-places-trigger")).toContainText("Fanø beach");
+  const rows = page.locator(".map-results .map-row");
+  expect(await rows.count()).toBeGreaterThan(1);
+  for (const label of await rows.locator(".map-row-place").allTextContents())
+    expect(label).toContain("Fanø beach");
+  await page.getByRole("button", { name: /^Birds/ }).click();
+  await page.locator(".map-places-trigger").click();
+  await page.getByRole("button", { name: /All places/ }).click();
+  await expect(page).toHaveURL(/class=birds$/);
+  await page.getByRole("button", { name: "Clear search and filters" }).click();
+  await expect(page).toHaveURL(/\/map$/);
+});
+test("In view tracks a located point and Fit restores the collection", async ({
+  page,
+}) => {
+  await page.goto("/map");
+  const results = page.locator(".map-results");
+  const rows = results.locator(".map-row");
+  await expectMapReady(page);
+  const total = await rows.count();
+  await results.getByRole("button", { name: /In view/ }).click();
+  await results
+    .getByRole("button", { name: /Show .*SPEC-0008 on map/ })
+    .click();
+  await expect(page.locator(".map-popup-card")).toBeVisible();
+  await expect.poll(() => rows.count()).toBeLessThan(total);
+  await expect(rows.locator("a").first()).toHaveAttribute("href", /SPEC-0008$/);
+  await page
+    .getByRole("button", { name: "Fit current mapped results" })
+    .click();
+  await expect(rows).toHaveCount(total);
+  await expect(page.locator(".map-popup-card")).toHaveCount(0);
+});
 test("map shell has no automatically detectable accessibility violations", async ({
   page,
 }) => {
   await page.goto("/map?specimen=SPEC-0001");
+  await expectMapReady(page);
   await expect(
     page.getByRole("region", { name: "Raccoon dog map record" }),
   ).toBeVisible();
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
 });
+
+// The canvas mounts before the external style and collection layers are ready.
+async function expectMapReady(page: Page) {
+  await expect(page.locator(".map-canvas-frame")).toHaveAttribute(
+    "data-map-ready",
+    "true",
+    { timeout: 15_000 },
+  );
+}
 
 async function horizontalOverflow(page: Page) {
   return page.evaluate(

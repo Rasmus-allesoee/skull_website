@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   arrangeComparisonLayers,
+  rotatedBounds,
   comparisonWorldHeight,
   comparisonWorldWidth,
   getFittedComparisonCamera,
@@ -101,7 +102,7 @@ describe("comparison workbench layout", () => {
       comparisonWorldWidth / 2 - layers[0]!.width / 2,
     );
     expect(result["b:lateral"]?.y).toBe(
-      comparisonWorldHeight / 2 - layers[1]!.height / 2,
+      comparisonWorldHeight / 2 - 20 - 150 / 2,
     );
   });
 
@@ -110,22 +111,17 @@ describe("comparison workbench layout", () => {
       "a",
       "b",
     ]);
-    expect(result["a:lateral"]?.x).toBe(
-      result["b:lateral"]!.x +
-        (multiViewLayers[1]!.width - multiViewLayers[0]!.width) / 2,
-    );
-    expect(result["a:lateral"]?.x).toBe(
-      result["c:lateral"]!.x +
-        (multiViewLayers[4]!.width - multiViewLayers[0]!.width) / 2,
-    );
-    expect(result["a:frontal"]?.x).toBe(
-      result["b:frontal"]!.x +
-        (multiViewLayers[3]!.width - multiViewLayers[2]!.width) / 2,
-    );
-    expect(result["a:frontal"]?.y).toBe(
-      result["b:frontal"]!.y +
-        (multiViewLayers[3]!.height - multiViewLayers[2]!.height) / 2,
-    );
+    for (const layer of multiViewLayers) {
+      const position = result[layer.key]!;
+      const first = multiViewLayers.find((item) => item.view === layer.view)!;
+      const anchor = result[first.key]!;
+      expect(position.x + layer.subjectX + layer.subjectWidth / 2).toBe(
+        anchor.x + first.subjectX + first.subjectWidth / 2,
+      );
+      expect(position.y + layer.subjectY + layer.subjectHeight / 2).toBe(
+        anchor.y + first.subjectY + first.subjectHeight / 2,
+      );
+    }
     expect(result["a:lateral"]?.y).not.toBe(result["a:frontal"]?.y);
   });
 
@@ -141,12 +137,12 @@ describe("comparison workbench layout", () => {
     expect(Number.isFinite(camera.y)).toBe(true);
   });
 
-  it("centres every canvas in the custom arrangement", () => {
+  it("centres every visible subject in the custom arrangement", () => {
     const result = arrangeComparisonLayers(multiViewLayers, "custom", null);
     for (const layer of multiViewLayers) {
       expect(result[layer.key]).toEqual({
-        x: (comparisonWorldWidth - layer.width) / 2,
-        y: (comparisonWorldHeight - layer.height) / 2,
+        x: (comparisonWorldWidth - layer.subjectWidth) / 2 - layer.subjectX,
+        y: (comparisonWorldHeight - layer.subjectHeight) / 2 - layer.subjectY,
         z: multiViewLayers.indexOf(layer) + 1,
       });
     }
@@ -160,4 +156,16 @@ describe("comparison workbench layout", () => {
     });
     expect(camera.zoom).toBeGreaterThan(1.55);
   });
+});
+
+it("keeps the subject centre and a compact gap with asymmetric padding and rotation", () => {
+  const a = layers[0]!,
+    b = rotatedBounds(layers[1]!, 90);
+  expect(b.subjectWidth).toBeCloseTo(150);
+  expect(b.subjectHeight).toBeCloseTo(240);
+  expect(b.subjectY + b.subjectHeight / 2).toBeCloseTo(95);
+  const p = arrangeComparisonLayers([a, b], "by-specimen", null);
+  expect(
+    p[b.key]!.x + b.subjectX - (p[a.key]!.x + a.subjectX + a.subjectWidth),
+  ).toBeCloseTo(20);
 });

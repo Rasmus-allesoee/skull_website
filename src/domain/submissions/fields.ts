@@ -64,6 +64,8 @@ export interface FieldDefinition {
   askedWhen?: (context: FieldContext) => boolean;
   /** A dedicated rule reports this field when it is missing, instead of REQ-FIELD. */
   missingRule?: string;
+  /** What REQ-FIELD says when this required field is missing, if "Answer …" would not tell the person what to do. */
+  missingMessage?: string;
   answered: (context: FieldContext) => boolean;
 }
 
@@ -279,7 +281,7 @@ export const fieldRegistry: readonly FieldDefinition[] = [
   {
     id: "location.found_by",
     step: 5,
-    label: "Found by someone else?",
+    label: "Collected by someone else?",
     tier: "optional",
     canonical: "collector_credit",
     answered: ({ answers }) => hasText(answers.location?.found_by),
@@ -326,7 +328,9 @@ export const fieldRegistry: readonly FieldDefinition[] = [
     label: "Email (private)",
     tier: "required",
     canonical: "Private manifest only",
-    guide: { page: "privacy" },
+    // The address counts only once its code is confirmed (owner decision Q7).
+    missingMessage:
+      "Confirm your email: press Send code, then type the 6-digit code from the email.",
     modes: ["hosted"],
     answered: ({ contactEmail }) => hasText(contactEmail),
   },

@@ -7,24 +7,8 @@
 
 .submission-page {
   width: min(100%, var(--content-max));
-  padding: clamp(1.5rem, 4vw, 3rem) var(--page-gutter) var(--section-space);
+  padding-bottom: var(--section-space);
   margin-inline: auto;
-}
-
-.submission-breadcrumb ol {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  padding: 0;
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: 0.8rem;
-  list-style: none;
-}
-
-.submission-breadcrumb li + li::before {
-  margin-right: 0.5rem;
-  content: "/";
 }
 
 .submission-intro {
@@ -1054,23 +1038,6 @@
   background: #0b0d0c;
 }
 
-.measurement-diagram-figure {
-  position: relative;
-  display: block;
-}
-
-.measurement-diagram-figure > svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.measurement-diagram-figure-drawing {
-  overflow: visible;
-  filter: var(--measurement-outline);
-}
-
 .measurement-diagram-toggle .measurement-diagram-figure {
   width: 8rem;
   height: 5.35rem;
@@ -1130,55 +1097,10 @@
   text-decoration-color: var(--color-accent);
 }
 
-.measurement-diagram-figure-line,
-.measurement-diagram-figure-extension {
-  fill: none;
-  stroke: var(--color-accent);
-}
-
-.measurement-diagram-figure-line {
-  stroke-width: 2.5;
-}
-
-.measurement-diagram-panel .measurement-diagram-figure-line {
-  stroke-width: 3.5;
-}
-
-.measurement-diagram-figure-extension {
-  stroke-dasharray: 4 5;
-  stroke-linecap: round;
-  stroke-width: 1.5;
-}
-
-.measurement-diagram-panel .measurement-diagram-figure-extension {
-  stroke-dasharray: 7 5;
-  stroke-linecap: butt;
-  stroke-width: 2;
-}
-
-.measurement-diagram-figure marker path {
-  fill: var(--color-accent);
-}
-
 @media (width <= 30rem) {
   .measurement-diagram-toggle .measurement-diagram-figure {
     width: 5.5rem;
     height: 3.7rem;
-  }
-}
-
-@media (forced-colors: active) {
-  .measurement-diagram-figure-drawing {
-    filter: none;
-  }
-
-  .measurement-diagram-figure-line,
-  .measurement-diagram-figure-extension {
-    stroke: CanvasText;
-  }
-
-  .measurement-diagram-figure marker path {
-    fill: CanvasText;
   }
 }
 
@@ -1221,6 +1143,44 @@
 .map-picker-current {
   margin: 0;
   font-size: 0.9rem;
+}
+
+.map-picker-precision {
+  display: grid;
+  max-width: 32rem;
+  gap: 0.25rem;
+}
+
+.map-picker-precision-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+
+.map-picker-precision-heading label {
+  font-weight: 600;
+}
+
+.map-picker-precision-heading output {
+  color: var(--color-text);
+}
+
+.map-picker-precision input[type="range"] {
+  width: 100%;
+  min-height: 2.25rem;
+  margin: 0;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
+.map-picker-precision-ends {
+  display: flex;
+  justify-content: space-between;
+  margin: 0.15rem 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.82rem;
 }
 
 .map-picker-map {

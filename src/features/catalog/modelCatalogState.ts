@@ -10,14 +10,14 @@ import {
 } from "./catalogFacets";
 import {
   defaultCatalogState,
+  type CatalogState,
   parseCatalogState,
   serializeCatalogState,
 } from "./catalogState";
 
 /**
  * URL state for `/3d`. It shares the Species catalog's parameter names
- * (`q`, the filter facets and ranges, `sort`, `direction`), but sorts the
- * flat model grid by name by default rather than in family groups.
+ * (`q`, the filter facets and ranges, `sort`, `direction`), and excludes family groups.
  */
 export const modelCatalogSorts = [
   "common-name",
@@ -27,7 +27,10 @@ export const modelCatalogSorts = [
 ] as const;
 export type ModelCatalogSort = (typeof modelCatalogSorts)[number];
 
-export interface ModelCatalogState extends CatalogFeatureFilters {
+export interface ModelCatalogState
+  extends
+    CatalogFeatureFilters,
+    Pick<CatalogState, "cardSize" | "classSlug" | "scope"> {
   query: string;
   sort: ModelCatalogSort;
   direction: SortDirection;
@@ -35,6 +38,9 @@ export interface ModelCatalogState extends CatalogFeatureFilters {
 
 export const defaultModelCatalogState: ModelCatalogState = {
   ...pickFeatureFilters(defaultCatalogState),
+  cardSize: "medium",
+  classSlug: null,
+  scope: null,
   query: "",
   sort: "common-name",
   direction: "ascending",
@@ -45,6 +51,9 @@ export function parseModelCatalogState(search: string): ModelCatalogState {
   const sort = new URLSearchParams(search).get("sort");
   return {
     ...pickFeatureFilters(parsed),
+    cardSize: parsed.cardSize,
+    classSlug: parsed.classSlug,
+    scope: parsed.scope,
     query: parsed.query,
     sort: modelCatalogSorts.includes(sort as ModelCatalogSort)
       ? (sort as ModelCatalogSort)
@@ -54,25 +63,13 @@ export function parseModelCatalogState(search: string): ModelCatalogState {
 }
 
 export function serializeModelCatalogState(state: ModelCatalogState): string {
-  const parameters = new URLSearchParams(
-    serializeCatalogState({
-      ...defaultCatalogState,
-      ...pickFeatureFilters(state),
-      query: state.query,
-      direction: state.direction,
-    }),
-  );
-  if (state.sort !== "common-name") {
-    const direction = parameters.get("direction");
-    parameters.delete("direction");
-    parameters.set("sort", state.sort);
-    if (direction) parameters.set("direction", direction);
-  }
-  return parameters.toString();
+  return serializeCatalogState({ ...defaultCatalogState, ...state });
 }
 
 export function modelCatalogStateIsActive(state: ModelCatalogState): boolean {
-  return serializeModelCatalogState(state).length > 0;
+  return (
+    serializeModelCatalogState({ ...state, cardSize: "medium" }).length > 0
+  );
 }
 
 /** Lower-case text a query is matched against, word by word. */

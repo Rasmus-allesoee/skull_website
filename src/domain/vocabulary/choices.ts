@@ -49,11 +49,31 @@ export const skeletonChoices = [
 export type SkeletonAnswer = (typeof skeletonChoices)[number]["value"];
 
 /**
- * Map-point precision chips. Each maps to the canonical precision and an
- * uncertainty radius in metres; `exact` records no radius.
+ * Map-point precision, the stops of the form's slider from smallest to
+ * largest (owner feedback, 2026-12-16; it replaced six chips, whose values
+ * all remain). Each maps to the canonical precision and an uncertainty
+ * radius in metres; `exact` records no radius.
  */
 export const pointPrecisionChoices = [
   { value: "exact", label: "Exact", precision: "exact", uncertaintyM: null },
+  {
+    value: "10m",
+    label: "About 10 m",
+    precision: "approximate",
+    uncertaintyM: 10,
+  },
+  {
+    value: "25m",
+    label: "About 25 m",
+    precision: "approximate",
+    uncertaintyM: 25,
+  },
+  {
+    value: "50m",
+    label: "About 50 m",
+    precision: "approximate",
+    uncertaintyM: 50,
+  },
   {
     value: "100m",
     label: "About 100 m",
@@ -61,10 +81,34 @@ export const pointPrecisionChoices = [
     uncertaintyM: 100,
   },
   {
+    value: "250m",
+    label: "About 250 m",
+    precision: "approximate",
+    uncertaintyM: 250,
+  },
+  {
+    value: "500m",
+    label: "About 500 m",
+    precision: "approximate",
+    uncertaintyM: 500,
+  },
+  {
     value: "1km",
     label: "About 1 km",
     precision: "approximate",
     uncertaintyM: 1000,
+  },
+  {
+    value: "2.5km",
+    label: "About 2.5 km",
+    precision: "approximate",
+    uncertaintyM: 2500,
+  },
+  {
+    value: "5km",
+    label: "About 5 km",
+    precision: "approximate",
+    uncertaintyM: 5000,
   },
   {
     value: "10km",
@@ -77,6 +121,12 @@ export const pointPrecisionChoices = [
     label: "About 25 km",
     precision: "approximate",
     uncertaintyM: 25000,
+  },
+  {
+    value: "50km",
+    label: "About 50 km",
+    precision: "approximate",
+    uncertaintyM: 50000,
   },
   {
     value: "100km",

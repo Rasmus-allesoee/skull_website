@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 const searchLabel = "Search names, taxonomy, or specimen ID";
 
-test("catalog-first layout reaches a responsive three-column collection grid in the first desktop viewport", async ({
+test("the catalog opens with a full row of photographs and keeps optional family groups", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -19,12 +19,19 @@ test("catalog-first layout reaches a responsive three-column collection grid in 
     page.getByRole("region", { name: "Collection taxa" }),
   ).toBeVisible();
 
-  const firstCardTop = await page
+  await expect(page.getByLabel("Sort")).toHaveValue("common-name");
+  await expect(page.locator(".family-gallery-heading")).toHaveCount(0);
+  await page.setViewportSize({ width: 1440, height: 696 });
+  const firstRow = await page
     .locator(".taxon-card")
-    .first()
-    .evaluate((card) => card.getBoundingClientRect().top);
-  expect(firstCardTop).toBeLessThan(900);
+    .evaluateAll((cards) =>
+      cards.slice(0, 4).map((card) => card.getBoundingClientRect().bottom),
+    );
+  expect(firstRow).toHaveLength(4);
+  expect(Math.max(...firstRow)).toBeLessThan(696);
+  await page.setViewportSize({ width: 1440, height: 900 });
 
+  await page.getByLabel("Sort").selectOption("browse");
   const mustelidaeCards = page
     .getByRole("region", { name: "Mustelidae" })
     .locator(".taxon-card");
@@ -62,7 +69,87 @@ test("catalog-first layout reaches a responsive three-column collection grid in 
   expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
 });
 
-test("catalog card subject images preserve their aspect ratio at two and one columns", async ({
+test("the three card sizes reflow both modes, keep every fact and survive reload", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/species");
+  const slider = page.getByRole("slider", { name: "Card size" });
+  const cards = page.locator("#catalog-results .collection-card");
+  const columns = () =>
+    cards.evaluateAll(
+      (items) =>
+        items.filter(
+          (item) =>
+            item.getBoundingClientRect().top ===
+            items[0]!.getBoundingClientRect().top,
+        ).length,
+    );
+  await expect(slider).toHaveAttribute("aria-valuetext", "Medium");
+  expect(await columns()).toBe(4);
+  await slider.press("ArrowLeft");
+  await expect(slider).toHaveAttribute("aria-valuetext", "Small");
+  expect(await columns()).toBe(6);
+  expect(
+    await cards.nth(11).evaluate((item) => item.getBoundingClientRect().bottom),
+  ).toBeLessThanOrEqual(900);
+  await page.getByRole("radio", { name: "Specimens" }).check();
+  await expect(cards.first().locator("dt")).toHaveCount(6);
+  await expect(page).toHaveURL(/size=small/);
+  await page.reload();
+  await expect(slider).toHaveAttribute("aria-valuetext", "Small");
+  expect(await columns()).toBe(6);
+  await slider.press("End");
+  await expect(slider).toHaveAttribute("aria-valuetext", "Large");
+  expect(await columns()).toBe(3);
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await columns()).toBe(1);
+  await slider.press("Home");
+  expect(await columns()).toBe(2);
+  expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+});
+
+test("photo selection follows the exact matching specimen, with explicit missing views", async ({
+  page,
+}) => {
+  await page.goto("/species");
+  const view = page.getByRole("combobox", { name: "Photograph view" });
+  const photos = page.locator(".collection-card-image img");
+  await expect(view).toHaveValue("lateral");
+  await view.selectOption("dorsal");
+  await expect(page).toHaveURL(/view=dorsal/);
+  await expect(photos.first()).toHaveAttribute("alt", /dorsal/i);
+  await expect(
+    page.locator(".collection-card-image").last().locator("img"),
+  ).toHaveCount(0);
+  await page.locator(".collection-card-image").last().scrollIntoViewIfNeeded();
+  await expect(
+    page.locator(".collection-card-image").last().locator("img"),
+  ).toHaveAttribute("alt", /dorsal/i);
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await page.reload();
+  await expect(view).toHaveValue("dorsal");
+  await view.selectOption("frontal");
+  await expect(page.locator(".card-view-fallback").first()).toHaveText(
+    /Frontal unavailable.*Lateral shown/,
+  );
+  await view.selectOption("ventral");
+  await page.getByRole("combobox", { name: searchLabel }).fill("SPEC-0013");
+  await expectCatalogCount(page, "1 taxon");
+  await expect(photos.first()).toHaveAttribute("alt", /ventral.*SPEC-0013/i);
+  await expect(page.locator(".collection-card-link")).toHaveAttribute(
+    "href",
+    "/species/harbour-seal/specimens/SPEC-0013",
+  );
+  await expect(page.locator(".collection-card-compare")).toHaveAccessibleName(
+    "Compare SPEC-0013",
+  );
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Clear all" }).click();
+  await expect(view).toHaveValue("ventral");
+});
+
+test("catalog card subject images preserve their aspect ratio at tablet widths", async ({
   page,
 }) => {
   for (const width of [1024, 768]) {
@@ -286,6 +373,10 @@ test("fuzzy search rejects unrelated lineages and keeps exact identifiers strict
 
   await search.fill("Canidae");
   await expect(listbox).toBeVisible();
+  await expect(listbox.locator(".catalog-suggestion-image").first()).toHaveCSS(
+    "background-color",
+    "rgba(0, 0, 0, 0)",
+  );
   await expect(listbox.getByText("Laridae", { exact: true })).not.toBeVisible();
   await expect(listbox.getByText("Gull", { exact: true })).not.toBeVisible();
   await expectCatalogCount(page, "2 taxa");
@@ -435,7 +526,7 @@ test("combobox keyboard selection filters a higher rank and opens an exact speci
   await expectCatalogCount(page, "3 taxa");
   await expect(
     page.getByRole("link", { name: "Open family page" }),
-  ).toHaveAttribute("href", "/taxonomy/family/mustelidae");
+  ).toHaveCount(0);
 
   await search.fill("SPEC-0013");
   await expect(listbox).toBeVisible();
@@ -538,7 +629,7 @@ test("feature and numeric facets filter physical records without treating unknow
   await expect(
     page.getByRole("heading", {
       level: 3,
-      name: "No published skulls match this catalog state.",
+      name: "No skulls match your search and filters.",
     }),
   ).toBeVisible();
   await expectCatalogCount(page, "0 taxa");
@@ -584,7 +675,7 @@ test("measurement sorting works in Species mode and Family groups works in Speci
   await page.getByRole("radio", { name: "Specimens" }).check();
   await expect(sort).toHaveValue("browse");
   await expect(
-    page.getByText(/Grouped by family.*Z–A families/i),
+    page.getByRole("button", { name: /Reverse result order.*Z–A families/ }),
   ).toBeVisible();
   const headingsDescending = await page
     .locator(".family-gallery-heading h3")
@@ -695,11 +786,35 @@ test("the one canonical taxonomy drawer filters the grid, preserves route parity
   await expectCatalogCount(page, "3 taxa");
   await expect(
     drawer.getByRole("link", { name: "Open Mustelidae family page" }),
-  ).toHaveAttribute("href", "/taxonomy/family/mustelidae");
+  ).toHaveCount(0);
 
+  await expect(
+    drawer.getByRole("button", { name: "Mustelidae 3 taxa" }),
+  ).toHaveAttribute("aria-pressed", "true");
   await page.keyboard.press("Escape");
   await expect(drawer).not.toBeVisible();
   await expect(opener).toBeFocused();
+});
+
+test("taxonomic breadcrumbs open the filtered catalog and reveal the group in the tree", async ({
+  page,
+}) => {
+  await page.goto("/species/raccoon-dog/specimens/SPEC-0001");
+  const path = page.getByRole("navigation", { name: "Taxonomic breadcrumb" });
+  await expect(path.getByRole("link", { name: "Mammalia" })).toHaveAttribute(
+    "href",
+    "/species?class=mammals",
+  );
+  await path.getByRole("link", { name: "Canidae" }).click();
+  await expect(page).toHaveURL(/scope=family%3Acanidae/);
+  await expectCatalogCount(page, "2 taxa");
+  await page.getByRole("button", { name: "Browse taxonomy" }).click();
+  const panel = page.getByRole("dialog", { name: "Browse taxonomy" });
+  await expect(
+    panel.getByRole("button", { name: "Canidae 2 taxa" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await panel.getByRole("button", { name: "Canidae 2 taxa" }).click();
+  await expect(page).toHaveURL("/species");
 });
 
 test("mobile, effective 200 percent reflow, reduced motion, forced colors, and transient panels remain accessible", async ({
@@ -721,6 +836,11 @@ test("mobile, effective 200 percent reflow, reduced motion, forced colors, and t
   expect(drawerBox).not.toBeNull();
   expect(drawerBox!.x).toBe(0);
   expect(drawerBox!.x + drawerBox!.width).toBeLessThanOrEqual(390);
+  await expect(
+    drawer.getByRole("button", { name: "Close taxonomy drawer" }),
+  ).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(drawer.getByRole("button", { name: "Reset" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(opener).toBeFocused();
 
@@ -730,7 +850,10 @@ test("mobile, effective 200 percent reflow, reduced motion, forced colors, and t
   // A bottom sheet on phones, closed by its "Show …" button.
   const sheet = await dialog.boundingBox();
   expect(sheet!.x).toBe(0);
-  expect(sheet!.width).toBe(390);
+  // Headed Chromium can reserve part of the viewport for a scrollbar.
+  expect(sheet!.width).toBe(
+    await page.evaluate(() => document.documentElement.clientWidth),
+  );
   expect(Math.round(sheet!.y + sheet!.height)).toBe(844);
   expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
   await dialog.getByRole("button", { name: "Show 16 taxa" }).click();
@@ -772,6 +895,12 @@ test("catalog HTML keeps published cards and complete taxonomy links when JavaSc
     fallback.getByRole("link", { name: "Harbour seal" }),
   ).toHaveAttribute("href", "/species/harbour-seal");
 
+  await page.goto("/species/raccoon-dog");
+  await expect(
+    page
+      .getByRole("navigation", { name: "Taxonomic breadcrumb" })
+      .getByRole("link", { name: "Canidae" }),
+  ).toHaveAttribute("href", "/taxonomy/family/canidae");
   await context.close();
 });
 
@@ -792,3 +921,67 @@ async function horizontalOverflow(page: Page): Promise<number> {
     () => document.documentElement.scrollWidth - window.innerWidth,
   );
 }
+
+test("3D models share the density slider, taxonomy filters and URL restoration", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/3d");
+  const slider = page.getByRole("slider", { name: "Card size" });
+  await expect(slider).toHaveAttribute("aria-valuetext", "Medium");
+  await slider.press("Home");
+  await expect(page).toHaveURL(/size=small/);
+  await page.getByRole("button", { name: "Browse taxonomy" }).click();
+  await page.getByRole("button", { name: /^Carnivora/ }).click();
+  await expect(
+    page.locator(".model-catalog-card", { hasText: "European hare" }),
+  ).toHaveCount(0);
+  await page.reload();
+  await expect(slider).toHaveAttribute("aria-valuetext", "Small");
+  await page.getByRole("button", { name: "Clear all" }).click();
+  await expect(
+    page.locator(".model-catalog-card", { hasText: "European hare" }),
+  ).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+});
+
+test("primary tools align with the wordmark and deeper records share a trail", async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  for (const path of [
+    "/species",
+    "/3d",
+    "/compare",
+    "/methodology",
+    "/guides/skull-preparation",
+  ]) {
+    await page.goto(path);
+    await expect(
+      page.getByRole("navigation", { name: /breadcrumb/i }),
+    ).toHaveCount(0);
+    const left = await page
+      .locator(".wordmark")
+      .evaluate((e) => e.getBoundingClientRect().left);
+    expect(
+      await page
+        .locator("h1")
+        .first()
+        .evaluate((e) => e.getBoundingClientRect().left),
+    ).toBeCloseTo(left, 0);
+    if (path.startsWith("/guides"))
+      expect(
+        await page
+          .locator(".prep-workflow")
+          .evaluate((e) => e.getBoundingClientRect().left),
+      ).toBeCloseTo(left, 0);
+  }
+  await page.goto("/species/european-hare/specimens/SPEC-0007");
+  await expect(page.locator(".site-breadcrumb [aria-current]")).toHaveText(
+    "SPEC-0007",
+  );
+  await expect(
+    page.locator(".related-taxa .collection-card-actions .card-facts").first(),
+  ).toBeVisible();
+});

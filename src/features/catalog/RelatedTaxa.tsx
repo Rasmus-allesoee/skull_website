@@ -16,11 +16,10 @@ export function RelatedTaxa({
 
   return (
     <section
-      className="related-taxa content-section"
+      className="related-taxa content-section catalog-live-results catalog-cards"
       aria-labelledby="related-title"
     >
       <div className="section-heading compact-section-heading">
-        <p className="section-kicker">Continue exploring</p>
         <h2 id="related-title">More from the collection</h2>
       </div>
       {suggestions.sameFamily.length > 0 ? (
@@ -31,7 +30,14 @@ export function RelatedTaxa({
       ) : null}
       {suggestions.collectionWide.length > 0 ? (
         <section aria-labelledby="collection-wide-title">
-          <h3 id="collection-wide-title">Elsewhere in the collection</h3>
+          <h3
+            className={
+              suggestions.sameFamily.length ? undefined : "visually-hidden"
+            }
+            id="collection-wide-title"
+          >
+            Elsewhere in the collection
+          </h3>
           <TaxonCardGrid cards={suggestions.collectionWide} />
         </section>
       ) : null}

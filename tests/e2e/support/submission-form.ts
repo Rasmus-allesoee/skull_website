@@ -86,7 +86,10 @@ export async function fillValidSubmission(
     .fill("55.1301, 8.4865");
   await act(page.getByRole("button", { name: "Use coordinates" }));
   await expect(page.getByText("Pin: 55.1301, 8.4865")).toBeVisible();
-  await act(page.getByRole("radio", { name: "About 1 km" }), "Space");
+  // A placed pin starts at about 1 km on the precision slider.
+  await expect(
+    page.getByRole("slider", { name: "How precise is the pin?" }),
+  ).toHaveAttribute("aria-valuetext", "About 1 km");
   await page.getByLabel("Year").first().fill("2025");
   await act(page.getByRole("radio", { name: "Washed up on a beach" }), "Space");
   await expectNoAxeViolations(page);

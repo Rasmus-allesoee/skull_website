@@ -1,13 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 
-import {
-  taxonomyHref,
-  type CatalogModel,
-  type TaxonomyNode,
-} from "@/domain/catalog/queries";
+import type { CatalogModel, TaxonomyNode } from "@/domain/catalog/queries";
+import type { CanonicalView, MediaAsset } from "@/domain/content/types";
 import { humanizeToken } from "@/domain/content/display";
 import {
   catalogSearchArtifactVersion,
@@ -16,6 +12,12 @@ import {
   type CatalogSearchDocument,
 } from "@/domain/search/documents";
 
+import {
+  ClassPresets,
+  useCatalogToolbar,
+  CardSizeSlider,
+  CatalogPhotoSelect,
+} from "./CatalogDisplay";
 import { CatalogSearchBox } from "./CatalogSearchBox";
 import { CatalogFilters } from "./CatalogFilters";
 import {
@@ -26,6 +28,7 @@ import {
 } from "./catalogFacets";
 import { CatalogStateChips } from "./CatalogStateChips";
 import {
+  ModelControlIcon,
   ResetControlIcon,
   SortDirectionControlIcon,
   TaxonomyControlIcon,
@@ -37,6 +40,7 @@ import {
   FamilyGroupedTaxonGallery,
 } from "./FamilyGroupedTaxonGallery";
 import {
+  catalogGroup,
   catalogStateIsActive,
   defaultCatalogState,
   normalizeCatalogState,
@@ -56,9 +60,11 @@ const CatalogDocumentLink = "a";
 
 export function CatalogExplorer({
   catalog,
+  alternatives,
   modelCatalogAvailable = false,
 }: {
   catalog: CatalogModel;
+  alternatives: Partial<Record<CanonicalView, Record<string, MediaAsset>>>;
   modelCatalogAvailable?: boolean;
 }) {
   const [state, setState] = useState(defaultCatalogState);
@@ -73,6 +79,8 @@ export function CatalogExplorer({
   const [taxonomyOpen, setTaxonomyOpen] = useState(false);
   const searchEngineRef = useRef<Promise<CatalogSearchEngine> | null>(null);
   const taxonomyTriggerRef = useRef<HTMLButtonElement>(null);
+  const controlsRef = useRef<HTMLElement>(null);
+  const workspaceRef = useRef<HTMLDivElement>(null);
   const filterTriggerRef = useRef<HTMLButtonElement>(null);
   const searchTaxonMeta = useMemo<CatalogSearchTaxonMeta[]>(
     () =>
@@ -97,6 +105,7 @@ export function CatalogExplorer({
     };
   }, []);
 
+  useCatalogToolbar(controlsRef, workspaceRef);
   const loadSearchEngine = useCallback(async () => {
     searchEngineRef.current ??= (async () => {
       const [response, module] = await Promise.all([
@@ -177,6 +186,23 @@ export function CatalogExplorer({
     [],
   );
 
+  const photography = {
+    view: state.photoView,
+    photos: alternatives[state.photoView],
+    sizes: {
+      small: "(max-width: 38rem) 48vw, (max-width: 64rem) 32vw, 18vw",
+      medium: "(max-width: 40rem) 92vw, (max-width: 64rem) 46vw, 31vw",
+      large: "(max-width: 54rem) 92vw, (max-width: 90rem) 46vw, 34vw",
+    }[state.cardSize],
+  };
+  const clearFilters = () =>
+    commitState({
+      ...defaultCatalogState,
+      mode: state.mode,
+      cardSize: state.cardSize,
+      photoView: state.photoView,
+    });
+
   const filtered = useMemo(
     () => filterCatalog(catalog, state, searchDocuments),
     [catalog, searchDocuments, state],
@@ -206,6 +232,7 @@ export function CatalogExplorer({
       : resultCount === 1
         ? "specimen"
         : "specimens";
+  const filtersActive = catalogStateIsActive(state);
   const resultLabel = `${resultCount} ${resultNoun}`;
   const allSpecimens = useMemo(
     () => catalog.specimens.map((card) => card.specimen),
@@ -239,26 +266,46 @@ export function CatalogExplorer({
       ? state.sort
       : undefined;
 
-  const selectTaxonomyNode = (node: TaxonomyNode) => {
-    if (node.rank === "class") {
-      commitState({ ...state, classSlug: node.slug, scope: null });
-    } else {
-      commitState({
-        ...state,
-        classSlug: null,
-        scope: { rank: node.rank, slug: node.slug },
-      });
-    }
+  const taxonGrid = {
+    cards: filtered.taxa,
+    matchSummaries: filtered.summaries,
+    showMatchSummary: featureFiltersActive,
+    representatives: filtered.taxonRepresentatives,
+    modelSpecimens: filtered.taxonModelSpecimens,
+    photography,
+    modelsOnly: state.modelsOnly,
+    metricSpecimens: filtered.taxonMetricSpecimens,
+    measurementSort,
+  } as const;
+
+  const closeTaxonomy = useCallback(() => {
+    setTaxonomyOpen(false);
+    taxonomyTriggerRef.current?.focus({ preventScroll: true });
+  }, []);
+
+  const selectTaxonomyNode = (node: CatalogScope) => {
+    const active =
+      node.rank === "class"
+        ? state.classSlug === node.slug
+        : state.scope?.rank === node.rank && state.scope.slug === node.slug;
+    commitState({
+      ...state,
+      ...(active ? { classSlug: null, scope: null } : catalogGroup(node)),
+    });
+    if (taxonomyOpen && window.matchMedia("(max-width: 64rem)").matches)
+      closeTaxonomy();
   };
 
   return (
     <>
       <section
+        ref={controlsRef}
         id="catalog-search"
         className="catalog-control-region"
         aria-label="Catalog controls"
       >
         <div className="catalog-primary-controls">
+          <h1>Species catalog</h1>
           <CatalogSearchBox
             query={state.query}
             mode={state.mode}
@@ -279,8 +326,7 @@ export function CatalogExplorer({
                 commitState({
                   ...state,
                   query: "",
-                  classSlug: scope.rank === "class" ? scope.slug : null,
-                  scope: scope.rank === "class" ? null : scope,
+                  ...catalogGroup(scope),
                 });
               } else {
                 const model = state.modelsOnly
@@ -306,7 +352,9 @@ export function CatalogExplorer({
                 checked={state.mode === "species"}
                 onChange={() => commitState({ ...state, mode: "species" })}
               />
-              <span>Species</span>
+              <span>
+                Species <b aria-hidden="true">{filtered.taxa.length}</b>
+              </span>
             </label>
             <label>
               <input
@@ -316,9 +364,19 @@ export function CatalogExplorer({
                 checked={state.mode === "specimens"}
                 onChange={() => commitState({ ...state, mode: "specimens" })}
               />
-              <span>Specimens</span>
+              <span>
+                Specimens <b aria-hidden="true">{filtered.specimens.length}</b>
+              </span>
             </label>
           </fieldset>
+          <CardSizeSlider
+            size={state.cardSize}
+            controlsRef={controlsRef}
+            workspaceRef={workspaceRef}
+            onChange={(cardSize) =>
+              commitState({ ...state, cardSize }, "replace")
+            }
+          />
         </div>
 
         <div className="catalog-secondary-controls">
@@ -336,8 +394,10 @@ export function CatalogExplorer({
                   })
                 }
               >
-                <option value="species">Species</option>
-                <option value="specimens">Specimens</option>
+                <option value="species">Species {filtered.taxa.length}</option>
+                <option value="specimens">
+                  Specimens {filtered.specimens.length}
+                </option>
               </select>
             </label>
             <label className="catalog-compact-select">
@@ -363,42 +423,27 @@ export function CatalogExplorer({
               </select>
             </label>
           </div>
-          <div className="catalog-class-presets" aria-label="Filter by class">
-            <button
-              type="button"
-              aria-pressed={state.classSlug === null}
-              onClick={() =>
-                commitState({ ...state, classSlug: null, scope: null })
-              }
-            >
-              <span>All classes</span>
-              <small>{catalog.taxonCount} taxa</small>
-            </button>
-            {catalog.classEntries.map((entry) => (
-              <button
-                key={entry.node.slug}
-                type="button"
-                aria-pressed={state.classSlug === entry.node.slug}
-                onClick={() =>
-                  commitState({
-                    ...state,
-                    classSlug:
-                      state.classSlug === entry.node.slug
-                        ? null
-                        : entry.node.slug,
-                    scope: null,
-                  })
-                }
-              >
-                <span>{entry.node.name}</span>
-                <small>
-                  {entry.node.taxonCount} taxa · {entry.node.specimenCount}{" "}
-                  skulls
-                </small>
-              </button>
-            ))}
-          </div>
+          <ClassPresets
+            entries={catalog.classEntries}
+            selected={state.classSlug}
+            change={(classSlug) =>
+              commitState({ ...state, classSlug, scope: null })
+            }
+          />
           <div className="catalog-action-controls">
+            <button
+              ref={taxonomyTriggerRef}
+              type="button"
+              className="catalog-action-button catalog-icon-button"
+              aria-label="Browse taxonomy"
+              data-tooltip="Browse taxonomy"
+              title="Browse taxonomy"
+              aria-expanded={taxonomyOpen}
+              onClick={() => setTaxonomyOpen((open) => !open)}
+            >
+              <TaxonomyControlIcon />
+              <span className="catalog-control-label">Browse taxonomy</span>
+            </button>
             <CatalogFilters
               filters={state}
               options={filterOptions}
@@ -433,8 +478,21 @@ export function CatalogExplorer({
                 commitState({ ...state, modelsOnly: !state.modelsOnly })
               }
             >
+              <ModelControlIcon compact />
               3D
             </button>
+            {state.modelsOnly ? (
+              modelCatalogAvailable && (
+                <CatalogDocumentLink className="all-models-link" href="/3d">
+                  Browse all 3D models
+                </CatalogDocumentLink>
+              )
+            ) : (
+              <CatalogPhotoSelect
+                view={state.photoView}
+                onChange={(photoView) => commitState({ ...state, photoView })}
+              />
+            )}
             <div className="catalog-sort-controls">
               <label className="catalog-sort-control">
                 <span>Sort</span>
@@ -448,8 +506,8 @@ export function CatalogExplorer({
                     })
                   }
                 >
-                  <option value="browse">Family groups</option>
                   <option value="common-name">Common name</option>
+                  <option value="browse">Family groups</option>
                   <option value="scientific-name">Scientific name</option>
                   <option value="skull-length">Skull length</option>
                   <option value="skull-mass">Skull mass</option>
@@ -477,23 +535,13 @@ export function CatalogExplorer({
                 </span>
               </button>
             </div>
-            <button
-              ref={taxonomyTriggerRef}
-              type="button"
-              className="catalog-action-button catalog-icon-button"
-              aria-label="Browse taxonomy"
-              data-tooltip="Browse taxonomy"
-              title="Browse taxonomy"
-              aria-expanded={taxonomyOpen}
-              onClick={() => setTaxonomyOpen((open) => !open)}
-            >
-              <TaxonomyControlIcon />
-              <span className="catalog-control-label">Browse taxonomy</span>
-            </button>
           </div>
         </div>
 
-        <div className="catalog-active-state">
+        <div
+          className="catalog-active-state"
+          data-active={filtersActive || undefined}
+        >
           <p role="status" aria-live="polite">
             <strong>{resultCount}</strong> {resultNoun}
             {searchLoading ? " · Searching…" : ""}
@@ -503,14 +551,14 @@ export function CatalogExplorer({
             selectedScopeNode={selectedScopeNode}
             onChange={commitState}
           />
-          {catalogStateIsActive(state) ? (
+          {filtersActive ? (
             <button
               type="button"
               className="catalog-clear-all catalog-icon-button"
               aria-label="Clear all"
-              data-tooltip="Clear all catalog controls"
-              title="Clear all catalog controls"
-              onClick={() => commitState(defaultCatalogState)}
+              data-tooltip="Clear filters, search and sort"
+              title="Clear filters, search and sort"
+              onClick={clearFilters}
             >
               <ResetControlIcon />
               <span className="catalog-control-label">Clear all</span>
@@ -520,65 +568,48 @@ export function CatalogExplorer({
       </section>
 
       <div
+        ref={workspaceRef}
         className={`catalog-workspace ${taxonomyOpen ? "taxonomy-is-open" : ""}`}
       >
-        <CatalogTaxonomyDrawer
-          branches={catalog.taxonomyBrowserTree}
-          open={taxonomyOpen}
-          selectedScope={state.scope}
-          classSlug={state.classSlug}
-          openerRef={taxonomyTriggerRef}
-          onClose={() => setTaxonomyOpen(false)}
-          onSelect={(node) => {
-            selectTaxonomyNode(node);
-            if (window.matchMedia("(max-width: 64rem)").matches) {
-              setTaxonomyOpen(false);
-              taxonomyTriggerRef.current?.focus();
-            }
-          }}
-        />
+        {taxonomyOpen && (
+          <CatalogTaxonomyDrawer
+            branches={catalog.taxonomyBrowserTree}
+            selectedScope={state.scope}
+            classSlug={state.classSlug}
+            onClose={closeTaxonomy}
+            onSelect={selectTaxonomyNode}
+          />
+        )}
 
         <section
           id="catalog-results"
-          className="catalog-live-results"
+          data-size={state.cardSize}
+          className="catalog-live-results catalog-cards"
           aria-labelledby="catalog-results-title"
           aria-busy={searchLoading}
         >
-          <header className="catalog-live-results-heading">
-            <div>
-              <p className="section-kicker">Published displays</p>
-              <h2 id="catalog-results-title">{resultHeading(state)}</h2>
-            </div>
-            <p>
-              {resultContext(state, selectedScopeNode)}
-              {state.modelsOnly && modelCatalogAvailable && (
-                <>
-                  {" "}
-                  <CatalogDocumentLink href="/3d">
-                    Browse all 3D models
-                  </CatalogDocumentLink>
-                </>
-              )}
-            </p>
-          </header>
+          <h2 className="visually-hidden" id="catalog-results-title">
+            {resultHeading(state)}
+          </h2>
           {resultCount === 0 && !searchLoading ? (
             <div className="catalog-empty-state">
-              <p className="card-overline">No matching records</p>
               <h3>
                 {state.modelsOnly
                   ? "No specimen-linked 3D models match this search."
-                  : "No published skulls match this catalog state."}
+                  : "No skulls match your search and filters."}
               </h3>
               <p>
-                Unrecorded measurements are excluded only while a numeric range
-                is active. Clear the current state or switch result mode to
-                recover the full collection.
+                Try a different name or remove a filter.
+                {[
+                  state.lengthMin,
+                  state.lengthMax,
+                  state.massMin,
+                  state.massMax,
+                ].some((value) => value !== null) &&
+                  " A range excludes skulls missing that measurement."}
               </p>
               <div>
-                <button
-                  type="button"
-                  onClick={() => commitState(defaultCatalogState)}
-                >
+                <button type="button" onClick={clearFilters}>
                   Clear filters and search
                 </button>
                 <button
@@ -597,32 +628,19 @@ export function CatalogExplorer({
           ) : state.mode === "species" ? (
             groupByFamily ? (
               <FamilyGroupedTaxonGallery
-                cards={filtered.taxa}
-                matchSummaries={filtered.summaries}
-                showMatchSummary={featureFiltersActive}
-                representatives={filtered.taxonRepresentatives}
-                modelSpecimens={filtered.taxonModelSpecimens}
-                modelsOnly={state.modelsOnly}
-                metricSpecimens={filtered.taxonMetricSpecimens}
-                measurementSort={measurementSort}
+                {...taxonGrid}
                 direction={state.direction}
+                onSelectFamily={selectTaxonomyNode}
               />
             ) : (
-              <TaxonCardGrid
-                cards={filtered.taxa}
-                matchSummaries={filtered.summaries}
-                showMatchSummary={featureFiltersActive}
-                representatives={filtered.taxonRepresentatives}
-                modelSpecimens={filtered.taxonModelSpecimens}
-                modelsOnly={state.modelsOnly}
-                metricSpecimens={filtered.taxonMetricSpecimens}
-                measurementSort={measurementSort}
-              />
+              <TaxonCardGrid {...taxonGrid} />
             )
           ) : groupByFamily ? (
             <FamilyGroupedSpecimenGallery
               cards={filtered.specimens}
               direction={state.direction}
+              onSelectFamily={selectTaxonomyNode}
+              photography={photography}
               modelsOnly={state.modelsOnly}
             />
           ) : (
@@ -631,6 +649,7 @@ export function CatalogExplorer({
                 <SpecimenCard
                   key={card.specimen.specimenId}
                   card={card}
+                  photography={photography}
                   modelsOnly={state.modelsOnly}
                 />
               ))}
@@ -684,11 +703,11 @@ function ActiveStateChips({
       onChange({ ...state, ...filters }),
     ),
   );
-  if (state.sort !== "browse") {
+  if (state.sort !== defaultCatalogState.sort) {
     chips.push({
       key: "sort",
       label: `Sorted: ${sortDisplayName(state.sort)}`,
-      clear: () => onChange({ ...state, sort: "browse" }),
+      clear: () => onChange({ ...state, sort: defaultCatalogState.sort }),
     });
   }
   if (state.direction !== "ascending") {
@@ -699,17 +718,7 @@ function ActiveStateChips({
     });
   }
 
-  return (
-    <CatalogStateChips chips={chips}>
-      {selectedScopeNode ? (
-        <Link
-          href={taxonomyHref(selectedScopeNode.rank, selectedScopeNode.slug)}
-        >
-          Open {selectedScopeNode.rank} page
-        </Link>
-      ) : null}
-    </CatalogStateChips>
-  );
+  return chips.length ? <CatalogStateChips chips={chips} /> : null;
 }
 
 function resultHeading(state: CatalogState): string {
@@ -719,22 +728,4 @@ function resultHeading(state: CatalogState): string {
       ? "3D models by species"
       : "Specimen 3D models";
   return state.mode === "species" ? "Collection taxa" : "Physical specimens";
-}
-
-function resultContext(
-  state: CatalogState,
-  selectedScopeNode: TaxonomyNode | null,
-): string {
-  const parts: string[] = [];
-  if (selectedScopeNode) parts.push(`${selectedScopeNode.name} scope`);
-  if (state.sort === "browse") {
-    parts.push(
-      `Grouped by family · ${sortDirectionText(state.sort, state.direction)}`,
-    );
-  } else {
-    parts.push(
-      `Sorted across all results by ${sortDisplayName(state.sort)} · ${sortDirectionText(state.sort, state.direction)}`,
-    );
-  }
-  return parts.join(" · ");
 }

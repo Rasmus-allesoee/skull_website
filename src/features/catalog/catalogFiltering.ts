@@ -354,37 +354,16 @@ function selectTaxonRepresentative(
   matchingSpecimens: SpecimenCardRecord[],
   state: CatalogState,
 ): SpecimenCardRecord {
-  const defaultCard =
-    card.specimens.find(
+  const preferred =
+    matchingSpecimens.find(
       ({ specimen }) => specimen.specimenId === card.defaultSpecimen.specimenId,
-    ) ?? card.specimens[0]!;
-  if (state.sort !== "skull-length" && state.sort !== "skull-mass") {
-    return state.modelsOnly
-      ? (matchingSpecimens.find(
-          (candidate) =>
-            candidate.specimen.specimenId === defaultCard.specimen.specimenId,
-        ) ?? matchingSpecimens[0]!)
-      : defaultCard;
-  }
-
+    ) ?? matchingSpecimens[0]!;
+  if (state.sort !== "skull-length" && state.sort !== "skull-mass")
+    return preferred;
   const key = state.sort === "skull-length" ? "skullLength" : "skullMass";
   return (
-    [...matchingSpecimens]
-      .filter(
-        ({ specimen }) => measurementValue(specimen.measurements[key]) !== null,
-      )
-      .sort((first, second) => {
-        const firstValue = measurementValue(first.specimen.measurements[key]);
-        const secondValue = measurementValue(second.specimen.measurements[key]);
-        return (
-          (secondValue ?? Number.NEGATIVE_INFINITY) -
-            (firstValue ?? Number.NEGATIVE_INFINITY) ||
-          collator.compare(
-            first.specimen.specimenId,
-            second.specimen.specimenId,
-          )
-        );
-      })[0] ?? defaultCard
+    selectLargestTaxonSpecimenForMeasurement(matchingSpecimens, key) ??
+    preferred
   );
 }
 

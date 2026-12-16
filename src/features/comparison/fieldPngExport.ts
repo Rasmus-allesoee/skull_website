@@ -1,3 +1,4 @@
+import { colorMatrix, type Edits } from "./fieldEdits";
 import type {
   ComparisonCamera,
   ComparisonLayerPlacement,
@@ -19,7 +20,7 @@ export interface FieldPngLayer {
   subjectWidth: number;
   subjectHeight: number;
   placement: ComparisonLayerPlacement;
-  opacity: number;
+  edit: Edits;
   flipped: boolean;
   subjectIndex: number;
   label: string;
@@ -83,20 +84,23 @@ export async function renderFieldPng(
     );
   for (const { layer, image } of sorted) {
     context.save();
-    context.globalAlpha = layer.opacity;
+    context.globalAlpha = layer.edit.opacity / 100;
+    const cx = layer.subjectX + layer.subjectWidth / 2,
+      cy = layer.subjectY + layer.subjectHeight / 2;
+    context.translate(layer.placement.x + cx, layer.placement.y + cy);
+    context.rotate((layer.edit.rotation * Math.PI) / 180);
+    context.translate(-cx, -cy);
     if (layer.flipped) {
-      context.translate(layer.placement.x + layer.width, layer.placement.y);
+      context.translate(layer.width, 0);
       context.scale(-1, 1);
-      context.drawImage(image, 0, 0, layer.width, layer.height);
-    } else {
-      context.drawImage(
-        image,
-        layer.placement.x,
-        layer.placement.y,
-        layer.width,
-        layer.height,
-      );
     }
+    context.drawImage(
+      adjustImage(image, layer.edit),
+      0,
+      0,
+      layer.width,
+      layer.height,
+    );
     context.restore();
     if (snapshot.showLabels) drawLabel(context, layer, snapshot.camera.zoom);
   }
@@ -115,6 +119,38 @@ export async function renderFieldPng(
       "image/png",
     );
   });
+}
+
+// Apply the same matrix before scaling, including browsers without canvas filters.
+function adjustImage(image: HTMLImageElement, edit: Edits) {
+  if (
+    !edit.temperature &&
+    !edit.exposure &&
+    edit.contrast === 100 &&
+    edit.saturation === 100
+  )
+    return image;
+  const temp = document.createElement("canvas");
+  temp.width = image.naturalWidth;
+  temp.height = image.naturalHeight;
+  const ctx = temp.getContext("2d");
+  if (!ctx) throw new Error("Cannot process image edits.");
+  ctx.drawImage(image, 0, 0);
+  const pixels = ctx.getImageData(0, 0, temp.width, temp.height);
+  const data = pixels.data,
+    m = colorMatrix(edit);
+  for (let i = 0; i < data.length; i += 4) {
+    if (!data[i + 3]) continue;
+    const r = data[i]!,
+      g = data[i + 1]!,
+      b = data[i + 2]!;
+    for (let c = 0; c < 3; c++) {
+      const j = c * 5;
+      data[i + c] = r * m[j]! + g * m[j + 1]! + b * m[j + 2]! + 255 * m[j + 4]!;
+    }
+  }
+  ctx.putImageData(pixels, 0, 0);
+  return temp;
 }
 
 function drawBackground(
@@ -151,23 +187,22 @@ function drawLabel(
   layer: FieldPngLayer,
   zoom: number,
 ): void {
-  const uiScale = Math.min(1.75, Math.max(0.05, 0.9 / zoom));
-  const x = layer.placement.x + layer.subjectX;
+  const x = layer.placement.x + layer.subjectX + layer.subjectWidth / 2;
   const y = layer.placement.y + layer.subjectY + layer.subjectHeight + 4 / zoom;
   context.save();
   context.translate(x, y);
-  context.scale(uiScale, uiScale);
-  context.font = "600 6.4px Arial, sans-serif";
-  const label = layer.label.toUpperCase();
-  const labelWidth = context.measureText(label).width + 18;
+  context.scale(1 / zoom, 1 / zoom);
+  context.font = "600 11px Arial, sans-serif";
+  const w = Math.min(
+    context.measureText(layer.label).width + 22,
+    Math.max(58, layer.subjectWidth * zoom + 8),
+  );
   context.fillStyle = "rgb(13 16 15 / 82%)";
-  context.fillRect(0, 0, labelWidth, 10);
+  context.fillRect(-w / 2, 0, w, 18);
   context.fillStyle = labelColors[layer.subjectIndex] ?? "#8fb8aa";
-  context.font = "700 8px Arial, sans-serif";
-  context.fillText(labelMarkers[layer.subjectIndex] ?? "●", 2, 7.5);
-  context.fillStyle = "#d6d9d7";
-  context.font = "600 6.4px Arial, sans-serif";
-  context.fillText(label, 13, 7.5);
+  context.fillText(labelMarkers[layer.subjectIndex] ?? "●", 5 - w / 2, 13);
+  context.fillStyle = "#e8e1d3";
+  context.fillText(layer.label, 16 - w / 2, 13, w - 20);
   context.restore();
 }
 

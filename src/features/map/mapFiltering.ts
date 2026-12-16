@@ -3,6 +3,7 @@ import type { MapProjectionArtifact, MapRecord } from "@/domain/map/types";
 import type { CatalogSearchDocument } from "@/domain/search/documents";
 import { filterCatalog } from "@/features/catalog/catalogFiltering";
 
+import { matchesPlace } from "./places";
 import type { MapState } from "./mapState";
 
 export interface FilteredMapRecords {
@@ -18,9 +19,11 @@ export function filterMapRecords(
   searchDocuments: CatalogSearchDocument[] | null,
 ): FilteredMapRecords {
   const allowedSpecimenIds = new Set(
-    filterCatalog(catalog, state, searchDocuments).specimens.map(
-      ({ specimen }) => specimen.specimenId,
-    ),
+    filterCatalog(catalog, state, searchDocuments)
+      .specimens.filter(({ specimen }) =>
+        matchesPlace(specimen.location, state),
+      )
+      .map(({ specimen }) => specimen.specimenId),
   );
   const records = projection.records.filter((record) =>
     allowedSpecimenIds.has(record.specimenId),

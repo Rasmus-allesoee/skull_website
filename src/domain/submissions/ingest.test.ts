@@ -5,6 +5,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import { getCollection } from "@/data/collection";
 import { ValidationError } from "@/domain/content/types";
+import { pointPrecisionChoices } from "@/domain/vocabulary/choices";
 import type { MediaAsset } from "@/domain/content/types";
 
 import {
@@ -476,16 +477,16 @@ describe("ingest of the published collection", () => {
       ) {
         delete expected.coordinate_uncertainty_m;
       }
-      // The form offers fixed radii; a legacy radius between them (8 km)
-      // becomes the next coarser one.
+      // The form's slider offers fixed radii; a legacy radius between them
+      // (8 km) becomes the next coarser one.
       const radius = original.coordinate_uncertainty_m;
       if (
         original.coordinate_precision === "approximate" &&
         radius !== undefined
       ) {
-        expected.coordinate_uncertainty_m = [
-          100, 1000, 10000, 25000, 100000,
-        ].find((chip) => chip >= radius);
+        expected.coordinate_uncertainty_m = pointPrecisionChoices
+          .map((choice) => choice.uncertaintyM)
+          .find((stop) => stop !== null && stop >= radius);
       }
       expect(produced, original.specimen_id).toEqual(expected);
     }

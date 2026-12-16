@@ -108,7 +108,7 @@ The current release includes the standalone comparison workbench and the prepara
 | `/contribute` | Contribution protocol | Deferred after the first technical release; public contact remains in the footer |
 | `/contribute/submit` | Specimen submission form | Preview in package mode (submission plan Gate 3): seven question steps and Review, local drafts, live checks, and a saved `.zip` for the curator's `pnpm submissions:ingest`. Not linked from navigation, `noindex`, absent from the sitemap; it opens publicly with hosted intake (Gates 5 and 8) |
 | `/about` | Collector and project story | Deferred after the first technical release |
-| `/methodology` | Measurement reference; later broader data transparency | Implemented five-view cropped diagram board, 21 exact definition rows, compact non-blocking details, diagram-targeting table actions with return-to-row behavior, and semantic static fallback; identification confidence, taxonomy, missing-data, coordinate, and update sections remain later scope |
+| `/methodology`, `/methodology/birds` | Illustrated measurement reference with Mammals and Birds links | Five mammal views with 21 definitions or three bird views with nine definitions, compact non-blocking details, diagram-targeting table actions with return-to-row behavior, and semantic static fallback; identification confidence, taxonomy, missing-data, coordinate, and update sections remain later scope |
 | `/rights` | Rights summary | Deferred page; the repository `RIGHTS.md`, per-record rights, credits, and footer notice remain authoritative |
 | `/privacy` | Privacy statement | Current v1.0.1 public notice for production-only Vercel Web Analytics and the site's limited visitor-data behavior |
 | `/accessibility` | Accessibility statement | Deferred page; WCAG-oriented implementation and release checks remain required |
@@ -130,7 +130,7 @@ Target: no more than three meaningful interactions from entry to a specimen disp
 
 1. Choose a class such as Mammalia or Aves.
 2. Open the catalog taxonomy drawer or its no-JavaScript nested-list alternative.
-3. Filter the grid at class/order/family/genus level, or explicitly open the corresponding stable rank landing.
+3. Filter the grid by class, order, family or genus. Without JavaScript, the list opens static rank pages.
 4. Select a taxon card or, when needed, open its compact physical-specimen chooser.
 
 The hierarchy, ordinary list, and gallery remain separate but synchronized through the same canonical records and routes: structure supports orientation; images support recognition.
@@ -178,19 +178,19 @@ The home page establishes the collection as a museum entrance and compact naviga
 
 ### Species catalog
 
-The combined Phase 3.2/4 implementation makes `/species` the operational collection catalog:
+The Species catalog at `/species` is the main way to browse every photographed skull.
 
-- A compact heading and sticky control region put the first lateral-image result row within the normal 1440 × 900 desktop viewport.
+- The sticky controls combine the title, multilingual search, mode counts, card size, class, taxonomy, filters, 3D, photograph view and sorting. A full medium row fits at 1440 × 696.
 - The labelled combobox searches scientific, English, Danish, ASCII-folded, alias, taxonomy, and specimen-ID fields. Suggestions are grouped as ranks, taxa, and physical specimens, retain display spelling, show canonical lateral thumbnails where available, announce status, support Arrow/Escape/Enter and touch, and offer honest loading/error/no-match states.
-- Choosing a taxon opens its canonical display; choosing a specimen opens its exact nested display; choosing a higher rank filters the catalog and exposes a separate stable rank-page link.
-- Species mode returns one taxon card when any linked specimen matches and reports matching specimen count plus recorded ranges. Specimen mode returns every matching physical record with immutable ID, maximum length, prepared mass, and concise location/date wording.
+- Choosing a taxon or a specimen opens its display. Rank suggestions, family headings and the taxonomy drawer filter in place. Exhibit breadcrumbs open the catalog with that group selected.
+- Species mode returns one taxon card when any linked specimen matches and reports matching specimen count plus recorded ranges. Specimen mode returns every matching physical record with immutable ID, maximum length, prepared mass, age, sex, condition and date.
 - Compact All classes/Mammalia/Aves presets, the responsive taxonomy drawer, controlled-value facets (sex, age, condition, defleshing), and maximum-length/prepared-mass ranges all query the same canonical records. Unknown/non-applicable measurements are excluded only while a numeric range is active and are never zero.
-- The taxonomy component is a closed-by-default sticky sidebar at wide widths and focus-trapped drawer at narrow widths. Its semantic class → order → family → genus → taxon list has explicit expand/collapse, filter, and stable-route actions; a native `<details>` list remains available without JavaScript.
-- Meaningful state is encoded as `q`, `mode`, `class`, `scope`, controlled-value filters, numeric bounds, `sort`, and `direction`; it restores on direct load, reload, back, and forward. Transient panel open state is intentionally not serialized.
-- Family groups works in both result modes and remains selected when the visitor switches mode. Explicit common/scientific/numeric sorts flatten the results globally, and every sort has an ascending/descending direction. In Species mode, numeric sorts rank each taxon by its largest recorded matching specimen and use that identified specimen as the visible exact-linked representative. Unknown measurements remain last in either direction.
-- Results retain the lateral-image-led three/two/one-column grid, scientific/English/Danish labels, explicit uncertainty, and compact multi-specimen chooser with exact links.
-- Applied state appears as individually removable chips plus Clear all. Empty results explain measurement exclusion and offer clear/switch-mode recovery.
-- The default cards and complete taxonomy links remain in statically prerendered HTML. Search code/data load only after a query is entered. Pagination or virtualization remains unnecessary at 15 taxa/18 specimens.
+- The taxonomy component is a closed-by-default sticky sidebar at wide widths and focus-trapped drawer at narrow widths. Its semantic class → order → family → genus → taxon list separates the expansion control from the rank filter. Taxon links open the exhibit. A native `<details>` list preserves rank and taxon links without JavaScript.
+- The URL stores the query, mode, size, photo view, 3D toggle, class, group, filters, numeric bounds, sort and direction. Direct load, reload and browser history restore these choices. Transient panel open state is intentionally not serialized.
+- Common name is the default in a continuous grid. Family groups works in both result modes and remains selected when the visitor switches mode. Explicit common/scientific/numeric sorts flatten the results globally, and every sort has an ascending/descending direction. In Species mode, numeric sorts rank each taxon by its largest recorded matching specimen and use that identified specimen as the visible exact-linked representative. Unknown measurements remain last in either direction.
+- The Small, Medium and Large slider changes grid density while keeping the current skull in view where scrolling allows. Lateral is the default photograph. The photo selector changes all visible cards together. A missing angle leaves a labelled lateral view. Cards retain scientific, English and Danish labels, identification uncertainty and the multi-specimen chooser with exact links.
+- Removable chips summarize active filters, search and sorting. Clear all preserves mode, card size and photograph angle. Empty results explain measurement exclusion and offer clear/switch-mode recovery.
+- The default cards and complete taxonomy links remain in statically prerendered HTML. Search code/data load only after a query is entered. The complete result set remains in one scrollable grid.
 
 ### Taxonomy landing pages
 
@@ -225,15 +225,15 @@ The combined Phase 3.2/4 implementation makes `/species` the operational collect
 
 ### Map
 
-- Open immediately as a compact map-first workspace, with a wide map plus result rail on desktop and a map-first bounded result sheet on narrow screens.
+- Open with a large map and a hideable records rail. At narrow widths, show records on demand in a swipeable strip below the map.
 - Load MapLibre and OpenFreeMap only on this route. Offer the supported Museum dark, Dark, Light, Standard, and Bright vector styles; do not imply satellite, hybrid, or terrain support.
 - Reuse canonical multilingual search, taxonomy scopes, class, specimen facets, and length/mass ranges. Every result is a physical specimen; no duplicate species/specimen mode is needed.
-- Fit current mapped results with a Denmark-first empty fallback. Cluster overlaps, expose every cluster leaf in an anchored scrollable popup, and provide equivalent keyboard cluster controls.
+- Search the countries and localities of matching records in Places, then fit their public points. Keep the Denmark fallback for an empty map. Cluster overlaps, show the class mix, expose every member in an anchored scrollable card and allow zooming into the group.
 - Keep coincident approximate records individually selectable at high zoom with deterministic small presentation offsets while preserving their canonical coordinates and uncertainty area.
 - Keep clustering close to marker-scale physical contact, preserve the current camera when the basemap changes, and retain the current exploratory camera when an unfiltered popup closes. Filtered popup close may refit the active filtered collection.
 - Distinguish Mammalia/Aves/fallback markers and exact/approximate precision without relying on color. Render positive curator-supplied uncertainty radii as geographic areas, automatically for a selected approximate specimen and globally through an explicit toggle.
 - Synchronize map selection, compact popup, URL, live status, and the complete semantic result list. Preserve filtered published records without points in a `Not mapped` group.
-- Keep the desktop published-record rail open by default but hideable; use compact rows with scientific/Danish names, immutable ID, locality/date, enlarged lateral thumbnail, and the exact specimen link without redundant precision wording. Narrow screens retain the bounded drawer/sheet behavior.
+- Keep All results as the default. In view follows the visible points, including cluster members, without filtering the map itself. Rows open specimens directly and a separate target locates each mapped skull. Selected pins use the catalog specimen card with the recorded locality, precision and applicable uncertainty or generalization.
 - Keep the map key aligned with the actual local marker assets, approximate marker ring, and circular dashed uncertainty-area rendering, including a usable mobile disclosure.
 - Support `/map?specimen={id}` deep links and exact `View on map` links from specimen Collection records. Unknown/unavailable IDs recover honestly without inventing coordinates.
 - Keep every exact specimen link usable without JavaScript, WebGL, or provider tiles. Include navigation, zoom, reset, attribution, responsive/touch behavior, reduced motion, and accessible failure/retry states.
@@ -268,7 +268,7 @@ The combined Phase 3.2/4 implementation makes `/species` the operational collect
 - Index taxon, taxonomic-rank, and specimen documents separately.
 - Rank exact scientific/common/specimen-ID matches above prefix, curated alias or synonym, fuzzy match, and profile text.
 - Normalize case, punctuation, whitespace, and diacritics for matching while preserving original display text.
-- Selecting a rank suggestion filters the catalog and exposes an explicit rank-page link; selecting a taxon or specimen opens its exact display.
+- Selecting a rank suggestion filters the catalog. Taxon and specimen suggestions open the corresponding display.
 
 ### Taxonomy and uncertainty
 
@@ -341,12 +341,12 @@ The first public release is complete only when:
 
 The owner selected “Skull Collection” as the public v1 name. The first deployment uses its assigned Vercel domain and `rasmus.allesoee@gmail.com` as the public contact. The existing repository-created skull favicon is the no-cost v1 mark; a custom domain or replacement identity can be added later without changing product structure.
 
-The Phase 2.2 specimen-page scale card established the reusable calibrated comparison primitives now composed by the approved post-v1 `/compare` workbench. The workbench supports up to five selected subjects and ten calibrated view layers while retaining one explicit directed measurement-difference pair. The owner later authorized analysis-ready CSV export of selected source measurements and a field-only PNG export. Split sliders, 360°, illustrations, direct contributions, database administration, custom-event analytics, localization, and broader data export remain deferred work and require their documented prerequisites and a new scope decision.
+The Phase 2.2 specimen-page scale card established the reusable calibrated comparison primitives now composed by the approved post-v1 `/compare` workbench. The workbench supports up to five selected subjects and ten calibrated view layers while retaining one explicit directed measurement-difference pair. A shared link can restore a freehand layout and per-view image adjustments. The owner later authorized analysis-ready CSV export of selected source measurements and a field-only PNG export. Split sliders, 360°, illustrations, direct contributions, database administration, custom-event analytics, localization, and broader data export remain deferred work and require their documented prerequisites and a new scope decision.
 
 
 ## 12. Specimen 3D addition
 
-The owner approved the [specimen 3D viewer plan](plans/3d-specimen-viewer.md) on 2026-11-13. Models belong to a published taxon and may link to a confirmed physical specimen. The **3D models** navigation and Home preview open the complete catalog once eligible scans are available. The Home card illustrates rotation and close inspection with two renders of the hare scan. Its controls match the Species catalog: the same search field (common, scientific or Danish name, class, order, family, alias, or model or specimen ID), the shared filter panel and the sort select with its direction toggle (common name, scientific name, skull length, skull mass). Filters read each scan's linked specimen record, so a scan whose record is pending is hidden while a filter is active. The query, filters and sort share the Species URL parameters. Each card opens its viewer directly. Pending specimens have “Not recorded” metadata. The Species catalog's `models=1` mode shows rendered cards for matching specimen-linked models and links to the complete catalog.
+The owner approved the [specimen 3D viewer plan](plans/3d-specimen-viewer.md) on 2026-11-13. Models belong to a published taxon and may link to a confirmed physical specimen. The **3D models** navigation and Home preview open the complete catalog once eligible scans are available. The Home card illustrates rotation and close inspection with two renders of the hare scan. Its controls match the Species catalog: the same search field (common, scientific or Danish name, class, order, family, alias, or model or specimen ID), the shared filter panel and the sort select with its direction toggle (common name, scientific name, skull length, skull mass). Filters read each scan's linked specimen record, so a scan whose record is pending is hidden while a filter is active. Model suggestions open the exact scan. The query, class, rank, filters, sort and three card sizes share the Species URL parameters. The 3D taxonomy tree includes only taxa with eligible scans. Each card opens its viewer directly. Pending specimens have “Not recorded” metadata. The Species catalog's `models=1` mode shows rendered cards for matching specimen-linked models and links to the complete catalog.
 
 The visitor explicitly loads one full-quality model, then rotates, pans, zooms, switches texture/material modes, adjusts lights and effects, and can expand the view. Ordinary browsing requires only static images. Help and technical facts sit behind compact controls. Inspection includes unlit original texture, a numbered UV checker, and group and individual-slider resets. Orientation and reference-linked scale preparation belong to the maintainer workflow. The five current scans are published; their files are served from a free Cloudflare static-asset host. AR, downloads, clipping/measurement tools, and multi-model 3D comparisons require later scoped work.
 

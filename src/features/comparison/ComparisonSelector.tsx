@@ -1,5 +1,6 @@
 "use client";
 
+import "./picker.css";
 import Image from "next/image";
 import { ExhibitIcon } from "../exhibit/ExhibitIcon";
 import { formatMeasurement } from "@/domain/content/display";
@@ -12,11 +13,15 @@ import type { SkullComparisonRecord } from "@/domain/comparison/types";
 export function ComparisonSelector({
   options,
   selectedId,
+  adding = false,
+  disabledReason,
   primaryLength,
   onSelect,
 }: {
   options: SkullComparisonRecord[];
-  selectedId: string;
+  selectedId?: string;
+  adding?: boolean;
+  disabledReason?: string;
   primaryLength: number;
   onSelect: (id: string) => void;
 }) {
@@ -54,6 +59,7 @@ export function ComparisonSelector({
   }
 
   function openDialog() {
+    if (!primaryLength && order === "closest") setOrder("default");
     setQuery("");
     setActiveIndex(0);
     dialogRef.current?.showModal();
@@ -100,12 +106,17 @@ export function ComparisonSelector({
     <>
       <button
         ref={triggerRef}
-        className="comparison-trigger"
+        className={adding ? "compare-add-skull" : "comparison-trigger"}
+        disabled={!!disabledReason}
+        title={disabledReason}
         type="button"
         aria-haspopup="dialog"
         onClick={openDialog}
       >
-        <ExhibitIcon name="search" /> Compare with…
+        <ExhibitIcon name="search" /> {adding ? "Add skull" : "Compare with…"}
+        {disabledReason && (
+          <span className="visually-hidden">{disabledReason}</span>
+        )}
       </button>
       <dialog
         ref={dialogRef}
@@ -119,7 +130,7 @@ export function ComparisonSelector({
         <div className="comparison-dialog-frame">
           <header>
             <div>
-              <h2 id={titleId}>Compare with…</h2>
+              <h2 id={titleId}>{adding ? "Add a skull" : "Compare with…"}</h2>
             </div>
             <button type="button" onClick={closeDialog}>
               Close <span aria-hidden="true">×</span>
@@ -159,7 +170,9 @@ export function ComparisonSelector({
               }}
             >
               <option value="default">Default order</option>
-              <option value="closest">Closest length</option>
+              <option disabled={!primaryLength} value="closest">
+                Closest length
+              </option>
               <option value="longest">Longest first</option>
               <option value="shortest">Shortest first</option>
             </select>
@@ -214,8 +227,9 @@ export function ComparisonSelector({
             )}
           </div>
           <p className="comparison-eligibility-note">
-            Only published specimens with a lateral image and maximum skull
-            length are eligible.
+            {adding
+              ? "Showing available skulls. Closest length uses the first skull in the field."
+              : "Only published specimens with a lateral image and maximum skull length are eligible."}
           </p>
         </div>
       </dialog>

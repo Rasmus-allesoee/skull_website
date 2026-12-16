@@ -257,6 +257,10 @@ async function inspectPublicAsset(options: {
     relativePath,
     key: specimenId,
     diagnostics,
+    // This cutout has a faint residual patch extending to the bottom right.
+    // Only its framing threshold changes. Retain the reviewed height calibration.
+    boundsThreshold:
+      specimenId === "SPEC-0007" && view === "ventral" ? 50 : alphaThreshold,
     includeHitPath: true,
     missingSuggestion:
       "Run pnpm media:process from canonical staged PNG inputs.",
@@ -543,6 +547,7 @@ async function inspectTransparentWebp(options: {
   key: string;
   diagnostics: Diagnostic[];
   includeHitPath?: boolean;
+  boundsThreshold?: number;
   missingSuggestion: string;
 }): Promise<InspectedTransparentWebp | null> {
   const {
@@ -655,6 +660,7 @@ async function inspectTransparentWebp(options: {
       info.width,
       info.height,
       info.channels,
+      options.boundsThreshold,
     );
     if (!subjectBounds) {
       diagnostics.push({
@@ -758,6 +764,7 @@ export function calculateSubjectBounds(
   width: number,
   height: number,
   channels: number,
+  threshold = alphaThreshold,
 ): SubjectBounds | null {
   const alphaChannel = channels - 1;
   let minX = width;
@@ -768,7 +775,7 @@ export function calculateSubjectBounds(
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
       const alpha = data[(y * width + x) * channels + alphaChannel] ?? 0;
-      if (alpha <= alphaThreshold) continue;
+      if (alpha <= threshold) continue;
       minX = Math.min(minX, x);
       minY = Math.min(minY, y);
       maxX = Math.max(maxX, x);

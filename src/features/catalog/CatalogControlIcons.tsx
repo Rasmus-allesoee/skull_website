@@ -11,6 +11,22 @@ export function FilterControlIcon() {
   );
 }
 
+export function ModelControlIcon({ compact = false }: { compact?: boolean }) {
+  return (
+    <svg
+      className={
+        compact
+          ? "catalog-control-icon catalog-control-label"
+          : "catalog-control-icon"
+      }
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+    >
+      <path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10" />
+    </svg>
+  );
+}
+
 export function TaxonomyControlIcon() {
   return (
     <svg
@@ -69,6 +85,7 @@ export function ResetControlIcon() {
 }
 
 const facetIconPaths = {
+  date: <path d="M4 5h16v16H4zM4 10h16M8 3v4m8-4v4M8 14h2m4 0h2m-8 3h2" />,
   sex: (
     <>
       <circle cx="11" cy="10" r="4.5" />
@@ -108,6 +125,26 @@ export function FacetIcon({ name }: { name: FacetIconName }) {
       focusable="false"
     >
       {facetIconPaths[name]}
+    </svg>
+  );
+}
+
+/** Side profiles keep the two class shortcuts recognizable at small sizes. */
+export function ClassIcon({ slug }: { slug: string }) {
+  if (slug !== "mammals" && slug !== "birds") return null;
+  return (
+    <svg viewBox="0 0 28 24" className="catalog-class-icon" aria-hidden="true">
+      {slug === "birds" ? (
+        <>
+          <path d="M2 19c4-3 5-6 7-11 1-3 3-5 7-5s6 2 7 5l4 2-5 1c-1 4-6 5-8 10M6 17c4-3 6-4 9-4-1 4-4 6-8 6" />
+          <circle cx="18" cy="8" r="1" fill="currentColor" />
+        </>
+      ) : (
+        <>
+          <path d="M2 20c1-5 3-9 7-12L8 2l6 4 5-3-1 5 3 4 5 2-2 4-7 1-2 3M8 16l2-3M20 15l4 1" />
+          <path d="m15 11 2 1" strokeWidth="2.4" />
+        </>
+      )}
     </svg>
   );
 }

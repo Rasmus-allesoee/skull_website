@@ -1,6 +1,7 @@
 import { getCollection } from "@/data/collection";
 import { getModels } from "@/data/models";
 import { turntableMedia, type ModelCardMedia } from "@/domain/models/model";
+import type { CanonicalView, MediaAsset } from "@/domain/content/types";
 import type {
   SpecimenCardRecord,
   TaxonCardRecord,
@@ -53,14 +54,37 @@ function modelTaxa(
     specimens: modelSpecimens(card.specimens, models),
   }));
 }
-export function getCatalog() {
-  const catalog = getCatalogModel(getCollection());
+export function getCatalog(collection = getCollection()) {
+  const catalog = getCatalogModel(collection);
   const models = specimenModels();
   return {
     ...catalog,
     taxa: modelTaxa(catalog.taxa, models),
     specimens: modelSpecimens(catalog.specimens, models),
   };
+}
+
+/** Only /species offers synchronized photo views. Keep the silhouette paths
+ * used by Home and Compare out of the serialized catalog. */
+export function getSpeciesCatalog() {
+  const collection = getCollection();
+  const media = collection.media.map((asset) => ({
+    ...asset,
+    hitPath: undefined,
+  }));
+  const catalog = getCatalog({ ...collection, media });
+  const published = new Set(
+    catalog.specimens.map(({ specimen }) => specimen.specimenId),
+  );
+  const alternatives: Partial<
+    Record<CanonicalView, Record<string, MediaAsset>>
+  > = {};
+  for (const asset of media) {
+    if (asset.view === "lateral" || !published.has(asset.specimenId)) continue;
+    const photos = (alternatives[asset.view] ??= {});
+    photos[asset.specimenId] = asset;
+  }
+  return { catalog, alternatives };
 }
 
 export function getTaxonomyStaticParams() {
@@ -108,6 +132,7 @@ export function getPublicRoutePaths(): string[] {
     "/map",
     "/compare",
     "/methodology",
+    "/methodology/birds",
     "/guides/skull-preparation",
     "/privacy",
     ...catalog.taxonomyNodes.map((node) => taxonomyHref(node.rank, node.slug)),

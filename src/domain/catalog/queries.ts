@@ -67,7 +67,7 @@ export interface TaxonomyTreeBranch {
 export interface CatalogTaxonomyBranch {
   node: TaxonomyNode;
   children: CatalogTaxonomyBranch[];
-  taxa: TaxonCardRecord[];
+  taxa: Pick<TaxonCardRecord, "taxon" | "href">[];
 }
 
 export interface CatalogRankCounts {
@@ -520,9 +520,9 @@ function getTaxonomyTree(
     .map((node) => buildBranch(node, "order"));
 }
 
-function getCatalogTaxonomyTree(
+export function getCatalogTaxonomyTree(
   nodes: TaxonomyNode[],
-  cards: TaxonCardRecord[],
+  cards: CatalogTaxonomyBranch["taxa"],
 ): CatalogTaxonomyBranch[] {
   const childRank: Record<TaxonomyRank, TaxonomyRank | null> = {
     class: "order",

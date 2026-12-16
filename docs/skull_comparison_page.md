@@ -1,10 +1,21 @@
 # Skull Comparison page plan
 
-**Status:** Merged into `main` through PR #25 and included in the v1.1.0 release
+**Status:** Original workbench released in v1.1.0 through PR #25. The December redesign is local on `agent/species-catalog-redesign`.
 
-**Last reviewed:** 2026-09-24
+**Last reviewed:** 2026-12-15
 
-**Proposed public route:** `/compare`
+## Current redesign contract
+
+The following changes supersede the corresponding v1.1.0 details retained below for historical context.
+
+- Keep raccoon dog and the adult human reference as the initial pair. Keep Add skull and Smallest vs largest above the scrolling selection. Derive this single shortcut from positive physical specimen lengths. Reuse the specimen search dialog with already selected records excluded and length proximity relative to the first skull.
+- Identify layers by common name, marker and view. Select through the image or the card view chip, including hidden and covered views. The selected view owns the edit, stacking and remove controls. The compact editor moves below narrow fields.
+- Arrange and fit using the visible subject bounds. Moving a layer selects Custom and additional views go alongside the preserved positions. Reset layout resets the edits. [ADR 0020](decisions/0020-shareable-comparison-edits.md) owns rigid rotation, colour controls and shared positions. The PNG includes edits and the CSV retains source values.
+- The toolbar exposes the scale bar and label toggles, layout reset and clear as individual icon buttons. Keep the selection stroke at a fixed screen width. Double-clicking an editor slider or pressing Delete on it restores that adjustment alone.
+- Two independent skull selectors flank a difference reversal button. Selecting the opposite skull swaps the pair. Hover or activate a measurement name to see the reviewed method without leaving Compare. Mixed tables start on the mammal diagram for shared rows and offer a Bird switch. Bird-specific rows and bird-only comparisons use the bird reference. Rows without a registered figure show the definition alone.
+- Keep a semantic measurement table, sticky headers, class names, thumbnails, explicit grips, drag feedback, keyboard-accessible card reordering and a reversible named difference pair. Bars show the proportion of each row's largest positive value. Preserve mapped measurement labels, units and missing values.
+
+**Public route:** `/compare`
 
 **Owner input:** [`../prompt_comparison_page_plan.md`](../prompt_comparison_page_plan.md)
 

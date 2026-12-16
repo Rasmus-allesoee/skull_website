@@ -59,7 +59,7 @@ export function MeasurementGuide({ profile }: { profile: MeasurementProfile }) {
         confirm that a legacy value followed every illustrated landmark.
       </p>
       <p>
-        <Link href="/methodology">
+        <Link href={profile === "bird" ? "/methodology/birds" : "/methodology"}>
           Open the full illustrated measurement reference →
         </Link>
       </p>

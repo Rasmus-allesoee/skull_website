@@ -1,3 +1,4 @@
+import { getMeasurementReference } from "@/data/measurements";
 import { MuseumShell } from "@/components/MuseumShell";
 import { createPageMetadata } from "@/config/metadata";
 import { getEligibleSkullComparisons } from "@/data/comparison";
@@ -19,7 +20,13 @@ export default function CompareSkullsPage() {
       footerContext="Skull comparison · Calibrated relative scale"
       mainClassName="compare-page"
     >
-      <ComparisonWorkbench records={getEligibleSkullComparisons()} />
+      <ComparisonWorkbench
+        records={getEligibleSkullComparisons()}
+        references={{
+          mammal: getMeasurementReference(),
+          bird: getMeasurementReference("bird"),
+        }}
+      />
     </MuseumShell>
   );
 }

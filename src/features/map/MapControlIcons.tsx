@@ -46,8 +46,21 @@ export function ResetViewIcon() {
       viewBox="0 0 24 24"
       aria-hidden="true"
     >
-      <path d="M4 8V3m0 0h5M4 3l4 4" />
-      <path d="M5.5 12a7 7 0 1 0 2-5" />
+      <path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  );
+}
+
+export function PinIcon() {
+  return (
+    <svg
+      className="catalog-control-icon"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+    >
+      <path d="M19.5 10c0 5-7.5 12-7.5 12S4.5 15 4.5 10a7.5 7.5 0 1 1 15 0Z" />
+      <circle cx="12" cy="10" r="2.7" />
     </svg>
   );
 }

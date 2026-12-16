@@ -640,6 +640,8 @@ The owner found the gallery's 3D entry hidden as the last thumbnail. Selecting i
 
 ## 17.12 Owner feedback 7: catalog controls match the Species page (2026-11-30)
 
+The December 13 follow-up shares the Species toolbar, three-size slider, compact cards, class controls and taxonomy drawer. The model list keeps its live count and direct viewer links, including suggestions for independent scans. Turntables and the viewer-only loading boundary remain unchanged.
+
 The owner asked for the 3D catalog's search to match the Species catalog and for the diagnostic "Specimen record" select to go.
 
 - **Controls.** The search field reuses the Species markup and styles, including the ⌕ icon. Filters is the shared live panel; Sort offers common name, scientific name, skull length and skull mass, with the shared direction toggle. Chips, the count and Clear all follow the Species layout.

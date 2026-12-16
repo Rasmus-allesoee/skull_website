@@ -1,19 +1,14 @@
-import type { ReactNode } from "react";
-
 import type { StateChip } from "./catalogFacets";
 
 /** Removable chips for the active search, filters and sort. */
 export function CatalogStateChips({
   chips,
   empty = "All published records",
-  children,
 }: {
   chips: StateChip[];
   empty?: string;
-  /** Extra links after the chips, such as the open-rank link. */
-  children?: ReactNode;
 }) {
-  if (chips.length === 0 && !children) {
+  if (chips.length === 0) {
     return <span className="catalog-default-state">{empty}</span>;
   }
   return (
@@ -24,7 +19,6 @@ export function CatalogStateChips({
           <span className="visually-hidden">Remove {chip.label}</span>
         </button>
       ))}
-      {children}
     </div>
   );
 }

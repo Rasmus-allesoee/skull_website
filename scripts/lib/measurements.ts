@@ -4,9 +4,13 @@ import path from "node:path";
 import sharp from "sharp";
 
 import { parseStrictCsv } from "../../src/domain/content/csv";
-import type { Diagnostic } from "../../src/domain/content/types";
+import type {
+  CompiledCollection,
+  Diagnostic,
+} from "../../src/domain/content/types";
 import { ValidationError } from "../../src/domain/content/types";
 import {
+  birdReferenceSourceSchema,
   compileMeasurementReference,
   measurementDefinitionHeaders,
   measurementDefinitionRowSchema,
@@ -21,13 +25,8 @@ const publicMediaDirectory = fromRepositoryRoot(
   "methodology",
 );
 
-export async function loadMeasurementReference(): Promise<{
-  reference: MeasurementReference;
-  publicMediaBytes: number;
-}> {
-  const definitionSource = "content/methodology/measurement-definitions.csv";
-  const referenceSource = "content/methodology/measurement-reference.json";
-  const definitions = parseStrictCsv({
+async function loadDefinitions(definitionSource: string) {
+  return parseStrictCsv({
     text: await readFile(
       fromRepositoryRoot(...definitionSource.split("/")),
       "utf8",
@@ -36,6 +35,56 @@ export async function loadMeasurementReference(): Promise<{
     headers: measurementDefinitionHeaders,
     schema: measurementDefinitionRowSchema,
   });
+}
+
+export async function loadBirdMeasurementReference(
+  collection: CompiledCollection,
+) {
+  const file = "content/methodology/bird-measurement-reference.json";
+  const { specimen_id, diagrams, ...source } = birdReferenceSourceSchema.parse(
+    JSON.parse(await readFile(fromRepositoryRoot(file), "utf8")),
+  );
+  const definitions = await loadDefinitions(
+    "content/methodology/bird-measurement-definitions.csv",
+  );
+  const registered = diagrams.map(({ view, ...diagram }) => {
+    const asset = collection.media.find(
+      (item) => item.specimenId === specimen_id && item.view === view,
+    );
+    if (
+      !asset ||
+      asset.width !== diagram.coordinate_width ||
+      asset.height !== diagram.coordinate_height ||
+      asset.rights !== "all_rights_reserved" ||
+      diagram.id !== (view === "mandible-dorsal" ? view : `${view}-skull`)
+    ) {
+      throw new Error(
+        `${file}: check the registered ${view} image, dimensions and rights for ${specimen_id}`,
+      );
+    }
+    return {
+      ...diagram,
+      public_path: asset.publicPath,
+      alt: asset.alt,
+      credit: asset.credit,
+      rights: asset.rights,
+    };
+  });
+  return compileMeasurementReference({
+    profile: "bird",
+    definitions,
+    source: { ...source, diagrams: registered },
+  });
+}
+
+export async function loadMeasurementReference(): Promise<{
+  reference: MeasurementReference;
+  publicMediaBytes: number;
+}> {
+  const definitions = await loadDefinitions(
+    "content/methodology/measurement-definitions.csv",
+  );
+  const referenceSource = "content/methodology/measurement-reference.json";
   let sourceJson: unknown;
   try {
     sourceJson = JSON.parse(

@@ -36,6 +36,8 @@ Each ADR contains context, decision, consequences, considered alternatives, and 
 - [0018 — Automatic cut-outs in a pinned Python worker](0018-automatic-cutouts-python-worker.md) — BiRefNet Dynamic with BiRefNet lite as second opinion, inference only in Python, checks and the owner's failure policy in TypeScript.
 - [0019 — A checking model in the form, and cut-outs trimmed to it](0019-checking-model-in-the-form-and-trimmed-cutouts.md) — u2netp through onnxruntime-web runs every photo check before Submit and trims BiRefNet's cut-out to the skull, removing stands and reflections.
 
+- [0020 — Shareable comparison edits](0020-shareable-comparison-edits.md) — amends ADR 0010 for per-view adjustments and optional saved field geometry.
+
 ## Most recent decision audit
 
 ADRs 0011–0012 govern the approved specimen 3D feature and its local implementation: full-quality source preservation, free asset-only delivery, and explicit gallery activation within an isolated same-origin document. ADR 0010 accepts the bounded multi-view comparison workbench and explicit per-image calibration boundary. Phase 6 accepted ADR 0006 so the canonical specimen sheet can retain the owner's per-taxon labels without weakening collection-wide `SPEC-####` identity or URL stability. v1.0.1 accepted ADR 0007 for the production-only Web Analytics boundary and ADR 0008 for the patched production dependency baseline. Earlier Phase 3.1 implementation choices remain extensions of ADRs 0001–0005.

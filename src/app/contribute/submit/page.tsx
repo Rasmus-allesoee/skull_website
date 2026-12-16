@@ -31,7 +31,7 @@ export default function SubmitSpecimenPage() {
       footerContext="Submit a specimen"
       mainClassName="submission-page"
     >
-      <nav aria-label="Breadcrumb" className="submission-breadcrumb">
+      <nav aria-label="Breadcrumb" className="site-breadcrumb">
         <ol>
           <li>
             <Link href="/" prefetch={false}>

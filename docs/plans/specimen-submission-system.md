@@ -242,7 +242,7 @@ The header gains a `Contribute` item. This replaces the deferred `/contribute` c
 
 - Driven by the class profile in `measurementProfileLayouts`. "Key measurements" shows the profile's primary set; "More measurements" opens the additional set. A future class adds a profile, not a new form.
 - Skull length is required with "Measured with calipers" or "Approximate (ruler or tape)". For an incomplete skull (Poor or Fragmentary), it is the greatest length of what remains, and the condition description says what is missing (owner decision Q1, 2026-12-02). There is no "can't be measured" escape: every published lateral photo keeps its calibration, and comparison shows the fragment at its true size.
-- Every measurement has an ⓘ with the definition. For mammals, a "Where to measure" thumbnail of the reviewed `/methodology` diagram, with only that measurement highlighted, sits beside the field at all times; pressing it opens the diagram large under the field with the definition and a link to the Measurements page. It is always visible and opens on press rather than hover, because most people do not know the anatomical terms and phones have no hover (owner feedback, 2026-12-04). Bird measurements have text definitions only until bird diagrams exist (a content dependency, section 18).
+- Every measurement has an ⓘ with the definition. For mammals and birds, a "Where to measure" thumbnail of the reviewed `/methodology` diagram, with only that measurement highlighted, sits beside the field at all times; pressing it opens the diagram large under the field with the definition and a link to the Measurements page. It is always visible and opens on press rather than hover, because most people do not know the anatomical terms and phones have no hover (owner feedback, 2026-12-04). Bird diagrams and definitions use the SPEC-0004 reference at `/methodology/birds` (2026-12-13).
 - Plausibility warnings appear beside the value (section 5.3), with one-click fixes such as "Convert from centimetres".
 - Prepared skull mass sits here, recommended. Body mass is optional and clearly separated ("the animal's weight, if known").
 
@@ -259,10 +259,10 @@ The header gains a `Contribute` item. This replaces the deferred `/contribute` c
 
 - Country: searchable list plus "Unknown".
 - Place name (recommended): public text with a warning against home addresses.
-- Map point (recommended, loaded on request): MapLibre on OpenFreeMap tiles, as on `/map`, but in the detailed Standard style, whose roads, paths and villages help place a pin (owner feedback, 2026-12-04). Pin, typed coordinates, or pasted `55.34, 8.45`. Precision chips: Exact, about 100 m, 1 km, 10 km, 25 km, 100 km (the last added at the owner's request, 2026-12-04). The pin is published exactly where the person places it, and the chip is the uncertainty radius around it (owner decision Q2, 2026-12-02, as on iNaturalist). The form says this plainly beside the map, and suggests placing the pin on a less specific spot, such as the nearest village, when the exact place should stay private.
+- Map point (recommended, loaded on request): MapLibre on OpenFreeMap tiles, as on `/map`, but in the detailed Standard style, whose roads, paths and villages help place a pin (owner feedback, 2026-12-04). Pin, typed coordinates, or pasted `55.34, 8.45`. Precision is a slider with 14 stops from Exact through about 10 m, 25 m, 50 m, 100 m, 250 m, 500 m, 1 km, 2.5 km, 5 km, 10 km, 25 km and 50 km to about 100 km; the map draws the circle as it moves (owner feedback, 2026-12-16, replacing six chips; their values remain valid). The pin is published exactly where the person places it, and the chosen precision is the uncertainty radius around it (owner decision Q2, 2026-12-02, as on iNaturalist). The form says this plainly beside the map, and suggests placing the pin on a less specific spot, such as the nearest village, when the exact place should stay private.
 - Date found (recommended): year, optional month, optional day, or "Don't know".
 - How did you get it? (recommended): Roadkill, Washed up on a beach, Found in nature, Hunting, Captive animal (zoo, farm, pet), Gift or donation, Purchased (P8), Other, Unknown.
-- Found by someone else? (optional): their public credit.
+- Collected by someone else? (optional): their public credit, such as a relative who gave the contributor the body (owner wording, 2026-12-16; the payload key stays `found_by`).
 - Story (optional): curated provenance text, with the private-information check.
 
 **Step 6 — Cleaning and preparation** (Optional, skippable as a whole)
@@ -273,7 +273,7 @@ The header gains a `Contribute` item. This replaces the deferred `/contribute` c
 **Step 7 — Credit and rights** (Required)
 
 - Public credit name (pseudonyms allowed). Photographer, if someone else, with a statement that they agreed.
-- Email (private), with "We use this only for this submission" and a link to the privacy notice. "Send code" emails a six-digit code, and typing it verifies the address before Submit (owner decision Q7, 2026-12-06). A browser that has verified an address remembers it, signed, so the owner and repeat contributors verify once.
+- Email (private), with "We use this only for this submission" and a link to the privacy notice. "Send code" emails a six-digit code, and typing it verifies the address before Submit (owner decision Q7, 2026-12-06). A note beside the button says so, and until the code is confirmed the missing answer reads "Confirm your email: press Send code, then type the 6-digit code from the email" (owner feedback, 2026-12-16). A browser that has verified an address remembers it, signed, so the owner and repeat contributors verify once.
 - Optional: your own label for the specimen (becomes `specimen_id_raw`), a private note to the curator.
 - Consents, each a separate checkbox: the photos are mine or I have permission; I grant the licence in Contributor Terms v1; I legally own or hold the specimen; it is not human; I have read the privacy notice.
 
@@ -306,7 +306,7 @@ The header gains a `Contribute` item. This replaces the deferred `/contribute` c
 | Map point + precision | Recommended | Latitude, longitude, `coordinate_precision`, `coordinate_uncertainty_m` |
 | Date found | Recommended | `acquisition_date` + derived precision |
 | How obtained | Recommended | `acquisition_source` |
-| Found by | Optional | `collector_credit` |
+| Collected by | Optional | `collector_credit` |
 | Story | Optional | `collection_history` |
 | Cleaning | Optional | Preparation fields + statuses |
 | Date photographed | Optional; offered from the photo's capture date for confirmation | `photographed_on` + precision |
@@ -326,7 +326,7 @@ Required answers: identification, certainty, lateral photo, snout direction, sku
 | `publication_status`, `published_on`, `updated_on`, `uploaded_on` | Ingest date |
 | `is_type_or_reference_specimen` | `false`; owner-only during review |
 | All 27 measurement statuses | Value present + method → `measured`/`approximate`; empty → `not_recorded`; outside the profile → `not_applicable` |
-| Date and coordinate precisions | From the partial date and the precision chips |
+| Date and coordinate precisions | From the partial date and the precision slider |
 | Observation statuses | From Yes / No / Not assessed |
 | `data_rights`, `media_rights` | From the consent and terms version (section 7.4) |
 | Record source | `community`, or `collection` for the owner (section 8.5) |
@@ -1044,7 +1044,7 @@ Evidence log:
 | Gate 7 | `RIGHTS.md`, privacy notice, contributor terms, design system, overview |
 | Gate 9 | ADR 0005 amendment for specimen redirects |
 
-Content dependencies from the owner: photo-guide examples (good and bad photos per view), bird measurement diagrams for `/methodology`, original background photos for the cut-out benchmark if available, and a reading of the terms and privacy text.
+Content dependencies from the owner: photo-guide examples (good and bad photos per view), original background photos for the cut-out benchmark if available, and a reading of the terms and privacy text.
 
 ## 19. Living-plan update procedure
 
