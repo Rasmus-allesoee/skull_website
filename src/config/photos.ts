@@ -7,8 +7,15 @@
  * server ever resizes an image on request.
  */
 
-/** The variant widths written below each master's own width. */
-export const photoVariantWidths = [320, 640, 960, 1600] as const;
+/**
+ * The variant widths written below each master's own width. Steps of about
+ * 1.25–1.6× keep what a browser downloads close to what it displays
+ * (ADR 0021 records the measurements).
+ */
+export const photoVariantWidths = [320, 480, 640, 800, 1024, 1600] as const;
+
+/** WebP quality of the variants; the master keeps quality 90. */
+export const photoVariantQuality = 85;
 
 /** The largest master: a photo's longest edge is at most this many pixels. */
 export const photoMasterMaxEdge = 3200;
@@ -16,11 +23,11 @@ export const photoMasterMaxEdge = 3200;
 /**
  * `next/image` widths: the variants plus the largest master, which the loader
  * answers with the master itself. `imageSizes` must stay below the smallest
- * device size, so the smallest variant is the only image size.
+ * device size, so the two smallest variants are the image sizes.
  */
 export const imageLoaderSizes = {
-  imageSizes: [photoVariantWidths[0]],
-  deviceSizes: [...photoVariantWidths.slice(1), photoMasterMaxEdge],
+  imageSizes: photoVariantWidths.slice(0, 2),
+  deviceSizes: [...photoVariantWidths.slice(2), photoMasterMaxEdge],
 };
 
 /**
@@ -36,7 +43,7 @@ export const photoHostOrigins = [
 export const currentPhotoHostOrigin = photoHostOrigins[0];
 
 /**
- * A published photo's file: `specimens/{SPEC-ID}/{view}-{sha12}/{width}.webp`
+ * A published photo's file: `specimens/{SPEC-ID}/{view}-{hash}/{width}.webp`
  * on its host. The width is the file's own pixel width.
  */
 export const photoFilePattern =

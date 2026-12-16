@@ -11,6 +11,7 @@ import {
   preparePhotos,
   sha256,
 } from "../../../scripts/lib/photo-host";
+import { photoFolderName } from "../../../scripts/lib/photo-folder";
 
 import {
   expectedVariantWidths,
@@ -52,7 +53,7 @@ describe(
       const master = await readFile(fixture);
       expect(photo!.sha256).toBe(sha256(master));
       expect(photo!.path).toBe(
-        `specimens/SPEC-9999/lateral-${sha256(master).slice(0, 12)}`,
+        `specimens/SPEC-9999/${photoFolderName("lateral", sha256(master))}`,
       );
       expect(photo!.variants.map((variant) => variant.width)).toEqual(
         expectedVariantWidths(photo!.width),

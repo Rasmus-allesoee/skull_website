@@ -18,14 +18,10 @@ import { canonicalViews } from "./types";
 const sha256 = z.string().regex(/^[0-9a-f]{64}$/);
 const pixels = z.number().int().positive().max(photoMasterMaxEdge);
 
+// Any width parses, so publication can replace a record made with other
+// widths; validation then requires exactly the current ones.
 const photoVariantSchema = z.strictObject({
-  width: z
-    .number()
-    .int()
-    .refine(
-      (width) => (photoVariantWidths as readonly number[]).includes(width),
-      "A variant width must be one of the fixed variant widths",
-    ),
+  width: pixels,
   height: pixels,
   bytes: z.number().int().positive(),
   sha256,

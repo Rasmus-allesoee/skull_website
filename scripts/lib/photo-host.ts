@@ -5,7 +5,10 @@ import path from "node:path";
 
 import sharp from "sharp";
 
-import { currentPhotoHostOrigin } from "../../src/config/photos";
+import {
+  currentPhotoHostOrigin,
+  photoVariantQuality,
+} from "../../src/config/photos";
 import {
   expectedVariantWidths,
   photoFilesSchema,
@@ -27,6 +30,7 @@ import {
 } from "../../src/domain/submissions/photo-fingerprint";
 import { boundsThresholdFor, inspectTransparentWebp } from "./media";
 import { fromRepositoryRoot } from "./paths";
+import { photoFolderName } from "./photo-folder";
 import { outgoingPhotosDirectory } from "./specimen-derivatives";
 import { fingerprintBytes } from "./submission-artifacts";
 
@@ -35,7 +39,8 @@ import { fingerprintBytes } from "./submission-artifacts";
  *
  * A published photo is its master (as `writeSpecimenMaster` writes it) and
  * fixed WebP variants, in an immutable folder named after the master's
- * SHA-256. The private archive repository holds exactly what the host
+ * SHA-256 and the variant settings (`photo-folder.ts`). The private archive
+ * repository holds exactly what the host
  * serves; every deployment is made from it and verified on the host before
  * any page refers to the files.
  */
@@ -204,7 +209,11 @@ export async function writePhotoVariant(
 ): Promise<{ data: Buffer; height: number }> {
   const { data, info } = await sharp(master, { failOn: "error" })
     .resize({ width, withoutEnlargement: true })
-    .webp({ quality: 90, alphaQuality: 100, smartSubsample: true })
+    .webp({
+      quality: photoVariantQuality,
+      alphaQuality: 100,
+      smartSubsample: true,
+    })
     .toBuffer({ resolveWithObject: true });
   return { data, height: info.height };
 }
@@ -238,7 +247,7 @@ export async function preparePhotos(
     if (!inspected?.hitPath) continue;
     const bytes = await readFile(file);
     const digest = sha256(bytes);
-    const folder = `specimens/${specimenId}/${view}-${digest.slice(0, 12)}`;
+    const folder = `specimens/${specimenId}/${photoFolderName(view, digest)}`;
     const folderPath = path.join(archive, "public", ...folder.split("/"));
     await writeIfMissing(
       path.join(folderPath, `${inspected.width}.webp`),

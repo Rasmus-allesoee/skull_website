@@ -5,7 +5,7 @@
   "photos": [
     {
       "view": "lateral",
-      "path": "specimens/SPEC-0010/lateral-92bdca7b6cac",
+      "path": "specimens/SPEC-0010/lateral-ccf9f1e83b79",
       "width": 3200,
       "height": 2133,
       "bytes": 407386,
@@ -26,32 +26,44 @@
         {
           "width": 320,
           "height": 213,
-          "bytes": 7680,
-          "sha256": "26be9507ac186d4e923c5a7794e643f0507f61c7c2dd41a029cd3d08db853548"
+          "bytes": 6090,
+          "sha256": "7eca7563ed9a99be07fcd6562442bb28402e838d08af5339018b29b28b5b0b8a"
+        },
+        {
+          "width": 480,
+          "height": 320,
+          "bytes": 10320,
+          "sha256": "6317e7aa23170cee349a16f612737eb344426336986d7764d8d98bccd89790bc"
         },
         {
           "width": 640,
           "height": 427,
-          "bytes": 20270,
-          "sha256": "74b407fdf066d082419c11cb11bb471a72fc6806a35b58024e5b01b64c487890"
+          "bytes": 15612,
+          "sha256": "9a5a705447a95f78f06171b939187743b62dc2777de2191a92fd20ebcb97a834"
         },
         {
-          "width": 960,
-          "height": 640,
-          "bytes": 37998,
-          "sha256": "cd036f49e14cf853c218f629b5de04c4c9acb24a99746fc83480671740de4c1d"
+          "width": 800,
+          "height": 533,
+          "bytes": 21096,
+          "sha256": "91ce963499955b45fa9232b24e448cad2621491e2693195ece785382428b51f2"
+        },
+        {
+          "width": 1024,
+          "height": 683,
+          "bytes": 30190,
+          "sha256": "c06230e0af8af321aa1870e7381277a82a1a14d2cf721a5eab53acafb1abde9b"
         },
         {
           "width": 1600,
           "height": 1066,
-          "bytes": 89430,
-          "sha256": "3dbba481220220fc3d7419dd089dc5e0a42ba3319e57a4c71300f008eb0b4e11"
+          "bytes": 62466,
+          "sha256": "6391124305778d4201af5a900b7a4e36d4e1be1e9ea2210e6a352619f2f09fe6"
         }
       ]
     },
     {
       "view": "oblique",
-      "path": "specimens/SPEC-0010/oblique-5ed1fbfa7f86",
+      "path": "specimens/SPEC-0010/oblique-b83063926b8e",
       "width": 3200,
       "height": 2133,
       "bytes": 455904,
@@ -72,32 +84,44 @@
         {
           "width": 320,
           "height": 213,
-          "bytes": 7616,
-          "sha256": "6a1dd2b4ab2b83e8ccfdee10fbe2f46ca21e0a7babfb8bf4c6572e40fa694bf2"
+          "bytes": 6014,
+          "sha256": "3042520b1b77c05099b097dfe6f9ccc07bb689a7508ce77e8a533531e7659274"
+        },
+        {
+          "width": 480,
+          "height": 320,
+          "bytes": 10556,
+          "sha256": "669820844152320b71e5a0af891a9eab91c1e99f7d49edcb4bc5212572e3d49e"
         },
         {
           "width": 640,
           "height": 427,
-          "bytes": 20852,
-          "sha256": "76c7f18114db079fadd16b8bb43fad14b7006b0b5296f50ccece5c68a4f9f386"
+          "bytes": 15844,
+          "sha256": "24a22ee58ef719f2e015f6a83649252be67ae00e7007ca52c5453dd8380287c0"
         },
         {
-          "width": 960,
-          "height": 640,
-          "bytes": 39496,
-          "sha256": "98f7bdc7f9a3449df4b9511b84656118300251da2121cc70e42ae6f2a58c6b07"
+          "width": 800,
+          "height": 533,
+          "bytes": 21994,
+          "sha256": "445ee5c18a87aa337c7b3f0ab1d5311c0b715b385dacc03bb28ce9879513758c"
+        },
+        {
+          "width": 1024,
+          "height": 683,
+          "bytes": 31482,
+          "sha256": "16fc3ce727ab0b3e7273a2fdfac255d4837217f53c6f5390db63c76eafc040b0"
         },
         {
           "width": 1600,
           "height": 1066,
-          "bytes": 96168,
-          "sha256": "47a0525b27a51f1fdc80534013554948ec555890f7f4378f82240e2945596ebf"
+          "bytes": 64478,
+          "sha256": "1e5d8f16007f3461a5d395d53cf8a489b0343609fbcdf1710623a4ba683b43a8"
         }
       ]
     },
     {
       "view": "frontal",
-      "path": "specimens/SPEC-0010/frontal-bf46073676f5",
+      "path": "specimens/SPEC-0010/frontal-537f5de72484",
       "width": 3200,
       "height": 2133,
       "bytes": 387370,
@@ -118,32 +142,44 @@
         {
           "width": 320,
           "height": 213,
-          "bytes": 8486,
-          "sha256": "fd73d1b364be4ec42105fb3606bb5bab8e8f44c01499e4cb5f0adca5d75e05a2"
+          "bytes": 6902,
+          "sha256": "04d29888bc68d8e51711dd7c6a01b7b7a8869101191d94ba01069a87dbdf0d5c"
+        },
+        {
+          "width": 480,
+          "height": 320,
+          "bytes": 11952,
+          "sha256": "b5a19a98360fe746ac63ee0e2aa336c9369a83f949ec52fc8f038d55835a0f31"
         },
         {
           "width": 640,
           "height": 427,
-          "bytes": 23006,
-          "sha256": "834404af535420a9c00d0b38e1e5db8560b0da988508784f23aafbd6ffb57860"
+          "bytes": 17950,
+          "sha256": "9944a43bbe8afbd2dceae91bb0dff99a5f0810df2aad5e1c4d71338ded5cea7a"
         },
         {
-          "width": 960,
-          "height": 640,
-          "bytes": 43700,
-          "sha256": "2da5c66aa16b5d563e3a839b8365f8ada43082ec6bed05e4980080c7da7cef56"
+          "width": 800,
+          "height": 533,
+          "bytes": 24776,
+          "sha256": "93ed74089b27e7632fa80f6f639e5727c0a3709d96c4d9eecf10a211453aa33d"
+        },
+        {
+          "width": 1024,
+          "height": 683,
+          "bytes": 36146,
+          "sha256": "f4367febdce6a9632ffa7f046d82d65130e21dfe9920601a61145fba85f4ff80"
         },
         {
           "width": 1600,
           "height": 1066,
-          "bytes": 101494,
-          "sha256": "c60f8b18924e2550e4014be1f101e75b3307bc3c0e38cb7a9c7bed9ec466818e"
+          "bytes": 73258,
+          "sha256": "ed8d228116f0c2efcd982db9a8edfd006790281aa21d8a4baba4b2596435a39d"
         }
       ]
     },
     {
       "view": "dorsal",
-      "path": "specimens/SPEC-0010/dorsal-4e08ae646a4b",
+      "path": "specimens/SPEC-0010/dorsal-203fb3590862",
       "width": 3200,
       "height": 2133,
       "bytes": 324772,
@@ -164,32 +200,44 @@
         {
           "width": 320,
           "height": 213,
-          "bytes": 6520,
-          "sha256": "b039b714caa9d2a411d9e240954e84095f6b0910b4c62a3bd831267de8a24944"
+          "bytes": 5486,
+          "sha256": "1ad31581f0f3202d7c4b4aafdd0c38e922a4e8818a070b7793045c666e6f7f92"
+        },
+        {
+          "width": 480,
+          "height": 320,
+          "bytes": 9084,
+          "sha256": "6f27586b72aef2bb71e2e97fe24a4b756dc2e730e4c04c74a4f885223b283914"
         },
         {
           "width": 640,
           "height": 427,
-          "bytes": 16322,
-          "sha256": "6fb3e455d169d235a446a5f1d9c124c40eb4f9888eae7a6d7075e9952db5406d"
+          "bytes": 13156,
+          "sha256": "4dedcea86029b6c6dc82d8b7b6531a5250e44dab2627aa0daae71e5fb8f8fe9a"
         },
         {
-          "width": 960,
-          "height": 640,
-          "bytes": 30236,
-          "sha256": "16ac59851035b94c115c9da0c0dd477e0828e71e86a228d21bc583b1a6aaf216"
+          "width": 800,
+          "height": 533,
+          "bytes": 17950,
+          "sha256": "6fe566b50f730c1b4384d2340a5ab3327a154abdd2d8f9459439ff99746ecf8b"
+        },
+        {
+          "width": 1024,
+          "height": 683,
+          "bytes": 26022,
+          "sha256": "d0a673fe8ea38fefa53c339bd45dde4206596441cd246ec257b1c4d1ee233007"
         },
         {
           "width": 1600,
           "height": 1066,
-          "bytes": 71828,
-          "sha256": "1515e4b36c897c10facaafbf19024994f68a1c89dcbd5b5e303323bf26be26c8"
+          "bytes": 53262,
+          "sha256": "46b67c6c22345e7ce7fde916eeacf2f72542ea2abdb1686272ede95afb1990d4"
         }
       ]
     },
     {
       "view": "ventral",
-      "path": "specimens/SPEC-0010/ventral-1736ed1aa31c",
+      "path": "specimens/SPEC-0010/ventral-4e80c229a302",
       "width": 3200,
       "height": 2133,
       "bytes": 255710,
@@ -210,32 +258,44 @@
         {
           "width": 320,
           "height": 213,
-          "bytes": 7352,
-          "sha256": "9a1f89096528984c60ec884bd679d407165d7f634a0418ce25ad77de2dd536e1"
+          "bytes": 6224,
+          "sha256": "10d5ea93e2905c20b7c89f3ff56ac99555cb517d319a9951d3e7aa47f927bb6f"
+        },
+        {
+          "width": 480,
+          "height": 320,
+          "bytes": 10494,
+          "sha256": "fafa23b8298d3834485baaaf9b86d03c3d4fb59828100975f22b8dfdf8551aa1"
         },
         {
           "width": 640,
           "height": 427,
-          "bytes": 18770,
-          "sha256": "2dfc18cbef6c34c58f561198293c20dae6628eb6c9ace5a1a6ae49b54b55739f"
+          "bytes": 15096,
+          "sha256": "937f901822a584c7dba2dcfa961bd8338157babaaad711a246c61c93cde2a883"
         },
         {
-          "width": 960,
-          "height": 640,
-          "bytes": 33300,
-          "sha256": "56bb4463d893997f0f3c13ab8d012589c83fe1c20c2667dbc203d5af0a9c5120"
+          "width": 800,
+          "height": 533,
+          "bytes": 20444,
+          "sha256": "2dcd5c29a0964963d6a65547689fe912b007191fb556754839156540945b1299"
+        },
+        {
+          "width": 1024,
+          "height": 683,
+          "bytes": 29030,
+          "sha256": "2a6432587c0f2364d278a03a4c1c28858b31c7c4b19a8855431a38f6e55f6583"
         },
         {
           "width": 1600,
           "height": 1066,
-          "bytes": 71400,
-          "sha256": "c02e73859c5ec4df7f866a865e0377f065be689526023a42a51c68e20aeb7245"
+          "bytes": 55744,
+          "sha256": "b7fab63978049cd6bc688c9663401a3506e0fb35937ddbb93a0deccd593b6eb4"
         }
       ]
     },
     {
       "view": "mandible-dorsal",
-      "path": "specimens/SPEC-0010/mandible-dorsal-3d441c05c7fe",
+      "path": "specimens/SPEC-0010/mandible-dorsal-d9b93513e196",
       "width": 3200,
       "height": 2133,
       "bytes": 194686,
@@ -256,26 +316,38 @@
         {
           "width": 320,
           "height": 213,
-          "bytes": 6340,
-          "sha256": "242989cfcfd9802235d20a6f7574373f09ca6b44046f9292ad05c1d98e0f4562"
+          "bytes": 5424,
+          "sha256": "81cd4d330bd26c2a73c89ec982eea04b79f8dd548c8a6c13d4629d92ef263d50"
+        },
+        {
+          "width": 480,
+          "height": 320,
+          "bytes": 9120,
+          "sha256": "faf077ae1697b98106a28166aea761aaa806d8ccb0ff39b48363b60c80782e5a"
         },
         {
           "width": 640,
           "height": 427,
-          "bytes": 15478,
-          "sha256": "927b959dd7954fbdda2854a593b2721378cb1b67fc846ca547004e9b4df2d285"
+          "bytes": 12890,
+          "sha256": "93bc3dd3227a054491c33c93f0c5d78d6f0fb1e404e7ea1de53e7607b1779c16"
         },
         {
-          "width": 960,
-          "height": 640,
-          "bytes": 27158,
-          "sha256": "07d03c8b50e280bd4269f442fcbb8a10ac4deb0f17e743beb1612fb14e809e7a"
+          "width": 800,
+          "height": 533,
+          "bytes": 17916,
+          "sha256": "c754f87eab524858449d02efb90daab0eedf5d7c4ab2432db0a72c00730247f9"
+        },
+        {
+          "width": 1024,
+          "height": 683,
+          "bytes": 25588,
+          "sha256": "302d1d0073c3420e4e20cd4a33f63bb0b0301465caa9bde2b8f6b34d473263d2"
         },
         {
           "width": 1600,
           "height": 1066,
-          "bytes": 58174,
-          "sha256": "f2d683deb540f6ffb9d1c39cafb54a7300a763cc0c0dec8c2e97c7dc523c976d"
+          "bytes": 47392,
+          "sha256": "09b44ab4f356f6936c400dec06711ea6f8ed08c70a81aa0a29878d15fb25f986"
         }
       ]
     }

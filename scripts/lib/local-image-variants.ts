@@ -3,7 +3,11 @@ import path from "node:path";
 
 import sharp from "sharp";
 
-import { imageLoaderSizes, localVariantPrefix } from "../../src/config/photos";
+import {
+  imageLoaderSizes,
+  localVariantPrefix,
+  photoVariantQuality,
+} from "../../src/config/photos";
 import { fromRepositoryRoot } from "./paths";
 
 /**
@@ -61,7 +65,11 @@ export async function writeLocalImageVariants(): Promise<{
       } else {
         await sharp(source, { failOn: "error" })
           .resize({ width })
-          .webp({ quality: 90, alphaQuality: 100, smartSubsample: true })
+          .webp({
+            quality: photoVariantQuality,
+            alphaQuality: 100,
+            smartSubsample: true,
+          })
           .toFile(target);
       }
       written += 1;

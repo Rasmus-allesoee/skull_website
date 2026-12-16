@@ -12,15 +12,18 @@
 
 ## Gate 6: photo delivery without runtime transformations (2026-12-16)
 
-On `agent/gate6-media-delivery`, built from the redesigns ([ADR 0021](decisions/0021-specimen-photos-on-a-free-static-host.md), architecture section 12.0, plan Gate 6).
+On `agent/gate6-media-delivery`, pull request #62 (draft), built from the redesigns, which merged as #61 ([ADR 0021](decisions/0021-specimen-photos-on-a-free-static-host.md), architecture section 12.0, plan Gate 6).
 
-- **Built and committed (`ec2a086`):** fixed WebP variants (320, 640, 960, 1,600 px) beside each master; `content/media-files/` records that the build reads instead of image files; a custom `next/image` loader and build-time variants under `/_img/` for the site's own images; `pnpm media:publish` / `media:verify`; package ingest, hosted publication and the review repository's publish workflow route photos to the host; Compare loads photos with CORS; every page policy allows the photo host.
-- **Services, with the owner's approval:** the private archive repository `Rasmus-allesoee/skull-collection-media` and the static-assets-only Worker `skull-collection-media` (`https://skull-collection-media.skull-collection.workers.dev`) on the free Cloudflare account (setup record, "Photo host and archive").
-- **Migration:** all 116 photos of the 20 specimens prepared in 3 min 19 s (580 files, 42 MB: 27.7 MB masters, 14.6 MB variants), pushed to the archive, deployed (version `b792f3f0-e998-4b0f-9332-30a8e7530ddc`) and verified byte for byte on the host with type, CORS, immutable caching and real 404s. Seven masters stay as test fixtures under `tests/fixtures/photos/`.
-- **Checks:** formatting, lint, `validate:media` (116 photos from records), content validation, the invalid fixtures, TypeScript and the unit tests (the two that read committed photos now read the fixtures) passed. A production build wrote 160 local variants. On it, Home, the Species catalog, a specimen page, Compare, bird measurements, the preparation guide, the map and the submission form's taxon picker loaded every image with none broken, no `/_next/image` request and no CSP error. Compare's PNG export produced a 2,775 × 1,382 image with both skulls drawn from the hosted photo.
-- **Bytes:** the variants match Vercel's own WebP at the same width and quality (27.0 KB against 26.5 KB at 640 px). Vercel served AVIF to browsers that accept it at about half that; ADR 0021 records why the static host serves WebP only.
-- **Waiting for the owner (after merge):** a Cloudflare API token limited to Workers Scripts: Edit, stored as `CLOUDFLARE_API_TOKEN` in the production review repository, and the publisher GitHub App given access to `skull-collection-media` (GitHub asks for the owner's passkey). Until then a new submission's photos are published from the owner's Mac with `pnpm media:publish`.
-- **Next:** preview comparison against the redesign's preview, then the pull request; after merge, `pnpm submissions:sync-intake --target production`.
+- **Built:** a master plus WebP variants 320, 480, 640, 800, 1,024 and 1,600 px wide (quality 85) per photo, in folders named after the master's SHA-256 and the variant settings. `content/media-files/` records replace image files in the build. A custom `next/image` loader serves them, with build-time variants under `/_img/` for the site's own images. `pnpm media:publish` and `media:verify`. Ingest and the review repository's publish workflow route photos to the host, and Compare loads photos with CORS.
+- **Services (owner's approval):** private archive repository `Rasmus-allesoee/skull-collection-media` and static-assets-only Worker `skull-collection-media` on the free Cloudflare account.
+- **Migration:** all 116 photos (812 files) published, deployed as version `f33b6a7b-1c6d-4656-b7ff-c22d002f84ba`, and verified byte for byte with type, CORS, immutable caching and real 404s.
+- **Checks:** formatting, lint, `validate:media`, the fixtures, TypeScript and the unit tests passed. An earlier production build with the first variant ladder showed every image loading, no `/_next/image` request and no CSP error on all page types. Compare's PNG export worked.
+- **Bytes:** with the first ladder (WebP quality 90, 320/640/960/1,600), image bytes were 524 → 523 KiB on a specimen page, 303 → 574 KiB on the Species catalog and 226 → 434 KiB on Home, against the redesign preview's AVIF. The finer ladder at quality 85 was chosen to close that gap (SSIM 0.977 against AVIF's 0.974 at 640 px), but it is **not yet re-measured** on a preview, and Lighthouse was not run (it would need a download).
+- **Not done:**
+  - re-measure page bytes on #62's preview;
+  - mark #62 ready and merge it (owner's go-ahead);
+  - after merge, `pnpm submissions:sync-intake --target production`;
+  - owner: a Cloudflare API token (Workers Scripts: Edit) stored as `CLOUDFLARE_API_TOKEN` in the production review repository, and the publisher GitHub App given access to `skull-collection-media` (needs the owner's passkey). Until then a new submission's photos are published from the owner's Mac with `pnpm media:publish`.
 
 ## Submission form feedback (2026-12-16)
 

@@ -618,7 +618,7 @@ The 31 source specimens that Phase 6 deferred for lack of reviewed media are the
 | Repository automation | Two GitHub Apps, each with minimal permissions: one lets the website start processing in the review repositories; one lets the review repository open pull requests on the public repository | Free | — |
 | Bot protection | Cloudflare Turnstile | Free | — |
 | Email | P3 | Free | Sending pauses; status pages still work |
-| Media delivery (Gate 6) | A static-assets-only Worker, `skull-collection-media`, on the free Cloudflare account that serves the 3D models, plus the private archive repository `skull-collection-media` (ADR 0021) | Workers Free | 20,000 files per Worker version, about 650 specimens; publication stops at 19,000 and the next host is a new Worker |
+| Media delivery (Gate 6) | A static-assets-only Worker, `skull-collection-media`, on the free Cloudflare account that serves the 3D models, plus the private archive repository `skull-collection-media` (ADR 0021) | Workers Free | 20,000 files per Worker version, about 470 specimens; publication stops at 19,000 and the next host is a new Worker |
 
 ### 9.2 Capacity and the circuit breaker
 
@@ -858,7 +858,7 @@ Each gate ends with verified evidence and a local commit, following AGENTS.md §
 - Responsive variants, custom loader, media host, private archive, migration of the 104 existing photos, verification, rollback paths. New ADR.
 - **Acceptance:** zero runtime image transformations in production; visual parity of cards, galleries, Home, comparison and its PNG export; Lighthouse budgets unchanged.
 - **Built 2026-12-16 ([ADR 0021](../decisions/0021-specimen-photos-on-a-free-static-host.md), architecture section 12.0), at the owner's request:**
-  - Each photo is published as its master plus WebP variants 320, 640, 960 and 1,600 px wide (quality 90, alpha 100), in an immutable folder named after the master's SHA-256, on a new static-assets-only Worker, `skull-collection-media`, on the owner's free Cloudflare account. The 3D host stays separate, so each keeps its own 20,000-file budget.
+  - Each photo is published as its master plus WebP variants 320, 480, 640, 800, 1,024 and 1,600 px wide (quality 85, alpha 100), in an immutable folder named after the master's SHA-256 and the variant settings, on a new static-assets-only Worker, `skull-collection-media`, on the owner's free Cloudflare account. The 3D host stays separate, so each keeps its own 20,000-file budget.
   - `content/media-files/{SPEC-ID}.json` records what was published; the build reads it instead of image files.
   - A custom `next/image` loader asks only for widths that exist. The site's own images get build-time variants under `/_img/`, so they need no transformations either.
   - The private archive repository `Rasmus-allesoee/skull-collection-media` holds exactly what the host serves. `pnpm media:publish` pushes it, deploys the host and verifies every file before a page can refer to it. The review repository's publish workflow does the same before it opens the public pull request; the test repository runs it as a dry run.

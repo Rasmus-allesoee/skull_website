@@ -39,6 +39,7 @@ import type {
 } from "../../src/domain/content/photoFiles";
 import { expectedVariantWidths } from "../../src/domain/content/photoFiles";
 import { fromRepositoryRoot } from "./paths";
+import { photoFolderName } from "./photo-folder";
 import { loadCanonicalRecords } from "./records";
 
 const alphaThreshold = 8;
@@ -351,12 +352,12 @@ function assetFromPhotoFile(
     problems.push("the master exceeds the 5 MB per-photo budget");
   }
   if (
-    !photo.path.startsWith(`specimens/${record.specimen_id}/${photo.view}-`)
+    photo.path !==
+    `specimens/${record.specimen_id}/${photoFolderName(photo.view, photo.sha256)}`
   ) {
-    problems.push(`its folder ${photo.path} does not belong to this view`);
-  }
-  if (!photo.path.endsWith(`-${photo.sha256.slice(0, 12)}`)) {
-    problems.push("its folder is not named after the master's SHA-256");
+    problems.push(
+      "its folder is not named after its view, the master's SHA-256 and the current variant settings",
+    );
   }
   const bounds = photo.subject_bounds;
   if (

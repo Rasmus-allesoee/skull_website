@@ -21,7 +21,7 @@ export const siteConfig = {
   // (ADR 0021). Published paths never change; site.test.ts checks it is a
   // recorded file.
   defaultOgImage:
-    "https://skull-collection-media.skull-collection.workers.dev/specimens/SPEC-0001/lateral-5c53a02cc0bb/1600.webp",
+    "https://skull-collection-media.skull-collection.workers.dev/specimens/SPEC-0001/lateral-fd2598ea0db2/1600.webp",
   contactEmail: "rasmus.allesoee@gmail.com",
   navigation: [
     { label: "Home", href: "/" },

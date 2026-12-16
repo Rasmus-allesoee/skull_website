@@ -23,6 +23,9 @@ describe("image loader (ADR 0021)", () => {
     expect(imageLoader({ src: master, width: 1600, quality: 90 })).toBe(
       `${host}/specimens/SPEC-0001/lateral-5c53a02cc0bb/1600.webp`,
     );
+    expect(imageLoader({ src: master, width: 800 })).toBe(
+      `${host}/specimens/SPEC-0001/lateral-5c53a02cc0bb/800.webp`,
+    );
     expect(imageLoader({ src: master, width: 3200 })).toBe(master);
     // A portrait master 2,133 px wide has variants up to 1,600 px.
     expect(imageLoader({ src: portrait, width: 1600 })).toBe(
