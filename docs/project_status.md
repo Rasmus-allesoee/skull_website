@@ -1,6 +1,6 @@
 # Project status
 
-**Snapshot date:** 2026-12-15 (v1.2.0 released; bird measurements on `agent/bird-measurements`; specimen submission system on `main` with production intake open to the owner only; Gates 0–5 complete and closed; Gate 6 is next and not started)
+**Snapshot date:** 2026-12-16 (v1.2.0 released; bird measurements on `agent/bird-measurements`; specimen submission system on `main` with production intake open to the owner only; Gates 0–5 complete and closed; Gate 6 is next and not started)
 
 **Current phase:** v1.2.0 is released from `main`. It adds the specimen 3D viewer, the `/3d` catalog and five published scans, the compact live filter panel, in-place photograph zoom, the catalog refinements, the Dependabot updates and the WCAG 2.5.3 label-in-name fixes.
 
@@ -9,6 +9,13 @@
 **Catalog branch:** The local Compare, Species and 3D catalog work on `agent/species-catalog-redesign` includes the bird measurement commits through the owner-approved local merge `477ef94`. The original bird branch remains at `c0022bc`. See the [Compare redesign](#compare-redesign-2026-12-15) and [catalog checkpoints](#species-catalog-redesign-2026-12-13).
 
 **Next action:** Gate 5 of the [specimen submission plan](plans/specimen-submission-system.md) is complete (2026-12-11): the owner's production submission `SUB-F1X82VM1RW` was published as `SPEC-0020` through the whole hosted path (section 0.64). Production intake stays open to the owner only (`SUBMISSIONS_OPEN=owner`), so the owner can add the collection's own specimens through the form; opening it to everyone is Gate 8, after Gate 6 (media delivery off the image-transformation cap) and Gate 7 (the `/contribute` page and its header link, guides, privacy notice and contributor terms). **Gate 6 is the next job and is not started** (owner, 2026-12-12); start it only when the owner asks. Follow-ups: the 20 Dependabot alerts from Gate 5's own dependencies, which the owner deferred until Gate 5 was done (section 0.63); and, before the 31st published specimen, how Home's field shows them all, since its three arrangements of ten cover only 30 (`src/data/home.ts`). Still open: real-phone timing of the photo checker (plan limit 15 s a photo) and real-phone GPU evidence for the 3D viewer (3D plan section 17.13). The documentation restructure stays queued until every submission gate is done.
+
+## Map redesign (2026-12-16)
+
+- Committed locally on `agent/map-redesign`, based on the owner-selected catalog and Compare checkpoint `95530e7`. The catalog, bird and main branches are unchanged.
+- Places searches recorded countries and localities with live counts. Class silhouettes, segmented clusters and group zoom support geographic browsing. The optional In view list updates after movement. Record links and map focus are separate targets, with a swipeable strip on narrow screens. Selected pins share the catalog card with location, precision, Compare and eligible 3D links.
+- Verification on Node 24.18.0 and pnpm 11.21.0 included nine passing focused unit tests, TypeScript, scoped ESLint and Prettier, and the frozen reference build (111 pages). All 26 Chromium Map journeys passed across the initial run and a ten-test rerun after fixing landscape height, heading order, accessible naming and provider readiness checks. This includes axe, cluster keyboard access and zoom, the swipe strip, place filtering, map movement, deep links, and fallback access without JavaScript, WebGL or tiles.
+- The live build generated 112 pages with all 20 public points and the four existing optional frontal-view warnings. Next step is owner review of `/map`. No push, main merge or deployment.
 
 ## 0.69 Bird measurement diagrams (2026-12-13)
 

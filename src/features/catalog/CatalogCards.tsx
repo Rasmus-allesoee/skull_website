@@ -280,10 +280,12 @@ function formatRange([minimum, maximum]: [number, number]): string {
 
 export function SpecimenCard({
   card,
+  children,
   photography,
   modelsOnly = false,
 }: {
   card: SpecimenCardRecord;
+  children?: React.ReactNode;
   photography?: CatalogPhotography;
   modelsOnly?: boolean;
 }) {
@@ -322,6 +324,7 @@ export function SpecimenCard({
               </span>
             ) : null}
           </p>
+          {children}
           <SpecimenCardFacts specimen={card.specimen} />
         </div>
       </Link>

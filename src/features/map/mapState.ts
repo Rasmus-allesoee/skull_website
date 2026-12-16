@@ -1,3 +1,4 @@
+import { isCountryCode } from "@/domain/vocabulary/countries";
 import {
   defaultCatalogState,
   normalizeCatalogState,
@@ -9,6 +10,8 @@ import {
 import { defaultMapStyle, isMapStyleKey, type MapStyleKey } from "./provider";
 
 export interface MapState extends CatalogState {
+  country: string | null;
+  locality: string | null;
   selectedSpecimenId: string | null;
   style: MapStyleKey;
   showUncertainty: boolean;
@@ -18,6 +21,8 @@ export const defaultMapState: MapState = {
   ...defaultCatalogState,
   mode: "specimens",
   sort: "common-name",
+  country: null,
+  locality: null,
   selectedSpecimenId: null,
   style: defaultMapStyle,
   showUncertainty: false,
@@ -30,6 +35,8 @@ export function parseMapState(search: string): MapState {
   const style = parameters.get("style");
   return normalizeMapState({
     ...catalog,
+    country: parameters.get("country")?.toUpperCase() ?? null,
+    locality: parameters.get("locality"),
     mode: "specimens",
     sort: "common-name",
     direction: "ascending",
@@ -49,6 +56,9 @@ export function normalizeMapState(state: MapState): MapState {
   });
   return {
     ...catalog,
+    country:
+      state.country && isCountryCode(state.country) ? state.country : null,
+    locality: state.locality?.trim() || null,
     cardSize: defaultCatalogState.cardSize,
     photoView: defaultCatalogState.photoView,
     selectedSpecimenId:
@@ -70,6 +80,8 @@ export function serializeMapState(state: MapState): string {
       direction: "ascending",
     }),
   );
+  if (normalized.country) parameters.set("country", normalized.country);
+  if (normalized.locality) parameters.set("locality", normalized.locality);
   if (normalized.selectedSpecimenId) {
     parameters.set("specimen", normalized.selectedSpecimenId);
   }

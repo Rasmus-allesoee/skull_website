@@ -1,14 +1,6 @@
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type TouchEvent,
-  type WheelEvent,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import * as maplibregl from "maplibre-gl";
 import type {
@@ -32,12 +24,16 @@ import type {
   MapRecord,
 } from "@/domain/map/types";
 
+import { markerImage } from "./ClassMarker";
+import type { SpecimenCardRecord } from "@/domain/catalog/queries";
 import { ClusterMapPopup, IndividualMapPopup } from "./MapPopup";
 import { getMapStyle, type MapStyleKey } from "./provider";
 
 maplibregl.setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
 
 export interface MapCanvasProps {
+  cards: Map<string, SpecimenCardRecord>;
+  onVisible: (ids: Set<string> | null) => void;
   records: MapRecord[];
   selectedSpecimenId: string | null;
   styleKey: MapStyleKey;
@@ -62,6 +58,8 @@ type PopupState =
 interface AccessibleCluster {
   id: number;
   count: number;
+  birds: number;
+  mammals: number;
   longitude: number;
   latitude: number;
   x: number;
@@ -91,10 +89,6 @@ const mapClusterRadius = 24;
 const mapClusterMaxZoom = 16;
 const defaultMapCenter: [number, number] = [9.2, 56.05];
 const defaultMapZoom = 6.1;
-// Normalize the visible alpha bounds of the reviewed assets; the bird profile
-// is shorter inside its transparent square than the front-facing mammal head.
-const mammalIconSize = 0.56;
-const birdIconSize = 0.675;
 const pointLayerIds = [
   mammalLayerId,
   birdLayerId,
@@ -103,6 +97,8 @@ const pointLayerIds = [
 ];
 
 export function MapCanvas({
+  cards,
+  onVisible,
   records,
   selectedSpecimenId,
   styleKey,
@@ -130,10 +126,6 @@ export function MapCanvas({
   const [providerError, setProviderError] = useState<string | null>(null);
   const [retryKey, setRetryKey] = useState(0);
   const [popup, setPopup] = useState<PopupState>(null);
-  const [popupPixel, setPopupPixel] = useState({
-    x: 0,
-    y: 0,
-  });
   const [accessibleClusters, setAccessibleClusters] = useState<
     AccessibleCluster[]
   >([]);
@@ -153,35 +145,6 @@ export function MapCanvas({
   useEffect(() => {
     popupRef.current = popup;
   }, [popup]);
-
-  useEffect(() => {
-    const frame = frameRef.current;
-    if (!frame) return;
-    const containPopupWheel = (event: globalThis.WheelEvent) => {
-      if (!isPopupInteractionTarget(event.target)) return;
-      if (isClusterListTarget(event.target)) return;
-      event.preventDefault();
-      event.stopPropagation();
-    };
-    const containPopupTouch = (event: globalThis.TouchEvent) => {
-      if (!isPopupInteractionTarget(event.target)) return;
-      if (isClusterListTarget(event.target)) return;
-      event.preventDefault();
-      event.stopPropagation();
-    };
-    frame.addEventListener("wheel", containPopupWheel, {
-      capture: true,
-      passive: false,
-    });
-    frame.addEventListener("touchmove", containPopupTouch, {
-      capture: true,
-      passive: false,
-    });
-    return () => {
-      frame.removeEventListener("wheel", containPopupWheel, true);
-      frame.removeEventListener("touchmove", containPopupTouch, true);
-    };
-  }, []);
 
   const mappedRecords = useMemo(
     () => records.filter(isMappedRecord),
@@ -204,6 +167,7 @@ export function MapCanvas({
         .join("|"),
     [records],
   );
+  const lastReset = useRef(0);
   const recordSignatureRef = useRef(recordSignature);
   useEffect(() => {
     recordSignatureRef.current = recordSignature;
@@ -218,12 +182,18 @@ export function MapCanvas({
   const updatePopupPosition = useCallback(() => {
     const map = mapRef.current;
     const currentPopup = popupRef.current;
-    if (!map || !currentPopup) return;
+    if (!map || !currentPopup || map.getContainer().clientWidth < 580) return;
     const point = map.project([currentPopup.longitude, currentPopup.latitude]);
-    setPopupPixel({
-      x: point.x,
-      y: point.y,
-    });
+    const anchor = popupAnchorRef.current;
+    if (!anchor) return;
+    const { clientWidth, clientHeight } = map.getContainer();
+    const { offsetWidth: width, offsetHeight: height } = anchor;
+    const x = point.x >= width + 38 ? point.x - width - 30 : point.x + 30;
+    anchor.style.left =
+      Math.max(8, Math.min(x, clientWidth - width - 8)) + "px";
+    anchor.style.top =
+      Math.max(8, Math.min(point.y - height / 2, clientHeight - height - 30)) +
+      "px";
   }, []);
 
   const updateMapView = useCallback(() => {
@@ -273,19 +243,6 @@ export function MapCanvas({
     restorePopupFocus();
   }, [fitOnPopupClose, onClearSelection, restorePopupFocus]);
 
-  const handlePopupWheel = useCallback((event: WheelEvent<HTMLDivElement>) => {
-    event.stopPropagation();
-    if (!isClusterListTarget(event.target)) event.preventDefault();
-  }, []);
-
-  const handlePopupTouchMove = useCallback(
-    (event: TouchEvent<HTMLDivElement>) => {
-      event.stopPropagation();
-      if (!isClusterListTarget(event.target)) event.preventDefault();
-    },
-    [],
-  );
-
   const openCluster = useCallback(
     (
       clusterId: number,
@@ -296,24 +253,36 @@ export function MapCanvas({
       const map = mapRef.current;
       const source = map?.getSource(pointSourceId) as GeoJSONSource | undefined;
       if (!source) return;
-      void source.getClusterLeaves(clusterId, pointCount, 0).then((leaves) => {
-        const ids = leaves.map((leaf) => String(leaf.properties?.specimenId));
-        const clusterRecords = ids.flatMap((id) => {
-          const record = recordsRef.current.find(
-            (candidate) => candidate.specimenId === id,
+      const signature = recordSignatureRef.current;
+      void source
+        .getClusterLeaves(clusterId, pointCount, 0)
+        .then((leaves) => {
+          if (signature !== recordSignatureRef.current) return;
+          const ids = leaves.map((leaf) => String(leaf.properties?.specimenId));
+          const clusterRecords = ids.flatMap((id) => {
+            const record = recordsRef.current.find(
+              (candidate) => candidate.specimenId === id,
+            );
+            return record ? [record] : [];
+          });
+          if (map !== mapRef.current || clusterRecords.length !== pointCount)
+            return;
+          setPopup({
+            kind: "cluster",
+            records: clusterRecords,
+            longitude,
+            latitude,
+          });
+          onStatusRef.current(
+            `${clusterRecords.length} specimens are available in the selected map cluster.`,
           );
-          return record ? [record] : [];
+        })
+        .catch(() => {
+          if (map === mapRef.current)
+            onStatusRef.current(
+              "The cluster changed. Select it again to see its specimens.",
+            );
         });
-        setPopup({
-          kind: "cluster",
-          records: clusterRecords,
-          longitude,
-          latitude,
-        });
-        onStatusRef.current(
-          `${clusterRecords.length} specimens are available in the selected map cluster.`,
-        );
-      });
     },
     [],
   );
@@ -325,7 +294,7 @@ export function MapCanvas({
     let disposed = false;
     let map: MapLibreMap | null = null;
     let failTimer: number | null = null;
-    let clusterRefreshTimer: number | null = null;
+
     setReady(false);
     setProviderError(null);
     setCanvasContainer(null);
@@ -365,6 +334,10 @@ export function MapCanvas({
       instance.addControl(
         new maplibregl.NavigationControl({ showCompass: false }),
         "top-left",
+      );
+      instance.addControl(
+        new maplibregl.ScaleControl({ maxWidth: 96, unit: "metric" }),
+        "bottom-right",
       );
       instance.addControl(
         new maplibregl.AttributionControl({ compact: false }),
@@ -422,11 +395,12 @@ export function MapCanvas({
       instance.on("move", updateMapView);
       instance.on("resize", updateMapView);
       const updateClusters = () => {
+        if (instance.isMoving() || mapRef.current !== instance) return;
         const clusters = renderedClusters(instance);
         const signature = clusters
           .map(
             (cluster) =>
-              `${cluster.id}:${cluster.count}:${cluster.x}:${cluster.y}`,
+              `${cluster.id}:${cluster.count}:${cluster.birds}:${cluster.mammals}:${cluster.x}:${cluster.y}`,
           )
           .join("|");
         if (signature === accessibleClusterSignatureRef.current) return;
@@ -442,7 +416,6 @@ export function MapCanvas({
       instance.on("sourcedata", updateClusters);
       instance.on("movestart", clearClusters);
       instance.on("moveend", updateClusters);
-      clusterRefreshTimer = window.setInterval(updateClusters, 250);
     };
 
     const resizeObserver = new ResizeObserver(() => {
@@ -452,7 +425,16 @@ export function MapCanvas({
         return;
       }
       const bounds = container.getBoundingClientRect();
-      if (bounds.width > 0 && bounds.height > 0) map.resize();
+      if (bounds.width > 0 && bounds.height > 0) {
+        map.resize();
+        const active = popupRef.current;
+        if (active?.kind === "record")
+          map.easeTo({
+            center: [active.longitude, active.latitude],
+            offset: popupOffset(container),
+            duration: 0,
+          });
+      }
     });
     resizeObserver.observe(container);
     initializeMap();
@@ -461,8 +443,7 @@ export function MapCanvas({
       disposed = true;
       resizeObserver.disconnect();
       if (failTimer !== null) window.clearTimeout(failTimer);
-      if (clusterRefreshTimer !== null)
-        window.clearInterval(clusterRefreshTimer);
+
       map?.remove();
       mapRef.current = null;
       setCanvasContainer(null);
@@ -483,9 +464,38 @@ export function MapCanvas({
       return;
     const source = map.getSource(pointSourceId) as GeoJSONSource | undefined;
     source?.setData(buildPointCollection(records));
+    setPopup((current) => (current?.kind === "cluster" ? null : current));
     fitRecords(map, records, prefersReducedMotion());
     appliedRecordSignatureRef.current = recordSignature;
   }, [ready, recordSignature, records]);
+
+  // Project once after a gesture, including points grouped in clusters.
+  // This list never feeds into the source or changes the camera.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map) return;
+    const update = () => {
+      const { clientWidth, clientHeight } = map.getContainer();
+      const ids = new Set<string>();
+      for (const record of mappedRecords) {
+        const { x, y } = map.project([
+          record.plotLongitude,
+          record.plotLatitude,
+        ]);
+        if (x >= 0 && x <= clientWidth && y >= 0 && y <= clientHeight)
+          ids.add(record.specimenId);
+      }
+      onVisible(ids);
+    };
+    update();
+    map.on("moveend", update);
+    map.on("resize", update);
+    return () => {
+      map.off("moveend", update);
+      map.off("resize", update);
+      onVisible(null);
+    };
+  }, [mappedRecords, onVisible, ready]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -529,7 +539,7 @@ export function MapCanvas({
           center: [record.plotLongitude, record.plotLatitude],
           zoom: Math.max(map.getZoom(), 12.25),
           duration: prefersReducedMotion() ? 0 : 550,
-          padding: popupCameraPadding(containerRef.current),
+          offset: popupOffset(map.getContainer()),
         });
       }
     }, 0);
@@ -538,38 +548,21 @@ export function MapCanvas({
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !ready || resetToken === 0) return;
+    if (!map || !ready || resetToken === lastReset.current) return;
+    lastReset.current = resetToken;
+    setPopup(null);
     fitRecords(map, recordsRef.current, prefersReducedMotion());
     onStatusRef.current("Map view reset to the current mapped results.");
   }, [ready, resetToken]);
 
-  useEffect(() => updatePopupPosition(), [popup, updatePopupPosition]);
-
   useEffect(() => {
     const anchor = popupAnchorRef.current;
-    const frame = frameRef.current;
-    if (!popup || !anchor || !frame) return;
-    const frameBox = frame.getBoundingClientRect();
-    const popupBox = anchor.getBoundingClientRect();
-    const edgePadding = 8;
-    let shiftX = 0;
-    let shiftY = 0;
-    if (popupBox.left < frameBox.left + edgePadding) {
-      shiftX = frameBox.left + edgePadding - popupBox.left;
-    } else if (popupBox.right > frameBox.right - edgePadding) {
-      shiftX = frameBox.right - edgePadding - popupBox.right;
-    }
-    if (popupBox.top < frameBox.top + edgePadding) {
-      shiftY = frameBox.top + edgePadding - popupBox.top;
-    } else if (popupBox.bottom > frameBox.bottom - edgePadding) {
-      shiftY = frameBox.bottom - edgePadding - popupBox.bottom;
-    }
-    if (shiftX === 0 && shiftY === 0) return;
-    setPopupPixel((current) => ({
-      x: current.x + shiftX,
-      y: current.y + shiftY,
-    }));
-  }, [popup, popupPixel.x, popupPixel.y]);
+    if (!popup || !anchor) return;
+    updatePopupPosition();
+    const observer = new ResizeObserver(updatePopupPosition);
+    observer.observe(anchor);
+    return () => observer.disconnect();
+  }, [popup, updatePopupPosition]);
 
   useEffect(() => {
     if (!popup) return;
@@ -586,7 +579,6 @@ export function MapCanvas({
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [closeRecordPopup, popup, restorePopupFocus]);
 
-  const side = "left" as const;
   const clusterAccessibilityControls = (
     <div
       className="map-cluster-accessibility"
@@ -597,8 +589,14 @@ export function MapCanvas({
         <button
           key={cluster.id}
           type="button"
-          style={{ left: cluster.x, top: cluster.y }}
-          aria-label={`Inspect cluster of ${cluster.count} specimens`}
+          style={{
+            left: cluster.x,
+            top: cluster.y,
+            width: cluster.count < 5 ? 36 : cluster.count < 12 ? 42 : 48,
+            background: `conic-gradient(#96caba ${cluster.birds / cluster.count}turn,#e5bf7d 0 ${(cluster.birds + cluster.mammals) / cluster.count}turn,#e5dfcf 0)`,
+          }}
+          title={clusterDescription(cluster)}
+          aria-label={`Inspect cluster of ${cluster.count} specimens · ${clusterDescription(cluster)}`}
           onClick={(event) => {
             event.stopPropagation();
             rememberPopupOpener(event.currentTarget);
@@ -609,7 +607,9 @@ export function MapCanvas({
               cluster.latitude,
             );
           }}
-        />
+        >
+          <span>{cluster.count}</span>
+        </button>
       ))}
     </div>
   );
@@ -651,20 +651,24 @@ export function MapCanvas({
         </div>
       ) : null}
       {popup ? (
-        <div
-          ref={popupAnchorRef}
-          className={`map-popup-anchor is-${side}`}
-          style={{ left: popupPixel.x, top: popupPixel.y }}
-          onWheel={handlePopupWheel}
-          onTouchMove={handlePopupTouchMove}
-        >
+        <div ref={popupAnchorRef} className="map-popup-anchor">
           {popup.kind === "record" ? (
             <IndividualMapPopup
+              card={cards.get(popup.record.specimenId)!}
               record={popup.record}
               onClose={closeRecordPopup}
             />
           ) : (
             <ClusterMapPopup
+              cards={cards}
+              onZoom={() => {
+                const map = mapRef.current;
+                if (!map) return;
+                setPopup(null);
+                if (selectedSpecimenId) onClearSelection();
+                fitRecords(map, popup.records, prefersReducedMotion(), 18);
+                map.getCanvas().focus({ preventScroll: true });
+              }}
               records={popup.records}
               onSelect={(specimenId) => {
                 onSelectRef.current(specimenId);
@@ -722,13 +726,20 @@ async function addCollectionLayers(
     type: "geojson",
     data: points,
     cluster: true,
+    clusterProperties: {
+      birds: ["+", ["case", ["==", ["get", "classSlug"], "birds"], 1, 0]],
+      mammals: ["+", ["case", ["==", ["get", "classSlug"], "mammals"], 1, 0]],
+    },
     clusterMaxZoom: mapClusterMaxZoom,
     clusterRadius: mapClusterRadius,
   });
-  // Add local fallbacks synchronously so a slow image decode cannot hold the
-  // whole collection layer (and its readiness state) hostage. The reviewed
-  // WebP marker replaces each fallback when it finishes loading.
-  addClassMarkerImages(map);
+  for (const [id, slug] of [
+    ["mammal-marker", "mammals"],
+    ["bird-marker", "birds"],
+    ["other-marker", "other"],
+  ] as const) {
+    map.addImage(id, markerImage(slug), { pixelRatio: 2 });
+  }
   map.addLayer({
     id: clusterLayerId,
     type: "circle",
@@ -736,7 +747,7 @@ async function addCollectionLayers(
     filter: ["has", "point_count"],
     paint: {
       "circle-color": "#d0ad67",
-      "circle-radius": ["step", ["get", "point_count"], 18, 5, 23, 12, 29],
+      "circle-radius": ["step", ["get", "point_count"], 14, 5, 17, 12, 20],
       "circle-stroke-color": "#101311",
       "circle-stroke-width": 3,
     },
@@ -767,25 +778,15 @@ async function addCollectionLayers(
       ["==", ["get", "coordinatePrecision"], "approximate"],
     ],
     paint: {
-      "circle-radius": 14,
+      "circle-radius": 16,
       "circle-color": "rgba(0,0,0,0)",
       "circle-stroke-color": "#f4ead6",
       "circle-stroke-width": 2,
       "circle-stroke-opacity": 0.95,
     },
   });
-  map.addLayer(
-    pointLayer(
-      mammalLayerId,
-      "mammals",
-      "mammal-marker",
-      false,
-      mammalIconSize,
-    ),
-  );
-  map.addLayer(
-    pointLayer(birdLayerId, "birds", "bird-marker", false, birdIconSize),
-  );
+  map.addLayer(pointLayer(mammalLayerId, "mammals", "mammal-marker"));
+  map.addLayer(pointLayer(birdLayerId, "birds", "bird-marker"));
   map.addLayer(pointLayer(otherLayerId, "__other__", "other-marker", true));
   map.addLayer({
     id: selectedLayerId,
@@ -793,10 +794,10 @@ async function addCollectionLayers(
     source: pointSourceId,
     filter: ["==", ["get", "specimenId"], ""],
     paint: {
-      "circle-radius": 18,
+      "circle-radius": 20,
       "circle-color": "rgba(0,0,0,0)",
       "circle-stroke-color": "#ffffff",
-      "circle-stroke-width": 4,
+      "circle-stroke-width": 2.5,
     },
   });
 }
@@ -806,7 +807,6 @@ function pointLayer(
   classSlug: string,
   icon: string,
   fallback = false,
-  iconSize = mammalIconSize,
 ): SymbolLayerSpecification {
   const filter = (
     fallback
@@ -831,84 +831,11 @@ function pointLayer(
     filter,
     layout: {
       "icon-image": icon,
-      "icon-size": iconSize,
+      "icon-size": 0.78,
       "icon-allow-overlap": true,
       "icon-ignore-placement": true,
     },
   };
-}
-
-function addClassMarkerImages(map: MapLibreMap) {
-  const definitions = [
-    {
-      id: "mammal-marker",
-      path: "/media/map/mammal-marker.webp",
-      fallback: "mammal",
-    },
-    {
-      id: "bird-marker",
-      path: "/media/map/bird-marker.webp",
-      fallback: "bird",
-    },
-  ] as const;
-
-  for (const { id, path, fallback } of definitions) {
-    if (!map.hasImage(id)) {
-      map.addImage(id, markerImage(fallback), { pixelRatio: 2 });
-    }
-    void map
-      .loadImage(path)
-      .then((response) => {
-        if (map.hasImage(id)) map.updateImage(id, response.data);
-      })
-      .catch(() => {
-        // The synchronous fallback remains available when the optional
-        // reviewed marker asset cannot be decoded or fetched.
-      });
-  }
-  if (!map.hasImage("other-marker")) {
-    map.addImage("other-marker", markerImage("other"), { pixelRatio: 2 });
-  }
-}
-
-function markerImage(kind: "mammal" | "bird" | "other"): ImageData {
-  const size = 64;
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  const context = canvas.getContext("2d")!;
-  context.lineJoin = "round";
-  context.lineCap = "round";
-  context.strokeStyle = "#111411";
-  context.lineWidth = 5;
-  context.fillStyle =
-    kind === "mammal" ? "#c6a45f" : kind === "bird" ? "#77a99b" : "#d8d0c1";
-  context.beginPath();
-  if (kind === "mammal") {
-    context.moveTo(15, 25);
-    context.lineTo(18, 11);
-    context.lineTo(28, 20);
-    context.quadraticCurveTo(32, 17, 36, 20);
-    context.lineTo(46, 11);
-    context.lineTo(49, 25);
-    context.quadraticCurveTo(54, 32, 49, 43);
-    context.quadraticCurveTo(42, 54, 32, 54);
-    context.quadraticCurveTo(22, 54, 15, 43);
-    context.quadraticCurveTo(10, 32, 15, 25);
-  } else if (kind === "bird") {
-    context.moveTo(10, 31);
-    context.lineTo(26, 22);
-    context.quadraticCurveTo(42, 13, 52, 28);
-    context.quadraticCurveTo(58, 38, 48, 46);
-    context.quadraticCurveTo(34, 56, 21, 45);
-    context.closePath();
-  } else {
-    context.rect(15, 15, 34, 34);
-  }
-  context.closePath();
-  context.fill();
-  context.stroke();
-  return context.getImageData(0, 0, size, size);
 }
 
 function transparentImage(): ImageData {
@@ -1050,6 +977,8 @@ function renderedClusters(map: MapLibreMap): AccessibleCluster[] {
     clusters.set(id, {
       id,
       count,
+      birds: Number(feature.properties.birds ?? 0),
+      mammals: Number(feature.properties.mammals ?? 0),
       longitude,
       latitude,
       x: point.x,
@@ -1099,23 +1028,11 @@ function emptyPolygons(): MapPolygonFeatureCollection {
   return { type: "FeatureCollection", features: [] };
 }
 
-function isClusterListTarget(target: EventTarget | null): boolean {
-  return (
-    target instanceof Element &&
-    Boolean(target.closest(".map-cluster-popup > ul"))
-  );
-}
-
-function isPopupInteractionTarget(target: EventTarget | null): boolean {
-  return (
-    target instanceof Element && Boolean(target.closest(".map-popup-card"))
-  );
-}
-
 function fitRecords(
   map: MapLibreMap,
   records: MapRecord[],
   immediate: boolean,
+  maxZoom = 10.5,
 ) {
   const mapped = records.filter(isMappedRecord);
   if (mapped.length === 0) {
@@ -1131,7 +1048,6 @@ function fitRecords(
       center: [mapped[0]!.plotLongitude, mapped[0]!.plotLatitude],
       zoom: 10.5,
       duration: immediate ? 0 : 350,
-      padding: popupCameraPadding(map.getContainer()),
     });
     return;
   }
@@ -1139,17 +1055,29 @@ function fitRecords(
   for (const record of mapped)
     bounds.extend([record.plotLongitude, record.plotLatitude] as LngLatLike);
   map.fitBounds(bounds, {
-    padding: popupCameraPadding(map.getContainer()),
-    maxZoom: 10.5,
+    padding: { top: 48, right: 48, bottom: 48, left: 48 },
+    maxZoom,
     duration: immediate ? 0 : 450,
   });
 }
 
-function popupCameraPadding(container: HTMLElement | null) {
-  const narrow = (container?.clientWidth ?? 0) < 700;
-  return narrow
-    ? { top: 64, right: 42, bottom: 170, left: 42 }
-    : { top: 72, right: 84, bottom: 72, left: 84 };
+function popupOffset(container: HTMLElement): [number, number] {
+  // Offsets keep fitBounds independent of the last open card, even after
+  // a resize. Reserve the space below the pin for the narrow layout.
+  return container.clientWidth < 580
+    ? [0, -Math.min(190, Math.max(0, container.clientHeight / 2 - 60))]
+    : [120, 0];
+}
+
+function clusterDescription({ count, birds, mammals }: AccessibleCluster) {
+  const other = count - birds - mammals;
+  return [
+    birds && `${birds} ${birds === 1 ? "bird" : "birds"}`,
+    mammals && `${mammals} ${mammals === 1 ? "mammal" : "mammals"}`,
+    other && `${other} other`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 function prefersReducedMotion() {
