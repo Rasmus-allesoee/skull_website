@@ -29,6 +29,15 @@ import {
   isMeasurementApplicable,
   ValidationError,
 } from "../../src/domain/content/types";
+import {
+  photoFilesSchema,
+  photoFileUrl,
+} from "../../src/domain/content/photoFiles";
+import type {
+  PhotoFile,
+  PhotoFiles,
+} from "../../src/domain/content/photoFiles";
+import { expectedVariantWidths } from "../../src/domain/content/photoFiles";
 import { fromRepositoryRoot } from "./paths";
 import { loadCanonicalRecords } from "./records";
 
@@ -39,9 +48,21 @@ const minDimension = 1200;
 const maxMasterBytes = 5 * 1024 * 1024;
 const mediaReviewBytes = 500 * 1024 * 1024;
 
+/**
+ * The alpha above which a pixel belongs to the subject. The SPEC-0007 ventral
+ * cut-out has a faint residual patch towards the bottom right; only its
+ * framing threshold changes, and its reviewed height calibration stays.
+ */
+export function boundsThresholdFor(specimenId: string, view: string): number {
+  return specimenId === "SPEC-0007" && view === "ventral" ? 50 : alphaThreshold;
+}
+
 export interface MediaValidationResult {
   assets: MediaAsset[];
+  /** What was published for each specimen's photos (ADR 0021). */
+  photoFiles: PhotoFiles[];
   comparisonReferences: ComparisonReferenceRecord[];
+  /** Media committed to this repository, not the photos on their host. */
   totalBytes: number;
 }
 
@@ -64,8 +85,13 @@ export async function validatePublicMedia(options?: {
     ]),
   );
 
+  const photoFiles = await loadPhotoFiles(diagnostics);
+  const photoFilesBySpecimen = new Map(
+    photoFiles.map((record) => [record.specimen_id, record]),
+  );
+  const declaredViews = new Set<string>();
+
   const assets: MediaAsset[] = [];
-  const expectedPublicFiles = new Set<string>();
   for (const sourceFile of sourceFiles) {
     const sourcePath = path.join(sourceDirectory, sourceFile);
     let sourceJson: unknown;
@@ -130,22 +156,25 @@ export async function validatePublicMedia(options?: {
       continue;
     }
 
+    const record = photoFilesBySpecimen.get(mediaSource.specimen_id);
     for (const sourceAsset of mediaSource.assets) {
-      const basename = `${mediaSource.specimen_id}__${sourceAsset.view}.webp`;
-      const relativePath = path.join(
-        "public",
-        "media",
-        "specimens",
-        mediaSource.specimen_id,
-        basename,
+      declaredViews.add(`${mediaSource.specimen_id}:${sourceAsset.view}`);
+      const photo = record?.photos.find(
+        (entry) => entry.view === sourceAsset.view,
       );
-      const absolutePath = fromRepositoryRoot(relativePath);
-      expectedPublicFiles.add(relativePath);
-      const asset = await inspectPublicAsset({
-        absolutePath,
-        relativePath,
+      if (!record || !photo) {
+        diagnostics.push({
+          source: `content/media/${sourceFile}`,
+          key: mediaSource.specimen_id,
+          field: `assets.${sourceAsset.view}`,
+          rule: "A declared photo has not been published to the photo host",
+          suggestion:
+            "Publish it with pnpm media:publish, which records it in content/media-files/.",
+        });
+        continue;
+      }
+      const asset = assetFromPhotoFile(record, photo, {
         specimenId: mediaSource.specimen_id,
-        view: sourceAsset.view,
         alt: sourceAsset.alt,
         orientation:
           sourceAsset.view === "lateral" ? sourceAsset.orientation : null,
@@ -161,29 +190,39 @@ export async function validatePublicMedia(options?: {
     }
   }
 
-  const comparisonReferences = await validateComparisonReferences(diagnostics);
-
-  const actualFiles = await listWebpFiles(
-    fromRepositoryRoot("public", "media", "specimens"),
-  );
-  for (const absolutePath of actualFiles) {
-    const relativePath = path.relative(fromRepositoryRoot(), absolutePath);
-    if (!expectedPublicFiles.has(relativePath)) {
-      diagnostics.push({
-        source: relativePath,
-        rule: "Public specimen media is not declared by a curated source manifest",
-        suggestion:
-          "Add reviewed media metadata or remove the orphan derivative.",
-      });
+  for (const record of photoFiles) {
+    for (const photo of record.photos) {
+      if (!declaredViews.has(`${record.specimen_id}:${photo.view}`)) {
+        diagnostics.push({
+          source: `content/media-files/${record.specimen_id}.json`,
+          key: record.specimen_id,
+          field: photo.view,
+          rule: "A published photo has no media declaration",
+          suggestion:
+            "Declare it in content/media/, or take it down from the host and remove its record.",
+        });
+      }
     }
   }
 
-  const totalBytes =
-    assets.reduce((sum, asset) => sum + asset.bytes, 0) +
-    comparisonReferences.reduce(
-      (sum, reference) => sum + reference.media.bytes,
-      0,
-    );
+  // Specimen photos live on their host, not in this repository (ADR 0021).
+  for (const absolutePath of await listWebpFiles(
+    fromRepositoryRoot("public", "media", "specimens"),
+  )) {
+    diagnostics.push({
+      source: path.relative(fromRepositoryRoot(), absolutePath),
+      rule: "Specimen photos are published to the photo host, not committed",
+      suggestion:
+        "Publish it with pnpm media:publish and delete the committed file.",
+    });
+  }
+
+  const comparisonReferences = await validateComparisonReferences(diagnostics);
+
+  const totalBytes = comparisonReferences.reduce(
+    (sum, reference) => sum + reference.media.bytes,
+    0,
+  );
   if (totalBytes >= mediaReviewBytes) {
     diagnostics.push({
       source: "public/media",
@@ -219,69 +258,157 @@ export async function validatePublicMedia(options?: {
     );
   }
 
-  return { assets: sortedAssets, comparisonReferences, totalBytes };
+  return {
+    assets: sortedAssets,
+    photoFiles,
+    comparisonReferences,
+    totalBytes,
+  };
 }
 
-async function inspectPublicAsset(options: {
-  absolutePath: string;
-  relativePath: string;
-  specimenId: string;
-  view: MediaAsset["view"];
-  alt: string;
-  orientation: LateralOrientation | null;
-  comparisonCalibration: ComparisonCalibrationSource | null;
-  credit: string;
-  rights: RightsState;
-  quality: MediaAsset["quality"];
-  cutoutSource: CutoutSource;
-  cutoutMethod: string | null;
-  diagnostics: Diagnostic[];
-}): Promise<MediaAsset | null> {
-  const {
-    absolutePath,
-    relativePath,
-    specimenId,
-    view,
-    alt,
-    orientation,
-    comparisonCalibration,
-    credit,
-    rights,
-    quality,
-    cutoutSource,
-    cutoutMethod,
-    diagnostics,
-  } = options;
-  const inspected = await inspectTransparentWebp({
-    absolutePath,
-    relativePath,
-    key: specimenId,
-    diagnostics,
-    // This cutout has a faint residual patch extending to the bottom right.
-    // Only its framing threshold changes. Retain the reviewed height calibration.
-    boundsThreshold:
-      specimenId === "SPEC-0007" && view === "ventral" ? 50 : alphaThreshold,
-    includeHitPath: true,
-    missingSuggestion:
-      "Run pnpm media:process from canonical staged PNG inputs.",
-  });
-  if (!inspected) return null;
+/** Reads `content/media-files/`, what was published for each specimen. */
+async function loadPhotoFiles(
+  diagnostics: Diagnostic[],
+): Promise<PhotoFiles[]> {
+  const directory = fromRepositoryRoot("content", "media-files");
+  let files: string[];
+  try {
+    files = (await readdir(directory)).filter((file) => file.endsWith(".json"));
+  } catch {
+    return [];
+  }
+  const records: PhotoFiles[] = [];
+  for (const file of files.sort()) {
+    const source = `content/media-files/${file}`;
+    let json: unknown;
+    try {
+      json = JSON.parse(await readFile(path.join(directory, file), "utf8"));
+    } catch (error) {
+      diagnostics.push({
+        source,
+        rule: error instanceof Error ? error.message : "Invalid JSON",
+        suggestion: "Publish the photos again; never edit this file by hand.",
+      });
+      continue;
+    }
+    const result = photoFilesSchema.safeParse(json);
+    if (!result.success) {
+      for (const issue of result.error.issues) {
+        diagnostics.push({
+          source,
+          field: issue.path.join("."),
+          rule: issue.message,
+          suggestion: "Publish the photos again; never edit this file by hand.",
+        });
+      }
+      continue;
+    }
+    if (file !== `${result.data.specimen_id}.json`) {
+      diagnostics.push({
+        source,
+        field: "specimen_id",
+        value: result.data.specimen_id,
+        rule: "A photo record's filename must be its specimen ID",
+        suggestion: `Rename it to ${result.data.specimen_id}.json.`,
+      });
+      continue;
+    }
+    records.push(result.data);
+  }
+  return records;
+}
 
+/**
+ * A page's `MediaAsset` from what publication recorded. The checks that
+ * need pixels (transparency, sRGB, stripped metadata) ran before upload;
+ * these keep the record consistent with the photo contract.
+ */
+function assetFromPhotoFile(
+  record: PhotoFiles,
+  photo: PhotoFile,
+  options: {
+    specimenId: string;
+    alt: string;
+    orientation: LateralOrientation | null;
+    comparisonCalibration: ComparisonCalibrationSource | null;
+    credit: string;
+    rights: RightsState;
+    quality: MediaAsset["quality"];
+    cutoutSource: CutoutSource;
+    cutoutMethod: string | null;
+    diagnostics: Diagnostic[];
+  },
+): MediaAsset | null {
+  const source = `content/media-files/${record.specimen_id}.json`;
+  const problems: string[] = [];
+  const longest = Math.max(photo.width, photo.height);
+  if (longest > maxDimension || longest < minDimension) {
+    problems.push(
+      `the master must be between ${minDimension} and ${maxDimension} px on its longest edge, not ${photo.width}x${photo.height}`,
+    );
+  }
+  if (photo.bytes > maxMasterBytes) {
+    problems.push("the master exceeds the 5 MB per-photo budget");
+  }
+  if (
+    !photo.path.startsWith(`specimens/${record.specimen_id}/${photo.view}-`)
+  ) {
+    problems.push(`its folder ${photo.path} does not belong to this view`);
+  }
+  if (!photo.path.endsWith(`-${photo.sha256.slice(0, 12)}`)) {
+    problems.push("its folder is not named after the master's SHA-256");
+  }
+  const bounds = photo.subject_bounds;
+  if (
+    bounds.x + bounds.width > photo.width ||
+    bounds.y + bounds.height > photo.height
+  ) {
+    problems.push("its subject bounds fall outside the photo");
+  }
+  const widths = photo.variants.map((variant) => variant.width);
+  if (
+    JSON.stringify(widths) !==
+    JSON.stringify(expectedVariantWidths(photo.width))
+  ) {
+    problems.push(
+      `it needs variants ${expectedVariantWidths(photo.width).join(", ")} px wide, in order`,
+    );
+  }
+  if (problems.length > 0) {
+    for (const problem of problems) {
+      options.diagnostics.push({
+        source,
+        key: record.specimen_id,
+        field: photo.view,
+        rule: `The published ${photo.view} photo is inconsistent: ${problem}`,
+        suggestion: "Publish the photo again; never edit this file by hand.",
+      });
+    }
+    return null;
+  }
+  const inspected: InspectedTransparentWebp = {
+    width: photo.width,
+    height: photo.height,
+    bytes: photo.bytes,
+    subjectBounds: { ...bounds },
+    hitPath: photo.hit_path,
+    publicPath: photoFileUrl(record.origin, photo),
+  };
   return {
-    specimenId,
-    view,
+    specimenId: options.specimenId,
+    view: photo.view,
     ...inspected,
-    orientation,
+    orientation: options.orientation,
     comparisonCalibration: compileComparisonCalibration(
-      comparisonCalibration,
+      options.comparisonCalibration,
       inspected,
     ),
-    alt,
-    credit,
-    rights,
-    quality,
-    cutoutSource,
-    cutoutMethod,
+    alt: options.alt,
+    credit: options.credit,
+    rights: options.rights,
+    quality: options.quality,
+    cutoutSource: options.cutoutSource,
+    cutoutMethod: options.cutoutMethod,
   };
 }
 
@@ -480,7 +607,7 @@ async function validateComparisonReferences(
   return records.sort((a, b) => a.referenceId.localeCompare(b.referenceId));
 }
 
-interface InspectedTransparentWebp {
+export interface InspectedTransparentWebp {
   width: number;
   height: number;
   bytes: number;
@@ -541,7 +668,7 @@ function compileComparisonCalibration(
   };
 }
 
-async function inspectTransparentWebp(options: {
+export async function inspectTransparentWebp(options: {
   absolutePath: string;
   relativePath: string;
   key: string;

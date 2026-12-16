@@ -17,7 +17,7 @@ Each ADR contains context, decision, consequences, considered alternatives, and 
 
 - [0001 — Static-first Next.js App Router](0001-static-first-nextjs.md)
 - [0002 — CSV and MDX content compilation](0002-csv-mdx-content-compilation.md) — source format superseded by ADR 0017.
-- [0003 — Curated web media in Git](0003-curated-web-media-in-git.md)
+- [0003 — Curated web media in Git](0003-curated-web-media-in-git.md) — superseded for specimen photographs by ADR 0021.
 - [0004 — Build-generated client search and route-lazy map](0004-client-search-and-route-lazy-map.md)
 - [0005 — Species-first pages with stable specimen URLs](0005-species-and-specimen-url-model.md)
 - [0006 — Curator-facing specimen crosswalk in the canonical CSV](0006-curator-facing-specimen-crosswalk.md)
@@ -41,3 +41,4 @@ Each ADR contains context, decision, consequences, considered alternatives, and 
 ## Most recent decision audit
 
 ADRs 0011–0012 govern the approved specimen 3D feature and its local implementation: full-quality source preservation, free asset-only delivery, and explicit gallery activation within an isolated same-origin document. ADR 0010 accepts the bounded multi-view comparison workbench and explicit per-image calibration boundary. Phase 6 accepted ADR 0006 so the canonical specimen sheet can retain the owner's per-taxon labels without weakening collection-wide `SPEC-####` identity or URL stability. v1.0.1 accepted ADR 0007 for the production-only Web Analytics boundary and ADR 0008 for the patched production dependency baseline. Earlier Phase 3.1 implementation choices remain extensions of ADRs 0001–0005.
+- [0021 — Specimen photographs on a free static host](0021-specimen-photos-on-a-free-static-host.md) — Gate 6 of the submission plan: fixed WebP variants, a custom image loader and the free Cloudflare static host, with a private archive repository; supersedes ADR 0003 for specimen photographs.

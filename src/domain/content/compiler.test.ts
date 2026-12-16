@@ -138,7 +138,9 @@ describe("content compiler", () => {
     ]);
     expect(
       collection.media.every((asset) =>
-        asset.publicPath.endsWith(`${asset.specimenId}__${asset.view}.webp`),
+        new RegExp(
+          `/specimens/${asset.specimenId}/${asset.view}-[0-9a-f]{12}/${asset.width}\\.webp$`,
+        ).test(asset.publicPath),
       ),
     ).toBe(true);
     expect(warnings).toHaveLength(4);

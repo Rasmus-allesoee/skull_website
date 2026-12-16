@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
+import { currentPhotoHostOrigin } from "@/config/photos";
 import { compileCollection } from "@/domain/content/compiler";
 import { parseProfile } from "@/domain/content/profile";
 import {
@@ -234,7 +235,8 @@ function synthesizeAssets(
       quality: asset.quality ?? "standard",
       cutoutSource: asset.cutout_source,
       cutoutMethod: asset.cutout_method ?? null,
-      publicPath: `/media/specimens/${declaration.specimen_id}/${declaration.specimen_id}__${asset.view}.webp`,
+      // A file on the photo host, as publication records it (ADR 0021).
+      publicPath: `${currentPhotoHostOrigin}/specimens/${declaration.specimen_id}/${asset.view}-000000000000/3000.webp`,
     };
   });
 }

@@ -93,11 +93,14 @@ On macOS, find the computer's active LAN IPv4 address (commonly with `ipconfig g
 | `pnpm start` | Serve the production build |
 | `pnpm content:build` | Validate and compile canonical sources into ignored `.generated/` artifacts |
 | `pnpm validate:content` | Validate CSV, MDX, links, taxonomy evidence, rights, and publication invariants |
-| `pnpm validate:media` | Validate declared public WebP files, metadata, alpha, dimensions, naming, and bounds |
+| `pnpm validate:media` | Validate declared photos against their published records in `content/media-files/`, and the committed site WebPs' metadata, alpha, dimensions, naming and bounds |
 | `pnpm test:fixtures` | Confirm intentionally invalid representative records fail actionably |
 | `pnpm media:stage:phase2` | Copy only the approved six local Phase 2 PNGs into ignored canonical staging names |
 | `pnpm media:stage:phase3.1` | Copy the explicit 104-image Phase 3.1 review map from ignored local sources into ignored canonical staging names |
-| `pnpm media:process` | Build and validate public sRGB WebP derivatives from canonical staged PNGs |
+| `pnpm media:process` | Build sRGB WebP masters from canonical staged PNGs into `.staging/photos/outgoing/`; publish them with `pnpm media:publish` |
+| `pnpm media:publish [SPEC-…]` | Put waiting photo masters and their variants on the photo host: prepare them into the private archive, push it, deploy the host, verify every file byte for byte, and record them in `content/media-files/`. `--setup` clones the archive to `.staging/media-archive/` (once); `--dry-run` uploads nothing |
+| `pnpm media:verify [SPEC-…]` | Check every recorded photo file on its host: bytes, type, CORS and caching |
+| `pnpm media:variants` | Write build-time variants of the site's own images to ignored `public/_img/`; runs before every build and dev server |
 | `pnpm media:process:reference` | Rebuild a declared public comparison-reference WebP from its ignored local source |
 | `pnpm media:verify:methodology-sources` | Verify all five mammal annotated/raw measurement pairs, identity registration, and encoded overlay positions |
 | `pnpm media:process:methodology` | Rebuild and validate the five metadata-stripped measurement-reference WebPs from ignored raw sources |
@@ -209,7 +212,7 @@ The canonical content system includes:
 - `content/methodology/measurement-definitions.csv` and `measurement-reference.json` for 21 mammal definitions and five views. The corresponding `bird-` files define nine measurements on three existing SPEC-0004 images, verified during content compilation;
 - `content/home/home-media.json` for the owner-authorized Home-only thumbnail derivative declarations;
 - review-gated MDX for future cited editorial profiles and guides; and
-- `public/media/specimens/` for validated derivatives named `{specimen-id}__{view}.webp`, `public/media/references/` for validated comparison assets, `public/media/methodology/` for the five unannotated reference derivatives, and `public/media/home/` for declared Home editorial media.
+- `content/media-files/{specimen-id}.json` for what was published of each specimen's photographs, which live on the free photo host rather than in Git ([ADR 0021](docs/decisions/0021-specimen-photos-on-a-free-static-host.md)); `public/media/references/` for validated comparison assets, `public/media/methodology/` for the five unannotated reference derivatives, and `public/media/home/` for declared Home editorial media.
 
 Phase 6 advanced the compiled contract to schema version 5 and completed the audit of 22 taxon, 52 specimen, 12 bird-measurement, and 104 source-image records. The owner-approved canonical sheet retains 15 published taxa and 18 published specimens, exact missing-tooth counts, class-aware measurements, and a validated `species_name + specimen_id_raw` review crosswalk beside immutable public IDs. Thirty-one source specimens remain deferred for missing reviewed media and three are rejected; raw exports/PNG masters remain ignored. The 67-document search and 18-record map projections compile only from canonical content. See the [complete migration audit](docs/phase_6_migration_audit.md).
 

@@ -64,6 +64,9 @@ export async function renderFieldPng(
   const images = await Promise.all(
     snapshot.layers.map(async (layer) => {
       const image = new Image();
+      // Photos come from their static host (ADR 0021), which sends CORS
+      // headers; without this the canvas could not be exported.
+      image.crossOrigin = "anonymous";
       image.src = layer.src;
       await image.decode();
       return image;

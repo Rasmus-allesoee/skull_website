@@ -68,6 +68,7 @@ export function ScaledSkullImage({
             height={record.image.height}
             sizes="(max-width: 48rem) calc(100vw - 4rem), 34rem"
             unoptimized
+            crossOrigin="anonymous"
             draggable={false}
           />
         </div>

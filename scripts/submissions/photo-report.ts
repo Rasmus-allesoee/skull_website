@@ -5,7 +5,7 @@ import path from "node:path";
 import type { RuleSubject } from "../../src/domain/submissions/rules/types";
 import { ruleRegistry } from "../../src/domain/submissions/rules/registry";
 import type { PhotoAnswer } from "../../src/domain/submissions/schema";
-import { fromRepositoryRoot } from "../lib/paths";
+import { photoArchiveDirectory } from "../lib/photo-host";
 import {
   analysePhotoBytes,
   loadRulesConfig,
@@ -29,17 +29,28 @@ const quality = [
 ];
 const argumentsList = process.argv.slice(2);
 const dirIndex = argumentsList.indexOf("--dir");
+// The published photos are in the archive's working copy (ADR 0021).
 const directory =
   dirIndex >= 0
     ? path.resolve(argumentsList[dirIndex + 1] ?? "")
-    : fromRepositoryRoot("public", "media", "specimens");
+    : path.join(photoArchiveDirectory(), "public", "specimens");
 
 async function listPhotos(folder: string): Promise<string[]> {
   const entries = await readdir(folder, { withFileTypes: true });
+  // A published photo's folder holds its master and smaller variants, each
+  // named by its width; only the master is checked.
+  const widths = entries
+    .map((entry) => /^(\d+)\.webp$/.exec(entry.name)?.[1])
+    .filter((width): width is string => width !== undefined)
+    .map(Number);
+  const master = widths.length > 0 ? `${Math.max(...widths)}.webp` : null;
   const nested = await Promise.all(
     entries.map((entry) => {
       const full = path.join(folder, entry.name);
       if (entry.isDirectory()) return listPhotos(full);
+      if (master && /^\d+\.webp$/.test(entry.name)) {
+        return entry.name === master ? [full] : [];
+      }
       return /\.(jpe?g|png|webp)$/i.test(entry.name) ? [full] : [];
     }),
   );

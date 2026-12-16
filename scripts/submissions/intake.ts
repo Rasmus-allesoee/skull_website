@@ -66,7 +66,11 @@ import type { IntakeClient, SubmissionEventInput } from "../lib/intake-client";
 import { validatePublicMedia } from "../lib/media";
 import { fromRepositoryRoot } from "../lib/paths";
 import { loadCanonicalRecords } from "../lib/records";
-import { writeSpecimenMaster } from "../lib/specimen-derivatives";
+import { outgoingMasters, preparePhotos } from "../lib/photo-host";
+import {
+  outgoingPhotosDirectory,
+  writeSpecimenMaster,
+} from "../lib/specimen-derivatives";
 import {
   loadCountryBorders,
   loadRulesConfig,
@@ -566,7 +570,7 @@ async function summarize(
         ...result.files.map((file) => file.path),
         ...result.photos.map(
           (photo) =>
-            `public/media/specimens/${result.specimenId}/${photo.target}.webp`,
+            `photo host: ${result.specimenId} ${photo.view} (content/media-files/${result.specimenId}.json)`,
         ),
       ],
     };
@@ -790,6 +794,16 @@ async function publish() {
         await writeSpecimenMaster(bytes, result.specimenId, photo.view),
       );
     }
+    // Into the archive checkout (MEDIA_ARCHIVE_DIR) and
+    // content/media-files/; the workflow then runs pnpm media:publish,
+    // which uploads and verifies them before the public pull request opens.
+    await preparePhotos(
+      result.specimenId,
+      await outgoingMasters(result.specimenId),
+    );
+    written.push(
+      fromRepositoryRoot("content", "media-files", `${result.specimenId}.json`),
+    );
     await validatePublicMedia({ writeManifest: true });
     await buildContent({ writeArtifact: true });
   } catch (error) {
@@ -855,9 +869,7 @@ async function rollBack(written: string[]) {
   for (const file of [...written].reverse()) await rm(file, { force: true });
   for (const directory of new Set(
     written
-      .filter((file) =>
-        file.includes(`${path.sep}media${path.sep}specimens${path.sep}`),
-      )
+      .filter((file) => file.startsWith(outgoingPhotosDirectory))
       .map((file) => path.dirname(file)),
   )) {
     await rmdir(directory).catch(() => undefined);

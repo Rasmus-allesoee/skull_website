@@ -442,7 +442,7 @@ test("deep links, reduced motion, forced colors and failed images preserve guide
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.route("**/_next/image?*", (request) => request.abort());
+  await page.route("**/_img/**", (request) => request.abort());
   await page.goto(`${route}#whitening`);
   await expect(page.locator("#whitening")).toBeInViewport();
   expect(

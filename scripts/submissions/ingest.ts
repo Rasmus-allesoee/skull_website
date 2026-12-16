@@ -25,7 +25,11 @@ import type { CutoutChoice } from "../lib/cutout";
 import { validatePublicMedia } from "../lib/media";
 import { fromRepositoryRoot } from "../lib/paths";
 import { loadCanonicalRecords } from "../lib/records";
-import { writeSpecimenMaster } from "../lib/specimen-derivatives";
+import { outgoingMasters, preparePhotos } from "../lib/photo-host";
+import {
+  outgoingPhotosDirectory,
+  writeSpecimenMaster,
+} from "../lib/specimen-derivatives";
 import { checkTaxonWithGbif } from "../../src/server/submissions/gbifCheck";
 import { cutOutSubmission, verifyPhotos } from "../lib/submission-processing";
 import {
@@ -146,22 +150,29 @@ try {
       ),
     );
   }
+  // The photos go into the archive and content/media-files/ (ADR 0021);
+  // pnpm media:publish then uploads and verifies them.
+  await preparePhotos(
+    result.specimenId,
+    await outgoingMasters(result.specimenId),
+  );
+  written.push(
+    fromRepositoryRoot("content", "media-files", `${result.specimenId}.json`),
+  );
 
   await validatePublicMedia({ writeManifest: true });
   const build = await buildContent({ writeArtifact: true });
   console.log(
-    `Ingested ${result.specimenId}${result.newTaxon ? ` and new taxon ${result.taxonId}` : ` into ${result.taxonId}`}. The content build passed with ${build.collection.specimens.length} specimens. Review the changes, then commit them.`,
+    `Ingested ${result.specimenId}${result.newTaxon ? ` and new taxon ${result.taxonId}` : ` into ${result.taxonId}`}. The content build passed with ${build.collection.specimens.length} specimens. Put its photos on the host with pnpm media:publish ${result.specimenId}, then review the changes and commit them.`,
   );
 } catch (error) {
   for (const file of written.reverse()) {
     await rm(file, { force: true });
   }
-  // The media folder of a new specimen is new too; remove it once empty.
+  // The outgoing folder of a new specimen is new too; remove it once empty.
   for (const directory of new Set(
     written
-      .filter((file) =>
-        file.includes(`${path.sep}media${path.sep}specimens${path.sep}`),
-      )
+      .filter((file) => file.startsWith(outgoingPhotosDirectory))
       .map((file) => path.dirname(file)),
   )) {
     await rmdir(directory).catch(() => undefined);
@@ -251,7 +262,7 @@ function report(payload: SubmissionPayload, result: IngestResult) {
   for (const file of result.files) console.log(`  write ${file.path}`);
   for (const photo of result.photos) {
     console.log(
-      `  write public/media/specimens/${result.specimenId}/${photo.target}.webp (from ${path.basename(photo.file)})`,
+      `  publish ${photo.target}.webp to the photo host (from ${path.basename(photo.file)})`,
     );
   }
 }

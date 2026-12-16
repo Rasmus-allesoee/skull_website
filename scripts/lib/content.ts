@@ -64,9 +64,10 @@ export async function buildContent(options?: {
     "content/taxonomy/snapshots",
     taxonomySnapshotSchema,
   );
-  const { assets, comparisonReferences } = await validatePublicMedia({
-    writeManifest: true,
-  });
+  const { assets, photoFiles, comparisonReferences } =
+    await validatePublicMedia({
+      writeManifest: true,
+    });
   const {
     reference: measurementReference,
     publicMediaBytes: measurementMediaBytes,
@@ -139,7 +140,7 @@ export async function buildContent(options?: {
       `${JSON.stringify(homeMedia, null, 2)}\n`,
       "utf8",
     );
-    await writeSubmissionArtifacts(result.collection);
+    await writeSubmissionArtifacts(result.collection, photoFiles);
   }
 
   return {

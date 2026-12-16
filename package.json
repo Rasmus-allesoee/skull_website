@@ -11,10 +11,10 @@
     "pnpm": "11.21.0"
   },
   "scripts": {
-    "dev": "pnpm content:build && next dev --webpack",
-    "dev:network": "pnpm content:build && next dev --webpack --hostname 0.0.0.0",
+    "dev": "pnpm content:build && pnpm media:variants && next dev --webpack",
+    "dev:network": "pnpm content:build && pnpm media:variants && next dev --webpack --hostname 0.0.0.0",
     "preview:network": "pnpm build && next start --hostname 0.0.0.0",
-    "prebuild": "node ./scripts/copy-maplibre-worker.mjs && node ./scripts/copy-model-decoders.mjs && node ./scripts/copy-submission-checker.mjs",
+    "prebuild": "node ./scripts/copy-maplibre-worker.mjs && node ./scripts/copy-model-decoders.mjs && node ./scripts/copy-submission-checker.mjs && pnpm media:variants",
     "predev": "node ./scripts/copy-maplibre-worker.mjs && node ./scripts/copy-model-decoders.mjs && node ./scripts/copy-submission-checker.mjs",
     "build": "pnpm content:build && next build --webpack",
     "build:e2e": "SKULL_TEST_COLLECTION=reference pnpm build",
@@ -51,6 +51,9 @@
     "test:e2e:release": "playwright test tests/e2e/release.spec.ts",
     "check": "pnpm format:check && pnpm lint && pnpm validate:media && pnpm validate:content && pnpm typecheck && pnpm test && pnpm test:fixtures",
     "media:process:preparation": "node --import tsx scripts/process-preparation-media.ts",
+    "media:publish": "node --import tsx scripts/media/photos.ts publish",
+    "media:verify": "node --import tsx scripts/media/photos.ts verify",
+    "media:variants": "node --import tsx scripts/media/local-variants.ts",
     "models:inspect": "node --import tsx scripts/models/cli.ts inspect",
     "models:prepare": "node --import tsx scripts/models/cli.ts prepare",
     "models:turntable": "node --import tsx scripts/models/cli.ts turntable",

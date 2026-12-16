@@ -2,13 +2,15 @@
 # (scripts/submissions/intake-repository); edit it there.
 #
 # Publishes an approved submission (plan section 8.3): runs the website's
-# own ingest on the public repository's main, then opens a pull request
-# there that merges itself once CI passes. The public repository's
-# published.yml tells the website when the specimen is live, and the
-# website emails the contributor.
+# own ingest on the public repository's main, puts the photos on the static
+# photo host and verifies them there (ADR 0021), then opens a pull request
+# that merges itself once CI passes. The public repository's published.yml
+# tells the website when the specimen is live, and the website emails the
+# contributor.
 #
 # The test repository (INTAKE_ENVIRONMENT=test) never publishes: it runs
-# ingest, shows what it would add, and marks the submission published.
+# ingest and a dry run of the photo upload, shows what it would add, and
+# marks the submission published.
 name: Publish an approved submission
 
 on:
@@ -35,6 +37,8 @@ env:
   GH_TOKEN: ${{ github.token }}
   PUBLIC_REPOSITORY: Rasmus-allesoee/skull_website
   PUBLIC_SITE_URL: ${{ vars.PUBLIC_SITE_URL || 'https://skullwebsite-xi.vercel.app' }}
+  # The photo archive's working copy (ADR 0021).
+  MEDIA_ARCHIVE_DIR: ${{ github.workspace }}/media
 
 jobs:
   ingest:
@@ -60,7 +64,15 @@ jobs:
           app-id: ${{ vars.PUBLISHER_APP_ID }}
           private-key: ${{ secrets.PUBLISHER_APP_KEY }}
           owner: Rasmus-allesoee
-          repositories: skull_website
+          repositories: skull_website,skull-collection-media
+
+      - name: Check out the photo archive
+        if: vars.INTAKE_ENVIRONMENT == 'production'
+        uses: actions/checkout@v7
+        with:
+          repository: Rasmus-allesoee/skull-collection-media
+          path: media
+          token: ${{ steps.publisher.outputs.token }}
 
       - name: Set up the website
         uses: ./review/.github/actions/website
@@ -84,6 +96,11 @@ jobs:
           fi
           echo "RESERVED=$reserved" >> "$GITHUB_ENV"
 
+      - name: Set up a scratch photo archive (test repository)
+        if: vars.INTAKE_ENVIRONMENT != 'production'
+        working-directory: website
+        run: pnpm -s media:publish --setup --scratch
+
       - name: Ingest
         id: publish
         working-directory: website
@@ -91,6 +108,25 @@ jobs:
           pnpm -s submissions:intake publish "$SUBMISSION_ID" \
             --proposal "../review/submissions/$SUBMISSION_ID/proposal.json" \
             --labels "$LABELS" --reserved "$RESERVED"
+
+      - name: Put the photos on the photo host
+        working-directory: website
+        env:
+          SPECIMEN_ID: ${{ steps.publish.outputs.specimen_id }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          PRODUCTION: ${{ vars.INTAKE_ENVIRONMENT == 'production' }}
+        run: |
+          if [[ "$PRODUCTION" == true ]]; then
+            bot="skull-collection-publisher[bot]"
+            bot_id=$(gh api "users/$bot" --jq .id)
+            git -C "$MEDIA_ARCHIVE_DIR" config user.name "$bot"
+            git -C "$MEDIA_ARCHIVE_DIR" config user.email "$bot_id+$bot@users.noreply.github.com"
+            # Pushes the archive, deploys the host and verifies every file.
+            pnpm -s media:publish "$SPECIMEN_ID"
+          else
+            pnpm -s media:publish "$SPECIMEN_ID" --dry-run
+          fi
 
       - name: Open the public pull request
         if: vars.INTAKE_ENVIRONMENT == 'production'
@@ -109,17 +145,17 @@ jobs:
           git config user.email "$bot_id+$bot@users.noreply.github.com"
           branch="content/$SUBMISSION_ID"
           git switch -c "$branch"
-          git add content public/media
-          unexpected=$(git status --porcelain | grep -vE '^A  (content/|public/media/)' || true)
+          git add content
+          unexpected=$(git status --porcelain | grep -vE '^A  content/' || true)
           if [[ -n "$unexpected" ]]; then
-            echo "::error::Ingest changed files outside content/ and public/media/"
+            echo "::error::Ingest changed files outside content/"
             echo "$unexpected"
             exit 1
           fi
           title="content: add $SPECIMEN_ID ($NAME, $SOURCE)"
           git commit -m "$title" \
             -m "What changed:
-          - Adds the approved submission $SUBMISSION_ID as $SPECIMEN_ID, with its media.
+          - Adds the approved submission $SUBMISSION_ID as $SPECIMEN_ID, with the records of its photos, which are already on the photo host.
 
           Why:
           - The curator approved it in the private review repository."
@@ -138,7 +174,7 @@ jobs:
           URL_PATH: ${{ steps.publish.outputs.url_path }}
           SPECIMEN_ID: ${{ steps.publish.outputs.specimen_id }}
         run: |
-          git add --intent-to-add content public/media
+          git add --intent-to-add content
           git status --short
           cat "content/specimens/$SPECIMEN_ID.json"
           # Nothing is pushed; the submission completes as if it were live.

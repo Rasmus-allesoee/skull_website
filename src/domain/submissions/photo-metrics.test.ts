@@ -61,10 +61,7 @@ describe("photo-quality statistics", { timeout: 30_000 }, () => {
     // A real published cut-out, then the same photo blurred (σ = 3 px), the
     // softness every calibration copy at that blur was flagged for.
     const bytes = readFileSync(
-      path.join(
-        process.cwd(),
-        "public/media/specimens/SPEC-0001/SPEC-0001__lateral.webp",
-      ),
+      path.join(process.cwd(), "tests/fixtures/photos/SPEC-0001__lateral.webp"),
     );
     const soft = await sharp(bytes).blur(3).png().toBuffer();
     const original = await analysePhotoBytes(new Uint8Array(bytes));
@@ -136,13 +133,14 @@ describe("photo-quality statistics", { timeout: 30_000 }, () => {
   it("finds nothing to warn about in a sample of published photographs", async () => {
     // A mammal lateral, a bird lateral and a mandible; the full set of 104 is
     // checked by `pnpm submissions:photo-report` (plan section 17).
+    // Copies of published masters kept as fixtures (ADR 0021).
     for (const file of [
-      "SPEC-0001/SPEC-0001__lateral.webp",
-      "SPEC-0006/SPEC-0006__lateral.webp",
-      "SPEC-0018/SPEC-0018__mandible-dorsal.webp",
+      "SPEC-0001__lateral.webp",
+      "SPEC-0006__lateral.webp",
+      "SPEC-0018__mandible-dorsal.webp",
     ]) {
       const bytes = readFileSync(
-        path.join(process.cwd(), "public/media/specimens", file),
+        path.join(process.cwd(), "tests/fixtures/photos", file),
       );
       const { quality } = await analysePhotoBytes(new Uint8Array(bytes));
       const limits = rulesConfig.photos.quality;

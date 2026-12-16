@@ -123,7 +123,7 @@ describe("published photo fingerprints", () => {
   it("recognize re-encoded, resized and mirrored copies of a published photo", async () => {
     const file = path.join(
       process.cwd(),
-      "public/media/specimens/SPEC-0018/SPEC-0018__lateral.webp",
+      "tests/fixtures/photos/SPEC-0018__lateral.webp",
     );
     const published = generated.photos.find(
       (photo) => photo.specimen_id === "SPEC-0018" && photo.view === "lateral",

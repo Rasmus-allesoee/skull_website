@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 
+import { currentPhotoHostOrigin } from "@/config/photos";
 import { getCollection } from "@/data/collection";
 import { scientificIdentificationParts } from "@/domain/content/display";
 import type {
@@ -307,6 +308,6 @@ function mediaFromBaseline(specimenId: string): MediaAsset {
       baseline.media.find((asset) => asset.view === "lateral")!,
     ),
     specimenId,
-    publicPath: `/media/specimens/${specimenId}/${specimenId}__lateral.webp`,
+    publicPath: `${currentPhotoHostOrigin}/specimens/${specimenId}/lateral-000000000000/3200.webp`,
   };
 }

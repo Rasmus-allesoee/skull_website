@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { photoFilePattern, photoHostOrigins } from "@/config/photos";
+
 import {
   acquisitionSources,
   coordinateGeneralizations,
@@ -449,7 +451,18 @@ export const mediaAssetSchema = z.strictObject({
   quality: z.enum(mediaQualities),
   cutoutSource: z.enum(cutoutSources),
   cutoutMethod: z.string().min(1).nullable(),
-  publicPath: z.string().startsWith("/media/specimens/"),
+  /** The master on its photo host (ADR 0021). */
+  publicPath: z.string().refine((value) => {
+    try {
+      const url = new URL(value);
+      return (
+        (photoHostOrigins as readonly string[]).includes(url.origin) &&
+        photoFilePattern.test(url.pathname)
+      );
+    } catch {
+      return false;
+    }
+  }, "A specimen photo must be a file on a photo host"),
 });
 
 const positiveMeasurement = z.number().positive();
