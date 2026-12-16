@@ -571,7 +571,11 @@ test("a bird identified to family, with swapped coordinates and months, saves a 
     .getByLabel("Type or paste coordinates (latitude, longitude)")
     .fill("8.6, 56.95");
   await page.getByRole("button", { name: "Use coordinates" }).click();
-  await page.getByRole("radio", { name: "About 100 km" }).check();
+  const precision = page.getByRole("slider", {
+    name: "How precise is the pin?",
+  });
+  await precision.press("End");
+  await expect(precision).toHaveAttribute("aria-valuetext", "About 100 km");
   const outside = page.getByText(/The pin is far outside Denmark/);
   await expect(outside).toBeVisible();
   await page

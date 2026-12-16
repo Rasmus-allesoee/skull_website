@@ -1145,6 +1145,44 @@
   font-size: 0.9rem;
 }
 
+.map-picker-precision {
+  display: grid;
+  max-width: 32rem;
+  gap: 0.25rem;
+}
+
+.map-picker-precision-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+
+.map-picker-precision-heading label {
+  font-weight: 600;
+}
+
+.map-picker-precision-heading output {
+  color: var(--color-text);
+}
+
+.map-picker-precision input[type="range"] {
+  width: 100%;
+  min-height: 2.25rem;
+  margin: 0;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
+.map-picker-precision-ends {
+  display: flex;
+  justify-content: space-between;
+  margin: 0.15rem 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.82rem;
+}
+
 .map-picker-map {
   height: clamp(18rem, 50vh, 28rem);
   border: 1px solid var(--color-border);

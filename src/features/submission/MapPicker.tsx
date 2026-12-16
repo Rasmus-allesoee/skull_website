@@ -12,7 +12,7 @@ import type { SubmissionAnswers } from "@/domain/submissions/schema";
 import { pointPrecisionChoices } from "@/domain/vocabulary/choices";
 import type { PointPrecisionAnswer } from "@/domain/vocabulary/choices";
 
-import { ChoiceCards, Field } from "./FormControls";
+import { Field } from "./FormControls";
 import { useSubmissionForm } from "./formContext";
 import type { MapPickerCanvasProps } from "./MapPickerCanvas";
 
@@ -21,7 +21,7 @@ type Point = NonNullable<NonNullable<SubmissionAnswers["location"]>["point"]>;
 /**
  * The map point (submission plan section 4.3, step 5; owner decision Q2).
  * The pin is published exactly where the person puts it, and the precision
- * chip is the uncertainty radius around it. Typed or pasted coordinates are
+ * slider sets the uncertainty radius around it. Typed or pasted coordinates are
  * the keyboard alternative to the map, which loads only on request.
  */
 export function MapPicker() {
@@ -201,28 +201,67 @@ export function MapPicker() {
           )}
 
           {point ? (
-            <div className="map-picker-precision">
-              <p className="form-field-hint" id={`${id}-precision`}>
-                How precise is the pin?
-              </p>
-              <ChoiceCards<PointPrecisionAnswer>
-                name="precision"
-                compact
-                describedBy={`${id}-precision`}
-                choices={pointPrecisionChoices.map((choice) => ({
-                  value: choice.value,
-                  label: choice.label,
-                }))}
-                value={point.precision}
-                onChange={(precision) => {
-                  if (precision) setPoint({ ...point, precision });
-                  touch("location.point");
-                }}
-              />
-            </div>
+            <PrecisionSlider
+              value={point.precision}
+              onChange={(precision) => setPoint({ ...point, precision })}
+              onCommit={() => touch("location.point")}
+            />
           ) : null}
         </div>
       )}
     </Field>
+  );
+}
+
+/**
+ * How precise the pin is, from exact to about 100 km. A native range input
+ * over the precision stops, so it works with the keyboard and screen readers;
+ * the map draws the chosen circle as it moves.
+ */
+function PrecisionSlider({
+  value,
+  onChange,
+  onCommit,
+}: {
+  value: PointPrecisionAnswer;
+  onChange: (value: PointPrecisionAnswer) => void;
+  onCommit: () => void;
+}) {
+  const id = useId();
+  const index = Math.max(
+    0,
+    pointPrecisionChoices.findIndex((choice) => choice.value === value),
+  );
+  const current = pointPrecisionChoices[index]!;
+  const last = pointPrecisionChoices.length - 1;
+  return (
+    <div className="map-picker-precision">
+      <div className="map-picker-precision-heading">
+        <label htmlFor={id}>How precise is the pin?</label>
+        <output htmlFor={id} className="tabular">
+          {current.label}
+        </output>
+      </div>
+      <input
+        id={id}
+        type="range"
+        min={0}
+        max={last}
+        step={1}
+        value={index}
+        aria-valuetext={current.label}
+        onChange={(event) => {
+          const next = pointPrecisionChoices[Number(event.target.value)];
+          if (next) onChange(next.value);
+        }}
+        onPointerUp={onCommit}
+        onKeyUp={onCommit}
+        onBlur={onCommit}
+      />
+      <p className="map-picker-precision-ends" aria-hidden>
+        <span>{pointPrecisionChoices[0]!.label}</span>
+        <span>{pointPrecisionChoices[last]!.label.replace("About ", "")}</span>
+      </p>
+    </div>
   );
 }

@@ -64,7 +64,7 @@ const textFields: TextField[] = [
   },
   {
     field: "location.found_by",
-    label: "Found by",
+    label: "Collected by",
     limit: "short",
     public: true,
     multiline: false,
@@ -250,7 +250,7 @@ export const recordRules: RuleDefinition[] = [
         )
         .map((field) => ({
           field: field.id,
-          message: `Answer "${field.label}".`,
+          message: field.missingMessage ?? `Answer "${field.label}".`,
           ...(field.guide ? { guide: field.guide } : {}),
         }));
     },

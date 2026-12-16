@@ -321,7 +321,7 @@ export function ReviewStep({
             "How obtained",
             label(acquisitionSourceChoices, location.acquisition_source),
           ],
-          ["Found by", location.found_by],
+          ["Collected by", location.found_by],
           ["Story", location.story],
         ] as [string, ReactNode][]
       ).filter(([, value]) => value !== undefined && value !== ""),
