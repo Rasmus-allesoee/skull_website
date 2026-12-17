@@ -79,7 +79,7 @@ The test repository received the workflows on 2026-12-07, and the production rep
 
 ## Photo host and archive (Gate 6)
 
-Set up by the agent on 2026-12-16 with the owner's approval, for [ADR 0021](../decisions/0021-specimen-photos-on-a-free-static-host.md). Both are free, with no payment method.
+Set up by the agent on 2026-12-16 with the owner's approval, for [ADR 0021](../decisions/0021-specimen-photos-on-a-free-static-host.md). Both are free, with no payment method. The production review repository's entries below were completed on 2026-12-17: the agent created the token in the Cloudflare dashboard at the owner's request (a user API token named "skull-collection-intake photo host (Workers Scripts edit)", no expiry, all IP addresses), stored it, and added the archive to the publisher app after the owner confirmed GitHub's passkey prompt.
 
 | What | Name | Details |
 | --- | --- | --- |

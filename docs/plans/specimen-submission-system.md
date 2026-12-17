@@ -853,7 +853,7 @@ Each gate ends with verified evidence and a local commit, following AGENTS.md §
 - **Production check, first finding (2026-12-11):** the owner's submission `SUB-F1X82VM1RW` reached its publication pull request, whose CI failed: 13 unit-test files and 7 browser tests were written against the collection as it stood, so any new specimen broke them. The preview could not show this, because the test repository never pushes. Every test now runs on a frozen reference collection of the 19 specimens: unit tests through the loaders, browser tests against a build of it. CI still builds the live collection (architecture section 17), so a publication needs no test edits.
 - ~~The owner's production check.~~ **Done 2026-12-11:** `SUB-F1X82VM1RW` went through the real bot check, the Gmail code, the production review repository and publication as `SPEC-0020`; the website then reported it published. Intake stays restricted to the owner until Gate 8.
 
-### Gate 6 — Media delivery at scale (P6)
+### Gate 6 — Media delivery at scale (P6, complete 2026-12-17)
 
 - Responsive variants, custom loader, media host, private archive, migration of the 104 existing photos, verification, rollback paths. New ADR.
 - **Acceptance:** zero runtime image transformations in production; visual parity of cards, galleries, Home, comparison and its PNG export; Lighthouse budgets unchanged.
@@ -1095,6 +1095,7 @@ Keep this plan current during implementation:
 - 2026-12-16 — Owner feedback on the form: the email step explains Send code and asks to confirm the code, map precision is a 14-stop slider, and "Found by someone else?" became "Collected by someone else?".
 - 2026-12-16 — Gate 6 built (ADR 0021): specimen photos moved to the free static host `skull-collection-media` as masters plus fixed WebP variants, with a private archive repository, recorded facts in `content/media-files/` and a custom image loader; the 116 existing photos were migrated and verified.
 - 2026-12-17 — Gate 6 measured on #62's preview: mobile image budgets hold, desktop pages load the WebP-against-AVIF difference ADR 0021 accepted, and the specimen page no longer downloads its lateral master twice.
+- 2026-12-17 — Gate 6 complete: #62 merged as `d7fd16f` and deployed, the production review workflows were reinstalled, and the production review repository can now publish photos (Cloudflare token and the publisher app's access to the photo archive).
 
 ## 20. Research references
 
