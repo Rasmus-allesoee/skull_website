@@ -71,6 +71,7 @@ export function getModelCards() {
                   skullLength: specimen.measurements.skullLength,
                   skullMass: specimen.measurements.skullMass,
                 },
+                recordSource: specimen.recordSource,
                 ageClass: specimen.ageClass,
                 sex: specimen.sex,
                 condition: specimen.condition,

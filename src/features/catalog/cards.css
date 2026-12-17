@@ -426,3 +426,20 @@
 .related-taxa.catalog-cards {
   --tile-min: max(17.5rem, calc(100% / 3 - 0.8rem));
 }
+.community-mark {
+  display: flex;
+  justify-content: flex-end;
+  color: #a6d9c7;
+}
+.community-mark .catalog-facet-icon {
+  width: 1.12rem;
+  height: 1.12rem;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+}
+.catalog-cards
+  .taxon-card-has-chooser:has(.community-mark)
+  .card-overline-split {
+  min-height: 2.35rem;
+}

@@ -31,6 +31,7 @@ export interface CatalogState {
   mode: CatalogMode;
   classSlug: string | null;
   scope: CatalogScope | null;
+  source: string[];
   sex: string[];
   age: string[];
   condition: string[];
@@ -51,6 +52,7 @@ export const defaultCatalogState: CatalogState = {
   mode: "species",
   classSlug: null,
   scope: null,
+  source: [],
   sex: [],
   age: [],
   condition: [],
@@ -84,6 +86,7 @@ export function parseCatalogState(search: string): CatalogState {
       : "species",
     classSlug: parseSlug(parameters.get("class")),
     scope,
+    source: parseList(parameters.get("source")),
     sex: parseList(parameters.get("sex")),
     age: parseList(parameters.get("age")),
     condition: parseList(parameters.get("condition")),
@@ -105,6 +108,11 @@ export function normalizeCatalogState(state: CatalogState): CatalogState {
   return {
     ...state,
     query: state.query.trimStart().slice(0, 120),
+    source: uniqueSorted(
+      state.source.filter(
+        (value) => value === "curator" || value === "community",
+      ),
+    ),
     sex: uniqueSorted(state.sex),
     age: uniqueSorted(state.age),
     condition: uniqueSorted(state.condition),
@@ -136,6 +144,7 @@ export function serializeCatalogState(state: CatalogState): string {
       `${normalized.scope.rank}:${normalized.scope.slug}`,
     );
   }
+  setList(parameters, "source", normalized.source);
   setList(parameters, "sex", normalized.sex);
   setList(parameters, "age", normalized.age);
   setList(parameters, "condition", normalized.condition);

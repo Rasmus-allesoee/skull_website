@@ -729,11 +729,11 @@ The agent reviewed every route handler, the tokens, the store, the workflow API 
 ## 11. Public presentation of community specimens
 
 - **Specimen page:** a provenance line, "Community specimen · contributed by Jane D.", with an ⓘ: "Measurements and provenance are as reported by the contributor and reviewed for plausibility. The curator has not examined the physical specimen." Identification shows its certainty and who identified it.
-- **Cards:** a small "Community" label.
-- **Filters:** "Source: Curator's collection / Community" in the shared `CatalogFilters` panel, URL-backed like the other filters (`source=`), on `/species`, `/map` and `/3d`.
+- **Cards (owner amendment, 2026-12-17):** a people icon below the ID or skull count, with an accessible label. A grouped card marks inclusion and its chooser marks individual contributions.
+- **Filters:** "Source: Curator / Community" in the shared `CatalogFilters` panel, URL-backed like the other filters (`source=`), on `/species`, `/map` and `/3d`.
 - **Photos marked non-standard:** a short note under the gallery stage, with an ⓘ linking to the photo guide.
 - **Report a problem:** a link on community specimen pages to the contact address, with the specimen ID prefilled in the subject line.
-- **Home and statistics:** counts can say "18 collection and 12 community specimens". Home's field remains curated; community specimens appear there only if the owner selects them.
+- **Home and statistics:** the default totals combine both sources. A selector scopes all six figures to Curator or Community. Home's field remains curated; community specimens appear there only if the owner selects them.
 - Comparison, map and search treat community specimens like any other, with their approximate values marked as today.
 
 Gate 7 adds the copy to `docs/design_system.md` and `docs/project_overview.md`.
@@ -871,7 +871,7 @@ Each gate ends with verified evidence and a local commit, following AGENTS.md §
 - Community labels, filter, provenance ⓘ, non-standard photo note, report link.
 - The specimen identification line ("Identification: probable (contributor)") from section 7.3.
 - Roman type for family-level names on the compact surfaces that italicize the whole formatted name today: map popup and result list, search suggestions, Home field and comparison. Use `ScientificNameText` with `scientificIdentificationParts`.
-- `/contribute` landing, photo guide and data guide (owner-supplied examples), contributor terms, privacy notice, `RIGHTS.md`, header navigation.
+- `/contribute` landing, photo guide and data guide (owner-requested ImageGen examples based on SPEC-0003), contributor terms, privacy notice, `RIGHTS.md`, header navigation.
 - Design-system and project-overview updates.
 
 ### Gate 8 — Launch

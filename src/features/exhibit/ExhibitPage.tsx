@@ -1,3 +1,5 @@
+import { InfoHint } from "@/components/InfoHint";
+import { siteConfig } from "@/config/site";
 import { MuseumShell } from "@/components/MuseumShell";
 import { ScientificIdentification } from "@/components/ScientificIdentification";
 import { getRelatedTaxa } from "@/data/catalog";
@@ -78,8 +80,39 @@ export function ExhibitPage({
               </span>
             )}
           </div>
+          {specimen.recordSource === "community" && (
+            <div className="community-credit">
+              <span>
+                Community specimen · contributed by{" "}
+                <bdi>{specimen.contributorCredit}</bdi>
+                <InfoHint topic="Community specimen">
+                  Measurements and provenance are as reported by the contributor
+                  and reviewed for plausibility. The curator has not examined
+                  the physical specimen.
+                </InfoHint>
+              </span>
+              <span>
+                Identification:{" "}
+                {
+                  {
+                    high: "sure",
+                    medium: "probable",
+                    low: "uncertain",
+                    unassessed: "unassessed",
+                  }[confidence]
+                }{" "}
+                ({specimen.identification.identifiedBy})
+              </span>
+              <a
+                href={`mailto:${siteConfig.contactEmail}?subject=${encodeURIComponent("Report a problem with " + specimen.specimenId)}`}
+              >
+                Report a problem
+              </a>
+            </div>
+          )}
           {(taxon.identificationQualifier !== "confirmed" ||
-            confidence !== "high") && (
+            (specimen.recordSource !== "community" &&
+              confidence !== "high")) && (
             <p className="identification-notice">
               {rankLabel}
               {(qualifier === "probable" || qualifier === "uncertain") &&

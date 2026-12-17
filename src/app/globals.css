@@ -1280,14 +1280,14 @@ h3 {
 }
 
 .comparison-options strong,
-.comparison-options i,
+.comparison-options .compact-scientific,
 .comparison-options small {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.comparison-options i,
+.comparison-options .compact-scientific,
 .comparison-options small,
 .comparison-options b {
   color: var(--color-text-muted);
@@ -1958,7 +1958,7 @@ h3 {
 }
 
 .specimen-field-identity strong,
-.specimen-field-identity em,
+.specimen-field-identity .compact-scientific,
 .specimen-field-identity small,
 .specimen-field-identity b {
   overflow-wrap: anywhere;
@@ -1970,7 +1970,7 @@ h3 {
   line-height: 1.1;
 }
 
-.specimen-field-identity em {
+.specimen-field-identity .compact-scientific {
   color: var(--color-text-muted);
   font-size: 0.7rem;
 }
@@ -2367,7 +2367,7 @@ h3 {
     font-size: 0.82rem;
   }
 
-  .specimen-field-identity em {
+  .specimen-field-identity .compact-scientific {
     font-size: 0.62rem;
   }
 
@@ -5132,7 +5132,7 @@ h3 {
 }
 
 .catalog-suggestion-copy strong,
-.catalog-suggestion-copy em,
+.catalog-suggestion-copy .compact-scientific,
 .catalog-suggestion-copy small,
 .catalog-suggestion-copy b {
   overflow: hidden;
@@ -5144,7 +5144,7 @@ h3 {
   font-weight: 600;
 }
 
-.catalog-suggestion-copy em,
+.catalog-suggestion-copy .compact-scientific,
 .catalog-suggestion-copy small {
   color: var(--color-text-muted);
   font-family: var(--font-display);
@@ -6600,5 +6600,26 @@ h3 {
 @media (max-width: 48rem) {
   .gallery-model-expanded {
     height: 100dvh;
+  }
+}
+.summary-source {
+  display: flex;
+  justify-content: flex-end;
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  margin-block: 0.6rem;
+}
+.summary-source select {
+  background: #191c19;
+  color: #e4c28b;
+  border: 1px solid var(--color-border);
+  border-radius: 0.3rem;
+  padding: 0.38rem;
+  margin-left: 0.4rem;
+  font: inherit;
+}
+@media (scripting: none) {
+  .summary-source {
+    display: none;
   }
 }

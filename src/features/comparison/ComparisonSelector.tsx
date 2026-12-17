@@ -1,4 +1,5 @@
 "use client";
+import { ScientificNameText } from "@/components/ScientificIdentification";
 
 import "./picker.css";
 import Image from "next/image";
@@ -210,8 +211,10 @@ export function ComparisonSelector({
                         ? " — default"
                         : ""}
                     </strong>
-                    {option.scientificName ? (
-                      <i>{option.scientificName}</i>
+                    {option.scientificParts ? (
+                      <span className="compact-scientific">
+                        <ScientificNameText parts={option.scientificParts} />
+                      </span>
                     ) : (
                       <small>Approximate adult reference</small>
                     )}

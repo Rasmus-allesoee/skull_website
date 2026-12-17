@@ -1,4 +1,5 @@
 import type { SpecimenCardRecord } from "@/domain/catalog/queries";
+import { ScientificIdentification } from "@/components/ScientificIdentification";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -64,7 +65,7 @@ export function RecordRow({
         <span className="map-row-copy">
           <strong>{record.commonName}</strong>
           <span>
-            <i>{record.scientificName}</i>
+            <ScientificIdentification taxon={card.taxon} />
             {record.danishName && " · " + record.danishName}
           </span>
           <span className="map-row-place">

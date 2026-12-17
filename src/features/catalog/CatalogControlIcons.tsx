@@ -85,6 +85,12 @@ export function ResetControlIcon() {
 }
 
 const facetIconPaths = {
+  source: (
+    <>
+      <circle cx="9" cy="8" r="3.6" />
+      <path d="M2 20v-1a7 6 0 0 1 14 0v1M16 5a3.5 3.5 0 0 1 0 6.7M18 14q4 1 4 6" />
+    </>
+  ),
   date: <path d="M4 5h16v16H4zM4 10h16M8 3v4m8-4v4M8 14h2m4 0h2m-8 3h2" />,
   sex: (
     <>

@@ -5,10 +5,11 @@ import type { CatalogState } from "./catalogState";
 
 /**
  * The physical-skull filters shared by the Species catalog, the map and the
- * 3D catalog: four recorded facets and two measurement ranges.
+ * 3D catalog: five recorded facets and two measurement ranges.
  */
 export type CatalogFeatureFilters = Pick<
   CatalogState,
+  | "source"
   | "sex"
   | "age"
   | "condition"
@@ -19,10 +20,17 @@ export type CatalogFeatureFilters = Pick<
   | "massMax"
 >;
 
-export const facetKeys = ["sex", "age", "condition", "preparation"] as const;
+export const facetKeys = [
+  "source",
+  "sex",
+  "age",
+  "condition",
+  "preparation",
+] as const;
 export type FacetKey = (typeof facetKeys)[number];
 
 export const clearedFeatureFilters: CatalogFeatureFilters = {
+  source: [],
   sex: [],
   age: [],
   condition: [],
@@ -35,6 +43,7 @@ export const clearedFeatureFilters: CatalogFeatureFilters = {
 
 /** The recorded specimen fields the filters read. */
 export interface FilterableSpecimen {
+  recordSource: SpecimenRecord["recordSource"];
   sex: string;
   ageClass: string;
   condition: string;
@@ -64,6 +73,8 @@ export function facetValues(
   facet: FacetKey,
 ): readonly string[] {
   switch (facet) {
+    case "source":
+      return [specimen.recordSource === "collection" ? "curator" : "community"];
     case "sex":
       return [specimen.sex];
     case "age":
@@ -157,6 +168,8 @@ export function buildFacetOptions(
     const values = new Set(
       specimens.flatMap((specimen) => facetValues(specimen, facet)),
     );
+    if (facet === "source")
+      for (const source of preferredOrder.source) values.add(source);
     options[facet] = orderFacetValues(facet, [...values]).map((value) => ({
       value,
       count: counts.get(value) ?? 0,
@@ -184,6 +197,7 @@ export function measurementBounds(
 
 /** Life-stage and preservation scales read in order; unknowns come last. */
 const preferredOrder: Record<FacetKey, readonly string[]> = {
+  source: ["curator", "community"],
   sex: ["female", "male", "intersex"],
   age: ["neonate", "juvenile", "subadult", "young_adult", "adult", "old_adult"],
   condition: ["excellent", "good", "fair", "poor", "fragmentary"],
@@ -212,6 +226,7 @@ export interface StateChip {
 }
 
 const facetChipLabels: Record<FacetKey, string> = {
+  source: "Source",
   sex: "Sex",
   age: "Age",
   condition: "Condition",
@@ -260,6 +275,7 @@ export function pickFeatureFilters(
   state: CatalogFeatureFilters,
 ): CatalogFeatureFilters {
   return {
+    source: state.source,
     sex: state.sex,
     age: state.age,
     condition: state.condition,

@@ -29,6 +29,8 @@ export interface SkullComparisonRecord {
   label: string;
   isDefault: boolean;
   scientificName: string | null;
+  scientificParts:
+    import("@/domain/content/display").ScientificNameParts | null;
   specimenId: string | null;
   taxonId: string | null;
   genusName: string | null;

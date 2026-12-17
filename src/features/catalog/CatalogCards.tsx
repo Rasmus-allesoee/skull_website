@@ -1,4 +1,5 @@
 import "./cards.css";
+import { CommunityMark } from "./CommunityMark";
 import Link from "next/link";
 
 import { ScientificIdentification } from "@/components/ScientificIdentification";
@@ -205,7 +206,12 @@ export function TaxonCard({
               {taxon.hierarchy.familyName ?? taxon.rank}
             </span>
             {card.specimenCount === 1 ? (
-              <span className="card-overline-count">1 skull</span>
+              <span className="card-overline-count">
+                1 skull
+                {card.defaultSpecimen.recordSource === "community" && (
+                  <CommunityMark />
+                )}
+              </span>
             ) : null}
           </div>
           <h3>{commonName}</h3>
@@ -312,7 +318,10 @@ export function SpecimenCard({
               {card.taxon.hierarchy.className} ·{" "}
               {card.taxon.hierarchy.familyName ?? card.taxon.rank}
             </span>
-            <span>{card.specimen.specimenId}</span>
+            <span>
+              {card.specimen.specimenId}
+              {card.specimen.recordSource === "community" && <CommunityMark />}
+            </span>
           </p>
           <h3>{commonName}</h3>
           <p className="card-scientific-name">
@@ -344,7 +353,12 @@ export function SpecimenCard({
 
 type CardSpecimen = Pick<
   SpecimenRecord,
-  "specimenId" | "ageClass" | "sex" | "condition" | "acquisitionDate"
+  | "specimenId"
+  | "recordSource"
+  | "ageClass"
+  | "sex"
+  | "condition"
+  | "acquisitionDate"
 > & {
   measurements: Pick<
     SpecimenRecord["measurements"],
@@ -381,7 +395,10 @@ export function ModelCatalogCard({
               {taxon.hierarchy.className} ·{" "}
               {taxon.hierarchy.familyName ?? taxon.rank}
             </span>
-            <span>{specimen?.specimenId ?? model.modelId}</span>
+            <span>
+              {specimen?.specimenId ?? model.modelId}
+              {specimen?.recordSource === "community" && <CommunityMark />}
+            </span>
           </p>
           <h3>{commonName}</h3>
           <p className="card-scientific-name">

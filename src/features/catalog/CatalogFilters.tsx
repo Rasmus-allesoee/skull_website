@@ -36,6 +36,7 @@ const facetGroups: Array<{
   label: string;
   icon: FacetIconName;
 }> = [
+  { facet: "source", label: "Source", icon: "source" },
   { facet: "sex", label: "Sex", icon: "sex" },
   { facet: "age", label: "Age", icon: "age" },
   { facet: "condition", label: "Condition", icon: "condition" },

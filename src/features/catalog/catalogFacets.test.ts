@@ -26,6 +26,7 @@ function specimen(
   methods: string[] = ["maceration"],
 ): FilterableSpecimen {
   return {
+    recordSource: "collection",
     sex,
     ageClass,
     condition: "good",
@@ -38,6 +39,22 @@ function specimen(
 }
 
 describe("catalog filter facets", () => {
+  it("keeps both sources visible and counts matching physical specimens", () => {
+    const own = specimen("male", "adult", 120);
+    const guest = { ...own, recordSource: "community" as const };
+    expect(buildFacetOptions([own], () => [own]).source).toEqual([
+      { value: "curator", count: 1 },
+      { value: "community", count: 0 },
+    ]);
+    expect(
+      [own, guest].filter((item) =>
+        specimenMatchesFilters(item, {
+          ...clearedFeatureFilters,
+          source: ["community"],
+        }),
+      ),
+    ).toEqual([guest]);
+  });
   it("matches every active facet and never treats a missing length as zero", () => {
     const male = specimen("male", "adult", 120, ["burial", "maceration"]);
     const unmeasured = specimen("male", "adult", null);

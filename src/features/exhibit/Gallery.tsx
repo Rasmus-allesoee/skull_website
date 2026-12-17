@@ -323,6 +323,9 @@ export function Gallery({
               layoutButton={layoutButton}
             />
           )}
+          {!modelActive && activeAsset.quality === "non_standard" && (
+            <PhotoNote />
+          )}
         </div>
 
         <div className="gallery-thumbnails" aria-label="Choose specimen view">
@@ -343,11 +346,23 @@ export function Gallery({
                   height={asset.height}
                 />
                 <span>{canonicalViewLabels[asset.view]}</span>
+                {asset.quality === "non_standard" && <PhotoNote />}
               </li>
             ))}
           </ol>
         </div>
       </noscript>
     </section>
+  );
+}
+
+function PhotoNote() {
+  return (
+    <p className="photo-note">
+      Non-standard photograph ·{" "}
+      <a href="/contribute/photo-guide" aria-label="See the photo guide">
+        ⓘ Photo guide
+      </a>
+    </p>
   );
 }

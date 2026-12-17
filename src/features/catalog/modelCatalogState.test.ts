@@ -31,6 +31,7 @@ function card(
         : {
             specimenId: `SPEC-${modelId.slice(-4)}`,
             sex: "male",
+            recordSource: "collection",
             ageClass: "adult",
             condition: "good",
             acquisitionDate: { value: null, precision: "unknown" },

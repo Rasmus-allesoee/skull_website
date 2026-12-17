@@ -1,6 +1,9 @@
 import { getCollection } from "@/data/collection";
 import type { SkullComparisonRecord } from "@/domain/comparison/types";
-import { formatScientificIdentification } from "@/domain/content/display";
+import {
+  formatScientificIdentification,
+  scientificIdentificationParts,
+} from "@/domain/content/display";
 import {
   canonicalViews,
   comparisonMeasurementKeys,
@@ -19,6 +22,7 @@ export function getEligibleSkullComparisons(
       label: reference.label,
       isDefault: reference.isDefault,
       scientificName: null,
+      scientificParts: null,
       specimenId: null,
       taxonId: null,
       genusName: null,
@@ -119,6 +123,7 @@ export function getEligibleSkullComparisons(
       label: taxon.names.english ?? taxon.scientificName,
       isDefault: specimen.specimenId === taxon.defaultSpecimenId,
       scientificName: formatScientificIdentification(taxon),
+      scientificParts: scientificIdentificationParts(taxon),
       specimenId: specimen.specimenId,
       taxonId: taxon.taxonId,
       genusName: taxon.hierarchy.genusName,

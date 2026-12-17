@@ -1,4 +1,5 @@
 "use client";
+import { ScientificNameText } from "@/components/ScientificIdentification";
 
 import {
   useEffect,
@@ -574,7 +575,11 @@ function SuggestionCopy({
   return (
     <span className="catalog-suggestion-copy">
       <strong>{document.label}</strong>
-      {document.scientificName ? <em>{document.scientificName}</em> : null}
+      {document.scientificParts ? (
+        <span className="compact-scientific">
+          <ScientificNameText parts={document.scientificParts} />
+        </span>
+      ) : null}
       {document.danishName ? <small>({document.danishName})</small> : null}
       <b>{state}</b>
     </span>
