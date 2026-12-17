@@ -1,6 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
+import { photoHostOrigins } from "../../src/config/photos";
+
 const defaultRoute = "/compare";
 
 test("default comparison is static, semantic, accessible, and error-free", async ({
@@ -1034,6 +1036,11 @@ test("compact and assistive display modes survive failed comparison images", asy
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.emulateMedia({ reducedMotion: "reduce", forcedColors: "active" });
+  // Specimen photos come from their host (ADR 0021); the human reference
+  // skull is one of the site's own images.
+  for (const origin of photoHostOrigins) {
+    await page.route(`${origin}/**`, (route) => route.abort());
+  }
   await page.route("**/media/**", (route) => route.abort());
   await page.goto(defaultRoute);
 

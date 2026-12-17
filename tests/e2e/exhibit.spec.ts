@@ -1,6 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { devices, expect, test, type Page } from "@playwright/test";
 
+import { photoHostOrigins } from "../../src/config/photos";
+
 /**
  * A specimen photo's master on its static host (ADR 0021): an immutable
  * folder named after the file's SHA-256, holding `{width}.webp` files.
@@ -896,19 +898,34 @@ test("preparation record links to the complete cited guide", async ({
   ).toBeVisible();
 });
 
-test("reduced motion removes gallery animation and core content makes no third-party requests", async ({
+test("reduced motion removes gallery animation and core content requests only the site and its photo host", async ({
   page,
 }) => {
   const origins = new Set<string>();
-  page.on("request", (request) => origins.add(new URL(request.url()).origin));
+  const imageRequests: string[] = [];
+  page.on("request", (request) => {
+    origins.add(new URL(request.url()).origin);
+    if (request.resourceType() === "image") imageRequests.push(request.url());
+  });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(taxonPath);
+  await page.waitForLoadState("networkidle");
 
   const animationDuration = await page
     .locator(".gallery-image")
     .evaluate((element) => getComputedStyle(element).animationDuration);
   expect(Number.parseFloat(animationDuration)).toBeLessThanOrEqual(0.00001);
-  expect([...origins]).toEqual([new URL(page.url()).origin]);
+  // Specimen photos are served from the site's own static host (ADR 0021).
+  const allowed = new Set<string>([
+    new URL(page.url()).origin,
+    ...photoHostOrigins,
+  ]);
+  expect([...origins].filter((origin) => !allowed.has(origin))).toEqual([]);
+  // The gallery and the scale comparison share one download of a master; a
+  // CORS request for either would fetch the photo a second time.
+  expect(
+    imageRequests.filter((url, index) => imageRequests.indexOf(url) !== index),
+  ).toEqual([]);
 });
 
 test.describe("without JavaScript", () => {
