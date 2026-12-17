@@ -864,6 +864,7 @@ Each gate ends with verified evidence and a local commit, following AGENTS.md §
   - The private archive repository `Rasmus-allesoee/skull-collection-media` holds exactly what the host serves. `pnpm media:publish` pushes it, deploys the host and verifies every file before a page can refer to it. The review repository's publish workflow does the same before it opens the public pull request; the test repository runs it as a dry run.
   - All 116 photos of the 20 published specimens were migrated and verified on the host the same day: 580 files, 42 MB.
   - **Format (decided by the agent, evidence in ADR 0021):** WebP only. Vercel also served AVIF at about half the bytes to browsers that accept it, but a static host cannot choose a format per request, and both formats would halve the specimens one host holds. Variant bytes match Vercel's own WebP at the same width and quality (27.0 KB against 26.5 KB for the raccoon dog's lateral photo at 640 px).
+- **Measured 2026-12-17** (project status, Gate 6): the plan's mobile budget for above-the-fold images (≤ 250 KB) holds on Home and the Species catalog. On desktop the catalog loads 303 → 493 KiB of images and Home 338 → 448 KiB, the WebP-against-AVIF cost the ADR accepted. A lab run under Lighthouse's mobile throttling kept LCP and CLS at production's level. It also caught the specimen page downloading its lateral master twice, once with CORS for the scale comparison; that request no longer uses CORS. The specimen gallery's full master, which already put mobile LCP over 5 s before Gate 6, is a separate follow-up.
 
 ### Gate 7 — Public presentation, guides and terms
 
@@ -1093,6 +1094,7 @@ Keep this plan current during implementation:
 - 2026-12-11 — Gate 5 complete: the owner's production submission was published as `SPEC-0020` once the tests no longer depended on the collection's size.
 - 2026-12-16 — Owner feedback on the form: the email step explains Send code and asks to confirm the code, map precision is a 14-stop slider, and "Found by someone else?" became "Collected by someone else?".
 - 2026-12-16 — Gate 6 built (ADR 0021): specimen photos moved to the free static host `skull-collection-media` as masters plus fixed WebP variants, with a private archive repository, recorded facts in `content/media-files/` and a custom image loader; the 116 existing photos were migrated and verified.
+- 2026-12-17 — Gate 6 measured on #62's preview: mobile image budgets hold, desktop pages load the WebP-against-AVIF difference ADR 0021 accepted, and the specimen page no longer downloads its lateral master twice.
 
 ## 20. Research references
 

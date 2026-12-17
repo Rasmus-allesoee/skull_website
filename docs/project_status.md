@@ -18,12 +18,25 @@ On `agent/gate6-media-delivery`, pull request #62 (draft), built from the redesi
 - **Services (owner's approval):** private archive repository `Rasmus-allesoee/skull-collection-media` and static-assets-only Worker `skull-collection-media` on the free Cloudflare account.
 - **Migration:** all 116 photos (812 files) published, deployed as version `f33b6a7b-1c6d-4656-b7ff-c22d002f84ba`, and verified byte for byte with type, CORS, immutable caching and real 404s.
 - **Checks:** formatting, lint, `validate:media`, the fixtures, TypeScript and the unit tests passed. An earlier production build with the first variant ladder showed every image loading, no `/_next/image` request and no CSP error on all page types. Compare's PNG export worked.
-- **Bytes:** with the first ladder (WebP quality 90, 320/640/960/1,600), image bytes were 524 → 523 KiB on a specimen page, 303 → 574 KiB on the Species catalog and 226 → 434 KiB on Home, against the redesign preview's AVIF. The finer ladder at quality 85 was chosen to close that gap (SSIM 0.977 against AVIF's 0.974 at 640 px), but it is **not yet re-measured** on a preview, and Lighthouse was not run (it would need a download).
+- **Bytes, first ladder (2026-12-16):** WebP quality 90 at 320/640/960/1,600 gave 524 → 523 KiB of images on a specimen page, 303 → 574 KiB on the Species catalog and 226 → 434 KiB on Home, against the redesign preview's AVIF. The finer ladder at quality 85 replaced it (SSIM 0.977 against AVIF's 0.974 at 640 px).
+- **Re-measured on #62's preview (2026-12-17), against production at `04973ad` (Vercel's AVIF), in the browser pane:**
+
+  | Page | Desktop 1440 × 900, DPR 2 | Mobile 375 × 812, DPR 2, above the fold |
+  | --- | --- | --- |
+  | Species catalog | 303 → 493 KiB | 11 → 34 KiB |
+  | Home | 338 → 448 KiB | 47 → 59 KiB |
+  | Specimen page (SPEC-0001) | 517 → 907 KiB, of which the fix below removes a 359 KiB duplicate (the lab check measured 501 → 524 KiB on mobile after it) | 359 KiB on both (the gallery's master) |
+  | Compare | 461 → 473 KiB | — |
+
+  - Both versions pick the same widths, so what remains is WebP against AVIF (a 1,024 px card is about 30 KiB against 18 KiB), the cost ADR 0021 accepted. The plan's mobile budget (above-the-fold images ≤ 250 KB) holds on Species and Home.
+  - **Fixed:** the specimen page downloaded its lateral master twice (359 KiB each). The gallery loads it plainly, and the scale comparison loaded it with `crossOrigin="anonymous"`, which a browser cannot serve from the plain download. On production both were same-origin and shared one request. Nothing reads the scale comparison's pixels, so the attribute is gone, and the exhibit browser test now fails on any photo requested twice (it failed on the old build and passes on the new one).
+- **Lab check under Lighthouse's mobile settings (2026-12-17):** PageSpeed Insights' shared quota was exhausted and Lighthouse itself would need a download, so Playwright's Chromium ran each page three times at 412 × 823, DPR 1.75, 150 ms latency, 1.6 Mbps and a 4× slower CPU, against production and a local `pnpm start` of this branch. Median LCP, production → branch: Home 2.06 → 1.20 s, Species 2.94 → 2.61 s, Compare 3.75 → 3.47 s, specimen page 5.42 → 5.90 s. The local server answers faster than Vercel, which flatters the branch on the first three. On the specimen page the LCP element is the 359 KiB master on both, downloading over 5.4–5.6 s in both, so the gap is the slightly larger thumbnails and run-to-run noise (production's runs ranged 5.16–5.86 s). CLS stays at or below 0.026. A `preconnect` to the photo host was tried and changed nothing, because the browser finds the photos in the HTML at once, so it was left out.
+- **Already over budget before Gate 6:** the specimen gallery shows the full master (3,200 px, 359 KiB for SPEC-0001) so zoom stays sharp, which puts mobile LCP above 5 s on production too. The fixed variants now make it possible to show a variant first and fetch the master only on zoom; that is a separate change.
+- **Browser tests:** two failed on #62's first CI run because they predated the host. The comparison fallback test blocked only `/media/`, and the exhibit test allowed only the site's own origin. They now block the photo host as well and allow it.
 - **Not done:**
-  - re-measure page bytes on #62's preview;
-  - mark #62 ready and merge it (owner's go-ahead);
+  - merge #62 (owner's go-ahead);
   - after merge, `pnpm submissions:sync-intake --target production`;
-  - owner: a Cloudflare API token (Workers Scripts: Edit) stored as `CLOUDFLARE_API_TOKEN` in the production review repository, and the publisher GitHub App given access to `skull-collection-media` (needs the owner's passkey). Until then a new submission's photos are published from the owner's Mac with `pnpm media:publish`.
+  - owner: a Cloudflare API token (Workers Scripts: Edit) stored as `CLOUDFLARE_API_TOKEN` in the production review repository, and the publisher GitHub App given access to `skull-collection-media` (needs the owner's passkey). Until then the production publish workflow stops at its first step without publishing anything, and can be re-run once both are done; a new specimen's photos can be published from the owner's Mac with `pnpm media:publish`.
 
 ## Submission form feedback (2026-12-16)
 
