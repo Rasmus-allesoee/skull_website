@@ -1,6 +1,6 @@
 # Project status
 
-**Snapshot date:** 2026-12-17 (v1.2.0 released; the redesigns and form feedback merged as #61; specimen submission system on `main` with production intake open to the owner only; Gates 0–6 complete and closed, Gate 6 merged as #62 on 2026-12-17; Gate 7 in local review)
+**Snapshot date:** 2026-12-18 (v1.2.0 released; the redesigns and form feedback merged as #61; specimen submission system on `main` with production intake open to the owner only; Gates 0–6 complete and closed, Gate 6 merged as #62 on 2026-12-17; Gate 7 in local review)
 
 **Current phase:** v1.2.0 is released from `main`. It adds the specimen 3D viewer, the `/3d` catalog and five published scans, the compact live filter panel, in-place photograph zoom, the catalog refinements, the Dependabot updates and the WCAG 2.5.3 label-in-name fixes.
 
@@ -13,6 +13,8 @@
 **Gate 7 checkpoint 2 (committed locally):** `/contribute`, photo and data guides, terms and privacy. The photo guide pairs twelve labelled ImageGen examples based on SPEC-0003 with real silhouettes, a swipe comparison and links from the form. The data guide reuses shared criteria and class-specific measurement figures. The terms preserve acceptance ID `contributor-terms-v1` and rights value `contributor_licence_v1`. Production settings are unchanged.
 
 **Verification (2026-12-17):** `pnpm check` passed (574 tests in 77 files, five invalid fixtures, 12 metadata-free guide illustrations). `pnpm build:e2e` generated 115 pages and 11 focused Chromium tests passed, including form, filtering, accessibility and sitemap coverage. Playwright also verified both source URLs on Species, Map and 3D and all three Home settings on that reference build. The frozen collection has no community records, so component tests simulate them. The final `pnpm build` generated 116 pages with four existing optional frontal-view warnings. Against that build, Chromium exercised all 18 guide topics at 1,280, 390 and 320 px with no horizontal overflow, failed responses or page errors, tested the swipe slider by keyboard, and checked seven direct fragments and a disclosure with scripting off at 375 px. These are browser checks, not physical phone timings.
+
+**Gate 7 feedback (2026-12-18, committed locally):** Privacy follows the terms layout with section shortcuts. The maintained plan records future animal groups while current intake stays limited to mammals and birds.
 
 **Next action:** Owner review of the pages and generated examples, including contributor terms and the privacy notice. Confirm the proposed legal grounds, processing arrangements and international transfers, ideally with a qualified adviser, before Gate 8. Keep sending owner-only. When launch is approved, update the public availability message alongside intake configuration. No push, merge or deployment has been requested.
 

@@ -1320,38 +1320,6 @@ h3 {
 
 /* Supporting guide shell */
 
-.guide-page {
-  padding-bottom: var(--section-space);
-}
-
-.guide-page-intro {
-  max-width: 58rem;
-  padding-block: 1rem 2rem;
-}
-
-.guide-page-intro h1 {
-  margin-bottom: 1.5rem;
-  font-size: clamp(3.25rem, 8vw, 7rem);
-  line-height: 0.92;
-}
-
-.guide-page-intro > p:last-child {
-  max-width: var(--prose-max);
-  color: var(--color-text-muted);
-  font-size: clamp(1rem, 1.8vw, 1.25rem);
-}
-
-.guide-page > section {
-  display: grid;
-  grid-template-columns: minmax(14rem, 0.6fr) minmax(20rem, 1.4fr);
-  gap: clamp(3rem, 8vw, 8rem);
-  padding-bottom: clamp(4rem, 8vw, 7rem);
-}
-
-.guide-page > section > h2 {
-  max-width: 10ch;
-}
-
 .guide-outline {
   grid-column: 2;
   padding: 0;
@@ -1422,8 +1390,7 @@ h3 {
 
   .foundation,
   .profile,
-  .rights-panel,
-  .guide-page > section {
+  .rights-panel {
     grid-template-columns: 1fr;
   }
 
@@ -1502,7 +1469,6 @@ h3 {
     max-height: none;
   }
 
-  .guide-page > section > h2,
   .guide-outline,
   .guide-status-note {
     grid-column: 1;

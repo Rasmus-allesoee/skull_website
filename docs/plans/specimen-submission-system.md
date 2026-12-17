@@ -335,6 +335,8 @@ Required answers: identification, certainty, lateral photo, snout direction, sku
 | Media declaration | Views from slots; orientation; templated alt text ("Lateral view of red fox skull specimen SPEC-0042."); default calibrations (lateral: subject-bounds width ↔ skull length; dorsal/ventral: subject-bounds height ↔ skull length; frontal: width ↔ skull or cranium width). Mandible calibration needs landmarks and stays empty unless the owner adds it |
 | Media pixels | Cut-out, sRGB, stripped metadata, WebP master and responsive variants, bounds and hit paths |
 
+**Future expansion requested 2026-12-18 (after v1).** Extend submissions beyond mammals and birds to reptiles, amphibians, fish and other animal groups. For each group, review taxonomic coverage, identification, measurement profiles, applicable fields and photo guidance before changing eligibility. OD4 still governs current intake.
+
 ### 4.6 Guidance: popovers, data guide and photo guide
 
 - **One source of criteria.** The age, condition and measurement criteria currently live in `src/features/exhibit/RecordGuides.tsx` and `measurementDefinitions`. Gate 2 moves the criteria text into a domain vocabulary module. The specimen-page guides, the form popovers and the data guide all render from it, so visitors and contributors read identical definitions.

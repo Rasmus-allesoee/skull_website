@@ -348,6 +348,8 @@ A small people icon below a specimen ID identifies a community specimen. Under a
 
 ## Contribution reference
 
+Terms and privacy share the compact reference header and paired heading and text columns. Privacy links directly to submissions, public records, storage, analytics and rights.
+
 Keep the landing page compact. Show public availability next to the contact link and keep the two illustrated guides beside the four-step process. The photo guide pairs a clear view with a retake and uses the specimen’s silhouette to identify each angle. Swipe comparison overlays the two examples with a labelled native range input. Check labels mirror the form. The data guide uses the same answer criteria and measurement drawings as the form. Multiple age or condition descriptions may remain open for comparison.
 
 Use a left topic list on desktop and a compact grid on narrow screens. A fragment selects the topic, including aliases for specific checks. Back and Forward restore earlier topics. Printed pages show all topics. Form links open guidance separately to preserve draft context.

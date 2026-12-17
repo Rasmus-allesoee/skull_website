@@ -409,7 +409,19 @@
 .length-card p {
   padding: 0.5rem 1rem 1rem;
 }
+.notice-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.2rem;
+  margin-bottom: 1rem;
+}
+.notice-links a {
+  padding-block: 0.35rem;
+  font-size: 0.9rem;
+  color: var(--gold);
+}
 .terms-copy section {
+  scroll-margin-top: 1rem;
   padding-block: 1.5rem;
 }
 .terms-copy p + p {
