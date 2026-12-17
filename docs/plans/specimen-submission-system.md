@@ -618,7 +618,7 @@ The 31 source specimens that Phase 6 deferred for lack of reviewed media are the
 | Repository automation | Two GitHub Apps, each with minimal permissions: one lets the website start processing in the review repositories; one lets the review repository open pull requests on the public repository | Free | — |
 | Bot protection | Cloudflare Turnstile | Free | — |
 | Email | P3 | Free | Sending pauses; status pages still work |
-| Media delivery (Gate 6) | The existing Cloudflare static-asset host | Workers Free | Within the published per-file and per-deployment limits |
+| Media delivery (Gate 6) | A static-assets-only Worker, `skull-collection-media`, on the free Cloudflare account that serves the 3D models, plus the private archive repository `skull-collection-media` (ADR 0021) | Workers Free | 20,000 files per Worker version, about 470 specimens; publication stops at 19,000 and the next host is a new Worker |
 
 ### 9.2 Capacity and the circuit breaker
 
@@ -857,6 +857,14 @@ Each gate ends with verified evidence and a local commit, following AGENTS.md §
 
 - Responsive variants, custom loader, media host, private archive, migration of the 104 existing photos, verification, rollback paths. New ADR.
 - **Acceptance:** zero runtime image transformations in production; visual parity of cards, galleries, Home, comparison and its PNG export; Lighthouse budgets unchanged.
+- **Built 2026-12-16 ([ADR 0021](../decisions/0021-specimen-photos-on-a-free-static-host.md), architecture section 12.0), at the owner's request:**
+  - Each photo is published as its master plus WebP variants 320, 480, 640, 800, 1,024 and 1,600 px wide (quality 85, alpha 100), in an immutable folder named after the master's SHA-256 and the variant settings, on a new static-assets-only Worker, `skull-collection-media`, on the owner's free Cloudflare account. The 3D host stays separate, so each keeps its own 20,000-file budget.
+  - `content/media-files/{SPEC-ID}.json` records what was published; the build reads it instead of image files.
+  - A custom `next/image` loader asks only for widths that exist. The site's own images get build-time variants under `/_img/`, so they need no transformations either.
+  - The private archive repository `Rasmus-allesoee/skull-collection-media` holds exactly what the host serves. `pnpm media:publish` pushes it, deploys the host and verifies every file before a page can refer to it. The review repository's publish workflow does the same before it opens the public pull request; the test repository runs it as a dry run.
+  - All 116 photos of the 20 published specimens were migrated and verified on the host the same day: 580 files, 42 MB.
+  - **Format (decided by the agent, evidence in ADR 0021):** WebP only. Vercel also served AVIF at about half the bytes to browsers that accept it, but a static host cannot choose a format per request, and both formats would halve the specimens one host holds. Variant bytes match Vercel's own WebP at the same width and quality (27.0 KB against 26.5 KB for the raccoon dog's lateral photo at 640 px).
+- **Measured 2026-12-17** (project status, Gate 6): the plan's mobile budget for above-the-fold images (≤ 250 KB) holds on Home and the Species catalog. On desktop the catalog loads 303 → 493 KiB of images and Home 338 → 448 KiB, the WebP-against-AVIF cost the ADR accepted. A lab run under Lighthouse's mobile throttling kept LCP and CLS at production's level. It also caught the specimen page downloading its lateral master twice, once with CORS for the scale comparison; that request no longer uses CORS. The specimen gallery's full master, which already put mobile LCP over 5 s before Gate 6, is a separate follow-up.
 
 ### Gate 7 — Public presentation, guides and terms
 
@@ -1084,6 +1092,9 @@ Keep this plan current during implementation:
 - 2026-12-09 — Gate 5: the security review of the whole intake (section 10.5) and P7's generalization. The server now asks GBIF for the identification and its Red List category instead of trusting the browser; ingest generalizes a threatened species' community point instead of refusing it. Owner decision Q9 amended: one production submission.
 - 2026-12-11 — Gate 5 production check: the first real publication pull request failed CI because tests were written against the collection as it stood. Every test now runs on a frozen reference collection (architecture section 17).
 - 2026-12-11 — Gate 5 complete: the owner's production submission was published as `SPEC-0020` once the tests no longer depended on the collection's size.
+- 2026-12-16 — Owner feedback on the form: the email step explains Send code and asks to confirm the code, map precision is a 14-stop slider, and "Found by someone else?" became "Collected by someone else?".
+- 2026-12-16 — Gate 6 built (ADR 0021): specimen photos moved to the free static host `skull-collection-media` as masters plus fixed WebP variants, with a private archive repository, recorded facts in `content/media-files/` and a custom image loader; the 116 existing photos were migrated and verified.
+- 2026-12-17 — Gate 6 measured on #62's preview: mobile image budgets hold, desktop pages load the WebP-against-AVIF difference ADR 0021 accepted, and the specimen page no longer downloads its lateral master twice.
 
 ## 20. Research references
 

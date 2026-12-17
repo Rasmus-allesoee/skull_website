@@ -1,6 +1,6 @@
 # ADR 0003: Curated web media in Git
 
-- **Status:** Accepted
+- **Status:** Accepted; superseded for specimen photographs by [ADR 0021](0021-specimen-photos-on-a-free-static-host.md) (2026-12-16). Other site images still follow it.
 - **Date:** 2026-08-12
 - **Owners:** Project maintainer
 

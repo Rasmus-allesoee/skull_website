@@ -17,7 +17,11 @@ export const siteConfig = {
   name: "Skull Collection",
   shortDescription: "A visual archive of animal skulls.",
   featuredTaxonId: "TAX-0001",
-  defaultOgImage: "/media/specimens/SPEC-0001/SPEC-0001__lateral.webp",
+  // The raccoon dog's lateral photo, its 1,600 px variant on the photo host
+  // (ADR 0021). Published paths never change; site.test.ts checks it is a
+  // recorded file.
+  defaultOgImage:
+    "https://skull-collection-media.skull-collection.workers.dev/specimens/SPEC-0001/lateral-fd2598ea0db2/1600.webp",
   contactEmail: "rasmus.allesoee@gmail.com",
   navigation: [
     { label: "Home", href: "/" },

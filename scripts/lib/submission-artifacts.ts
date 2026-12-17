@@ -1,9 +1,9 @@
-import { createHash } from "node:crypto";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import sharp from "sharp";
 
+import type { PhotoFiles } from "../../src/domain/content/photoFiles";
 import type {
   CompiledCollection,
   MediaAsset,
@@ -93,6 +93,7 @@ async function writeCountryBorderFiles(borders: CountryBorders) {
 
 export async function writeSubmissionArtifacts(
   collection: CompiledCollection,
+  photoFiles: readonly PhotoFiles[],
 ): Promise<{
   ranges: ReferenceRanges;
   fingerprints: PublishedPhotoFingerprints;
@@ -100,7 +101,10 @@ export async function writeSubmissionArtifacts(
   const directory = fromRepositoryRoot(".generated");
   await mkdir(directory, { recursive: true });
   const ranges = buildReferenceRanges(collection);
-  const fingerprints = await buildPublishedPhotoFingerprints(collection.media);
+  const fingerprints = buildPublishedPhotoFingerprints(
+    collection.media,
+    photoFiles,
+  );
   await writeFile(
     path.join(directory, referenceRangesFile),
     `${JSON.stringify(ranges, null, 2)}\n`,
@@ -130,61 +134,44 @@ export async function loadSubmissionArtifacts(): Promise<{
   };
 }
 
-const cacheFile = "submission-photo-fingerprint-cache.json";
-
 /**
- * Fingerprints of published photos, in collection order. Decoding 104
- * photos takes several seconds, so results are cached by each file's
- * SHA-256 and the fingerprint settings; the cache is ignored build output.
+ * Fingerprints of published photos, in collection order. Publication
+ * records each photo's fingerprint with its settings (ADR 0021), so no
+ * photo is decoded here; a settings change needs the photos fingerprinted
+ * again from their host.
  */
-export async function buildPublishedPhotoFingerprints(
+export function buildPublishedPhotoFingerprints(
   media: readonly MediaAsset[],
-): Promise<PublishedPhotoFingerprints> {
-  const cachePath = fromRepositoryRoot(".generated", cacheFile);
+  photoFiles: readonly PhotoFiles[],
+): PublishedPhotoFingerprints {
   const settings = `${fingerprintGridSize}:${fingerprintSourceEdge}`;
-  let cache: Record<string, PhotoFingerprint> = {};
-  try {
-    const stored = JSON.parse(await readFile(cachePath, "utf8")) as {
-      settings: string;
-      entries: Record<string, PhotoFingerprint>;
-    };
-    if (stored.settings === settings) cache = stored.entries;
-  } catch {
-    cache = {};
-  }
-
-  const nextCache: Record<string, PhotoFingerprint> = {};
-  const photos: PublishedPhotoFingerprints["photos"] = [];
-  const queue = [...media];
-  const results = new Map<MediaAsset, PhotoFingerprint>();
-  const worker = async () => {
-    for (let asset = queue.shift(); asset; asset = queue.shift()) {
-      const bytes = await readFile(
-        fromRepositoryRoot(
-          "public",
-          ...asset.publicPath.split("/").filter(Boolean),
-        ),
+  const recorded = new Map(
+    photoFiles.flatMap((record) =>
+      record.photos.map((photo) => [
+        `${record.specimen_id}:${photo.view}`,
+        photo.fingerprint,
+      ]),
+    ),
+  );
+  const photos: PublishedPhotoFingerprints["photos"] = media.map((asset) => {
+    const fingerprint = recorded.get(`${asset.specimenId}:${asset.view}`);
+    if (!fingerprint) {
+      throw new Error(
+        `${asset.specimenId} ${asset.view} has no recorded fingerprint; publish it with pnpm media:publish.`,
       );
-      const digest = createHash("sha256").update(bytes).digest("hex");
-      const fingerprint = cache[digest] ?? (await fingerprintBytes(bytes));
-      nextCache[digest] = fingerprint;
-      results.set(asset, fingerprint);
     }
-  };
-  await Promise.all(Array.from({ length: 6 }, worker));
-  for (const asset of media) {
-    const fingerprint = results.get(asset)!;
-    photos.push({
+    if (fingerprint.settings !== settings) {
+      throw new Error(
+        `${asset.specimenId} ${asset.view} was fingerprinted with settings ${fingerprint.settings}, not ${settings}; fingerprint the published photos again.`,
+      );
+    }
+    return {
       specimen_id: asset.specimenId,
       view: asset.view,
-      ...fingerprint,
-    });
-  }
-  await writeFile(
-    cachePath,
-    `${JSON.stringify({ settings, entries: nextCache })}\n`,
-    "utf8",
-  );
+      hash: fingerprint.hash,
+      mirrored: fingerprint.mirrored,
+    };
+  });
   return { schema_version: 1, grid_size: fingerprintGridSize, photos };
 }
 

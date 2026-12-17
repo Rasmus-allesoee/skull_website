@@ -55,7 +55,11 @@ describe("measurement reference compiler", () => {
     // bill height touch the bone directly. A recrop can break either kind.
     for (const diagram of birdMeasurementReference.diagrams) {
       expect(diagram.publicPath).toContain("/SPEC-0004/");
-      const alpha = await sharp(`public${diagram.publicPath}`)
+      // The published master, kept as a fixture (ADR 0021).
+      const view = /\/SPEC-0004\/([a-z-]+)-[0-9a-f]{12}\//.exec(
+        diagram.publicPath,
+      )![1];
+      const alpha = await sharp(`tests/fixtures/photos/SPEC-0004__${view}.webp`)
         .extractChannel("alpha")
         .raw()
         .toBuffer();

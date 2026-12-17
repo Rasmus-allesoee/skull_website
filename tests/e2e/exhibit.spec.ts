@@ -1,6 +1,18 @@
 import AxeBuilder from "@axe-core/playwright";
 import { devices, expect, test, type Page } from "@playwright/test";
 
+import { photoHostOrigins } from "../../src/config/photos";
+
+/**
+ * A specimen photo's master on its static host (ADR 0021): an immutable
+ * folder named after the file's SHA-256, holding `{width}.webp` files.
+ */
+function photoMaster(specimenId: string, view: string): RegExp {
+  return new RegExp(
+    `^https://[^/]+/specimens/${specimenId}/${view}-[0-9a-f]{12}/\\d+\\.webp$`,
+  );
+}
+
 const taxonPath = "/species/raccoon-dog";
 const specimenPath = "/species/raccoon-dog/specimens/SPEC-0001";
 
@@ -141,7 +153,7 @@ test("desktop gallery selects views and zooms the photograph in place", async ({
   // The stage draws the validated full-resolution master, so zoom needs no second image.
   await expect(picture.locator("image")).toHaveAttribute(
     "href",
-    "/media/specimens/SPEC-0001/SPEC-0001__mandible-dorsal.webp",
+    photoMaster("SPEC-0001", "mandible-dorsal"),
   );
   await expect(page.locator("dialog.inspection-dialog")).toHaveCount(0);
 
@@ -261,14 +273,14 @@ test("corrected lateral and oblique derivatives face right without escaping thei
     await page.goto(specimen.path);
     await expect(page.locator(".gallery-image image")).toHaveAttribute(
       "href",
-      `/media/specimens/${specimen.id}/${specimen.id}__lateral.webp`,
+      photoMaster(specimen.id, "lateral"),
     );
     await expectGalleryImageInsideStage(page);
 
     await page.getByRole("button", { name: "Show oblique view" }).click();
     await expect(page.locator(".gallery-image image")).toHaveAttribute(
       "href",
-      `/media/specimens/${specimen.id}/${specimen.id}__oblique.webp`,
+      photoMaster(specimen.id, "oblique"),
     );
     await expectGalleryImageInsideStage(page);
   }
@@ -363,9 +375,7 @@ test("normal-window desktop layout shows the gallery, measurements and controls 
       viewBox: image.getAttribute("viewBox"),
       preserveAspectRatio: image.getAttribute("preserveAspectRatio"),
     }));
-  expect(imageDelivery.href).toBe(
-    "/media/specimens/SPEC-0001/SPEC-0001__lateral.webp",
-  );
+  expect(imageDelivery.href).toMatch(photoMaster("SPEC-0001", "lateral"));
   expect(imageDelivery.viewBox).toBe("363 426 2603 1634");
   expect(imageDelivery.preserveAspectRatio).toBe("xMidYMid meet");
 
@@ -888,19 +898,34 @@ test("preparation record links to the complete cited guide", async ({
   ).toBeVisible();
 });
 
-test("reduced motion removes gallery animation and core content makes no third-party requests", async ({
+test("reduced motion removes gallery animation and core content requests only the site and its photo host", async ({
   page,
 }) => {
   const origins = new Set<string>();
-  page.on("request", (request) => origins.add(new URL(request.url()).origin));
+  const imageRequests: string[] = [];
+  page.on("request", (request) => {
+    origins.add(new URL(request.url()).origin);
+    if (request.resourceType() === "image") imageRequests.push(request.url());
+  });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(taxonPath);
+  await page.waitForLoadState("networkidle");
 
   const animationDuration = await page
     .locator(".gallery-image")
     .evaluate((element) => getComputedStyle(element).animationDuration);
   expect(Number.parseFloat(animationDuration)).toBeLessThanOrEqual(0.00001);
-  expect([...origins]).toEqual([new URL(page.url()).origin]);
+  // Specimen photos are served from the site's own static host (ADR 0021).
+  const allowed = new Set<string>([
+    new URL(page.url()).origin,
+    ...photoHostOrigins,
+  ]);
+  expect([...origins].filter((origin) => !allowed.has(origin))).toEqual([]);
+  // The gallery and the scale comparison share one download of a master; a
+  // CORS request for either would fetch the photo a second time.
+  expect(
+    imageRequests.filter((url, index) => imageRequests.indexOf(url) !== index),
+  ).toEqual([]);
 });
 
 test.describe("without JavaScript", () => {

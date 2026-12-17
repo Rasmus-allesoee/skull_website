@@ -8,6 +8,8 @@ out/
 dist/
 .generated/
 .staging/
+# Build-time variants of public/media images (ADR 0021).
+/public/_img/
 public/generated/
 public/maplibre/
 public/model-decoders/

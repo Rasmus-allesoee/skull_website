@@ -32,6 +32,8 @@ const targets = {
       INTAKE_ENVIRONMENT: "production",
       INTAKE_SITE_URL: "https://skullwebsite-xi.vercel.app",
       WEBSITE_REF: "main",
+      // The free account of the photo host (ADR 0021); not a secret.
+      CLOUDFLARE_ACCOUNT_ID: "95f0794a8314de3651b58e60ad642ea0",
     },
   },
 } as const;

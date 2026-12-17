@@ -1,4 +1,4 @@
-# Specimen submission intake: service setup (Gate 5)
+# Specimen submission intake: service setup (Gates 5 and 6)
 
 **Status:** Done on 2026-12-07, including step 9 (auto-merge and the branch rule), which followed the publisher workflow the same day. The security review narrowed the Preview dispatch key on 2026-12-09. The owner's production check (one specimen) is below. Companion to the [specimen submission plan](specimen-submission-system.md), Gate 5 (section 13).
 
@@ -15,7 +15,7 @@ Nothing here opens intake. It stays closed until the owner asks for the private 
 | Private review repository | `Rasmus-allesoee/skull-collection-intake` | Production deployments dispatch to it. It holds the publisher key |
 | Private test repository | `Rasmus-allesoee/skull-collection-intake-test` | Preview deployments and local hosted-mode tests dispatch to it. It never publishes |
 | GitHub App, dispatch | Skull Collection intake dispatch (`skull-collection-intake-dispatch`) | App ID 6100762. **Contents: read and write.** Installed on the two intake repositories only. No webhook |
-| GitHub App, publisher | Skull Collection publisher (`skull-collection-publisher`) | App ID 6100770. **Contents** and **Pull requests: read and write.** Installed on `skull_website` only. No webhook |
+| GitHub App, publisher | Skull Collection publisher (`skull-collection-publisher`) | App ID 6100770. **Contents** and **Pull requests: read and write.** Installed on `skull_website` and, from Gate 6, the photo archive `skull-collection-media`. No webhook |
 | Turnstile widget | Skull Collection submissions | Managed mode, no pre-clearance, hostname `skullwebsite-xi.vercel.app` |
 | Project mailbox | `skull.submissions@gmail.com` | 2-Step Verification on. An app password named "Skull Collection website" |
 
@@ -77,6 +77,25 @@ The workflows are canonical in `scripts/submissions/intake-repository/` and inst
 
 The test repository received the workflows on 2026-12-07, and the production repository on 2026-12-09, right after Gate 5 was merged into `main` (#53) and deployed. A maintenance run started by hand that day passed every step against the production site (sweep, publication check, retention, capacity), with the store still empty. The `WEBSITE_REF` and `INTAKE_SITE_URL` above for the test repository still point at the Gate 5 branch's preview; move them to `main`'s when a new branch needs preview testing.
 
+## Photo host and archive (Gate 6)
+
+Set up by the agent on 2026-12-16 with the owner's approval, for [ADR 0021](../decisions/0021-specimen-photos-on-a-free-static-host.md). Both are free, with no payment method.
+
+| What | Name | Details |
+| --- | --- | --- |
+| Private archive repository | `Rasmus-allesoee/skull-collection-media` | Exactly what the photo host serves: `wrangler.json` (static assets only), `public/_headers` and `public/specimens/…`. Written only by publication. The local working copy is `.staging/media-archive/` (`pnpm media:publish --setup`) |
+| Cloudflare Worker | `skull-collection-media` | `https://skull-collection-media.skull-collection.workers.dev`, on the free account that serves the 3D models (`95f0794a8314de3651b58e60ad642ea0`). No script and no bindings, so requests are free and unlimited. First deployed with the 116 existing photos (version `b792f3f0-e998-4b0f-9332-30a8e7530ddc`) |
+
+The owner's machine deploys with Wrangler's own login (`pnpm exec wrangler login`, which the 3D models already use). The production review repository's publish workflow needs, in addition:
+
+| Where | Kind | Name | Value |
+| --- | --- | --- | --- |
+| `skull-collection-intake` | Actions secret | `CLOUDFLARE_API_TOKEN` | A Cloudflare API token limited to **Workers Scripts: Edit** on this account |
+| `skull-collection-intake` | Actions variable | `CLOUDFLARE_ACCOUNT_ID` | `95f0794a8314de3651b58e60ad642ea0` |
+| Publisher GitHub App | Repository access | `skull-collection-media` added | Contents: read and write, so the workflow can push the archive |
+
+The test repository needs none of these: it publishes photos as a dry run into a scratch archive.
+
 ## Changes from the first version of this guide
 
 - **No signing keys in Vercel (former step 6).** The website generates its own key for signing status links and email tokens. It makes 32 random bytes on first use and keeps them in its own private store under a key ID (`tokens.ts` already accepts several IDs). The owner has nothing to generate or paste. Production and Preview get different keys automatically, because they use different stores. The key sits beside the personal data it protects, so it adds no new place to leak from. This is built with the route handlers.
@@ -133,5 +152,6 @@ Replace a key whenever it may have leaked. After changing a Vercel variable, red
 | Turnstile secret | In Cloudflare: **Turnstile → Skull Collection submissions → Rotate secret key**. Replace `TURNSTILE_SECRET_KEY` and redeploy |
 | Mail password | At `https://myaccount.google.com/apppasswords` (signed in as the project mailbox), create a new app password, replace `SMTP_PASSWORD`, redeploy, then remove the old one |
 | Signing key | The website adds a new key ID beside the old one, so existing status links keep working until they expire. The command comes with the route handlers |
+| Cloudflare API token (photo host) | In Cloudflare: **My Profile → API Tokens**, roll or recreate the token with only **Workers Scripts: Edit** on the account. Run `gh secret set CLOUDFLARE_API_TOKEN --repo Rasmus-allesoee/skull-collection-intake`, then delete the old token |
 
 Paste keys straight into Vercel or GitHub, and delete downloaded `.pem` files once they are stored. The setup's two key files went to the macOS Trash on 2026-12-07.

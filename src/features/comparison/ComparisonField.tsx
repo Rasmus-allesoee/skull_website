@@ -1111,6 +1111,8 @@ function ComparisonFieldLayer({
           fill
           sizes="(max-width: 48rem) 70vw, 32rem"
           unoptimized
+          // The PNG export draws the same file; one CORS request serves both.
+          crossOrigin="anonymous"
           draggable={false}
           loading={subjectIndex < 2 ? "eager" : "lazy"}
           onError={() => setImageFailed(true)}

@@ -4,7 +4,13 @@ import { networkInterfaces } from "node:os";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
+import { imageLoaderSizes, photoHostOrigins } from "./src/config/photos";
+
 const projectRoot = fileURLToPath(new URL(".", import.meta.url));
+// Specimen photographs come from their static host (ADR 0021).
+const imageSources = ["img-src 'self' data: blob:", ...photoHostOrigins].join(
+  " ",
+);
 const developmentScriptSources =
   process.env.NODE_ENV === "development" ? ["'unsafe-eval'"] : [];
 const commonSecurityHeaders = [
@@ -28,7 +34,7 @@ const defaultContentSecurityPolicy = [
   "frame-ancestors 'none'",
   "form-action 'self'",
   "frame-src 'self'",
-  "img-src 'self' data: blob:",
+  imageSources,
   "font-src 'self' data:",
   "style-src 'self' 'unsafe-inline'",
   ["script-src 'self' 'unsafe-inline'", ...developmentScriptSources].join(" "),
@@ -42,7 +48,7 @@ const mapContentSecurityPolicy = [
   "frame-ancestors 'none'",
   "form-action 'self'",
   "frame-src 'self'",
-  "img-src 'self' data: blob:",
+  imageSources,
   "font-src 'self' data: https://tiles.openfreemap.org",
   "style-src 'self' 'unsafe-inline'",
   ["script-src 'self' 'unsafe-inline'", ...developmentScriptSources].join(" "),
@@ -64,7 +70,7 @@ const submissionContentSecurityPolicy = [
   "frame-ancestors 'none'",
   "form-action 'self'",
   "frame-src 'self' https://challenges.cloudflare.com",
-  "img-src 'self' data: blob: https://inaturalist-open-data.s3.amazonaws.com https://static.inaturalist.org",
+  `${imageSources} https://inaturalist-open-data.s3.amazonaws.com https://static.inaturalist.org`,
   "font-src 'self' data: https://tiles.openfreemap.org",
   "style-src 'self' 'unsafe-inline'",
   [
@@ -138,10 +144,13 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: [...localDevelopmentOrigins],
   // The dev indicator otherwise covers controls inside the preview iframe.
   ...(process.env.MODEL_PREVIEW === "1" ? { devIndicators: false } : {}),
+  // Every image width is a file that already exists, so nothing is resized
+  // on request (ADR 0021): specimen photos' fixed variants on their host,
+  // and build-time variants of the site's own images under /_img/.
   images: {
-    deviceSizes: [360, 640, 768, 1024, 1280, 1536, 1920],
-    formats: ["image/avif", "image/webp"],
-    imageSizes: [64, 96, 128, 256, 384],
+    loader: "custom",
+    loaderFile: "./src/lib/imageLoader.ts",
+    ...imageLoaderSizes,
     qualities: [55, 70, 80, 90, 100],
   },
   // Hosted intake re-checks submissions with the same generated data the

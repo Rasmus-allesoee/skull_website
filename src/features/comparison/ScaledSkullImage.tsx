@@ -68,6 +68,9 @@ export function ScaledSkullImage({
             height={record.image.height}
             sizes="(max-width: 48rem) calc(100vw - 4rem), 34rem"
             unoptimized
+            // No crossOrigin: nothing reads these pixels, and a CORS request
+            // could not reuse the gallery's download of the same master, so
+            // the photo would load twice (ADR 0021).
             draggable={false}
           />
         </div>
