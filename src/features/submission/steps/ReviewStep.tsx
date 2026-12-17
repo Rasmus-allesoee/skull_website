@@ -32,7 +32,7 @@ import { SendPanel } from "./SendPanel";
 import type { FormStep } from "../draft";
 import { useSubmissionForm } from "../formContext";
 import { countryOptions } from "./LocationStep";
-import { viewCopy } from "./PhotosStep";
+import { viewCopy } from "@/domain/submissions/photoViews";
 
 const levelCopy = {
   incomplete: ["Incomplete", "Some required answers are missing."],

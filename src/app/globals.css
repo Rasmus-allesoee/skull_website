@@ -4602,7 +4602,7 @@ h3 {
   }
 }
 
-@media (max-width: 48rem) {
+@media (max-width: 60rem) {
   .site-header {
     display: grid;
     min-height: 4.5rem;
@@ -4639,7 +4639,9 @@ h3 {
   .mobile-navigation a {
     width: 100%;
   }
+}
 
+@media (max-width: 48rem) {
   .site-footer {
     display: grid;
     grid-template-columns: 1fr;

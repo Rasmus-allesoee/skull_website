@@ -83,7 +83,7 @@ The v1.1.0 release is live at the assigned production domain. It adds the standa
 - Full Danish interface translation.
 - A public API or licensed dataset download.
 - E-commerce or monetization.
-- The Guides hub, Contribution protocol, About, Rights, Accessibility, broader methodology sections, comprehensive taxonomy tree, and standalone Comparison page. The owner explicitly deferred these supporting routes from v1 so the first technical release could prove deployment; the Comparison workbench was approved as a focused post-v1 addition on 2026-09-11, and the concise Privacy notice is included in v1.0.1 because production analytics is enabled.
+- The Guides hub, About, Rights, Accessibility, broader methodology sections, comprehensive taxonomy tree, and standalone Comparison page. The owner explicitly deferred these supporting routes from v1 so the first technical release could prove deployment; the Comparison workbench was approved as a focused post-v1 addition on 2026-09-11, and the concise Privacy notice is included in v1.0.1 because production analytics is enabled.
 
 These exclusions describe the original v1.0.0 scope. The standalone comparison workbench and preparation-guide refinement were subsequently approved and shipped in v1.1.0; the remaining deferred items and their prerequisites are tracked in [implementation_plan.md](implementation_plan.md).
 
@@ -105,12 +105,14 @@ The current release includes the standalone comparison workbench and the prepara
 | `/compare` | Skull comparison workbench | One-to-five calibrated subjects, movable multi-view layers, a directed difference pair, and a class-aware measurement table |
 | `/guides` | Editorial guide hub | Deferred after the first technical release |
 | `/guides/skull-preparation` | Preparation guide | Implemented illustrated five-phase guide, numbered method comparisons, nested maceration troubleshooting, contents drawer, preparation photographs, source-checked practical text and one reference list |
-| `/contribute` | Contribution protocol | Deferred after the first technical release; public contact remains in the footer |
-| `/contribute/submit` | Specimen submission form | Preview in package mode (submission plan Gate 3): seven question steps and Review, local drafts, live checks, and a saved `.zip` for the curator's `pnpm submissions:ingest`. Not linked from navigation, `noindex`, absent from the sitemap; it opens publicly with hosted intake (Gates 5 and 8) |
+| `/contribute` | Contribution protocol | Acceptance, gaps, four steps, guides, rights and native entry to the form. Public sending stays closed until Gate 8 |
+| `/contribute/photo-guide`, `/contribute/data-guide` | Practical references | Linkable angle and rule examples, field criteria, shared measurement diagrams and methods |
+| `/contribute/terms` | Contributor terms v1 | Rights retained, display licence, credit and removal |
+| `/contribute/submit`, `/contribute/status` | Submission and private review progress | Seven steps and review, local drafts and checks. Package mode or hosted review, revision and withdrawal. Both routes remain noindex and outside the sitemap |
 | `/about` | Collector and project story | Deferred after the first technical release |
 | `/methodology`, `/methodology/birds` | Illustrated measurement reference with Mammals and Birds links | Five mammal views with 21 definitions or three bird views with nine definitions, compact non-blocking details, diagram-targeting table actions with return-to-row behavior, and semantic static fallback; identification confidence, taxonomy, missing-data, coordinate, and update sections remain later scope |
 | `/rights` | Rights summary | Deferred page; the repository `RIGHTS.md`, per-record rights, credits, and footer notice remain authoritative |
-| `/privacy` | Privacy statement | Current v1.0.1 public notice for production-only Vercel Web Analytics and the site's limited visitor-data behavior |
+| `/privacy` | Privacy statement | Submission processing, public records, privacy rights, retention and production analytics |
 | `/accessibility` | Accessibility statement | Deferred page; WCAG-oriented implementation and release checks remain required |
 
 “Guides” replaces the ambiguous working label “Other Stuff.”
@@ -154,12 +156,12 @@ Species mode groups physical matches by taxon and reports count/range. Specimen 
 
 The list provides the complete journey when the map cannot be used.
 
-### Contribution inquiry
+### Preparing a contribution
 
-1. Review the required six views, background, scale, focus, filenames, and metadata.
-2. Review rights and attribution expectations.
-3. Contact the curator using the supplied structure.
-4. Receive manual review and transfer instructions outside the public site.
+1. Confirm eligibility and prepare one lateral photograph. Five further views are recommended.
+2. Use the data guide for rank, certainty, length, condition and country. Read the credit, rights and privacy notices.
+3. Review any findings, using the linked guides without losing a draft.
+4. When intake is open, verify the email and submit for curator review. Keep the private status link for changes or withdrawal.
 
 ## 7. Page specifications
 
@@ -167,7 +169,7 @@ The list provides the complete journey when the map cannot be used.
 
 The home page establishes the collection as a museum entrance and compact navigation hub, not a generic dashboard or duplicate catalog.
 
-- A concise introduction and primary `/species` action sit beside a curated 2D specimen field. Its three bounded ten-slot arrangements expose every published physical specimen across the cycle without eagerly rendering the whole library; deliberate overlap between arrangement windows is allowed, and every visible skull has an accessible identity and exact nested specimen link.
+- A concise introduction and primary `/species` action sit beside a curated 2D specimen field. Its three bounded ten-slot arrangements feature curator records across the cycle without eagerly rendering the whole library; deliberate overlap between arrangement windows is allowed, and every visible skull has an accessible identity and exact nested specimen link.
 - The first ten-specimen arrangement is server-rendered and remains fully useful without JavaScript. Each placement has one normalized depth value that derives its scale, sharpness, brightness, parallax, shadow, and stacking. Enhancement adds subtle bounded pointer/touch depth to the visual image while keeping semantic link hitboxes fixed and enhanced pointer/touch hits constrained to alpha-derived silhouette paths, keyboard-equivalent focus disclosure, first-tap touch selection, a small-touch distance-weighted repulsion around the selected visual layer, a deliberate second-tap/direct identity action, and a secondary next-arrangement control. The field-level identity card chooses an adjacent placement and remains clamped inside the field. Lateral views remain dominant with reviewed alternate angles mixed in. Reduced motion removes depth transforms, repulsion, and nonessential transitions.
 - Six concise live statistics remain derived from published records: species-level taxa, physical specimens, represented classes, orders, families, and genera. Genus-level identifications remain visible in catalog totals/copy rather than being miscounted as species.
 - One compact exploration hub contains live Species, Map, Compare, Measurements, and Preparation whole-card links. The Compare card opens the calibrated standalone workbench without loading that workbench into Home.
@@ -240,7 +242,7 @@ The Species catalog at `/species` is the main way to browse every photographed s
 
 ### Guides and preparation guide
 
-- Guides use editorial long-form layouts with stable headings and a table of contents.
+- Preparation guides use editorial long-form layouts with stable headings and a table of contents.
 - The permanent preparation route now contains the owner-authorized beginner guide; its five-stage illustrated workflow and sticky contents drawer expose phase/method anchors, with native no-JavaScript navigation. Method-specific preparation, all five numbered defleshing methods and all three degreasers use native disclosures so visitors open only the instructions they need. Maceration troubleshooting is a smaller `1.1.` disclosure nested visually under `1. Water maceration`.
 - The preparation guide covers first-find intake, separation/skinning, method-specific trimming, defleshing, degreasing, optional whitening, teeth/jaw assembly, drying, storage and optional records. Six responsive comparison tables, actionable callouts and click-to-open single-source citation cards support quick reference. Eleven owner photographs, one clearly labelled AI degreasing illustration and six AI-generated condition cues are curated through the media pipeline. Brain-material and dark-skull phrases use brass underlined links; dark-skull and adipocere cases also show square thumbnails that open native lightboxes when JavaScript is available and remain direct image links otherwise. The mummified-badger photograph is linked from the above-ground method comparison, not troubleshooting. Personal and community observations remain explicit and cited recommendations remain claim-linked. See [skull_preparation_guide.md](skull_preparation_guide.md).
 - Methodology will later include dedicated illustrated measurement, age-estimation, and specimen-condition sections. The owner must supply/review real-skull landmark and reference imagery; age claims require species-aware citations and caveats.
@@ -252,7 +254,7 @@ The Species catalog at `/species` is the main way to browse every photographed s
 - Specify background/surface, lighting, focus stacking, camera alignment, scale/calibration, minimum resolution, color profile, file format, canonical views, and naming.
 - Request taxonomy guess, locality/date precision, measurements, preparation, owner/credit, rights grant, and public notes.
 - Explain acceptance, requested corrections, attribution, edits, takedown contact, and non-guaranteed publication.
-- Use a contact link in v1. Do not imply that attaching large source files to email is the final transfer method.
+- Use direct contact for questions and takedowns. The hosted form handles file transfer when intake opens.
 
 ### About and supporting pages
 

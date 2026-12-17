@@ -93,11 +93,6 @@ export function useSubmissionForm(): SubmissionFormApi {
   return api;
 }
 
-/**
- * Guide pages that exist today. The photo guide, data guide and contributor
- * terms arrive with Gate 7; until then their links are left out rather than
- * pointing at a missing page.
- */
 export function guideHref(
   guide: GuideLink | undefined,
   profile: SubmissionProfile | null,
@@ -114,7 +109,11 @@ export function guideHref(
       return "/guides/skull-preparation";
     case "privacy":
       return "/privacy";
-    default:
-      return null;
+    case "terms":
+    case "data-guide":
+    case "photo-guide":
+      return (
+        "/contribute/" + guide.page + (guide.anchor ? "#" + guide.anchor : "")
+      );
   }
 }

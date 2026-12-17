@@ -345,3 +345,9 @@ Use a compact heading with the scientific and Danish names beside it where space
 ## Community specimens
 
 A small people icon below a specimen ID identifies a community specimen. Under a species count it means the group includes contributions. The chooser distinguishes the individual skulls. The exhibit names the contributor, explains the limits of review through ⓘ, shows identification confidence and identifier, and offers “Report a problem”. A non-standard photograph carries its own guide link below the stage. Compact identifications keep family names and qualifiers in roman type.
+
+## Contribution reference
+
+Keep the landing page compact. Show public availability next to the contact link and keep the two illustrated guides beside the four-step process. The photo guide pairs a clear view with a retake and uses the specimen’s silhouette to identify each angle. Swipe comparison overlays the two examples with a labelled native range input. Check labels mirror the form. The data guide uses the same answer criteria and measurement drawings as the form. Multiple age or condition descriptions may remain open for comparison.
+
+Use a left topic list on desktop and a compact grid on narrow screens. A fragment selects the topic, including aliases for specific checks. Back and Forward restore earlier topics. Printed pages show all topics. Form links open guidance separately to preserve draft context.

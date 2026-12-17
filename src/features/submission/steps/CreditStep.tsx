@@ -217,6 +217,21 @@ export function CreditStep() {
           <span className="form-field-title">Confirm</span>
           <span className="tier-tag tier-tag-required">Required</span>
         </legend>
+        <p className="form-field-hint">
+          Read the{" "}
+          <a className="finding-guide" href="/contribute/terms" target="_blank">
+            contributor terms ↗
+          </a>{" "}
+          and{" "}
+          <a
+            className="finding-guide"
+            href="/privacy#submissions"
+            target="_blank"
+          >
+            privacy notice ↗
+          </a>{" "}
+          before confirming.
+        </p>
         {consentKeys.map((key) => (
           <ConsentRow
             key={key}

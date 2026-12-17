@@ -13,37 +13,7 @@ import { Field, ChoiceCards } from "../FormControls";
 import { useSubmissionForm } from "../formContext";
 import { maxFileBytes } from "../photoProcessing";
 
-export const viewCopy: Record<
-  CanonicalView,
-  { label: string; instruction: string }
-> = {
-  lateral: {
-    label: "Lateral (side)",
-    instruction:
-      "The skull from the side, camera level with it and square to the midline.",
-  },
-  oblique: {
-    label: "Oblique",
-    instruction: "From the front and one side, at about 45 degrees.",
-  },
-  frontal: {
-    label: "Frontal",
-    instruction: "Straight at the face, camera level with the eye sockets.",
-  },
-  dorsal: {
-    label: "Dorsal (top)",
-    instruction: "From directly above, looking down on the top of the skull.",
-  },
-  ventral: {
-    label: "Ventral (underside)",
-    instruction: "From directly below, with the palate facing the camera.",
-  },
-  "mandible-dorsal": {
-    label: "Lower jaw from above",
-    instruction: "The mandible on its own, photographed from directly above.",
-  },
-};
-
+import { viewCopy } from "@/domain/submissions/photoViews";
 const accept = "image/jpeg,image/png,image/webp";
 
 function PhotoSlot({ view }: { view: CanonicalView }) {
@@ -76,7 +46,18 @@ function PhotoSlot({ view }: { view: CanonicalView }) {
       field={`photos.${view}`}
       label={copy.label}
       tier={view === "lateral" ? "required" : "recommended"}
-      hint={copy.instruction}
+      hint={
+        <>
+          {copy.instruction}{" "}
+          <a
+            className="finding-guide"
+            href={`/contribute/photo-guide#${view}`}
+            target="_blank"
+          >
+            See examples ↗
+          </a>
+        </>
+      }
       group
       subgrid
       className="photo-field"
@@ -153,7 +134,14 @@ function PhotoSlot({ view }: { view: CanonicalView }) {
             {slot.status === "refused" ? (
               <p className="finding finding-block" role="alert">
                 <span className="finding-severity">Not used:</span>{" "}
-                {slot.fileName}. {slot.message}
+                {slot.fileName}. {slot.message}{" "}
+                <a
+                  href="/contribute/photo-guide#files"
+                  className="finding-guide"
+                  target="_blank"
+                >
+                  File requirements ↗
+                </a>
               </p>
             ) : null}
             <div className="photo-slot-actions">
@@ -378,11 +366,11 @@ export function PhotosStep() {
       <p className="step-intro">
         One photo per view, on a plain background. The lateral photo is
         required; the others make the record much more useful. Photos stay in
-        this browser until you save the package. Location data in the files is
-        never read or kept. The background is removed automatically: each photo
-        is checked here within seconds, and &ldquo;Preview cut-out&rdquo; shows
-        roughly what will be kept. The final cut-out is made in full detail
-        after you submit.
+        this browser until you send them or save a package. Location data in the
+        files is never read or kept. The background is removed automatically:
+        each photo is checked here within seconds, and &ldquo;Preview
+        cut-out&rdquo; shows roughly what will be kept. The final cut-out is
+        made in full detail after you submit.
       </p>
       <PhotoTray />
       <div className="photo-grid">

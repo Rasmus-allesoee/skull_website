@@ -3,7 +3,7 @@
 import { useId, useState, type ChangeEvent, type ReactNode } from "react";
 
 import { InfoHint } from "@/components/InfoHint";
-import type { FieldTier } from "@/domain/submissions/fields";
+import { fieldRegistry, type FieldTier } from "@/domain/submissions/fields";
 import type { Finding } from "@/domain/submissions/rules/types";
 
 import { fieldDomId } from "./draft";
@@ -146,7 +146,13 @@ export function Field({
   className,
   children,
 }: FieldProps) {
-  const { findingsFor } = useSubmissionForm();
+  const { findingsFor, profile } = useSubmissionForm();
+  const more =
+    Boolean(info) &&
+    guideHref(
+      fieldRegistry.find((entry) => entry.id === field)?.guide,
+      profile,
+    );
   const id = useId();
   const findings = findingsFor(field).filter(
     (finding) => !hideRules?.includes(finding.rule),
@@ -176,6 +182,12 @@ export function Field({
   const infoButton = info ? (
     <InfoHint topic={infoTopic ?? (typeof label === "string" ? label : field)}>
       {info}
+      {more && (
+        <a className="finding-guide" target="_blank" href={more}>
+          {" "}
+          Read the guide ↗
+        </a>
+      )}
     </InfoHint>
   ) : null;
   const classes = ["form-field", invalid ? "form-field-invalid" : "", className]

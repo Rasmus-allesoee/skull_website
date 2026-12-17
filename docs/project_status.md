@@ -1,6 +1,6 @@
 # Project status
 
-**Snapshot date:** 2026-12-17 (v1.2.0 released; the redesigns and form feedback merged as #61; specimen submission system on `main` with production intake open to the owner only; Gates 0–6 complete and closed, Gate 6 merged as #62 on 2026-12-17; Gate 7 next)
+**Snapshot date:** 2026-12-17 (v1.2.0 released; the redesigns and form feedback merged as #61; specimen submission system on `main` with production intake open to the owner only; Gates 0–6 complete and closed, Gate 6 merged as #62 on 2026-12-17; Gate 7 in local review)
 
 **Current phase:** v1.2.0 is released from `main`. It adds the specimen 3D viewer, the `/3d` catalog and five published scans, the compact live filter panel, in-place photograph zoom, the catalog refinements, the Dependabot updates and the WCAG 2.5.3 label-in-name fixes.
 
@@ -8,9 +8,15 @@
 
 **Branches:** Gate 7 is in progress on `agent/gate7-public-presentation` from `main` (`19eb0b7`). Production intake remains owner-only.
 
-**Gate 7 checkpoint 1 (committed locally):** community marks and exhibit provenance, report link, view-specific quality note, shared source filter, source totals and compact scientific names. TypeScript and 103 focused tests across 20 files passed. The owner selected ImageGen examples based on a collection skull. The Home field capacity change waits for the redesign.
+**Gate 7 checkpoint 1 (committed locally as `61863bf`):** community marks and exhibit provenance, report link, view-specific quality note, shared source filter, source totals and compact scientific names. TypeScript and 103 focused tests across 20 files passed. The owner selected ImageGen examples based on a collection skull. The Home field capacity change waits for the redesign.
 
-**Next action:** Finish the contribution pages, form links, privacy and rights copy and browser checks, then owner review of examples, terms and privacy before Gate 8. Follow-ups: the specimen gallery shows the full 3,200 px master, so mobile LCP is above 5 s (before and after Gate 6); showing a fixed variant until the visitor zooms would fix it. Also the 20 Dependabot alerts from Gate 5's own dependencies, which the owner deferred until Gate 5 was done (section 0.63); during the Home redesign, how the field shows all curator specimens, since its three arrangements of ten cover only 30 (`src/data/home.ts`). Still open: real-phone timing of the photo checker (plan limit 15 s a photo) and real-phone GPU evidence for the 3D viewer (3D plan section 17.13). The documentation restructure stays queued until every submission gate is done.
+**Gate 7 checkpoint 2 (committed locally):** `/contribute`, photo and data guides, terms and privacy. The photo guide pairs twelve labelled ImageGen examples based on SPEC-0003 with real silhouettes, a swipe comparison and links from the form. The data guide reuses shared criteria and class-specific measurement figures. The terms preserve acceptance ID `contributor-terms-v1` and rights value `contributor_licence_v1`. Production settings are unchanged.
+
+**Verification (2026-12-17):** `pnpm check` passed (574 tests in 77 files, five invalid fixtures, 12 metadata-free guide illustrations). `pnpm build:e2e` generated 115 pages and 11 focused Chromium tests passed, including form, filtering, accessibility and sitemap coverage. Playwright also verified both source URLs on Species, Map and 3D and all three Home settings on that reference build. The frozen collection has no community records, so component tests simulate them. The final `pnpm build` generated 116 pages with four existing optional frontal-view warnings. Against that build, Chromium exercised all 18 guide topics at 1,280, 390 and 320 px with no horizontal overflow, failed responses or page errors, tested the swipe slider by keyboard, and checked seven direct fragments and a disclosure with scripting off at 375 px. These are browser checks, not physical phone timings.
+
+**Next action:** Owner review of the pages and generated examples, including contributor terms and the privacy notice. Confirm the proposed legal grounds, processing arrangements and international transfers, ideally with a qualified adviser, before Gate 8. Keep sending owner-only. When launch is approved, update the public availability message alongside intake configuration. No push, merge or deployment has been requested.
+
+**Deferred follow-ups.** The specimen gallery shows the full 3,200 px master, so mobile LCP is above 5 s (before and after Gate 6); showing a fixed variant until the visitor zooms would fix it. Also the 20 Dependabot alerts from Gate 5's own dependencies, which the owner deferred until Gate 5 was done (section 0.63); during the Home redesign, how the field shows all curator specimens, since its three arrangements of ten cover only 30 (`src/data/home.ts`). Still open: real-phone timing of the photo checker (plan limit 15 s a photo) and real-phone GPU evidence for the 3D viewer (3D plan section 17.13). The documentation restructure stays queued until every submission gate is done.
 
 ## Gate 6: photo delivery without runtime transformations (complete 2026-12-17)
 

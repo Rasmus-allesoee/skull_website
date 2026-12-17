@@ -53,6 +53,11 @@ const hare = card("MODEL-0003", "European hare", "Lepus europaeus", 98);
 const marten = card("MODEL-0004", "Beech marten", "Martes foina", null);
 
 describe("3D catalog state", () => {
+  it("restores a curator source filter with other facets", () => {
+    const state = parseModelCatalogState("?source=curator&sex=male");
+    expect(state.source).toEqual(["curator"]);
+    expect(serializeModelCatalogState(state)).toContain("source=curator");
+  });
   it("shares the Species catalog parameters and omits the name-sort default", () => {
     const state = parseModelCatalogState(
       "?q=Fox&sex=male&lengthMin=100&sort=skull-length&direction=descending",

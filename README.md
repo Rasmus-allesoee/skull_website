@@ -234,7 +234,7 @@ Source code is licensed under the [MIT License](LICENSE). Photographs, written c
 
 ## Contributing
 
-Repository development guidance is in [CONTRIBUTING.md](CONTRIBUTING.md). Public specimen contributions are a later product workflow and will initially use a requirements guide plus direct contact—not anonymous uploads.
+Repository development guidance is in [CONTRIBUTING.md](CONTRIBUTING.md). The public contribution guide at `/contribute` covers photography, data and terms. Hosted production intake remains owner-only until submission Gate 8.
 
 ### Preparation guide maintenance
 

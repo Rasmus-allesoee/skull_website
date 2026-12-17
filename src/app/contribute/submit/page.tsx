@@ -18,7 +18,7 @@ export const metadata: Metadata = {
       "Describe a mammal or bird skull, check it against the collection's rules, and send it to the curator for review.",
     path: "/contribute/submit",
   }),
-  // Unlisted until the public launch (submission plan, Gates 7 and 8).
+  // The landing page is discoverable. Keep private form journeys out of search.
   robots: { index: false, follow: false },
 };
 
@@ -26,7 +26,7 @@ export default function SubmitSpecimenPage() {
   const data = getSubmissionFormData();
   return (
     <MuseumShell
-      activePath=""
+      activePath="/contribute/submit"
       documentNavigation
       footerContext="Submit a specimen"
       mainClassName="submission-page"
@@ -34,8 +34,8 @@ export default function SubmitSpecimenPage() {
       <nav aria-label="Breadcrumb" className="site-breadcrumb">
         <ol>
           <li>
-            <Link href="/" prefetch={false}>
-              Home
+            <Link href="/contribute" prefetch={false}>
+              Contribute
             </Link>
           </li>
           <li aria-current="page">Submit a specimen</li>

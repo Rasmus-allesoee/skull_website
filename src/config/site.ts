@@ -31,6 +31,7 @@ export const siteConfig = {
     { label: "Compare", href: "/compare" },
     { label: "Measurements", href: "/methodology" },
     { label: "Preparation guide", href: "/guides/skull-preparation" },
+    { label: "Contribute", href: "/contribute" },
   ],
   copyright: "© 2026 Rasmus. All rights reserved.",
 } as const;

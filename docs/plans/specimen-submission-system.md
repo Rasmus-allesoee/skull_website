@@ -339,7 +339,7 @@ Required answers: identification, certainty, lateral photo, snout direction, sku
 
 - **One source of criteria.** The age, condition and measurement criteria currently live in `src/features/exhibit/RecordGuides.tsx` and `measurementDefinitions`. Gate 2 moves the criteria text into a domain vocabulary module. The specimen-page guides, the form popovers and the data guide all render from it, so visitors and contributors read identical definitions.
 - **Popovers** use the shared `InfoHint` component (native Popover API, hover, click, tap and keyboard), already used by the catalog filters and 3D settings.
-- **Photo guide** (owner-authored content, Gate 7): per view, the camera angle with a silhouette and a good and bad example; lighting (soft, even, no hard shadows); background (plain, matte, contrasting); distance and zoom (shoot from at least about 50 cm with moderate zoom to limit perspective distortion, which matters for scale comparison); filling the frame; keeping the camera level; handling the mandible; optional focus stacking; phone settings. Each automatic photo rule links to the matching section.
+- **Photo guide** (Gate 7, owner-requested ImageGen examples based on SPEC-0003): per view, the camera angle with a silhouette and a good and bad example; lighting (soft, even, no hard shadows); background (plain, matte, contrasting); distance and zoom (shoot from at least about 50 cm with moderate zoom to limit perspective distortion, which matters for scale comparison); filling the frame; keeping the camera level; handling the mandible; optional focus stacking; phone settings. Each automatic photo rule links to the matching section.
 - **Data guide** (Gate 7): identification tips and when to choose genus or family; calipers versus ruler and how to report approximate values; links to `/methodology`; age and condition criteria; pathology versus trauma; location precision and privacy; preparation methods linking to the preparation guide.
 
 ### 4.7 After submission
@@ -874,6 +874,8 @@ Each gate ends with verified evidence and a local commit, following AGENTS.md §
 - `/contribute` landing, photo guide and data guide (owner-requested ImageGen examples based on SPEC-0003), contributor terms, privacy notice, `RIGHTS.md`, header navigation.
 - Design-system and project-overview updates.
 
+Implementation on `agent/gate7-public-presentation` uses static fragment navigation for the guides and native navigation to the form. The reference images are technique illustrations, separate from specimen photography. The acceptance ID remains `contributor-terms-v1` and the rights field is `contributor_licence_v1`. Before launch the owner should check the proposed legal bases, processor transfers and retention, including email copies. Public sending remains closed to visitors.
+
 ### Gate 8 — Launch
 
 - Invited contributors, then public. Runbooks: pause intake, takedown, erasure request, secret rotation, failed ingest, capacity breach.
@@ -1052,7 +1054,7 @@ Evidence log:
 | Gate 7 | `RIGHTS.md`, privacy notice, contributor terms, design system, overview |
 | Gate 9 | ADR 0005 amendment for specimen redirects |
 
-Content dependencies from the owner: photo-guide examples (good and bad photos per view), original background photos for the cut-out benchmark if available, and a reading of the terms and privacy text.
+Content dependencies from the owner: review of the generated photo examples, terms and privacy text before launch.
 
 ## 19. Living-plan update procedure
 
