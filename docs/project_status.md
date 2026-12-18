@@ -2,17 +2,21 @@
 
 **Snapshot date:** 2026-12-18
 
-**Next action:** **[Gate 8 — Launch](plans/specimen-submission-system.md#gate-8--launch)**. Keep production intake owner-only. Prepare the pause, takedown, erasure, secret rotation, failed ingest and capacity runbooks. Revisit the private beta risks in section 10.5 and confirm the privacy notice’s legal grounds, retention and international transfers. Start with invited contributors, then open public sending and update the availability copy with the owner’s approval. Release only on request.
+**Next action:** Finish [Gate 8](plans/specimen-submission-system.md#gate-8--launch) verification, operational runbooks and privacy review. The owner approved direct launch and a minor release after checks.
 
 **Current phase:** Gates 0–7 complete. Gate 7 covers public presentation, contributor guides, terms and privacy. The released baseline remains [v1.2.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.2.0) at `6d986d5` (#43, including the dependency updates from #37).
 
-**Branches:** Gate 7 was built on `agent/gate7-public-presentation` from `main` at `19eb0b7`. The catalog, bird diagrams, Compare, Map and submission feedback merged in #61. Gate 6 merged in #62. Use updated `main` for Gate 8.
+**Branches:** Gate 7 merged in #63 at `3d6d22a`. Gate 8 starts there on `codex/gate8-launch`.
 
 **Deferred follow-ups:**
 
-- Load a fixed gallery variant until zoom to address mobile LCP above 5 s. Review the 20 dependency alerts recorded in section 0.63.
+- Load a fixed gallery variant until zoom to address mobile LCP above 5 s. Triage 32 dependency alerts separately (section 0.63 originally recorded 20). Public input reaches Zod 4.6.7 and decoded images, with fixed model sources on Linux. Windows shell and untrusted model-loading advisories are outside this upload path.
 - Measure the photo checker on a real phone (15 s per photo) and collect real-phone GPU evidence for the 3D viewer (3D plan section 17.13).
 - Address the 30-specimen field limit during the Home redesign. Keep the documentation restructure queued until all submission gates are complete.
+
+## 0.82 Gate 8 intake controls (2026-12-18, committed)
+
+Revisited all four beta risks. Added single-use code limits, upload reservations, shorter presigns, fail-closed pause checks, maintenance key rotation and the owner-selected 90-day revision timeout. All 44 server tests and TypeScript passed, including competing attempts and concurrent revision protection. Production remains owner-only at this checkpoint.
 
 ## 0.81 Gate 7 complete — final review and handoff (2026-12-18)
 

@@ -174,5 +174,5 @@ jobs:
           [[ "$SUBMISSION_ID" =~ ^SUB-[0-9A-Z]{10}$ ]] || { echo "::error::Not a submission ID"; exit 1; }
           number=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "submission/$SUBMISSION_ID" --state open --json number --jq '.[0].number')
           if [[ -n "$number" ]]; then
-            gh pr close "$number" --repo "$GITHUB_REPOSITORY" --comment "The contributor withdrew $SUBMISSION_ID; there is nothing more to review."
+            gh pr close "$number" --repo "$GITHUB_REPOSITORY" --comment "$SUBMISSION_ID was withdrawn or expired; there is nothing more to review."
           fi

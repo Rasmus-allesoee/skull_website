@@ -50,6 +50,7 @@ export interface IntakeClient {
     revision?: number,
   ): Promise<{ status: StatusView; changed: boolean }>;
   removeOriginals(submissionId: string): Promise<{ removed: number }>;
+  rotateKeys(revoke: boolean): Promise<{ active: string; retained: number }>;
   retention(): Promise<{ actions: RetentionAction[] }>;
   /** Marks submissions published whose specimen the live site has. */
   publishDeployed(): Promise<{
@@ -165,6 +166,7 @@ export function httpIntakeClient(siteUrl: string): IntakeClient {
       }),
     removeOriginals: (submission_id) =>
       call("remove-originals", { submission_id }),
+    rotateKeys: (revoke) => call("rotate-keys", { revoke }),
     retention: () => call("retention"),
     publishDeployed: () => call("publish-deployed"),
     pause: (paused, reason) => call("pause", { paused, reason }),
@@ -246,6 +248,11 @@ export async function localIntakeClient(): Promise<IntakeClient> {
       unwrap(
         "remove-originals",
         await workflow.removeOriginals(deps, { submission_id }),
+      ),
+    rotateKeys: async (revoke) =>
+      (await import("../../src/server/submissions/keys")).rotateKeys(
+        deps.store,
+        revoke,
       ),
     retention: async () =>
       unwrap("retention", await workflow.applyRetention(deps)),

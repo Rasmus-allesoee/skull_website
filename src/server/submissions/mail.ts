@@ -116,7 +116,7 @@ export function changesRequestedMail(
       "",
       message,
       "",
-      "Open the status link and choose “Revise the submission”:",
+      "You have 90 days before this submission closes. Open the status link and choose “Revise the submission”:",
       statusUrl,
       "",
       "Skull Collection",

@@ -1081,6 +1081,11 @@ async function main() {
       console.log(JSON.stringify(result, null, 2));
       return;
     }
+    case "rotate-keys":
+    case "revoke-keys": {
+      console.log(await (await client()).rotateKeys(command === "revoke-keys"));
+      return;
+    }
     case "pause": {
       const state = positional[0];
       if (state !== "on" && state !== "off")
@@ -1101,7 +1106,7 @@ async function main() {
       return capacity();
     default:
       throw new Error(
-        "Usage: pnpm submissions:intake prepare|needs-cutout|event|to-contributor|sweep|publish|list|usage|retention|pause|capacity …",
+        "Usage: pnpm submissions:intake prepare|needs-cutout|event|to-contributor|sweep|publish|list|usage|retention|rotate-keys|revoke-keys|pause|capacity …",
       );
   }
 }

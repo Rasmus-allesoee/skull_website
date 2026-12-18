@@ -4,6 +4,7 @@ import type { HandleUploadPresignedBody } from "@vercel/blob/client";
 
 import { siteConfig } from "@/config/site";
 import { getCollection } from "@/data/collection";
+import { rotateKeys } from "@/server/submissions/keys";
 import { issueStatusUrl } from "@/server/submissions/intake";
 import {
   guarded,
@@ -60,12 +61,15 @@ export function POST(
     const deps = intakeDependencies();
     const repository = deps.environment.intakeRepository;
     if (!repository) return refuse(503, "No intake repository is configured.");
+    const { action } = await context.params;
     const identity = await verifyWorkflowToken(bearerToken(request), {
       repository,
+      ...(action === "rotate-keys" || action === "pause"
+        ? { workflowFile: "maintenance.yml" }
+        : {}),
     });
     if (!identity) return refuse(401, "A valid workflow token is required.");
 
-    const { action } = await context.params;
     const read = await readJsonRequest(request, { sameSiteOnly: false });
     if ("response" in read) return read.response;
     const body = read.body;
@@ -101,6 +105,12 @@ export function POST(
         return respond(
           await publishDeployed(deps, getCollection(), siteConfig.url),
         );
+      case "rotate-keys":
+        if (typeof body.revoke !== "boolean")
+          return refuse(400, "Choose whether to revoke old keys.");
+        return Response.json(await rotateKeys(deps.store, body.revoke), {
+          headers: noStore,
+        });
       case "pause":
         return respond(
           await setPause(deps, { paused: body.paused, reason: body.reason }),

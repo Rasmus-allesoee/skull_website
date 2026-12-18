@@ -632,7 +632,7 @@ That suggests room for roughly 130–200 submissions per month on the Blob opera
 
 - **Local:** package mode; hosted mode against a local fake of storage and GitHub for tests.
 - **Preview deployments:** a separate test Blob store and a separate test review repository. Preview never writes to production intake. Secrets are scoped per environment. Development (`vercel env pull`) uses the same store and repository as Preview ([setup record](specimen-submission-setup.md)).
-- **Production:** intake opens only from `main`, behind the kill switch, first for the owner alone (private beta), then invited contributors, then the public.
+- **Production:** intake opens only from `main`, behind the kill switch, first for the owner alone (private beta), then the public after verification (owner decision 2026-12-18).
 
 ### 9.4 Media delivery at scale (P6)
 
@@ -668,11 +668,11 @@ The owner is in Denmark, so the GDPR applies to contributor contact data.
 | --- | --- | --- |
 | Email | Confirmation, review messages, takedown contact | 12 months after publication or rejection, or earlier on request (P4) |
 | Private note to curator | Review | Decision + 30 days |
-| Rate-limit keys | Abuse prevention | Hours, hashed |
+| Rate-limit keys | Abuse prevention | Keyed by HMAC or random challenge. Daily sweep after three hours for counters and after closure or abandonment for submission slots |
 | Full-resolution originals | Processing | Deleted as soon as final candidates exist |
 | Final candidate archive | Ingest and revision | Deleted at publication, or 7 days after rejection or withdrawal |
 | Manifest without contact data | Status page and audit | Same as the email row |
-| Review pull requests | Provenance and audit (no personal data) | Indefinitely |
+| Review pull requests | Provenance and audit (public credit and preview, no contact block) | Indefinitely |
 
 A scheduled retention workflow enforces these periods. **As built (2026-12-07):** the daily Maintenance workflow calls the website's `applyRetention` (`src/server/submissions/workflow.ts`), which decides everything from one listing of the store:
 
@@ -683,7 +683,7 @@ A scheduled retention workflow enforces these periods. **As built (2026-12-07):*
 - the private note goes 30 days after the decision;
 - the payloads with contact data, and then the status itself, go 12 months after the decision.
 
-The review pull request keeps previews of at most 1,600 px (section 8.2), which are not personal data; the status page and the withdrawal question promise only the deletion of the full-size photos and contact details. A submission left in "changes requested" keeps its contact data until it is revised, withdrawn or decided; whether it should expire is open.
+The review pull request keeps previews of at most 1,600 px (section 8.2), which can be linked to a credit. The status page and the withdrawal question promise only the deletion of the full-size photos and contact details. After 90 days without a revision, daily Maintenance closes the request and applies withdrawal retention (owner decision 2026-12-18).
 
 `/privacy` is updated before launch to name the processors (Vercel, GitHub, Cloudflare Turnstile, the email provider), the browser's direct queries to GBIF, iNaturalist and the map tiles, the lawful basis, retention, and how to request access or erasure. Analytics remains page views only, with query strings and fragments removed.
 
@@ -721,12 +721,14 @@ The agent reviewed every route handler, the tokens, the store, the workflow API 
 
 **Checked and sound:** HMAC-signed, purpose-bound tokens with strict claims and expiry, and a constant-time code comparison; the status token in the link's fragment only; same-origin JSON with a 1 MB limit and `no-store`; upload tokens bound to the checked payload's hash, with sizes and types checked again at finishing; Sharp re-decoding under a pixel limit, the single-frame rule, originals never served; GitHub's OIDC token checked for signature, issuer, audience, repository, branch and workflow file, with no shared secret; workflows given no contact data and limited write paths; Markdown, HTML and mention escaping in reports and titles; workflow inputs passed as environment variables and IDs checked by pattern; the test repository never pushes; secrets only in Vercel and GitHub, with no Blob token anywhere.
 
-**Accepted risks for the private beta**, to revisit before launch (Gate 8):
+**Historical beta risks**, reassessed below for Gate 8.
 
 - **Code guessing.** A code challenge accepts guesses for its 10 minutes, and the firewall allows 30 requests a minute per IP, so one address has about a 0.03% chance per code. A large botnet could do better. A guessed code lets someone submit under another person's address, which that person then hears about by email; it opens no existing submission, and the curator reviews everything. If verified addresses ever grant more, count attempts per challenge or require Turnstile on Confirm.
 - **Exhausting the free Blob quota.** A valid upload link can be reused for an hour, and a status link can be polled within the rate limit. On Hobby that pauses the store rather than charging, so intake stops until the month ends while the public site is unaffected; the daily capacity check reports it.
 - **Per-email limits** (a few codes an hour, at most five open submissions) are not built. Turnstile, the rate limit and review cover the beta.
 - **Changes requested without an answer** keep the contact address until the contributor revises or withdraws (section 10.2).
+
+**Launch review (2026-12-18).** Conditional writes cap each challenge at five attempts including success and three challenges per normalized address per UTC hour. Five reservation slots bound new submissions per address including unfinished uploads. Revisions reuse the submission. Aliases and distributed abuse can still exhaust shared resources. Presigns expire after ten minutes and pause blocks fresh authorizations and finishes. A previously signed URL can still be reused during that interval. Keep the 30/minute IP rule, human review and daily circuit breaker. Check provider usage directly because counts miss failed attempts, repeated writes and reads. Section 10.2 resolves stale revision requests.
 
 ## 11. Public presentation of community specimens
 
@@ -880,7 +882,7 @@ Implementation on `agent/gate7-public-presentation` uses static fragment navigat
 
 ### Gate 8 — Launch
 
-- Invited contributors, then public. Runbooks: pause intake, takedown, erasure request, secret rotation, failed ingest, capacity breach.
+- Owner approved direct public sending and the minor release on 2026-12-18 after automated and operational checks. No invitation stage. Runbooks: pause intake, takedown, erasure request, secret rotation, failed ingest, capacity breach.
 - Release checks as for earlier versions; a minor version release when the owner asks.
 
 ### Gate 9 — Corrections and re-identification

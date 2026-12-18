@@ -3,11 +3,18 @@ import type { CanonicalView, CompiledCollection } from "@/domain/content/types";
 import { submissionIdPattern } from "@/domain/content/vocabulary";
 import { submissionPayloadSchema } from "@/domain/submissions/schema";
 import type { SubmissionPayload } from "@/domain/submissions/schema";
-import { terminalStates, TransitionError } from "@/domain/submissions/state";
+import { cleanLimits } from "./limits";
+import {
+  terminalStates,
+  transition,
+  TransitionError,
+} from "@/domain/submissions/state";
 import { z } from "zod";
 
 import {
   applyEvent,
+  updateStatus,
+  dispatch,
   pausePath,
   payloadPath,
   statusPath,
@@ -432,6 +439,7 @@ export async function publishDeployed(
 /** How long each kind of data is kept (plan section 10.2), in days. */
 export const retentionDays = {
   /** Photos uploaded for a submission or revision that was never finished. */
+  changes: 90,
   unfinished: 2,
   /** Photos and candidates after rejection or withdrawal. */
   media: 7,
@@ -443,7 +451,7 @@ export const retentionDays = {
 
 export interface RetentionAction {
   submission_id: string;
-  action: "unfinished" | "media" | "note" | "contents" | "all";
+  action: "expired" | "unfinished" | "media" | "note" | "contents" | "all";
   files: number;
 }
 
@@ -471,6 +479,7 @@ export async function applyRetention(
 ): Promise<WorkflowOutcome<{ actions: RetentionAction[] }>> {
   const now = deps.now().getTime();
   const days = (from: number) => (now - from) / 86_400_000;
+  const active = new Set<string>();
   const bySubmission = new Map<string, StoredFile[]>();
   for (const file of await deps.store.list("submissions/")) {
     const id = /^submissions\/(SUB-[0-9A-Z]{10})\//.exec(file.pathname)?.[1];
@@ -492,6 +501,8 @@ export async function applyRetention(
   for (const [id, files] of bySubmission) {
     const hasStatus = files.some((file) => file.pathname === statusPath(id));
     const status = hasStatus ? await readStatus(deps, id) : null;
+    if (hasStatus && !status)
+      throw new Error("Unreadable submission status: " + id);
     if (!status) {
       // Photos from a start that never finished.
       if (
@@ -514,7 +525,37 @@ export async function applyRetention(
     await removeAll(id, "unfinished", unfinished);
     const remaining = files.filter((file) => !unfinished.includes(file));
 
-    if (!terminalStates.includes(status.state)) continue;
+    if (!terminalStates.includes(status.state)) {
+      if (
+        status.state === "changes_requested" &&
+        days(Date.parse(status.updatedAt)) >= retentionDays.changes
+      ) {
+        const result = await updateStatus(deps.store, id, (current) => {
+          if (
+            current.state !== "changes_requested" ||
+            current.revision !== status.revision ||
+            current.updatedAt !== status.updatedAt
+          )
+            return current;
+          return {
+            ...transition(
+              current,
+              { type: "withdraw" },
+              new Date(now).toISOString(),
+            ).status,
+            record_source: current.record_source,
+            message: "Closed after 90 days without a revision.",
+          };
+        });
+        if (result?.changed) {
+          await dispatch(deps, "submission-withdrawn", id, status.revision);
+          actions.push({ submission_id: id, action: "expired", files: 0 });
+          continue;
+        }
+      }
+      active.add(id);
+      continue;
+    }
     const age = days(new Date(status.updatedAt).getTime());
     if (age >= retentionDays.contact) {
       await removeAll(id, "all", remaining);
@@ -563,5 +604,6 @@ export async function applyRetention(
       actions.push({ submission_id: id, action: "note", files: redacted });
     }
   }
+  await cleanLimits(deps.store, now, active);
   return { ok: true, value: { actions } };
 }
