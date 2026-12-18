@@ -210,7 +210,7 @@ export default function PhotoGuide() {
           <FrontalPair
             example={qualityExamples.shallow}
             instruction="From the front, the teeth can be sharp while the cheek arches fall outside the depth of field."
-            good="Curator’s focus stack · sharp from front to back"
+            good="Focus stack · sharp from front to back"
             bad="Simulated single frame · only the front teeth and nose are sharp"
           />
           <Check id="IMG-SHARP">
@@ -219,11 +219,11 @@ export default function PhotoGuide() {
             focus partway between them.
           </Check>
           <p className="field-tip">
-            <strong>Focus stacking</strong> · For frontal views the curator
-            combines 30 or more exposures. Fix the camera in place, take a
-            series focused progressively farther back, then merge the sharp
-            areas in stacking software. One shot often covers the top, underside
-            or detached jaw.
+            <strong>Focus stacking</strong> · For frontal views, stacking helps
+            keep the teeth and eye sockets sharp in the same picture. Fix the
+            camera in place, take a series focused progressively farther back,
+            then merge the sharp areas in stacking software. One shot often
+            covers the top, underside or detached jaw.
           </p>
         </>
       ),
@@ -232,13 +232,14 @@ export default function PhotoGuide() {
       id: "framing",
       label: "Framing",
       hint: "Size & edges",
-      title: "Leave a clear margin",
+      title: "Keep the whole skull in frame",
       icon: <ExhibitIcon name="fullscreen" />,
       content: (
         <>
           <p>
-            Fill most of the picture. Follow the outline all the way around
-            before you take the shot.
+            A close crop is fine if the whole skull is visible. Centre it and
+            follow the outline from the back of the skull to the tip of the nose
+            or bill.
           </p>
           <Mistakes
             items={[
@@ -246,11 +247,6 @@ export default function PhotoGuide() {
                 "small",
                 "Too far away",
                 "Use optical zoom so the teeth stay detailed.",
-              ],
-              [
-                "tight",
-                "Too tight",
-                "Zoom out until there’s space on every side.",
               ],
               [
                 "offset",
@@ -266,8 +262,8 @@ export default function PhotoGuide() {
           />
           <div className="view-checks">
             <Check id="IMG-FRAMING">
-              Check for bone touching the border. A stand or the edge of a sheet
-              can also trigger a warning.
+              If you see an edge warning, check for missing bone. A stand or the
+              edge of a sheet can also trigger it.
             </Check>
             <Check id="IMG-SUBJECT-RES">
               Aim for at least{" "}
@@ -403,7 +399,7 @@ export default function PhotoGuide() {
       id: "background",
       label: "Background",
       hint: "Clutter & reflections",
-      title: "Give the jaw a clear outline",
+      title: "Choose a plain, matte background",
       icon: <ExhibitIcon name="overlay" />,
       content: (
         <>
@@ -415,7 +411,7 @@ export default function PhotoGuide() {
             <Example
               file={qualityExamples.clutter}
               issue="✕ Retake"
-              caption="Tools and reflected bone compete with the jaw"
+              caption="Tools and reflections distract from the outline"
             />
           </div>
           <p>
@@ -424,9 +420,9 @@ export default function PhotoGuide() {
             support completely behind the specimen.
           </p>
           <Check id="IMG-CUTOUT">
-            Inspect the cut-out preview around the teeth and both ends of the
-            jaw. If a reflection or support remains, change the surface and try
-            again.
+            Check the entire outline in the cut-out preview, especially around
+            teeth, thin bones and bill tips. If a reflection or support remains,
+            change the surface and try again.
           </Check>
         </>
       ),
@@ -439,28 +435,46 @@ export default function PhotoGuide() {
       title: "Check the original file",
       content: (
         <>
-          <div className="guide-pair">
-            <Example
-              file={photoExamples.lateral}
-              caption="Side.jpg · 3,200 × 2,133 px"
-            />
-            <Example
-              file={photoExamples.lateral}
-              issue="✕ Replace"
-              caption="Side.heic · 800 × 533 px"
-            />
-          </div>
+          <p>
+            Open the photo’s Info or Details panel and look for the file type
+            and pixel dimensions.
+          </p>
+          <dl className="criteria">
+            <div>
+              <dt>Keep</dt>
+              <dd>
+                <strong>Side.jpg · 3,200 × 2,133 px</strong>
+                <br />
+                The format and dimensions are suitable. Send the original size.
+              </dd>
+            </div>
+            <div>
+              <dt>Convert</dt>
+              <dd>
+                <strong>Top.heic · 3,200 × 2,133 px</strong>
+                <br />
+                Export as JPEG at full size. Changing the filename alone won’t
+                convert it.
+              </dd>
+            </div>
+            <div>
+              <dt>Replace</dt>
+              <dd>
+                <strong>Front.jpg · 800 × 533 px</strong>
+                <br />
+                This thumbnail is too small. Retrieve the original from your
+                camera or phone.
+              </dd>
+            </div>
+          </dl>
           <Check id="IMG-TYPE">
-            Use one still JPEG, PNG or WebP. Export HEIC as JPEG or choose Most
-            Compatible on iPhone. Renaming a file does not convert it.
+            Use a still JPEG, PNG or WebP. On iPhone, choose Most Compatible for
+            new photos. Select sRGB if your editor offers a colour profile.
           </Check>
           <Check id="IMG-SIZE">
-            An 800 × 533 thumbnail is too small. Use at least{" "}
-            {photos.min_long_edge_px.toLocaleString("en")} px on the long edge,
-            at most {photos.max_megapixels} megapixels and up to 100 MB per
-            file. Choose original size when transferring photos. Use sRGB if
-            your editor offers a colour profile. Names are up to you. Side.jpg
-            and Top.jpg make the views easier to sort.
+            The longer side must be at least{" "}
+            {photos.min_long_edge_px.toLocaleString("en")} px. Each file can be
+            up to {photos.max_megapixels} megapixels and 100 MB.
           </Check>
         </>
       ),
@@ -486,8 +500,8 @@ export default function PhotoGuide() {
           </div>
           <Check id="IMG-DUP-PUBLISHED">
             A near-identical match to a published image blocks submission. Check
-            the specimen ID and contact the curator if the match is wrong. Never
-            reuse an image from the catalogue.
+            the specimen ID and contact us if the match is wrong. Never reuse an
+            image from the catalogue.
           </Check>
           <Check id="IMG-SIMILAR-PUBLISHED">
             Two skulls at the same angle can look very similar. Check the
@@ -506,7 +520,7 @@ export default function PhotoGuide() {
       </p>
       <GuideIndex topics={topics} />
       <p className="guide-caption">
-        The focus and distance comparisons use the curator’s frontal photograph.
+        The focus and distance comparisons use the original frontal photograph.
         Other images are AI-generated illustrations based on{" "}
         <Link href="/species/domestic-cat/specimens/SPEC-0003">SPEC-0003</Link>.
         Use the original record for anatomy. File sizes and matches are

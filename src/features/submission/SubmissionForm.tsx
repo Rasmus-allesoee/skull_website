@@ -263,9 +263,9 @@ function BrowserForm(props: SubmissionFormProps) {
   const availability = (
     <span>
       {intake?.access === "owner"
-        ? "Drafts open · Only the curator can send"
+        ? "Drafts open · Public sending paused"
         : mode === "hosted"
-          ? "Review your answers before sending them to the curator."
+          ? "Review your answers before sending."
           : "Save locally · Online sending paused"}
     </span>
   );
@@ -1005,8 +1005,8 @@ function DraftEditor({
           {draft.revising ? (
             <div className="revision-banner" role="note">
               <p>
-                <strong>Changes requested for {draft.revising.id}.</strong>{" "}
-                Change what the curator asks, then send revision{" "}
+                <strong>Changes requested for {draft.revising.id}.</strong> Make
+                the requested changes, then send revision{" "}
                 {draft.revising.revision} from Review.
               </p>
               {draft.revising.message ? (

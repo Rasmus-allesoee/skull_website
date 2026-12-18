@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   ...createPageMetadata({
     title: "Submit a specimen",
     description:
-      "Describe a mammal or bird skull, check it against the collection's rules, and send it to the curator for review.",
+      "Describe a mammal or bird skull, check it against the collection's rules, and send it for review.",
     path: "/contribute/submit",
   }),
   // The landing page is discoverable. Keep private form journeys out of search.

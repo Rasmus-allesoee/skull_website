@@ -41,7 +41,7 @@ describe("contribution reference", () => {
     }
     for (const [id, count] of Object.entries({
       focus: 2,
-      framing: 4,
+      framing: 3,
       light: 5,
       colour: 4,
       "distance-and-zoom": 2,
@@ -54,7 +54,10 @@ describe("contribution reference", () => {
     expect(
       container.querySelector("#focus figure a")?.getAttribute("href"),
     ).toContain("/SPEC-0003/frontal-");
-    expect(container).not.toHaveTextContent(/blur score/i);
+    expect(container).not.toHaveTextContent(/blur score|too tight/i);
+    const files = container.querySelector("#files")!;
+    expect(files.querySelector("img")).toBeNull();
+    expect(files.querySelectorAll("dt")).toHaveLength(3);
     for (const rule of photoRules)
       expect(
         container.querySelector('[data-rule="' + rule.id + '"]'),

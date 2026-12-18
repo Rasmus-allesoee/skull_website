@@ -31,7 +31,7 @@ export const viewCopy: Record<
   "mandible-dorsal": {
     label: "Lower jaw from above",
     instruction:
-      "Rest the detached jaw with the teeth facing up. Shoot straight down. Skip this view if the jaw is fixed or missing.",
+      "Lay the detached jaw flat with the teeth facing up. Point the camera straight down from above. Skip this view if the jaw is fixed or missing.",
   },
 };
 
@@ -49,7 +49,6 @@ export const qualityExamples = {
   bright: "/media/contribute/frontal-retake.webp",
   clutter: "/media/contribute/mandible-dorsal-retake.webp",
   small: "/media/contribute/small.webp",
-  tight: "/media/contribute/tight.webp",
   offset: "/media/contribute/offset.webp",
   cropped: "/media/contribute/cropped.webp",
   dark: "/media/contribute/dark.webp",

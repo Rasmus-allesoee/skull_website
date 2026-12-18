@@ -429,7 +429,7 @@ export function ReviewStep({
           <h3 id="review-warnings-title">Please check</h3>
           <p className="form-field-hint">
             These are unusual, not wrong. Confirm each one, or change the
-            answer. Your confirmations go to the curator with the submission.
+            answer. Your confirmations are included in the submission.
           </p>
           <ul>
             {warnings.map((finding) => (
@@ -471,9 +471,8 @@ export function ReviewStep({
         <section className="package-panel" aria-labelledby="package-title">
           <h3 id="package-title">Save the submission</h3>
           <p>
-            Submissions are not sent online yet. Save a package file with your
-            answers and photos, and send it to the curator. The curator adds it
-            to the collection with <code>pnpm submissions:ingest</code>.
+            Online sending is paused. Save a package with your answers and
+            photos on this device for later review.
           </p>
           {!evaluation.canSubmit ? (
             <p className="package-locked" id="package-locked">

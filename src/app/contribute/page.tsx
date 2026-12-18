@@ -12,7 +12,7 @@ export const metadata = createPageMetadata({
   path: "/contribute",
   title: "Contribute",
   description:
-    "Prepare photographs and records for a curator-reviewed mammal or bird skull.",
+    "Prepare photographs and records for a mammal or bird skull for review.",
 });
 export default function Contribute() {
   const { taxa } = getCatalog();
@@ -34,9 +34,9 @@ export default function Contribute() {
         <ExhibitIcon name="info" />
         <span>
           <strong>Public submissions are closed.</strong> You can prepare a
-          record now. Only the curator can send one.
+          draft now and return to it later.
         </span>
-        <a href={"mailto:" + siteConfig.contactEmail}>Contact the curator ↗</a>
+        <a href={"mailto:" + siteConfig.contactEmail}>Contact us ↗</a>
       </div>
       <div className="contribute-layout">
         <div>
@@ -87,7 +87,7 @@ export default function Contribute() {
               ],
               [
                 "Follow the review",
-                "Keep your private status link. The curator can request changes before publication. You can withdraw during review.",
+                "Keep your private status link. You may receive a request for changes before publication. You can withdraw during review.",
               ],
             ].map(([heading, text]) => (
               <li key={heading}>

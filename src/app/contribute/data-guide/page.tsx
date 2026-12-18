@@ -245,8 +245,8 @@ export default function DataGuide() {
             </div>
           </dl>
           <p className="field-tip">
-            <strong>Before sharing</strong> The curator generalises community
-            points for threatened species to about 10 km. Do not rely on this to
+            <strong>Before sharing</strong> The map shows community records for
+            threatened species at about 10 km precision. Do not rely on this to
             conceal a location. The map never infers a point from a name or
             photo.
           </p>
@@ -343,9 +343,9 @@ export default function DataGuide() {
             <div>
               <dt>Private</dt>
               <dd>
-                Your email and note to the curator. Use the private note to
-                explain uncertainty or flag a sensitive detail. Keep your status
-                link to yourself.
+                Your email and review note. Use the private note to explain
+                uncertainty or flag a sensitive detail. Keep your status link to
+                yourself.
               </dd>
             </div>
           </dl>
