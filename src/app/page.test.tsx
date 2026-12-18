@@ -22,73 +22,53 @@ describe("museum home", () => {
     });
     expect(within(summary).getByText("14")).toBeInTheDocument();
     expect(within(summary).getByText("19")).toBeInTheDocument();
-    expect(within(summary).getByText("Published species")).toBeInTheDocument();
-    expect(within(summary).getByText("Represented genera")).toBeInTheDocument();
+    expect(within(summary).getByText("Species")).toBeInTheDocument();
+    expect(within(summary).getByText("Genera")).toBeInTheDocument();
 
     expect(
       screen.getByRole("link", {
-        name: /^Primary collection Species catalog\b/,
+        name: /^Species catalog\b/,
       }),
     ).toHaveAttribute("href", "/species");
     expect(
       screen.getByRole("link", {
-        name: /^Geographic records Collection map\b/,
+        name: /^Collection map\b/,
       }),
     ).toHaveAttribute("href", "/map");
     expect(
       screen.getByRole("link", {
-        name: /^Illustrated reference Measurements\b/,
+        name: /^Measurements .+/,
       }),
     ).toHaveAttribute("href", "/methodology");
     expect(
       screen.getByRole("link", {
-        name: /^From recovery to record Preparation guide\b/,
+        name: /^Preparation guide .+/,
       }),
     ).toHaveAttribute("href", "/guides/skull-preparation");
 
     expect(
-      screen.getByRole("heading", { name: "Skull Comparison" }),
+      screen.getByRole("heading", { name: "Compare skulls" }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", {
-        name: /^Calibrated comparison Skull Comparison\b/,
+        name: /^Compare skulls .+/,
       }),
     ).toHaveAttribute("href", "/compare");
     expect(screen.queryByText("Coming soon")).toBeNull();
   });
 
-  it("server-renders ten exact specimen links and removes the retired Home sections", () => {
-    render(<Home />);
-
-    const specimenLinks = screen.getAllByRole("link", {
-      name: /^View .+, .+, specimen SPEC-/,
-    });
-    expect(specimenLinks).toHaveLength(10);
-    for (const link of specimenLinks) {
+  it("keeps exact record links and independent scan links in the static field", () => {
+    const { container } = render(<Home />);
+    const links = container.querySelectorAll(".specimen-field-link");
+    expect(links.length).toBe(16);
+    for (const link of links) {
       expect(link.getAttribute("href")).toMatch(
-        /^\/species\/[a-z0-9-]+\/specimens\/SPEC-\d{4}$/,
+        /^\/(species\/[a-z0-9-]+\/specimens\/SPEC-|3d\/MODEL-)\d{4,}$/,
       );
+      expect(link.querySelector("img")).toBeTruthy();
     }
-
-    const fieldSources = screen
-      .getAllByRole("link", {
-        name: /^View .+, .+, specimen SPEC-/,
-      })
-      .map((link) => link.querySelector("img")?.getAttribute("src") ?? "");
-    expect(fieldSources.some((source) => source.includes("oblique"))).toBe(
-      true,
-    );
-    expect(fieldSources.some((source) => source.includes("frontal"))).toBe(
-      true,
-    );
-    expect(fieldSources.some((source) => source.includes("dorsal"))).toBe(true);
     expect(
-      fieldSources.some((source) => source.includes("mandible-dorsal")),
-    ).toBe(true);
-
-    expect(screen.queryByText("Find a skull")).toBeNull();
-    expect(screen.queryByText("Browse by class")).toBeNull();
-    expect(screen.queryByText("Collection tree")).toBeNull();
-    expect(screen.queryByText("Behind the collection")).toBeNull();
+      screen.getByRole("link", { name: /^Contribute a skull/ }),
+    ).toHaveAttribute("href", "/contribute");
   });
 });

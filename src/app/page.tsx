@@ -1,197 +1,120 @@
-import { CollectionSummary } from "@/features/home/CollectionSummary";
-import { sourceCounts } from "@/data/home";
-import Link from "next/link";
-
+import Image from "next/image";
 import { MuseumShell } from "@/components/MuseumShell";
 import { createPageMetadata } from "@/config/metadata";
 import { siteConfig } from "@/config/site";
 import { getHomePageModel } from "@/data/home";
-import { getModels } from "@/data/models";
-import {
-  ComparisonCardPreview,
-  HomeMapPreview,
-  MeasurementCardPreview,
-  ModelCardPreview,
-  PreparationCardPreview,
-  SpeciesCardPreview,
-} from "@/features/home/HomePreviews";
+import { photoExamples } from "@/domain/submissions/photoViews";
+import { ExhibitIcon } from "@/features/exhibit/ExhibitIcon";
+import { CollectionSummary } from "@/features/home/CollectionSummary";
 import { SpecimenField } from "@/features/home/SpecimenField";
+import "@/features/home/home.css";
 
 export const metadata = createPageMetadata({
   description: siteConfig.description,
   path: "/",
 });
 
-// Open the catalog at its heading even from the bottom of Home.
-const CatalogDocumentLink = "a";
+const destinations = [
+  [
+    "species",
+    "Species catalog",
+    "Search by name, filter skulls or browse by family.",
+    "/species",
+    "species-catalog-thumbnail",
+    "search",
+  ],
+  [
+    "models",
+    "3D models",
+    "Turn a scan, change the lighting and inspect the bone surface.",
+    "/3d",
+    "3d-models-thumbnail",
+    "source",
+  ],
+  [
+    "comparison",
+    "Compare skulls",
+    "Overlay up to five skulls at true scale and measure differences.",
+    "/compare",
+    "skull-comparison-thumbnail",
+    "overlay",
+  ],
+  [
+    "map",
+    "Collection map",
+    "See where specimens were found and how precise each location is.",
+    "/map",
+    "map-thumbnail",
+    "pin",
+  ],
+  [
+    "measurements",
+    "Measurements",
+    "Find the landmarks for each mammal and bird measurement.",
+    "/methodology",
+    "measurements-thumbnail",
+    "ruler",
+  ],
+  [
+    "preparation",
+    "Preparation guide",
+    "Follow the steps from cleaning to reassembling the skull.",
+    "/guides/skull-preparation",
+    "preparation-guide-thumbnail",
+    "preparation",
+  ],
+  [
+    "contribute",
+    "Contribute a skull",
+    "Learn how to photograph and document a skull for review.",
+    "/contribute",
+    null,
+    "record",
+  ],
+] as const;
 
 export default function Home() {
-  const model = getHomePageModel();
-  const { catalog } = model;
-  const getHomeAsset = (assetId: string) => {
-    const asset = model.homeMedia.assets.find(
-      (candidate) => candidate.assetId === assetId,
-    );
-    if (!asset) {
-      throw new Error(`Missing required Home media asset: ${assetId}`);
-    }
-    return asset;
-  };
-  const speciesThumbnail = getHomeAsset("species-catalog-thumbnail");
-  const mapThumbnail = getHomeAsset("map-thumbnail");
-  const measurementsThumbnail = getHomeAsset("measurements-thumbnail");
-  const preparationThumbnail = getHomeAsset("preparation-guide-thumbnail");
-  const comparisonThumbnail = getHomeAsset("skull-comparison-thumbnail");
-  const hasModels = getModels().some(({ poster }) => poster !== null);
-
+  const { subjects, homeMedia, counts, catalog } = getHomePageModel();
   return (
     <MuseumShell
       activePath="/"
-      footerContext={`${catalog.taxonCount} published ${catalog.taxonCount === 1 ? "taxon" : "taxa"} · ${catalog.specimenCount} physical ${catalog.specimenCount === 1 ? "specimen" : "specimens"}`}
       mainClassName="home-page"
+      footerContext={`${catalog.taxonCount} published taxa · ${catalog.specimenCount} physical specimens`}
     >
-      <section className="home-hero" aria-labelledby="home-title">
-        <div className="home-hero-copy">
-          <p className="eyebrow">Online natural-history museum</p>
-          <h1 id="home-title">{siteConfig.shortDescription}</h1>
-          <p>
-            Explore real animal skulls through high-resolution photography,
-            stable taxonomy, physical measurements, and transparent collection
-            records.
-          </p>
-          <Link className="primary-link home-primary-link" href="/species">
-            Explore the collection <span aria-hidden="true">→</span>
-          </Link>
-        </div>
-        <div className="home-hero-field" aria-label="Published specimen field">
-          <SpecimenField states={model.heroStates} />
-        </div>
-      </section>
-
-      <CollectionSummary
-        counts={{
-          all: { ...catalog.rankCounts, specimenCount: catalog.specimenCount },
-          curator: sourceCounts(catalog, "collection"),
-          community: sourceCounts(catalog, "community"),
-        }}
-      />
-      <section className="home-explore" aria-labelledby="home-explore-title">
-        <header className="home-explore-heading">
-          <p className="section-kicker">Explore the collection</p>
-          <h2 id="home-explore-title">Choose how you want to look.</h2>
-          <p>
-            Browse the photography, trace reviewed locations, or open the
-            collection’s measurement and preparation references.
-          </p>
-        </header>
-
-        <div
-          className={
-            hasModels ? "home-hub-grid home-hub-with-models" : "home-hub-grid"
-          }
-        >
-          <article className="home-hub-card home-hub-card-species">
-            <Link href="/species">
-              <div className="home-hub-copy">
-                <p className="card-overline">Primary collection</p>
-                <h3>Species catalog</h3>
-                <p>
-                  Search scientific, English, and Danish names, or browse the
-                  published taxonomy and physical specimens.
-                </p>
-                <span className="home-card-action">
-                  Explore species <span aria-hidden="true">→</span>
-                </span>
-              </div>
-              <SpeciesCardPreview asset={speciesThumbnail} />
-            </Link>
-          </article>
-
-          <article className="home-hub-card home-hub-card-map">
-            <a href="/map">
-              <div className="home-hub-copy">
-                <p className="card-overline">Geographic records</p>
-                <h3>Collection map</h3>
-                <p>
-                  Connect physical specimens with their reviewed public
-                  locations and recorded geographic precision.
-                </p>
-                <span className="home-card-action">
-                  Open collection map <span aria-hidden="true">→</span>
-                </span>
-              </div>
-              <HomeMapPreview asset={mapThumbnail} />
-            </a>
-          </article>
-
-          <article className="home-hub-card home-hub-card-measurements">
-            <Link href="/methodology">
-              <div className="home-hub-copy">
-                <p className="card-overline">Illustrated reference</p>
-                <h3>Measurements</h3>
-                <p>
-                  Match the collection’s measurement vocabulary to exact
-                  landmarks across five real-skull views.
-                </p>
-                <span className="home-card-action">
-                  View measurements <span aria-hidden="true">→</span>
-                </span>
-              </div>
-              <MeasurementCardPreview asset={measurementsThumbnail} />
-            </Link>
-          </article>
-
-          <article className="home-hub-card home-hub-card-preparation">
-            <Link href="/guides/skull-preparation">
-              <div className="home-hub-copy">
-                <p className="card-overline">From recovery to record</p>
-                <h3>Preparation guide</h3>
-                <p>
-                  Explore the methods and practical steps for turning a
-                  recovered skull into a documented collection specimen.
-                </p>
-                <span className="home-card-action">
-                  Open preparation guide <span aria-hidden="true">→</span>
-                </span>
-              </div>
-              <PreparationCardPreview asset={preparationThumbnail} />
-            </Link>
-          </article>
-
-          <article className="home-hub-card home-hub-card-comparison">
-            <Link href="/compare">
-              <div className="home-hub-copy">
-                <p className="card-overline">Calibrated comparison</p>
-                <h3>Skull Comparison</h3>
-                <p>
-                  Compare up to five skulls at one physical scale, arrange
-                  calibrated views, and inspect class-aware differences.
-                </p>
-                <span className="home-card-action">
-                  Open workbench <span aria-hidden="true">→</span>
-                </span>
-              </div>
-              <ComparisonCardPreview asset={comparisonThumbnail} />
-            </Link>
-          </article>
-          {hasModels && (
-            <article className="home-hub-card home-hub-card-models">
-              <CatalogDocumentLink href="/3d">
-                <div className="home-hub-copy">
-                  <p className="card-overline">Interactive inspection</p>
-                  <h3>3D models</h3>
-                  <p>
-                    Rotate scanned skulls, zoom in on fine details, and adjust
-                    the lighting to examine the bone surface.
-                  </p>
-                  <span className="home-card-action">
-                    Browse 3D models <span aria-hidden="true">→</span>
-                  </span>
+      <SpecimenField subjects={subjects} />
+      <CollectionSummary counts={counts} />
+      <section className="home-hub" aria-labelledby="hub-title">
+        <h2 id="hub-title">Explore the museum</h2>
+        <div className="hub-directory">
+          {destinations.map(([key, title, description, href, id, icon]) => {
+            if (key === "models" && !counts.all.models) return null;
+            const src = id
+              ? homeMedia.assets.find((a) => a.assetId === id)?.publicPath
+              : photoExamples.oblique;
+            if (!src) throw new Error("Missing Home preview " + id);
+            return (
+              <a
+                key={key}
+                href={href}
+                className={`home-hub-card home-hub-card-${key}`}
+              >
+                <ExhibitIcon name={icon} />
+                <div>
+                  <h3>{title}</h3>
+                  <p>{description}</p>
                 </div>
-                <ModelCardPreview asset={getHomeAsset("3d-models-thumbnail")} />
-              </CatalogDocumentLink>
-            </article>
-          )}
+                <span aria-hidden="true">→</span>
+                <div className="hub-picture">
+                  <Image
+                    src={src}
+                    fill
+                    alt=""
+                    sizes="(max-width: 52rem) 25vw, 48vw"
+                  />
+                </div>
+              </a>
+            );
+          })}
         </div>
       </section>
     </MuseumShell>

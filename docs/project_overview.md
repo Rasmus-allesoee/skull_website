@@ -93,7 +93,7 @@ The current release includes the standalone comparison workbench and the prepara
 
 | Route | Purpose | Primary content and actions |
 |---|---|---|
-| `/` | Museum entrance | Interactive specimen field, six-rank collection summary, and compact destination previews |
+| `/` | Museum entrance | Interactive specimen field, eight source-aware totals and seven destination previews |
 | `/species` | Main catalog | Indexed search/suggestions, compact class presets, taxonomy drawer, feature/measurement filters, sorting, species/specimen modes, active state, and lateral-image results |
 | `/3d` | 3D model catalog | Searchable rendered previews for all eligible scans, with specimen facts where linked |
 | `/3d/{model-id}` | Model-only exhibit | Full inspection for a scan whose specimen record is pending, with a stable redirect after linkage |
@@ -169,12 +169,10 @@ The list provides the complete journey when the map cannot be used.
 
 The home page establishes the collection as a museum entrance and compact navigation hub, not a generic dashboard or duplicate catalog.
 
-- A concise introduction and primary `/species` action sit beside a curated 2D specimen field. Its three bounded ten-slot arrangements feature curator records across the cycle without eagerly rendering the whole library; deliberate overlap between arrangement windows is allowed, and every visible skull has an accessible identity and exact nested specimen link.
-- The first ten-specimen arrangement is server-rendered and remains fully useful without JavaScript. Each placement has one normalized depth value that derives its scale, sharpness, brightness, parallax, shadow, and stacking. Enhancement adds subtle bounded pointer/touch depth to the visual image while keeping semantic link hitboxes fixed and enhanced pointer/touch hits constrained to alpha-derived silhouette paths, keyboard-equivalent focus disclosure, first-tap touch selection, a small-touch distance-weighted repulsion around the selected visual layer, a deliberate second-tap/direct identity action, and a secondary next-arrangement control. The field-level identity card chooses an adjacent placement and remains clamped inside the field. Lateral views remain dominant with reviewed alternate angles mixed in. Reduced motion removes depth transforms, repulsion, and nonessential transitions.
-- Six concise live statistics remain derived from published records: species-level taxa, physical specimens, represented classes, orders, families, and genera. Genus-level identifications remain visible in catalog totals/copy rather than being miscounted as species.
-- One compact exploration hub contains live Species, Map, Compare, Measurements, and Preparation whole-card links. The Compare card opens the calibrated standalone workbench without loading that workbench into Home.
-- The Map card uses an owner-supplied static feature thumbnail to preview reviewed locations and specimen-detail affordances. Home never loads MapLibre, provider tiles, map controls, or the map result rail.
-- The Measurements card reuses the reviewed public diagram and registered geometry. The Preparation card uses the owner's metadata-stripped public WebP derivative and links to the complete cited preparation guide.
+- The first screen is an interactive field of real skulls. The opening scene includes all seven current scans and a mix of curator photographs. Each subject links to its exact specimen, or to the independent scan when a record is pending. The server renders usable links without scripting.
+- Pointer and keyboard attention identify a subject. Selecting it brings it forward with its name, scientific identification and record link. Load 3D starts free inspection in place for a scan. Back to field, Escape or empty space restores the same arrangement. Visitors can pause motion or shuffle.
+- Eight live totals cover physical specimens, species, photos, 3D models, classes, orders, families and genera. Genus-level identifications do not count as species. Pending scans count only in the unfiltered 3D total. Underlined totals open the relevant destination with the chosen source.
+- The directory links to Species, 3D models, Compare, Map, Measurements, Preparation and Contribute. Each previews what the visitor can do there. The links keep search, maps and the comparison workspace on their respective pages.
 - The retired standalone `Find a skull`, `Browse by class`, `Collection tree`, and `Behind the collection` sections are absent. Their useful workflows remain on the destination routes.
 - No invented statistics, locations, comparison records, preparation procedures, or future routes are presented.
 

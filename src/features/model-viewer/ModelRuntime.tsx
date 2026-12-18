@@ -109,6 +109,7 @@ function sampleSurface(root: Object3D, limit: number) {
 }
 
 export interface ModelRuntimeProps {
+  transparent?: boolean;
   model: ModelRecord;
   settings: ViewerSettings;
   navigationMode: NavigationMode;
@@ -728,7 +729,7 @@ function Scene(props: ModelRuntimeProps) {
     applyProps(gl, { toneMappingExposure: settings.exposure });
     applyProps(scene, {
       environmentIntensity: settings.environmentIntensity,
-      background: new Color(settings.background),
+      background: props.transparent ? null : new Color(settings.background),
     });
     invalidate();
   }, [
@@ -736,6 +737,7 @@ function Scene(props: ModelRuntimeProps) {
     scene,
     settings.exposure,
     settings.environmentIntensity,
+    props.transparent,
     settings.background,
     invalidate,
   ]);

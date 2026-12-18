@@ -7,6 +7,6 @@ import { redactAnalyticsUrl } from "@/config/analytics";
 
 export function ProductionAnalytics() {
   const pathname = usePathname();
-  if (pathname?.endsWith("/3d/embed")) return null;
+  if (pathname?.endsWith("/embed")) return null;
   return <Analytics mode="production" beforeSend={redactAnalyticsUrl} />;
 }
