@@ -1,4 +1,4 @@
-.contribution {
+:is(.contribution, .submission-workspace) {
   --gold: #e5c28a;
   --jade: #a0d4c3;
   --dim: #b7b9af;
@@ -8,7 +8,7 @@
   line-height: 1.48;
   overflow-wrap: anywhere;
 }
-.contribution .site-breadcrumb {
+:is(.contribution, .submission-workspace) .site-breadcrumb {
   margin: 0 0 0.75rem;
 }
 .contribution p {
@@ -64,7 +64,7 @@
   background: #373326;
   color: var(--gold);
 }
-.contribution
+:is(.contribution, .submission-workspace)
   :is(
     .guide-head nav a,
     .topic-link,

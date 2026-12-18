@@ -59,7 +59,7 @@ function Check({ id, children }: { id: string; children: React.ReactNode }) {
   return (
     <div className="rule-check" data-rule={rule.id} data-level={rule.severity}>
       <strong>
-        {{ block: "Fix needed", warn: "Check", tip: "Tip" }[rule.severity]}
+        {{ block: "Required", warn: "Check", tip: "Tip" }[rule.severity]}
       </strong>
       <span>{children}</span>
     </div>

@@ -12,13 +12,12 @@ export function IdentificationStep() {
   return (
     <>
       <p className="step-intro">
-        Search by any name you know. Choose the genus or family instead when you
-        are unsure of the species: family is enough. The answer decides which
-        measurements the form asks for.
+        Search by English, Danish or scientific name. If you’re unsure of the
+        species, choose the genus or family.
       </p>
       <Field
         field="identification.taxon"
-        label="What animal is it?"
+        label="Species, genus or family"
         tier="required"
         group
         hideRules={["IDENT-COLLECTION", "IDENT-UNMATCHED"]}

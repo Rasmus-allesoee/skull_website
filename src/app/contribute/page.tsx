@@ -101,7 +101,7 @@ export default function Contribute() {
             let us process, show and compare your work. You can request removal
             from the site.
           </p>
-          <a className="form-entry" href="/contribute/submit">
+          <a className="form-entry" href="/contribute/submit#start">
             Start a submission <span>→</span>
           </a>
         </section>

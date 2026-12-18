@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  type ReactNode,
   useCallback,
   useEffect,
   useMemo,
@@ -92,6 +93,7 @@ import { ReviewStep } from "./steps/ReviewStep";
  */
 
 export interface SubmissionFormProps {
+  viewExamples: Partial<Record<CanonicalView, ReactNode>>;
   mode: SubmissionMode;
   config: RulesConfig;
   termsVersion: string;
@@ -108,6 +110,17 @@ const steps: { step: FormStep; title: string }[] = [
   })),
   { step: reviewStep, title: "Review and save" },
 ];
+
+const shortTitles: Record<FormStep, string> = {
+  1: "Animal",
+  2: "Photos",
+  3: "Size",
+  4: "Biology",
+  5: "Origin",
+  6: "Cleaning",
+  7: "Credit",
+  8: "Review",
+};
 
 const emptySlots = (): Record<CanonicalView, PhotoSlotState> =>
   Object.fromEntries(
@@ -154,13 +167,27 @@ export function SubmissionForm(props: SubmissionFormProps) {
     () => true,
     () => false,
   );
-  const [draftsVersion, setDraftsVersion] = useState(0);
-  const drafts = useMemo<DraftSummary[]>(
-    () => (ready && draftsVersion >= 0 ? listDrafts() : []),
-    [ready, draftsVersion],
+  if (!ready) return null;
+  return <BrowserForm {...props} />;
+}
+
+function BrowserForm(props: SubmissionFormProps) {
+  const [drafts, setDrafts] = useState<DraftSummary[]>(listDrafts);
+  const refreshDrafts = () => setDrafts(listDrafts());
+  // Only an explicit start from the landing page can skip the chooser.
+  const [draft, setDraft] = useState<Draft | null>(() =>
+    !drafts.length && window.location.hash === "#start"
+      ? newDraft(new Date())
+      : null,
   );
-  const refreshDrafts = () => setDraftsVersion((version) => version + 1);
-  const [draft, setDraft] = useState<Draft | null>(null);
+  useEffect(() => {
+    if (window.location.hash === "#start")
+      window.history.replaceState(
+        window.history.state,
+        "",
+        window.location.pathname + window.location.search,
+      );
+  }, []);
   const [intake, setIntake] = useState<IntakeAvailability | null>(null);
   useEffect(() => {
     let cancelled = false;
@@ -233,73 +260,94 @@ export function SubmissionForm(props: SubmissionFormProps) {
     };
   }, []);
 
-  // Nothing before hydration: without JavaScript the page's <noscript>
-  // message stands alone, and with it the form appears at once.
-  if (!ready) return null;
-  if (!draft) {
-    return (
-      <>
-        {revisionProblem ? (
-          <p role="alert" className="finding finding-block">
-            {revisionProblem}
-          </p>
-        ) : null}
-        <DraftChooser
-          drafts={drafts}
-          onStart={() => setDraft(newDraft(new Date()))}
-          onResume={(id) => {
-            const loaded = loadDraft(id);
-            if (loaded) setDraft(loaded);
-            else void deleteDraft(id).then(refreshDrafts);
-          }}
-          onDelete={async (id) => {
-            await deleteDraft(id);
-            refreshDrafts();
-          }}
-        />
-      </>
-    );
-  }
+  const availability = (
+    <span>
+      {intake?.access === "owner"
+        ? "Drafts open · Only the curator can send"
+        : mode === "hosted"
+          ? "Review your answers before sending them to the curator."
+          : "Save locally · Online sending paused"}
+    </span>
+  );
   return (
-    <DraftEditor
-      key={draft.id}
-      initial={draft}
-      {...props}
-      mode={mode}
-      intake={intake}
-      onSwitch={(next) => setDraft(next)}
-      onClose={() => {
-        refreshDrafts();
-        setDraft(null);
-      }}
-    />
+    <>
+      {!draft ? (
+        <>
+          <div className="draft-bar">{availability}</div>
+          {revisionProblem ? (
+            <p role="alert" className="finding finding-block">
+              {revisionProblem}
+            </p>
+          ) : null}
+          <DraftChooser
+            example={props.viewExamples.lateral}
+            drafts={drafts}
+            onStart={() => setDraft(newDraft(new Date()))}
+            onResume={(id) => {
+              const loaded = loadDraft(id);
+              if (loaded) setDraft(loaded);
+              else void deleteDraft(id).then(refreshDrafts);
+            }}
+            onDelete={async (id) => {
+              await deleteDraft(id);
+              refreshDrafts();
+            }}
+          />
+        </>
+      ) : (
+        <DraftEditor
+          key={draft.id}
+          initial={draft}
+          {...props}
+          mode={mode}
+          intake={intake}
+          availability={availability}
+          onClose={() => {
+            refreshDrafts();
+            setDraft(null);
+          }}
+          onSwitch={(next) => setDraft(next)}
+        />
+      )}
+    </>
   );
 }
 
 function DraftChooser({
+  example,
   drafts,
   onStart,
   onResume,
   onDelete,
 }: {
+  example: ReactNode;
   drafts: DraftSummary[];
   onStart: () => void;
   onResume: (id: string) => void;
   onDelete: (id: string) => void;
 }) {
-  const startRef = useRef<HTMLButtonElement>(null);
   if (drafts.length === 0) {
     return (
-      <div className="draft-chooser">
-        <button
-          ref={startRef}
-          type="button"
-          className="primary-button"
-          onClick={onStart}
+      <section className="draft-chooser draft-start">
+        <div>
+          <h2>One skull per record</h2>
+          <p>
+            Have a side photograph, a skull length in millimetres and an
+            identification to at least family ready. You can move between steps
+            and come back to this draft in the same browser.
+          </p>
+          <button type="button" className="primary-button" onClick={onStart}>
+            Start a submission <span aria-hidden="true">→</span>
+          </button>
+        </div>
+        <a
+          href="/contribute/photo-guide#lateral"
+          target="_blank"
+          rel="noopener"
         >
-          Start a submission
-        </button>
-      </div>
+          {example}See the required side view ↗
+        </a>
+      </section>
     );
   }
   const format = new Intl.DateTimeFormat("en-GB", {
@@ -362,12 +410,15 @@ function DraftEditor({
   references,
   onSwitch,
   onClose,
+  availability,
+  viewExamples,
   intake,
 }: SubmissionFormProps & {
   intake: IntakeAvailability | null;
   initial: Draft;
   onSwitch: (draft: Draft) => void;
   onClose: () => void;
+  availability: ReactNode;
 }) {
   const [draft, setDraft] = useState(initial);
   const [slots, setSlots] = useState(emptySlots);
@@ -870,8 +921,37 @@ function DraftEditor({
 
   return (
     <SubmissionFormContext.Provider value={api}>
+      <div className="draft-bar">
+        {availability}
+        <button
+          type="button"
+          className="text-button"
+          disabled={Object.values(slots).some(
+            (slot) => slot.status === "working",
+          )}
+          onClick={() => {
+            // Flush before the chooser reads the index, even during the autosave delay.
+            if (saveDraft(draft, draftTitle(draft, pickerTaxa))) onClose();
+            else setSaved({ at: draft.updatedAt, ok: false });
+          }}
+        >
+          All drafts
+        </button>
+      </div>
       <div className="submission-form">
         <nav className="step-rail" aria-label="Submission steps">
+          <div className="draft-meter">
+            <strong>{draftTitle(draft, pickerTaxa)}</strong>
+            <span>
+              {completeness.required.done} of {completeness.required.total}{" "}
+              required answers
+            </span>
+            <progress
+              aria-label="Required answers"
+              max={completeness.required.total}
+              value={completeness.required.done}
+            />
+          </div>
           <ol>
             {shownSteps.map((entry) => {
               const counts = completeness.steps.find(
@@ -893,6 +973,9 @@ function DraftEditor({
                   >
                     <span className="step-rail-number">{entry.step}</span>
                     <span className="step-rail-title">{entry.title}</span>
+                    <span className="step-short">
+                      {shortTitles[entry.step]}
+                    </span>
                     {counts && counts.required.total > 0 ? (
                       <span className="step-rail-count">
                         {counts.required.done} of {counts.required.total}{" "}
@@ -931,14 +1014,16 @@ function DraftEditor({
               ) : null}
             </div>
           ) : null}
-          <p className="step-progress">
-            Step {draft.step} of {shownSteps.length}
-          </p>
-          <h2 id="step-heading" ref={headingRef} tabIndex={-1}>
-            {current.title}
-          </h2>
+          <header className="step-heading">
+            <span className="step-progress">
+              Step {draft.step} of {shownSteps.length}
+            </span>
+            <h2 id="step-heading" ref={headingRef} tabIndex={-1}>
+              {current.title}
+            </h2>
+          </header>
           {draft.step === 1 ? <IdentificationStep /> : null}
-          {draft.step === 2 ? <PhotosStep /> : null}
+          {draft.step === 2 ? <PhotosStep viewExamples={viewExamples} /> : null}
           {draft.step === 3 ? (
             <MeasurementsStep references={references} />
           ) : null}
@@ -962,11 +1047,7 @@ function DraftEditor({
               >
                 Back
               </button>
-            ) : (
-              <button type="button" className="text-button" onClick={onClose}>
-                All drafts
-              </button>
-            )}
+            ) : null}
             {draft.step < reviewStep ? (
               <button
                 type="button"

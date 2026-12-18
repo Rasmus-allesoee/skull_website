@@ -35,10 +35,37 @@ export function Guide({
           </ol>
         </nav>
       )}
-      <header className="guide-head">
-        <h1>{title}</h1>
-        <nav aria-label="Contribution resources">
-          {Object.entries(pages).map(([href, name]) => (
+      <GuideHeader path={path} title={title} />
+      {children}
+    </MuseumShell>
+  );
+}
+
+export function GuideHeader({
+  path,
+  title,
+  separate = false,
+}: {
+  path: keyof typeof pages | "/contribute/submit";
+  title: string;
+  separate?: boolean;
+}) {
+  return (
+    <header className="guide-head">
+      <h1>{title}</h1>
+      <nav aria-label="Contribution resources">
+        {Object.entries(pages).map(([href, name]) =>
+          separate ? (
+            <a
+              key={href}
+              href={href}
+              target="_blank"
+              rel="noopener"
+              aria-label={name + " (new tab)"}
+            >
+              {name}
+            </a>
+          ) : (
             <Link
               key={href}
               href={href}
@@ -46,11 +73,10 @@ export function Guide({
             >
               {name}
             </Link>
-          ))}
-        </nav>
-      </header>
-      {children}
-    </MuseumShell>
+          ),
+        )}
+      </nav>
+    </header>
   );
 }
 
