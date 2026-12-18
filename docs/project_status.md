@@ -2,9 +2,9 @@
 
 **Snapshot date:** 2026-12-18
 
-**Next action:** Finish [Gate 8](plans/specimen-submission-system.md#gate-8--launch) verification, operational runbooks and privacy review. The owner approved direct launch and a minor release after checks.
+**Next action:** **[Gate 9 — Corrections and re-identification](plans/specimen-submission-system.md#gate-9--corrections-and-re-identification)** after Gate 8 production verification and release. Implement correction proposals, preserve previous specimen URLs and amend ADR 0005. This is the final submission gate.
 
-**Current phase:** Gates 0–7 complete. Gate 7 covers public presentation, contributor guides, terms and privacy. The released baseline remains [v1.2.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.2.0) at `6d986d5` (#43, including the dependency updates from #37).
+**Current phase:** Gate 8 launch for [v1.3.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.3.0). The owner approved public sending after verification, with the existing mailbox and no invitation stage. Check [live availability](https://skullwebsite-xi.vercel.app/api/submissions/intake) for the actual intake setting.
 
 **Branches:** Gate 7 merged in #63 at `3d6d22a`. Gate 8 starts there on `codex/gate8-launch`.
 
@@ -13,6 +13,12 @@
 - Load a fixed gallery variant until zoom to address mobile LCP above 5 s. Triage 32 dependency alerts separately (section 0.63 originally recorded 20). Public input reaches Zod 4.6.7 and decoded images, with fixed model sources on Linux. Windows shell and untrusted model-loading advisories are outside this upload path.
 - Measure the photo checker on a real phone (15 s per photo) and collect real-phone GPU evidence for the 3D viewer (3D plan section 17.13).
 - Address the 30-specimen field limit during the Home redesign. Keep the documentation restructure queued until all submission gates are complete.
+
+## 0.83 Gate 8 launch preparation (2026-12-18, committed)
+
+Added [six operating procedures](plans/specimen-submission-operations.md), a live availability notice and the revised privacy disclosure. The account-specific mail limitation is recorded in the runbook. Local `pnpm check` passed (581 tests and five invalid fixtures). Both production and reference builds passed (116 and 115 pages). Four optional frontal views are missing as before. Production preflight confirmed owner access, hidden verification codes, the ten-endpoint firewall rule and four successful Maintenance runs. Workflow sync dry run changed only Maintenance and Review.
+
+Release order: green PR checks, normal merge, sync private workflows, verify maintenance and public availability on deployed main, then tag the verified merge. Preserve owner-only access until the launch switch. Record the resulting merge and release in the next checkpoint.
 
 ## 0.82 Gate 8 intake controls (2026-12-18, committed)
 

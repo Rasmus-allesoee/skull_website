@@ -33,6 +33,23 @@ const turnstileStandIn = `window.turnstile = {
   remove() {},
 };`;
 
+test("the contribution page reflects server availability", async ({ page }) => {
+  await page.goto("/contribute");
+  await expect(page.locator(".intake-note")).toContainText(
+    "Public submissions are open.",
+  );
+  await page.route("**/api/submissions/intake", (route) =>
+    route.fulfill({ json: { access: "owner" } }),
+  );
+  await page.reload();
+  await expect(page.locator(".intake-note")).toContainText(
+    "Public submissions are paused.",
+  );
+  await page.route("**/api/submissions/intake", (route) => route.abort());
+  await page.reload();
+  await expect(page.locator(".intake-note")).toContainText("Prepare a draft");
+});
+
 let photos: Record<string, string>;
 
 test.beforeAll(async () => {

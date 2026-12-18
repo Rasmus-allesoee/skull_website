@@ -2,9 +2,9 @@
 
 **Status:** Approved phased roadmap
 
-**Current phase:** v1.1.0 has shipped the approved standalone comparison workbench and preparation-guide refinement; future work remains in the deferred backlog until separately authorized
+**Current phase:** [Specimen submissions](plans/specimen-submission-system.md), Gate 8 launch followed by Gate 9 corrections and re-identification.
 
-**Last reviewed:** 2026-09-24
+**Last reviewed:** 2026-12-18 (submission gates)
 
 ## 1. How to use this plan
 

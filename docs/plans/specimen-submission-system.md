@@ -2,7 +2,7 @@
 
 **Status:** Approved by the owner on 2026-12-01, with the recommended answer to every proposal in section 16 (P1–P12). Implementation proceeds gate by gate on `agent/specimen-submission-system`. Approval does not by itself authorize external accounts, secrets, pushing, merging or deploying (section 1); the owner authorized the Gate 5 service setup on 2026-12-07.
 
-**Created:** 2026-11-30. **Last reviewed:** 2026-12-09.
+**Created:** 2026-11-30. **Last reviewed:** 2026-12-18.
 
 **Branch:** `agent/specimen-submission-system` (from `main` at `cc4f89d`).
 
@@ -882,7 +882,7 @@ Implementation on `agent/gate7-public-presentation` uses static fragment navigat
 
 ### Gate 8 — Launch
 
-- Owner approved direct public sending and the minor release on 2026-12-18 after automated and operational checks. No invitation stage. Runbooks: pause intake, takedown, erasure request, secret rotation, failed ingest, capacity breach.
+- Owner approved direct public sending and the minor release on 2026-12-18 after automated and operational checks. No invitation stage. [Operating procedures](specimen-submission-operations.md) cover pause, takedown, erasure, secret rotation, failed ingest and capacity.
 - Release checks as for earlier versions; a minor version release when the owner asks.
 
 ### Gate 9 — Corrections and re-identification

@@ -1,3 +1,4 @@
+import { IntakeNotice } from "@/features/contribute/IntakeNotice";
 import Link from "next/link";
 import Image from "next/image";
 import { photoExamples } from "@/domain/submissions/photoViews";
@@ -32,10 +33,7 @@ export default function Contribute() {
     <Guide path="/contribute" title="Contribute a skull">
       <div className="intake-note">
         <ExhibitIcon name="info" />
-        <span>
-          <strong>Public submissions are closed.</strong> You can prepare a
-          draft now and return to it later.
-        </span>
+        <IntakeNotice />
         <a href={"mailto:" + siteConfig.contactEmail}>Contact us ↗</a>
       </div>
       <div className="contribute-layout">

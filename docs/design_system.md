@@ -348,6 +348,8 @@ A small people icon below a specimen ID identifies a community specimen. Under a
 
 ## Contribution reference
 
+The contribution notice uses the form’s live availability check. Show public sending only for an open response, explain saved drafts for paused or restricted intake, and keep a neutral draft message while offline or without JavaScript.
+
 Terms and privacy share the compact reference header and paired heading and text columns. Privacy links directly to submissions, public records, storage, analytics and rights.
 
 Keep the landing page compact. Show public availability next to the contact link and keep the two illustrated guides beside the four-step process. The photo guide groups six silhouettes under Views, each with one setup example. Separate quality topics show common mistakes alongside fixes. A labelled range input compares the original frontal stack with simulated shallow focus and close wide-angle perspective. Show file properties and corrective actions directly. A close crop is fine if the entire specimen is visible. Keep checker scores out of the advice. Check labels mirror the form. The data guide uses the same answer criteria and measurement drawings as the form. Multiple age or condition descriptions may remain open for comparison.
