@@ -9,6 +9,7 @@ import {
   resolveMeasurementProfile,
 } from "./types";
 import {
+  submissionIdPattern,
   acquisitionSources,
   coordinateGeneralizations,
   identificationConfidences,
@@ -253,6 +254,8 @@ export const specimenSourceSchema = z.strictObject({
   specimen_id_raw: text.optional(),
   record_source: z.enum(recordSources),
   submission_id: text.optional(),
+  previous_taxon_ids: list(z.string().regex(/^TAX-\d{4,}$/)).optional(),
+  correction_ids: list(z.string().regex(submissionIdPattern)).optional(),
   publication_status: z.enum(publicationStatuses),
   is_type_or_reference_specimen: z.literal(true).optional(),
   identification_confidence: z
@@ -371,6 +374,8 @@ export function specimenSourceToRaw(
     specimen_id_raw: source.specimen_id_raw ?? "",
     record_source: source.record_source,
     submission_id: source.submission_id ?? "",
+    previous_taxon_ids: joinList(source.previous_taxon_ids),
+    correction_ids: joinList(source.correction_ids),
     publication_status: source.publication_status,
     is_type_or_reference_specimen: source.is_type_or_reference_specimen
       ? "true"
@@ -509,6 +514,8 @@ export function rawSpecimenToSource(
       specimen_id_raw: raw.specimen_id_raw,
       record_source: raw.record_source,
       submission_id: raw.submission_id,
+      previous_taxon_ids: splitList(raw.previous_taxon_ids),
+      correction_ids: splitList(raw.correction_ids),
       publication_status: raw.publication_status,
       is_type_or_reference_specimen:
         raw.is_type_or_reference_specimen === "true" ? true : undefined,

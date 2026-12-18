@@ -392,7 +392,7 @@ See [design_system.md](design_system.md).
 
 - Route metadata is generated from canonical records.
 - Taxon and exact specimen pages have distinct titles and descriptions.
-- Canonical/redirect behavior follows the accepted URL ADR.
+- Canonical and redirect behavior follows [ADR 0005](decisions/0005-species-and-specimen-url-model.md). Specimen, linked model and embed routes share the same historical pairs. Archived taxon overviews list the moved specimens. Linked model geometry stays attached to the physical ID. Publication callbacks match either the original submission or a deployed correction ID.
 - Next.js generates sitemap and robots output from published routes.
 - JSON-LD is built from validated values and serialized safely.
 - Schema.org `Taxon` is used only where its semantics fit; catalog-level `Dataset` metadata is added only after rights/licensing text is internally consistent.

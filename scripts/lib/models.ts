@@ -79,6 +79,22 @@ export async function buildModels(
           (s) => s.specimenId === declaration.specimenId,
         )
       : null;
+    // A linked scan follows the same physical specimen through reviewed moves.
+    // Never accept a mismatch that is absent from the record's history.
+    if (specimen?.previousTaxonIds?.includes(declaration.taxonId)) {
+      const current = collection.taxa.find(
+        (t) => t.taxonId === specimen.taxonId,
+      );
+      if (current) {
+        const name = current.names.english ?? current.scientificName;
+        declaration = {
+          ...declaration,
+          taxonId: current.taxonId,
+          title: name + " skull",
+          description: `Photogrammetric reconstruction of ${specimen.specimenId} (${name}).`,
+        };
+      }
+    }
     const taxon = collection.taxa.find(
       (t) => t.taxonId === declaration.taxonId,
     );

@@ -2,17 +2,25 @@
 
 **Snapshot date:** 2026-12-18
 
-**Next action:** **[Gate 9 — Corrections and re-identification](plans/specimen-submission-system.md#gate-9--corrections-and-re-identification)** after Gate 8 production verification and release. Implement correction proposals, preserve previous specimen URLs and amend ADR 0005. This is the final submission gate.
+**Next action:** Finish [Gate 9](plans/specimen-submission-system.md#gate-9--corrections-and-re-identification) with reviewed correction proposals and end-to-end verification.
 
-**Current phase:** Gate 8 launch for [v1.3.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.3.0). The owner approved public sending after verification, with the existing mailbox and no invitation stage. Check [live availability](https://skullwebsite-xi.vercel.app/api/submissions/intake) for the actual intake setting.
+**Current phase:** Gate 9, the final submission gate. [v1.3.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.3.0) is live with public sending.
 
-**Branches:** Gate 7 merged in #63 at `3d6d22a`. Gate 8 starts there on `codex/gate8-launch`.
+**Branches:** `codex/gate9-corrections` from `main` at `355c7ef` (#64).
 
 **Deferred follow-ups:**
 
 - Load a fixed gallery variant until zoom to address mobile LCP above 5 s. Triage 32 dependency alerts separately (section 0.63 originally recorded 20). Public input reaches Zod 4.6.7 and decoded images, with fixed model sources on Linux. Windows shell and untrusted model-loading advisories are outside this upload path.
 - Measure the photo checker on a real phone (15 s per photo) and collect real-phone GPU evidence for the 3D viewer (3D plan section 17.13).
 - Address the 30-specimen field limit during the Home redesign. Keep the documentation restructure queued until all submission gates are complete.
+
+## 0.85 Gate 9 stable specimen URLs (2026-12-18, committed)
+
+Amended ADR 0005. The compiler validates former associations and correction IDs. The specimen and 3D routes cover former names and archived taxa. Publication recognizes a correction only when its ID ships. Checked content compilation, catalog routes and hosted publication.
+
+## 0.84 Gate 8 released (2026-12-18)
+
+PR #64 merged at `355c7ef`. Production pause, capacity and resume worked. Verified live public sending, mobile entry and guide routes. Main CI passed with 142 browser tests and one preview-only skip. Published v1.3.0 on the verified merge.
 
 ## 0.83 Gate 8 launch preparation (2026-12-18, committed)
 

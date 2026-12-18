@@ -22,6 +22,12 @@ Use taxon pages as the primary exhibit and browsing destination:
 - Scientific-name corrections update display fields; old slugs redirect explicitly.
 - Rank and identification confidence are shown so genus-level/uncertain records are not misrepresented.
 
+## Gate 9 amendment — 2026-12-18
+
+Re-identification moves the existing physical ID. Keep distinct former taxon IDs in `previous_taxon_ids`, excluding the current one. Resolve the current and former slugs of each of those taxa directly to the single current nested URL with a permanent 308, including linked 3D and embed paths. Unrelated pairs remain 404. Only current published destinations enter the sitemap.
+
+When the default moves, select the lowest remaining published specimen ID. If none remains, archive the taxon, retaining its ID, all slugs and last default as history. Its noindex overview points to the exact moved specimens, which can now have different identifications. A later reviewed move back restores that same taxon. Never route a historical specimen through a taxon default.
+
 ## Consequences
 
 ### Positive

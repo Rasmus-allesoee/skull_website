@@ -417,7 +417,10 @@ export async function publishDeployed(
   for (const submission of listed.value.submissions) {
     if (submission.state !== "ingesting") continue;
     const specimen = collection.specimens.find(
-      (entry) => entry.submissionId === submission.submission_id,
+      (entry) =>
+        entry.publicationStatus === "published" &&
+        (entry.submissionId === submission.submission_id ||
+          entry.correctionIds?.includes(submission.submission_id)),
     );
     const taxon =
       specimen &&

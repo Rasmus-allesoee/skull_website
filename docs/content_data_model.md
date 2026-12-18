@@ -131,6 +131,8 @@ Hierarchy fields are denormalized deliberately for readable review and fast vali
 | `specimen_id` | ID | Yes | Immutable physical specimen identity |
 | `taxon_id` | taxon ID | Yes | Must resolve to one taxon |
 | `species_name` | string | Yes | Review-only readable mirror of the linked taxon identity; genus-level records end with `sp.` and family-level records with `indet.` (`Laridae indet.`) |
+| `previous_taxon_ids` | string list | No | Distinct former published or archived taxa, excluding the current ID. All their slugs resolve this specimen (ADR 0005). |
+| `correction_ids` | string list | No | Reviewed changes in publication order. Each SUB ID is unique across originals and corrections. Never replace the original submission ID. |
 | `specimen_id_raw` | string | No | Owner's legacy per-taxon specimen label (ADR 0006); when present, unique together with `species_name`; never used in public URLs |
 | `record_source` | enum | Yes | `collection` (the curator's own specimen) or `community` (contributed through a reviewed submission) |
 | `submission_id` | `SUB-` + ten Crockford base-32 characters | Conditional | Required for `community`; optional for collection records entered through the form; unique; links to the private review history |
