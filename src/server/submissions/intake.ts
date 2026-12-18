@@ -428,6 +428,17 @@ export async function startSubmission(
         "Confirm the email address you used for this submission first.",
       );
     }
+    const original = target.value.payload.answers.correction;
+    const revised = parsed.data.answers.correction;
+    if (
+      original?.specimen_id !== revised?.specimen_id ||
+      original?.base_sha256 !== revised?.base_sha256
+    )
+      return fail(
+        409,
+        "changed",
+        "A revision must refer to the same specimen and version.",
+      );
     submissionId = target.value.status.submissionId;
     revision = target.value.status.revision + 1;
     previous = target.value.payload;

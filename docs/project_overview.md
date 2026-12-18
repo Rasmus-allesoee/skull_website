@@ -254,6 +254,7 @@ The Species catalog at `/species` is the main way to browse every photographed s
 - Specify background/surface, lighting, focus stacking, camera alignment, scale/calibration, minimum resolution, color profile, file format, canonical views, and naming.
 - Request taxonomy guess, locality/date precision, measurements, preparation, owner/credit, rights grant, and public notes.
 - Explain acceptance, requested corrections, attribution, edits, takedown contact, and non-guaranteed publication.
+- Use Suggest a correction on a specimen to edit prefilled facts or its identification. Review changes before sending. Owners follow the same route.
 - Use direct contact for questions and takedowns. The hosted form handles file transfer while intake is open. Contributors have 90 days to respond to requested changes.
 
 ### About and supporting pages

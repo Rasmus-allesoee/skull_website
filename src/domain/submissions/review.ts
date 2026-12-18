@@ -133,6 +133,11 @@ export interface ReviewPhoto {
 }
 
 export interface ReviewSummary {
+  correction?: {
+    id: string;
+    reason: string;
+    changes: import("./corrections").FactChange[];
+  };
   submissionId: string;
   revision: number;
   recordSource: "collection" | "community";
@@ -177,6 +182,7 @@ export interface ReviewSummary {
 /** `SUB-7K3Q9XM2A4 · Vulpes vulpes · Sweden · Jane D. (community)`. */
 export function reviewTitle(summary: ReviewSummary): string {
   const parts = [
+    ...(summary.correction ? ["Correct " + summary.correction.id] : []),
     summary.submissionId,
     summary.scientificName ?? "Unidentified",
     summary.country ?? "Country not recorded",
@@ -225,12 +231,37 @@ export function renderReviewReport(summary: ReviewSummary): string {
     "",
   );
 
+  if (summary.correction) {
+    const correction = summary.correction;
+    push(
+      "## Correction to " + correction.id,
+      "",
+      contributorQuote(correction.reason),
+      "",
+      "Existing photographs, ownership and credits stay with the specimen.",
+      "",
+    );
+    for (const change of correction.changes)
+      push(
+        "- `" +
+          change.field +
+          "` " +
+          escapeMarkdown(change.before) +
+          " → " +
+          escapeMarkdown(change.after),
+      );
+    push("");
+  }
   push("## Decide", "");
   push(
     "- **Approve:** merge this pull request. To change the record first, edit `proposal.json` here, then merge.",
     "- **Ask for changes:** submit a review with *Request changes*. Only the text under a `To contributor` heading is sent to the contributor; the rest stays here.",
     "- **Reject:** comment with a `To contributor` heading and the reason, then close the pull request.",
-    "- **A photo below the standard:** add the label `photo-nonstandard:{view}`, for example `photo-nonstandard:lateral`, before merging.",
+    ...(summary.correction
+      ? []
+      : [
+          "- **A photo below the standard:** add the label `photo-nonstandard:{view}`, for example `photo-nonstandard:lateral`, before merging.",
+        ]),
   );
   if (summary.photos.some((photo) => photo.cutout?.choice === null)) {
     push(
@@ -250,7 +281,9 @@ export function renderReviewReport(summary: ReviewSummary): string {
   if (summary.ingest.ok) {
     const { ingest } = summary;
     push(
-      `Ingest would add **${ingest.specimenId}** to ${ingest.newTaxon ? `the new taxon **${ingest.taxonId}**` : `**${ingest.taxonId}**`} (IDs are allocated again at publication).`,
+      summary.correction
+        ? `Update **${ingest.specimenId}** in **${ingest.taxonId}**.`
+        : `Ingest would add **${ingest.specimenId}** to ${ingest.newTaxon ? `the new taxon **${ingest.taxonId}**` : `**${ingest.taxonId}**`} (IDs are allocated again at publication).`,
       "",
     );
   } else {
@@ -340,7 +373,7 @@ export function renderReviewReport(summary: ReviewSummary): string {
     push("");
   }
 
-  push("## Photos", "");
+  if (!summary.correction) push("## Photos", "");
   for (const photo of summary.photos) {
     push(`### ${viewNames[photo.view]}`, "");
     if (photo.carriedFrom) {

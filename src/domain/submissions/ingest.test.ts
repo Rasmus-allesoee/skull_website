@@ -467,6 +467,11 @@ describe("ingest of the published collection", () => {
       if (!original.identification_confidence) {
         expected.identification_confidence = produced.identification_confidence;
       }
+      // Replaying an original submission cannot reproduce later decisions.
+      delete expected.correction_ids;
+      delete expected.previous_taxon_ids;
+      if (original.correction_ids)
+        expected.identified_by = produced.identified_by;
       delete expected.public_notes;
       delete expected.source_references;
       // An exact point has no uncertainty radius in the form; one legacy

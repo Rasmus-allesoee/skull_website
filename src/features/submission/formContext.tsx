@@ -46,6 +46,8 @@ export type PhotoSlotState =
 
 export interface SubmissionFormApi {
   draft: Draft;
+  correctionBase?:
+    import("@/domain/submissions/corrections").CorrectionBase | undefined;
   mode: SubmissionMode;
   config: RulesConfig;
   pickerTaxa: readonly PickerTaxon[];

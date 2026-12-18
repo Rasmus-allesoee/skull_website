@@ -27,7 +27,7 @@ export function IdentificationStep() {
       <Field
         field="identification.confidence"
         label="How sure are you?"
-        tier="required"
+        tier={draft.answers.correction && !confidence ? "optional" : "required"}
         group
       >
         {({ describedBy }) => (

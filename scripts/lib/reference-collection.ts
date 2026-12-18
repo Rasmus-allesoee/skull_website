@@ -1,4 +1,20 @@
-import type { CompiledCollection } from "../../src/domain/content/types";
+import { readFileSync } from "node:fs";
+import { fromRepositoryRoot } from "./paths";
+import {
+  transformTaxon,
+  transformSpecimen,
+} from "../../src/domain/content/compiler";
+import {
+  taxonSourceSchema,
+  specimenSourceSchema,
+  taxonSourceToRaw,
+  specimenSourceToRaw,
+  profileForTaxonSource,
+} from "../../src/domain/content/sources";
+import type {
+  Diagnostic,
+  CompiledCollection,
+} from "../../src/domain/content/types";
 
 /**
  * The tests' frozen collection: the records that existed when the tests' exact
@@ -34,16 +50,51 @@ export function isReferenceSpecimen(specimenId: string): boolean {
   return specimenId <= referenceCollection.lastSpecimenId;
 }
 
-/** Keeps only the reference records, so later publications are invisible. */
+/** IDs alone cannot freeze tests after a correction edits an existing record. */
+export function referenceSources() {
+  const snapshot = JSON.parse(
+    readFileSync(
+      fromRepositoryRoot(
+        "tests",
+        "fixtures",
+        "submissions",
+        "reference-records.json",
+      ),
+      "utf8",
+    ),
+  ) as { taxa: unknown[]; specimens: unknown[] };
+  return {
+    taxa: snapshot.taxa.map((t) => taxonSourceSchema.parse(t)),
+    specimens: snapshot.specimens.map((s) => specimenSourceSchema.parse(s)),
+  };
+}
+
 export function toReferenceCollection(
   collection: CompiledCollection,
 ): CompiledCollection {
+  const { taxa, specimens } = referenceSources();
+  const diagnostics: Diagnostic[] = [];
+  const source = "tests/fixtures/submissions/reference-records.json";
+  const records = specimens.map((s) =>
+    transformSpecimen(
+      {
+        source,
+        data: specimenSourceToRaw(
+          s,
+          profileForTaxonSource(taxa.find((t) => t.taxon_id === s.taxon_id)),
+        ),
+      },
+      diagnostics,
+    ),
+  );
+  const names = taxa.map((t) =>
+    transformTaxon({ source, data: taxonSourceToRaw(t) }, diagnostics),
+  );
+  if (diagnostics.length) throw new Error(JSON.stringify(diagnostics));
   return {
     ...collection,
-    taxa: collection.taxa.filter((taxon) => isReferenceTaxon(taxon.taxonId)),
-    specimens: collection.specimens.filter((specimen) =>
-      isReferenceSpecimen(specimen.specimenId),
-    ),
+    taxa: names,
+    specimens: records,
     media: collection.media.filter((asset) =>
       isReferenceSpecimen(asset.specimenId),
     ),

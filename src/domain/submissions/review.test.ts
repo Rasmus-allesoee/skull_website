@@ -186,3 +186,20 @@ describe("the review pull request", () => {
     });
   });
 });
+
+it("shows a correction as an escaped change to the original specimen", () => {
+  const change = summary({
+    correction: {
+      id: "SPEC-0003",
+      reason: "<review> @someone",
+      changes: [{ field: "biology.sex", before: "unknown", after: "female" }],
+    },
+    photos: [],
+  });
+  expect(reviewTitle(change)).toContain("Correct SPEC-0003");
+  const text = renderReviewReport(change);
+  expect(text).toContain("unknown → female");
+  expect(text).not.toContain("<review>");
+  expect(text).not.toContain("@someone");
+  expect(text).not.toContain("## Photos");
+});

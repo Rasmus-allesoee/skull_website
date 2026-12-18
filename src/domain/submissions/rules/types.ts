@@ -56,6 +56,9 @@ export interface PublishedPhotoFingerprints {
 
 /** What a submission is checked against. */
 export interface RuleContext {
+  correctionBases?:
+    | Readonly<Record<string, import("../corrections").CorrectionBase>>
+    | undefined;
   config: RulesConfig;
   /** ISO date used for "in the future" checks. */
   today: string;

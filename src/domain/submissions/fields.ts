@@ -142,6 +142,15 @@ export const fieldRegistry: readonly FieldDefinition[] = [
     guide: { page: "data-guide", anchor: "identification" },
     answered: ({ answers }) => answers.identification?.confidence !== undefined,
   },
+  {
+    id: "correction.reason",
+    label: "Reason for the correction",
+    step: 2,
+    tier: "required",
+    canonical: "Private review only",
+    askedWhen: ({ answers }) => !!answers.correction,
+    answered: ({ answers }) => hasText(answers.correction?.reason),
+  },
   ...photoFields,
   {
     id: "photos.lateral.orientation",
@@ -371,14 +380,26 @@ export const fieldRegistry: readonly FieldDefinition[] = [
 
 /** Fields the form asks in this context, in registry order. */
 export function applicableFields(context: FieldContext): FieldDefinition[] {
-  return fieldRegistry.filter(
-    (field) =>
-      (!field.modes || field.modes.includes(context.mode)) &&
-      (!field.profiles ||
-        context.profile === null ||
-        field.profiles.includes(context.profile)) &&
-      (!field.askedWhen || field.askedWhen(context)),
-  );
+  return fieldRegistry
+    .filter(
+      (field) =>
+        (!context.answers.correction ||
+          (!field.id.startsWith("photos.") &&
+            !field.id.startsWith("credit.") &&
+            field.id !== "location.found_by" &&
+            (!field.id.startsWith("consents.") ||
+              ["consents.licence", "consents.privacy"].includes(field.id)))) &&
+        (!field.modes || field.modes.includes(context.mode)) &&
+        (!field.profiles ||
+          context.profile === null ||
+          field.profiles.includes(context.profile)) &&
+        (!field.askedWhen || field.askedWhen(context)),
+    )
+    .map((field) =>
+      context.answers.correction && field.id === "identification.confidence"
+        ? { ...field, tier: "optional" as const }
+        : field,
+    );
 }
 
 export type CompletenessLevel = "incomplete" | "basic" | "good" | "excellent";

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 
@@ -73,13 +74,25 @@ export default async function TaxonPage({ params }: TaxonPageProps) {
   if (!resolution) {
     const former = archive(taxonSlug);
     if (!former) notFound();
-    if (former.slug !== taxonSlug) permanentRedirect("/species/" + former.slug);
+
     const { specimens, taxa } = getCollection();
     const current = new Map(
       taxa
         .filter((t) => t.publicationStatus === "published")
         .map((t) => [t.taxonId, t]),
     );
+    const destinations = new Set(
+      specimens
+        .filter(
+          (s) =>
+            s.publicationStatus === "published" &&
+            s.previousTaxonIds?.includes(former.taxonId),
+        )
+        .map((s) => s.taxonId),
+    );
+    if (destinations.size === 1)
+      permanentRedirect("/species/" + current.get([...destinations][0]!)!.slug);
+    if (former.slug !== taxonSlug) permanentRedirect("/species/" + former.slug);
     return (
       <MuseumShell
         activePath="/species"
@@ -87,7 +100,7 @@ export default async function TaxonPage({ params }: TaxonPageProps) {
         footerContext="Archived identification"
       >
         <nav className="site-breadcrumb" aria-label="Breadcrumb">
-          <a href="/species">Species</a>
+          <Link href="/species">Species</Link>
         </nav>
         <h1>{former.names.english ?? former.scientificName}</h1>
         <p>

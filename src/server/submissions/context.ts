@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { getSubmissionFormData } from "@/data/submissions";
+import { getCorrectionBases, getSubmissionFormData } from "@/data/submissions";
 import {
   bordersByCode,
   countryBordersFileSchema,
@@ -27,6 +27,7 @@ export function serverRuleContext(
   if (!cached) {
     const data = getSubmissionFormData();
     cached = {
+      correctionBases: getCorrectionBases(),
       config: data.config,
       taxa: data.pickerTaxa,
       ranges: data.ranges,

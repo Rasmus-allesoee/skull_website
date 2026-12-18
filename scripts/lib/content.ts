@@ -29,8 +29,12 @@ import {
 } from "./measurements";
 import { fromRepositoryRoot } from "./paths";
 import { buildModels } from "./models";
+import { correctionBase } from "../../src/domain/submissions/correctionBase";
 import { loadCanonicalRecords } from "./records";
-import { toReferenceCollection } from "./reference-collection";
+import {
+  referenceSources,
+  toReferenceCollection,
+} from "./reference-collection";
 import { writeSubmissionArtifacts } from "./submission-artifacts";
 
 export interface ContentBuildResult {
@@ -54,7 +58,7 @@ export async function buildContent(options?: {
    */
   collection?: "live" | "reference";
 }): Promise<ContentBuildResult> {
-  const { taxa, specimens } = await loadCanonicalRecords();
+  const { taxa, specimens, specimenSources } = await loadCanonicalRecords();
   const profiles = await loadProfiles();
   const mediaSources = await loadValidatedJsonDirectory(
     "content/media",
@@ -139,6 +143,19 @@ export async function buildContent(options?: {
       path.join(generatedDirectory, "home-media-v1.json"),
       `${JSON.stringify(homeMedia, null, 2)}\n`,
       "utf8",
+    );
+    const correctionSources =
+      options?.collection === "reference"
+        ? new Map(referenceSources().specimens.map((s) => [s.specimen_id, s]))
+        : specimenSources;
+    const bases = result.collection.specimens
+      .filter((s) => s.publicationStatus === "published")
+      .map((s) => correctionBase(correctionSources.get(s.specimenId)!));
+    await writeFile(
+      path.join(generatedDirectory, "correction-bases.json"),
+      JSON.stringify(
+        Object.fromEntries(bases.map((base) => [base.specimen_id, base])),
+      ),
     );
     await writeSubmissionArtifacts(result.collection, photoFiles);
   }

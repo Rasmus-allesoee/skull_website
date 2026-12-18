@@ -392,7 +392,7 @@ See [design_system.md](design_system.md).
 
 - Route metadata is generated from canonical records.
 - Taxon and exact specimen pages have distinct titles and descriptions.
-- Canonical and redirect behavior follows [ADR 0005](decisions/0005-species-and-specimen-url-model.md). Specimen, linked model and embed routes share the same historical pairs. Archived taxon overviews list the moved specimens. Linked model geometry stays attached to the physical ID. Publication callbacks match either the original submission or a deployed correction ID.
+- Canonical and redirect behavior follows [ADR 0005](decisions/0005-species-and-specimen-url-model.md). Specimen, linked model and embed routes share the same historical pairs. Archived taxon overviews redirect to a single destination or list the moved specimens when destinations differ. Linked model geometry stays attached to the physical ID. Publication callbacks match either the original submission or a deployed correction ID.
 - Next.js generates sitemap and robots output from published routes.
 - JSON-LD is built from validated values and serialized safely.
 - Schema.org `Taxon` is used only where its semantics fit; catalog-level `Dataset` metadata is added only after rights/licensing text is internally consistent.
@@ -517,3 +517,9 @@ Optional three-point `orientationReference` evidence defines the reviewed midsag
 The four public contribution resources are static and included in the sitemap. The submit and status pages remain excluded. Enter the form with a native link to apply its CSP. After hydration, the form consumes the landing page’s `#start` once and creates a draft only when none are stored. A direct visit shows the chooser. The server supplies fixed-size SPEC-0003 photo references to the empty slots. These examples remain outside draft storage and submission payloads. The guide index uses native fragments and CSS, with all sections available without scripting. A small optional client control reveals two images with a keyboard and touch range slider. The shared measurement figure is a client component because Next’s image loader runs there. Diagram selection, definitions, examples and page composition stay on the server. Home projects three sets of aggregate counts to a small client selector.
 
 The data guide reads the shared vocabulary and methodology references. The photo guide reads the rule configuration, severities, view instructions and published silhouettes. The frontal comparisons use SPEC-0003’s published photo through the shared image loader. Metadata-stripped WebP examples under `public/media/contribute/` are teaching illustrations, served by the standard local variant pipeline. They never enter the specimen host, form fingerprints or calibration data.
+
+## Gate 9 correction workflow
+
+The static record endpoint under `/contribute/submit/records/{specimenId}` exposes only editable facts and a version digest. The server reads its own generated correction bases. Recompute the digest from the canonical specimen at publication. Bind revisions to the same target and version, and check the reviewed target against intake. Processing includes an escaped change summary. The shared writer compares previous JSON before replacement and restores prior bytes on validation failure. No master or delivery file is written. Keep the private publisher in sync with `scripts/submissions/intake-repository/`.
+
+Test IDs alone cannot freeze edited records. The test-only source fixture in `tests/fixtures/submissions/reference-records.json` supplies the original 16 taxa and 19 specimens for reference builds and the earlier golden subset. The normal build validates the live records.

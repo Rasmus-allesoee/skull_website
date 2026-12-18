@@ -466,7 +466,7 @@ function validateComparisonCalibration(
   }
 }
 
-function transformTaxon(
+export function transformTaxon(
   row: ParsedRow<RawTaxon>,
   diagnostics: Diagnostic[],
 ): TaxonRecord {
@@ -639,7 +639,7 @@ function transformTaxon(
   };
 }
 
-function transformSpecimen(
+export function transformSpecimen(
   row: ParsedRow<RawSpecimen>,
   diagnostics: Diagnostic[],
 ): SpecimenRecord {

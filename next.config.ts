@@ -161,6 +161,7 @@ const nextConfig: NextConfig = {
       "./.generated/collection.json",
       "./.generated/measurement-reference-v1.json",
       "./.generated/bird-measurement-reference-v1.json",
+      "./.generated/correction-bases.json",
       "./.generated/submission-reference-ranges-v1.json",
       "./.generated/submission-photo-fingerprints-v1.json",
       "./content/submissions/rules-config.json",

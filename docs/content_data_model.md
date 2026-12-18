@@ -738,3 +738,7 @@ A package is a ZIP file holding `submission.json` and the photos under `photos/`
 ### Gate 7 guide illustrations
 
 `src/domain/submissions/photoViews.ts` declares each view’s instruction and example plus a separate set of quality illustrations. The 21 WebPs (762 × 508) under `public/media/contribute/` are ImageGen teaching examples based on SPEC-0003. The photo guide links the genuine specimen and uses its published silhouettes. These illustrations are outside the specimen data model, photo host and duplicate index. `pnpm validate:media` checks the files, dimensions, format and absence of embedded metadata.
+
+### Correction proposals
+
+`answers.correction` carries a published `specimen_id`, a SHA-256 digest of the canonical source (`base_sha256`) and a review-only reason. CORRECTION-TARGET rejects a missing, stale or unchanged target, replacement photos or credits, and edits to generalized pins. The same factual answers, rules, acceptance version and private contact boundary apply. The private review may resolve a per-taxon label collision using `review.replacement_label`. Keep the original `submission_id` and append each approved correction to `correction_ids`. On a move preserve earlier taxa, refresh the review name and image descriptions, and retain the physical assets.

@@ -20,10 +20,16 @@ export default function Terms() {
           <div>
             <Acceptance />
             <p>
-              Confirm that you can grant the permissions below for every file
-              and answer. If another person took the photographs, obtain their
-              agreement to these terms and their public credit first. Describe
-              one real specimen as accurately as you can.
+              For a correction, these permissions cover only the changes you
+              propose. You do not need to own the specimen or its photographs.
+              The existing credit and photo rights stay in place.
+            </p>
+            <p>
+              For a new specimen, confirm that you can grant the permissions
+              below for every file and answer. If another person took the
+              photographs, obtain their agreement to these terms and their
+              public credit first. Describe one real specimen as accurately as
+              you can.
             </p>
           </div>
         </section>

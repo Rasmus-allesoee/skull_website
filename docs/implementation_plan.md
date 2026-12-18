@@ -2,7 +2,7 @@
 
 **Status:** Approved phased roadmap
 
-**Current phase:** [Specimen submissions](plans/specimen-submission-system.md), Gate 8 launch followed by Gate 9 corrections and re-identification.
+**Current phase:** [Specimen submissions](plans/specimen-submission-system.md), Gate 8 released in v1.3.0. Gate 9 corrections and re-identification implemented locally.
 
 **Last reviewed:** 2026-12-18 (submission gates)
 

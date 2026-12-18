@@ -89,6 +89,7 @@ export async function verifyPhotos(
       quality: analysis.quality,
     } as never;
   }
+  if (!payload.answers.photos) return payload;
   return { ...payload, answers: { ...payload.answers, photos: verified } };
 }
 

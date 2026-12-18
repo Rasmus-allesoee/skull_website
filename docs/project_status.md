@@ -2,9 +2,9 @@
 
 **Snapshot date:** 2026-12-18
 
-**Next action:** Finish [Gate 9](plans/specimen-submission-system.md#gate-9--corrections-and-re-identification) with reviewed correction proposals and end-to-end verification.
+**Next action:** Review the completed [Gate 9](plans/specimen-submission-system.md#gate-9--corrections-and-re-identification) branch. On owner approval, merge after CI and sync the private publisher with `pnpm submissions:sync-intake --target production`. The documentation restructure remains queued until rollout.
 
-**Current phase:** Gate 9, the final submission gate. [v1.3.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.3.0) is live with public sending.
+**Current phase:** Gates 0–9 complete locally. [v1.3.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.3.0) is live with Gate 8 public sending. Gate 9 has not been deployed.
 
 **Branches:** `codex/gate9-corrections` from `main` at `355c7ef` (#64).
 
@@ -13,6 +13,12 @@
 - Load a fixed gallery variant until zoom to address mobile LCP above 5 s. Triage 32 dependency alerts separately (section 0.63 originally recorded 20). Public input reaches Zod 4.6.7 and decoded images, with fixed model sources on Linux. Windows shell and untrusted model-loading advisories are outside this upload path.
 - Measure the photo checker on a real phone (15 s per photo) and collect real-phone GPU evidence for the 3D viewer (3D plan section 17.13).
 - Address the 30-specimen field limit during the Home redesign. Keep the documentation restructure queued until all submission gates are complete.
+
+## 0.86 Gate 9 corrections and re-identification (2026-12-18, committed)
+
+Implemented factual proposals through the shared form and review path. The original source, rights, credits and media stay attached to the specimen. Reject stale or unchanged edits, protect generalized points and preserve legacy facts. A former overview redirects to one destination, or lists the moved skulls when split. Test-only reference sources preserve the original baseline after edits.
+
+`pnpm check` passed (589 tests and five invalid fixtures). Added a further protected-pin test and reran all five correction tests, lint and TypeScript. Production and reference builds passed. The hosted Chromium correction journey passed with accessibility checks, saved draft, email confirmation and no photo upload. In an isolated production build a synthetic move returned HTTP 308 directly to the new overview, specimen, 3D and embed URLs, each returning 200. An unrelated pair returned 404. No real specimen or production workflow was changed.
 
 ## 0.85 Gate 9 stable specimen URLs (2026-12-18, committed)
 

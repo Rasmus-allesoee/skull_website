@@ -110,6 +110,7 @@ jobs:
             --labels "$LABELS" --reserved "$RESERVED"
 
       - name: Put the photos on the photo host
+        if: steps.publish.outputs.correction == 'false'
         working-directory: website
         env:
           SPECIMEN_ID: ${{ steps.publish.outputs.specimen_id }}
@@ -138,6 +139,7 @@ jobs:
           RESERVED_IDS: ${{ steps.publish.outputs.reserved_ids }}
           NAME: ${{ steps.publish.outputs.title_name }}
           SOURCE: ${{ steps.publish.outputs.record_source }}
+          CORRECTION: ${{ steps.publish.outputs.correction }}
         run: |
           bot="skull-collection-publisher[bot]"
           bot_id=$(gh api "users/$bot" --jq .id)
@@ -146,16 +148,25 @@ jobs:
           branch="content/$SUBMISSION_ID"
           git switch -c "$branch"
           git add content
-          unexpected=$(git status --porcelain | grep -vE '^A  content/' || true)
+          allowed='^A  content/'
+          if [[ "$CORRECTION" == true ]]; then
+            allowed="^(A  content/(taxonomy/snapshots|taxa)/|M  content/((specimens|media)/$SPECIMEN_ID|taxa/TAX-[0-9]+)\.json$)"
+          fi
+          unexpected=$(git status --porcelain | grep -vE "$allowed" || true)
           if [[ -n "$unexpected" ]]; then
             echo "::error::Ingest changed files outside content/"
             echo "$unexpected"
             exit 1
           fi
           title="content: add $SPECIMEN_ID ($NAME, $SOURCE)"
+          change="Adds the approved submission $SUBMISSION_ID as $SPECIMEN_ID with published photos."
+          if [[ "$CORRECTION" == true ]]; then
+            title="content: correct $SPECIMEN_ID ($NAME, $SOURCE)"
+            change="Applies reviewed correction $SUBMISSION_ID to $SPECIMEN_ID while preserving original credit and photos."
+          fi
           git commit -m "$title" \
             -m "What changed:
-          - Adds the approved submission $SUBMISSION_ID as $SPECIMEN_ID, with the records of its photos, which are already on the photo host.
+          - $change
 
           Why:
           - The curator approved it in the private review repository."

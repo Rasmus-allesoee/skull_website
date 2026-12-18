@@ -27,6 +27,8 @@ import { collectionCommonName } from "@/domain/taxonomy/common-names";
 import { gbifMatchEndpoint } from "@/domain/taxonomy/gbif";
 
 import type { CountryBorders } from "./borders";
+import { correctionBase } from "./correctionBase";
+import { factChanges } from "./corrections";
 import { generalizePoint } from "./coordinates";
 import type { RulesConfig } from "./config";
 import {
@@ -67,6 +69,7 @@ export interface IngestContext {
   config: RulesConfig;
   taxa: readonly TaxonSource[];
   specimens: readonly SpecimenSource[];
+  media?: readonly MediaSource[];
   /** IDs held by open ingest branches, so concurrent ingests never collide. */
   reservedIds?: readonly string[];
   ranges?: ReferenceRanges;
@@ -78,6 +81,8 @@ export interface IngestFile {
   /** Repository-relative path, such as `content/specimens/SPEC-0019.json`. */
   path: string;
   contents: string;
+  /** Compare before replacing and restore on failed validation. */
+  previous?: string;
 }
 
 export interface IngestPhoto {
@@ -130,6 +135,24 @@ export function ingestProposal(
       }
     : proposal.answers;
 
+  const target = answers.correction;
+  const original = target
+    ? context.specimens.find(
+        (s) =>
+          s.specimen_id === target.specimen_id &&
+          s.publication_status === "published",
+      )
+    : undefined;
+  const base = original ? correctionBase(original) : undefined;
+  if (
+    target &&
+    context.specimens.some(
+      (s) =>
+        s.submission_id === proposal.submission_id ||
+        s.correction_ids?.includes(proposal.submission_id),
+    )
+  )
+    throw new IngestError("This submission ID has already been published.");
   const taxa = collectionTaxaFromSources(context.taxa, context.specimens);
   const evaluation = evaluateSubmission(
     {
@@ -139,6 +162,7 @@ export function ingestProposal(
       termsVersion: proposal.terms_version,
     },
     {
+      correctionBases: base ? { [base.specimen_id]: base } : undefined,
       config: context.config,
       today: context.today,
       taxa,
@@ -179,7 +203,8 @@ export function ingestProposal(
   // A threatened species' community location is published at about 10 km
   // (P7), judged from the Red List category GBIF gave the server, never the
   // browser's (`src/server/submissions/gbifCheck.ts`).
-  const community = review.record_source === "community";
+  const community =
+    (original?.record_source ?? review.record_source) === "community";
   const point = answers.location?.point;
   if (community && point && review.iucn_category === undefined) {
     throw new IngestError(
@@ -196,7 +221,7 @@ export function ingestProposal(
     ...context.specimens.map((specimen) => specimen.specimen_id),
     ...(context.reservedIds ?? []),
   ];
-  const specimenId = nextStableId("SPEC", usedIds);
+  const specimenId = original?.specimen_id ?? nextStableId("SPEC", usedIds);
   const files: IngestFile[] = [];
 
   let taxon: Pick<
@@ -208,7 +233,21 @@ export function ingestProposal(
     const existing = context.taxa.find(
       (entry) => entry.taxon_id === identification.existing!.taxonId,
     )!;
-    if (existing.publication_status !== "published") {
+    if (
+      existing.publication_status === "archived" &&
+      context.specimens.some((s) =>
+        s.previous_taxon_ids?.includes(existing.taxon_id),
+      )
+    ) {
+      files.push(
+        taxonEdit(existing, {
+          ...existing,
+          publication_status: "published",
+          default_specimen_id: specimenId,
+          updated_on: context.today,
+        }),
+      );
+    } else if (existing.publication_status !== "published") {
       throw new IngestError(
         `${proposal.submission_id}: ${existing.taxon_id} (${existing.scientific_name}) is not published, so a published specimen cannot link to it.`,
       );
@@ -241,6 +280,167 @@ export function ingestProposal(
     );
     taxon = created;
     newTaxon = true;
+  }
+
+  if (original && base) {
+    const moved = taxon.taxon_id !== original.taxon_id;
+    const previous = context.taxa.find((t) => t.taxon_id === original.taxon_id);
+    if (!previous || previous.publication_status !== "published")
+      throw new IngestError(
+        "The original identification is no longer published.",
+      );
+    if (moved && previous.class_name !== identification.className)
+      throw new IngestError(
+        "A change of animal class requires a separate review of measurement and photo calibration.",
+      );
+    if (moved && previous.default_specimen_id === specimenId) {
+      const next = context.specimens
+        .filter(
+          (s) =>
+            s.specimen_id !== specimenId &&
+            s.taxon_id === previous.taxon_id &&
+            s.publication_status === "published",
+        )
+        .map((s) => s.specimen_id)
+        .sort()[0];
+      files.push(
+        taxonEdit(previous, {
+          ...previous,
+          updated_on: context.today,
+          ...(next
+            ? { default_specimen_id: next }
+            : { publication_status: "archived" as const }),
+        }),
+      );
+    }
+    const label = moved
+      ? (review.replacement_label ?? original.specimen_id_raw)
+      : original.specimen_id_raw;
+    if (
+      label &&
+      context.specimens.some(
+        (s) =>
+          s.taxon_id === taxon.taxon_id &&
+          s.specimen_id !== specimenId &&
+          s.specimen_id_raw === label,
+      )
+    )
+      throw new IngestError(
+        "The destination already uses this local label. Set review.replacement_label before approving.",
+      );
+    const changes = factChanges(base.answers, answers);
+    const changed = (section: string) =>
+      changes.some(
+        (c) => c.field === section || c.field.startsWith(section + "."),
+      );
+    const updated = buildSpecimen(
+      { ...answers, credit: { name: original.owner_credit } },
+      proposal,
+      specimenId,
+      taxon,
+      identification,
+      context,
+      generalize,
+    );
+    // Copy only editable facts. Reconstructing the whole record would lose
+    // legacy precision, credits, references and the original rights grant.
+    const next = { ...original };
+    const copy = (...fields: (keyof SpecimenSource)[]) => {
+      for (const field of fields) {
+        if (updated[field] === undefined) delete next[field];
+        else Object.assign(next, { [field]: updated[field] });
+      }
+    };
+    if (moved) {
+      copy("taxon_id", "species_name");
+      if (label) next.specimen_id_raw = label;
+      next.previous_taxon_ids = [
+        ...(original.previous_taxon_ids ?? []).filter(
+          (id) => id !== taxon.taxon_id,
+        ),
+        original.taxon_id,
+      ];
+    }
+    if (moved || changed("identification.confidence") || review.confidence) {
+      copy("identification_confidence", "identified_by");
+    }
+    if (changed("biology")) {
+      copy(
+        "condition",
+        "condition_description",
+        "age_class",
+        "age_detail",
+        "pathology_status",
+        "pathology_description",
+        "trauma_status",
+        "trauma_description",
+        "missing_teeth_count",
+        "skeleton_completeness",
+      );
+      if (changed("biology.sex")) copy("sex");
+    }
+    if (changed("preparation")) copy("preparation");
+    if (changed("measurements")) copy("measurements");
+    if (changed("location"))
+      copy(
+        "location_label",
+        "country_code",
+        "acquisition_source",
+        "acquisition_date",
+        "collection_history",
+      );
+    if (
+      changed("location.point") ||
+      (generalize && !original.coordinate_generalization)
+    )
+      copy(
+        "latitude",
+        "longitude",
+        "coordinate_precision",
+        "coordinate_uncertainty_m",
+        "coordinate_generalization",
+      );
+    if (serializeSpecimenSource(next) === serializeSpecimenSource(original))
+      throw new IngestError(
+        "The proposed answers do not change the published record.",
+      );
+    next.correction_ids = [
+      ...(original.correction_ids ?? []),
+      proposal.submission_id,
+    ];
+    files.push({
+      path: `content/specimens/${specimenId}.json`,
+      contents: serializeSpecimenSource(specimenSourceSchema.parse(next)),
+      previous: serializeSpecimenSource(original),
+    });
+    const media = context.media?.find((m) => m.specimen_id === specimenId);
+    if (!media)
+      throw new IngestError(
+        "The current media declaration is required for a correction.",
+      );
+    const assets = media.assets.map((asset) => {
+      const result = { ...asset };
+      const field = asset.comparison_calibration?.measurement;
+      if (field && !next.measurements?.[field])
+        delete result.comparison_calibration;
+      if (moved) result.alt = photoAlt(asset.view, altName(taxon), specimenId);
+      return result;
+    });
+    const updatedMedia = mediaSourceSchema.parse({ ...media, assets });
+    if (formatCanonicalJson(media) !== formatCanonicalJson(updatedMedia))
+      files.push({
+        path: `content/media/${specimenId}.json`,
+        contents: formatCanonicalJson(updatedMedia),
+        previous: formatCanonicalJson(media),
+      });
+    return {
+      specimenId,
+      taxonId: taxon.taxon_id,
+      newTaxon,
+      files: files.sort((a, b) => a.path.localeCompare(b.path)),
+      photos: [],
+      evaluation,
+    };
   }
 
   const specimen = buildSpecimen(
@@ -290,6 +490,14 @@ export function ingestProposal(
     files: files.sort((left, right) => left.path.localeCompare(right.path)),
     photos,
     evaluation,
+  };
+}
+
+function taxonEdit(original: TaxonSource, next: TaxonSource): IngestFile {
+  return {
+    path: `content/taxa/${original.taxon_id}.json`,
+    previous: serializeTaxonSource(original),
+    contents: serializeTaxonSource(taxonSourceSchema.parse(next)),
   };
 }
 
@@ -681,6 +889,12 @@ function buildPreparation(
     : undefined;
 }
 
+function photoAlt(view: CanonicalView, name: string, id: string) {
+  return view === "mandible-dorsal"
+    ? `Dorsal view of the separated mandibles from ${name} skull specimen ${id}.`
+    : `${view.charAt(0).toUpperCase()}${view.slice(1)} view of ${name} skull specimen ${id}.`;
+}
+
 function buildMediaDeclaration(
   answers: SubmissionAnswers,
   proposal: Proposal,
@@ -741,10 +955,7 @@ function buildMediaDeclaration(
     return [
       withoutUndefined({
         view,
-        alt:
-          view === "mandible-dorsal"
-            ? `Dorsal view of the separated mandibles from ${name} skull specimen ${specimen.specimen_id}.`
-            : `${view.charAt(0).toUpperCase()}${view.slice(1)} view of ${name} skull specimen ${specimen.specimen_id}.`,
+        alt: photoAlt(view, name, specimen.specimen_id),
         orientation: view === "lateral" ? photo.orientation : undefined,
         cutout_source: automatic
           ? "automatic"

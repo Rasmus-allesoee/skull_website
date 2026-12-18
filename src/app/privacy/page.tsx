@@ -45,6 +45,11 @@ export default function PrivacyPage() {
               Those services receive network details including your IP address.
             </p>
             <p>
+              Corrections prefill published facts. Your explanation stays in the
+              private review history. Only accepted changes and the correction
+              ID enter the public record.
+            </p>
+            <p>
               Hosted submissions use an email address for verification, review
               messages and removal requests. We cannot take an online submission
               without it. Keep the emailed status link private. The reviewer can
