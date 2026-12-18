@@ -1,4 +1,5 @@
 "use client";
+import { ScientificNameText } from "@/components/ScientificIdentification";
 
 import Link from "next/link";
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
@@ -583,7 +584,9 @@ export function SpecimenField({ states }: { states: HomeSpecimenState[] }) {
             }
           >
             <strong>{activeSpecimen.commonName}</strong>
-            <em>{activeSpecimen.scientificName}</em>
+            <span className="compact-scientific">
+              <ScientificNameText parts={activeSpecimen.scientificParts} />
+            </span>
             <small>{activeSpecimen.specimenId}</small>
           </span>
         ) : null}

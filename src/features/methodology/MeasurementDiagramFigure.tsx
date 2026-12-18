@@ -1,3 +1,5 @@
+"use client";
+
 import "./figure.css";
 import { getImageProps } from "next/image";
 

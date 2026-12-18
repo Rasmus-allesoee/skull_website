@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type DragEvent } from "react";
+import {
+  type ReactNode,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type DragEvent,
+} from "react";
 
 import { canonicalViews } from "@/domain/content/types";
 import type { CanonicalView } from "@/domain/content/types";
@@ -13,40 +20,16 @@ import { Field, ChoiceCards } from "../FormControls";
 import { useSubmissionForm } from "../formContext";
 import { maxFileBytes } from "../photoProcessing";
 
-export const viewCopy: Record<
-  CanonicalView,
-  { label: string; instruction: string }
-> = {
-  lateral: {
-    label: "Lateral (side)",
-    instruction:
-      "The skull from the side, camera level with it and square to the midline.",
-  },
-  oblique: {
-    label: "Oblique",
-    instruction: "From the front and one side, at about 45 degrees.",
-  },
-  frontal: {
-    label: "Frontal",
-    instruction: "Straight at the face, camera level with the eye sockets.",
-  },
-  dorsal: {
-    label: "Dorsal (top)",
-    instruction: "From directly above, looking down on the top of the skull.",
-  },
-  ventral: {
-    label: "Ventral (underside)",
-    instruction: "From directly below, with the palate facing the camera.",
-  },
-  "mandible-dorsal": {
-    label: "Lower jaw from above",
-    instruction: "The mandible on its own, photographed from directly above.",
-  },
-};
-
+import { viewCopy } from "@/domain/submissions/photoViews";
 const accept = "image/jpeg,image/png,image/webp";
 
-function PhotoSlot({ view }: { view: CanonicalView }) {
+function PhotoSlot({
+  view,
+  example,
+}: {
+  view: CanonicalView;
+  example: ReactNode;
+}) {
   const { photoSlots, addPhoto, removePhoto, draft, findingsFor } =
     useSubmissionForm();
   const id = useId();
@@ -76,7 +59,18 @@ function PhotoSlot({ view }: { view: CanonicalView }) {
       field={`photos.${view}`}
       label={copy.label}
       tier={view === "lateral" ? "required" : "recommended"}
-      hint={copy.instruction}
+      hint={
+        <>
+          {copy.instruction}{" "}
+          <a
+            className="finding-guide"
+            href={`/contribute/photo-guide#${view}`}
+            target="_blank"
+          >
+            View setup ↗
+          </a>
+        </>
+      }
       group
       subgrid
       className="photo-field"
@@ -114,7 +108,10 @@ function PhotoSlot({ view }: { view: CanonicalView }) {
                 seconds; the first one also loads the checker.
               </span>
             ) : (
-              <span className="photo-slot-empty">{copy.label}</span>
+              <span className="photo-slot-empty">
+                {example}
+                Example · {copy.label}
+              </span>
             )}
           </div>
           <div className="photo-slot-body">
@@ -153,7 +150,14 @@ function PhotoSlot({ view }: { view: CanonicalView }) {
             {slot.status === "refused" ? (
               <p className="finding finding-block" role="alert">
                 <span className="finding-severity">Not used:</span>{" "}
-                {slot.fileName}. {slot.message}
+                {slot.fileName}. {slot.message}{" "}
+                <a
+                  href="/contribute/photo-guide#files"
+                  className="finding-guide"
+                  target="_blank"
+                >
+                  File requirements ↗
+                </a>
               </p>
             ) : null}
             <div className="photo-slot-actions">
@@ -370,24 +374,31 @@ function PhotoTray() {
   );
 }
 
-export function PhotosStep() {
+export function PhotosStep({
+  viewExamples,
+}: {
+  viewExamples: Partial<Record<CanonicalView, ReactNode>>;
+}) {
   const { draft, updateAnswers, touch } = useSubmissionForm();
   const lateral = draft.answers.photos?.lateral;
   return (
     <>
       <p className="step-intro">
-        One photo per view, on a plain background. The lateral photo is
-        required; the others make the record much more useful. Photos stay in
-        this browser until you save the package. Location data in the files is
-        never read or kept. The background is removed automatically: each photo
-        is checked here within seconds, and &ldquo;Preview cut-out&rdquo; shows
-        roughly what will be kept. The final cut-out is made in full detail
-        after you submit.
+        Start with the side view on a plain background. Add any other angles you
+        have. Each photo is checked on this device.
       </p>
+      <details className="photo-processing">
+        <summary>Privacy and background removal</summary>
+        <p>
+          Photos stay in this browser until you send them or save a package. We
+          discard location metadata. Preview cut-out shows an estimate. The
+          full-resolution cut-out is made after submission.
+        </p>
+      </details>
       <PhotoTray />
       <div className="photo-grid">
         {canonicalViews.map((view) => (
-          <PhotoSlot key={view} view={view} />
+          <PhotoSlot key={view} view={view} example={viewExamples[view]} />
         ))}
       </div>
       {lateral ? (

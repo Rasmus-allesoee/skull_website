@@ -12,6 +12,7 @@ import { ScaleComparison } from "@/features/comparison/ScaleComparison";
 
 import { LocationPanel } from "./LocationPanel";
 import { CollectionRecord } from "./CollectionRecord";
+import { ExhibitPage } from "./ExhibitPage";
 import { Gallery } from "./Gallery";
 import { MeasurementPanel } from "./MeasurementPanel";
 import { PreparationTimeline } from "./PreparationTimeline";
@@ -66,6 +67,51 @@ describe("exhibit components", () => {
     );
   });
 
+  it("credits contributors and flags only the affected photo", async () => {
+    const user = userEvent.setup();
+    const specimen = {
+      ...exhibit.specimen,
+      recordSource: "community" as const,
+      contributorCredit: "Jane D.",
+      identification: {
+        ...exhibit.specimen.identification,
+        confidence: "medium" as const,
+        identifiedBy: "contributor" as const,
+      },
+    };
+    render(
+      <ExhibitPage
+        exactSpecimen
+        exhibit={{
+          ...exhibit,
+          specimen,
+          media: exhibit.media.map((asset) =>
+            asset.view === "lateral"
+              ? { ...asset, quality: "non_standard" as const }
+              : asset,
+          ),
+        }}
+      />,
+    );
+    expect(
+      screen.getByText("Jane D.", { selector: "bdi" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Identification: probable (contributor)"),
+    ).toBeInTheDocument();
+    expect(
+      screen
+        .getByRole("link", { name: "Report a problem" })
+        .getAttribute("href"),
+    ).toContain(specimen.specimenId);
+    expect(
+      screen.getByRole("link", { name: "See the photo guide" }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Show oblique view" }));
+    expect(
+      screen.queryByRole("link", { name: "See the photo guide" }),
+    ).toBeNull();
+  });
   it("changes gallery view by buttons and arrow keys", async () => {
     const user = userEvent.setup();
     render(<Gallery assets={exhibit.media} commonName="Raccoon dog" />);

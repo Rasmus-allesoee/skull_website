@@ -26,7 +26,7 @@ export const metadata: Metadata = {
 export default function SubmissionStatusPage() {
   return (
     <MuseumShell
-      activePath=""
+      activePath="/contribute/status"
       documentNavigation
       footerContext="Submission status"
       mainClassName="submission-page"
@@ -34,8 +34,8 @@ export default function SubmissionStatusPage() {
       <nav aria-label="Breadcrumb" className="site-breadcrumb">
         <ol>
           <li>
-            <Link href="/" prefetch={false}>
-              Home
+            <Link href="/contribute" prefetch={false}>
+              Contribute
             </Link>
           </li>
           <li aria-current="page">Submission status</li>

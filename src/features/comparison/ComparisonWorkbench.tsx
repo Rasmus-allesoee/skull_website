@@ -1,4 +1,5 @@
 "use client";
+import { ScientificNameText } from "@/components/ScientificIdentification";
 
 import Link from "next/link";
 import {
@@ -989,7 +990,11 @@ function ComparisonTable({
                 <span>
                   <strong>{record.label}</strong>
                 </span>
-                {record.scientificName ? <i>{record.scientificName}</i> : null}
+                {record.scientificParts ? (
+                  <span className="compact-scientific">
+                    <ScientificNameText parts={record.scientificParts} />
+                  </span>
+                ) : null}
                 <small>{record.specimenId ?? "Reviewed reference"}</small>
               </th>
             ))}

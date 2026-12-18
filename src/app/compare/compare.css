@@ -1130,9 +1130,9 @@
   font-size: 0.84rem;
   color: var(--color-text);
 }
-.comparison-table thead i {
+.comparison-table thead .compact-scientific {
   display: block;
-  font: italic 0.81rem/1.25 var(--font-display);
+  font: 0.81rem/1.25 var(--font-display);
   margin: 0.12rem 0;
 }
 .comparison-table tbody td {

@@ -1280,14 +1280,14 @@ h3 {
 }
 
 .comparison-options strong,
-.comparison-options i,
+.comparison-options .compact-scientific,
 .comparison-options small {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.comparison-options i,
+.comparison-options .compact-scientific,
 .comparison-options small,
 .comparison-options b {
   color: var(--color-text-muted);
@@ -1319,38 +1319,6 @@ h3 {
 }
 
 /* Supporting guide shell */
-
-.guide-page {
-  padding-bottom: var(--section-space);
-}
-
-.guide-page-intro {
-  max-width: 58rem;
-  padding-block: 1rem 2rem;
-}
-
-.guide-page-intro h1 {
-  margin-bottom: 1.5rem;
-  font-size: clamp(3.25rem, 8vw, 7rem);
-  line-height: 0.92;
-}
-
-.guide-page-intro > p:last-child {
-  max-width: var(--prose-max);
-  color: var(--color-text-muted);
-  font-size: clamp(1rem, 1.8vw, 1.25rem);
-}
-
-.guide-page > section {
-  display: grid;
-  grid-template-columns: minmax(14rem, 0.6fr) minmax(20rem, 1.4fr);
-  gap: clamp(3rem, 8vw, 8rem);
-  padding-bottom: clamp(4rem, 8vw, 7rem);
-}
-
-.guide-page > section > h2 {
-  max-width: 10ch;
-}
 
 .guide-outline {
   grid-column: 2;
@@ -1422,8 +1390,7 @@ h3 {
 
   .foundation,
   .profile,
-  .rights-panel,
-  .guide-page > section {
+  .rights-panel {
     grid-template-columns: 1fr;
   }
 
@@ -1502,7 +1469,6 @@ h3 {
     max-height: none;
   }
 
-  .guide-page > section > h2,
   .guide-outline,
   .guide-status-note {
     grid-column: 1;
@@ -1958,7 +1924,7 @@ h3 {
 }
 
 .specimen-field-identity strong,
-.specimen-field-identity em,
+.specimen-field-identity .compact-scientific,
 .specimen-field-identity small,
 .specimen-field-identity b {
   overflow-wrap: anywhere;
@@ -1970,7 +1936,7 @@ h3 {
   line-height: 1.1;
 }
 
-.specimen-field-identity em {
+.specimen-field-identity .compact-scientific {
   color: var(--color-text-muted);
   font-size: 0.7rem;
 }
@@ -2367,7 +2333,7 @@ h3 {
     font-size: 0.82rem;
   }
 
-  .specimen-field-identity em {
+  .specimen-field-identity .compact-scientific {
     font-size: 0.62rem;
   }
 
@@ -4602,7 +4568,7 @@ h3 {
   }
 }
 
-@media (max-width: 48rem) {
+@media (max-width: 60rem) {
   .site-header {
     display: grid;
     min-height: 4.5rem;
@@ -4639,7 +4605,9 @@ h3 {
   .mobile-navigation a {
     width: 100%;
   }
+}
 
+@media (max-width: 48rem) {
   .site-footer {
     display: grid;
     grid-template-columns: 1fr;
@@ -5132,7 +5100,7 @@ h3 {
 }
 
 .catalog-suggestion-copy strong,
-.catalog-suggestion-copy em,
+.catalog-suggestion-copy .compact-scientific,
 .catalog-suggestion-copy small,
 .catalog-suggestion-copy b {
   overflow: hidden;
@@ -5144,7 +5112,7 @@ h3 {
   font-weight: 600;
 }
 
-.catalog-suggestion-copy em,
+.catalog-suggestion-copy .compact-scientific,
 .catalog-suggestion-copy small {
   color: var(--color-text-muted);
   font-family: var(--font-display);
@@ -6600,5 +6568,26 @@ h3 {
 @media (max-width: 48rem) {
   .gallery-model-expanded {
     height: 100dvh;
+  }
+}
+.summary-source {
+  display: flex;
+  justify-content: flex-end;
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  margin-block: 0.6rem;
+}
+.summary-source select {
+  background: #191c19;
+  color: #e4c28b;
+  border: 1px solid var(--color-border);
+  border-radius: 0.3rem;
+  padding: 0.38rem;
+  margin-left: 0.4rem;
+  font: inherit;
+}
+@media (scripting: none) {
+  .summary-source {
+    display: none;
   }
 }

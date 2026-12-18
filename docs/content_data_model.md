@@ -732,3 +732,7 @@ It also writes `public/generated/country-borders/{CODE}.json`, one border per co
 
 A package is a ZIP file holding `submission.json` and the photos under `photos/`. Reading refuses unexpected names, more than 12 files, a payload over 1 MB, a photo over 60 MB or an archive over 300 MB, and checks every photo's size and SHA-256 against the payload. `pnpm submissions:ingest` then re-reads each photo's type, dimensions and transparency with Sharp and refuses a mismatch, recomputes the fingerprint, writes the files and the public WebP masters, and runs media validation and the content build, removing everything it wrote if either fails.
 
+
+### Gate 7 guide illustrations
+
+`src/domain/submissions/photoViews.ts` declares each view’s instruction and example plus a separate set of quality illustrations. The 21 WebPs (762 × 508) under `public/media/contribute/` are ImageGen teaching examples based on SPEC-0003. The photo guide links the genuine specimen and uses its published silhouettes. These illustrations are outside the specimen data model, photo host and duplicate index. `pnpm validate:media` checks the files, dimensions, format and absence of embedded metadata.

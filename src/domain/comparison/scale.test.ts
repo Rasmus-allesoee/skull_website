@@ -33,6 +33,7 @@ const record = (
   label: id,
   isDefault: false,
   scientificName: null,
+  scientificParts: null,
   specimenId: id,
   taxonId: null,
   genusName: null,

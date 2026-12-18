@@ -1,6 +1,10 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
+import {
+  scientificIdentificationParts,
+  formatScientificIdentification,
+} from "@/domain/content/display";
 import { getCatalog } from "@/data/catalog";
 import { getCollection } from "@/data/collection";
 import type { CanonicalView, MediaAsset } from "@/domain/content/types";
@@ -11,6 +15,7 @@ export interface HomeSpecimenCandidate {
   specimenId: string;
   commonName: string;
   scientificName: string;
+  scientificParts: ReturnType<typeof scientificIdentificationParts>;
   href: string;
   image: MediaAsset;
 }
@@ -30,7 +35,9 @@ export function getHomePageModel() {
   const collection = getCollection();
   const homeMedia = getHomeMedia();
   const heroCandidates = buildHeroCandidates(
-    catalog.specimens,
+    catalog.specimens.filter(
+      ({ specimen }) => specimen.recordSource === "collection",
+    ),
     collection.media,
   );
 
@@ -81,7 +88,8 @@ function buildHeroCandidates(
       {
         specimenId: record.specimen.specimenId,
         commonName: record.taxon.names.english ?? record.taxon.scientificName,
-        scientificName: record.taxon.scientificName,
+        scientificName: formatScientificIdentification(record.taxon),
+        scientificParts: scientificIdentificationParts(record.taxon),
         href: record.href,
         image,
       },
@@ -132,4 +140,28 @@ function getHomeMedia(): HomeMediaManifest {
       "utf8",
     ),
   ) as HomeMediaManifest;
+}
+
+export function sourceCounts(
+  catalog: ReturnType<typeof getCatalog>,
+  source: "collection" | "community",
+) {
+  const matches = catalog.specimens.filter(
+    ({ specimen }) => specimen.recordSource === source,
+  );
+  const taxa = new Map(matches.map(({ taxon }) => [taxon.taxonId, taxon]));
+  const count = (rank: import("@/domain/catalog/queries").TaxonomyRank) =>
+    catalog.taxonomyNodes.filter(
+      (node) => node.rank === rank && node.taxonIds.some((id) => taxa.has(id)),
+    ).length;
+  return {
+    specimenCount: matches.length,
+    species: [...taxa.values()].filter(
+      (t) => t.rank === "species" || t.rank === "subspecies",
+    ).length,
+    classes: count("class"),
+    orders: count("order"),
+    families: count("family"),
+    genera: count("genus"),
+  };
 }

@@ -6,10 +6,49 @@ import {
   heroDepthProfile,
 } from "@/domain/home/depth";
 
-import { distributeHeroCandidates, getHomePageModel } from "./home";
+import {
+  distributeHeroCandidates,
+  getHomePageModel,
+  sourceCounts,
+} from "./home";
 
 describe("Home page model", () => {
-  it("shows ten varied specimens per state and covers every published specimen across the cycle", () => {
+  it("counts shared taxa once for each source and leaves an empty source at zero", () => {
+    const catalog = getCatalog();
+    expect(sourceCounts(catalog, "community").specimenCount).toBe(0);
+    const group = catalog.taxa.find(
+      (card) => card.specimenCount > 1 && card.taxon.rank === "species",
+    )!;
+    const ids = new Set(
+      group.specimens.map((card) => card.specimen.specimenId),
+    );
+    const mixed = {
+      ...catalog,
+      specimens: catalog.specimens.map((card) =>
+        ids.has(card.specimen.specimenId)
+          ? {
+              ...card,
+              specimen: {
+                ...card.specimen,
+                recordSource: "community" as const,
+              },
+            }
+          : card,
+      ),
+    };
+    expect(sourceCounts(mixed, "community")).toEqual({
+      specimenCount: ids.size,
+      species: 1,
+      classes: 1,
+      orders: 1,
+      families: 1,
+      genera: 1,
+    });
+    expect(sourceCounts(mixed, "collection").specimenCount).toBe(
+      catalog.specimenCount - ids.size,
+    );
+  });
+  it("shows ten varied specimens per state and covers curator specimens across the cycle", () => {
     const model = getHomePageModel();
     const visibleIds = model.heroStates.flatMap((state) =>
       state.specimens.map((specimen) => specimen.specimenId),

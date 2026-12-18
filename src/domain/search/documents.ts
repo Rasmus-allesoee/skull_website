@@ -1,4 +1,7 @@
-import { formatScientificIdentification } from "@/domain/content/display";
+import {
+  formatScientificIdentification,
+  scientificIdentificationParts,
+} from "@/domain/content/display";
 import {
   getPublishedSpecimens,
   getPublishedTaxa,
@@ -23,6 +26,7 @@ export interface CatalogSearchDocument {
   type: CatalogSearchDocumentType;
   label: string;
   scientificName: string;
+  scientificParts: ReturnType<typeof scientificIdentificationParts> | null;
   danishName: string;
   specimenId: string;
   taxonId: string;
@@ -91,6 +95,7 @@ export function buildCatalogSearchArtifact(
       type: "rank" as const,
       label: node.name,
       scientificName: "",
+      scientificParts: null,
       danishName: "",
       specimenId: "",
       taxonId: "",
@@ -135,6 +140,7 @@ export function buildCatalogSearchArtifact(
       type: "taxon" as const,
       label: commonName,
       scientificName: formatScientificIdentification(taxon),
+      scientificParts: scientificIdentificationParts(taxon),
       danishName: taxon.names.danish ?? "",
       specimenId: "",
       taxonId: taxon.taxonId,
@@ -170,6 +176,7 @@ export function buildCatalogSearchArtifact(
         type: "specimen" as const,
         label: commonName,
         scientificName: formatScientificIdentification(taxon),
+        scientificParts: scientificIdentificationParts(taxon),
         danishName: taxon.names.danish ?? "",
         specimenId: specimen.specimenId,
         taxonId: taxon.taxonId,

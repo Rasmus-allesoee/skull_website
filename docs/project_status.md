@@ -1,16 +1,52 @@
 # Project status
 
-**Snapshot date:** 2026-12-17 (v1.2.0 released; the redesigns and form feedback merged as #61; specimen submission system on `main` with production intake open to the owner only; Gates 0–6 complete and closed, Gate 6 merged as #62 on 2026-12-17; Gate 7 next)
+**Snapshot date:** 2026-12-18
 
-**Current phase:** v1.2.0 is released from `main`. It adds the specimen 3D viewer, the `/3d` catalog and five published scans, the compact live filter panel, in-place photograph zoom, the catalog refinements, the Dependabot updates and the WCAG 2.5.3 label-in-name fixes.
+**Next action:** **[Gate 8 — Launch](plans/specimen-submission-system.md#gate-8--launch)**. Keep production intake owner-only. Prepare the pause, takedown, erasure, secret rotation, failed ingest and capacity runbooks. Revisit the private beta risks in section 10.5 and confirm the privacy notice’s legal grounds, retention and international transfers. Start with invited contributors, then open public sending and update the availability copy with the owner’s approval. Release only on request.
 
-**Overall state:** The released baseline is [v1.2.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.2.0) at `6d986d5b1003c78fc112afb39c9bd6c5f7165eed` (merge of #43). #37 (`4457c4a`) brought in the dependency updates. Model files are served from `https://skull-collection-models.skull-collection.workers.dev`. Local verification uses Node 24.18.0 and pnpm 11.21.0.
+**Current phase:** Gates 0–7 complete. Gate 7 covers public presentation, contributor guides, terms and privacy. The released baseline remains [v1.2.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.2.0) at `6d986d5` (#43, including the dependency updates from #37).
 
-**Branches:** `main` holds everything through Gate 6 (#62, merge `d7fd16f`). Start Gate 7 on a new branch from `main`.
+**Branches:** Gate 7 was built on `agent/gate7-public-presentation` from `main` at `19eb0b7`. The catalog, bird diagrams, Compare, Map and submission feedback merged in #61. Gate 6 merged in #62. Use updated `main` for Gate 8.
 
-**Next action:** **Gate 7 — public presentation, guides and terms** ([plan Gate 7](plans/specimen-submission-system.md#gate-7--public-presentation-guides-and-terms), sections 4.6, 7.3, 7.4, 10.2 and 11), on a new branch `agent/gate7-public-presentation` from `main`. Ask the owner first for what only they can supply: good and bad example photos for each view in the photo guide (section 4.6), and their reading of the contributor terms and privacy notice once drafted (section 7.4; ideally also a qualified adviser before launch). Then build, in plan order: the community label on cards, the provenance line with its ⓘ and the identification line ("Identification: probable (contributor)") on specimen pages, the URL-backed `source=` filter in the shared `CatalogFilters` panel on `/species`, `/map` and `/3d`, the non-standard photo note, and the "Report a problem" link (section 11); roman type for family-level names on the map popup and list, search suggestions, Home field and Compare (`ScientificNameText` with `scientificIdentificationParts`); the `/contribute` landing page with the header link, the photo guide and data guide, the contributor terms (`contributor_licence_v1`), the privacy notice and the `RIGHTS.md` contributions section; and the design-system and project-overview copy. Production intake stays owner-only until Gate 8. Follow-ups: the specimen gallery shows the full 3,200 px master, so mobile LCP is above 5 s (before and after Gate 6); showing a fixed variant until the visitor zooms would fix it. Also the 20 Dependabot alerts from Gate 5's own dependencies, which the owner deferred until Gate 5 was done (section 0.63); and, before the 31st published specimen, how Home's field shows them all, since its three arrangements of ten cover only 30 (`src/data/home.ts`). Still open: real-phone timing of the photo checker (plan limit 15 s a photo) and real-phone GPU evidence for the 3D viewer (3D plan section 17.13). The documentation restructure stays queued until every submission gate is done.
+**Deferred follow-ups:**
 
-## Gate 6: photo delivery without runtime transformations (complete 2026-12-17)
+- Load a fixed gallery variant until zoom to address mobile LCP above 5 s. Review the 20 dependency alerts recorded in section 0.63.
+- Measure the photo checker on a real phone (15 s per photo) and collect real-phone GPU evidence for the 3D viewer (3D plan section 17.13).
+- Address the 30-specimen field limit during the Home redesign. Keep the documentation restructure queued until all submission gates are complete.
+
+## 0.81 Gate 7 complete — final review and handoff (2026-12-18)
+
+Owner review completed. Restored numbered checkpoints and a single next action at the top. The final review covered source filters, community credits, scientific name rendering, guide links and the owner-only intake boundary. Production settings are unchanged.
+
+## 0.80 Gate 7 final photo guide review (2026-12-18)
+
+`4dbcd69` · Overhead mandible examples compare matte paper with reflective glass and tools. Framing accepts close crops of a complete outline. Files shows keep, convert and replace examples by format and dimensions. Reduced repeated role labels across the guides and form. The 136 focused tests, changed-file lint and validation of all 21 teaching images passed. The full build generated 116 pages. Chromium checked five revised guide sections at 320, 390 and 1,280 px.
+
+## 0.79 Gate 7 submission redesign (2026-12-18)
+
+`2070920` · Start opens identification directly for a first draft. Existing drafts still go to the list. The editor uses the shared guide header, a progress rail, a labelled mobile grid and example views from SPEC-0003. All drafts saves before leaving the editor. Public sending stays closed.
+
+`pnpm build:e2e` and 12 Chromium submission journeys passed, including the local hosted flow, keyboard-only package, mobile accessibility and draft restoration. The guide opened all 15 topic and angle links at 320, 390 and 1,280 px, with both sliders keyboard-tested. Nine direct links also passed without scripting. The privacy layout preserves the 16 original paragraphs. Following visual review, the larger form placeholders use photographs and the mobile introduction is shorter. `pnpm check` passed through type checking. Two of 575 unit tests exceeded five seconds while the build ran. Both affected suites and the guide passed on one worker at the same timeout (44 tests), and `pnpm test:fixtures` passed all five cases. The full collection build generated 116 pages with four existing optional frontal warnings. On that build Chromium verified first and returning visits, immediate draft switching, six loaded example photographs, the privacy disclosure and all eight steps at 320, 390, 840 and 1,280 px without horizontal overflow.
+
+## 0.78 Gate 7 separate camera angles and photo quality (2026-12-18)
+
+`8213477` · This revision introduced six individual angles and separate quality topics with 22 teaching images and the published SPEC-0003 frontal stack. The colour and subject-size checks now link directly to the applicable fixes. Guide and registry tests passed (136), and media validation verified all 22 examples.
+
+## 0.77 Gate 7 privacy layout and future animal groups (2026-12-18)
+
+`1e432f6` · Privacy follows the terms layout with section shortcuts. The maintained plan records future animal groups while current intake stays limited to mammals and birds.
+
+## 0.76 Gate 7 guides, terms and privacy (2026-12-17)
+
+`c2aa945` · `/contribute`, photo and data guides, terms and privacy. The initial photo guide paired twelve labelled ImageGen examples based on SPEC-0003 with real silhouettes, a swipe comparison and links from the form. The data guide reuses shared criteria and class-specific measurement figures. The terms preserve acceptance ID `contributor-terms-v1` and rights value `contributor_licence_v1`. Production settings are unchanged.
+
+`pnpm check` passed (574 tests in 77 files, five invalid fixtures, 12 metadata-free guide illustrations). `pnpm build:e2e` generated 115 pages and 11 focused Chromium tests passed, including form, filtering, accessibility and sitemap coverage. Playwright also verified both source URLs on Species, Map and 3D and all three Home settings on that reference build. The frozen collection has no community records, so component tests simulate them. The final `pnpm build` generated 116 pages with four existing optional frontal-view warnings. Against that build, Chromium exercised all 18 guide topics at 1,280, 390 and 320 px with no horizontal overflow, failed responses or page errors, tested the swipe slider by keyboard, and checked seven direct fragments and a disclosure with scripting off at 375 px. These are browser checks, not physical phone timings.
+
+## 0.75 Gate 7 community specimens and source filters (2026-12-17)
+
+`61863bf` · Community marks and exhibit provenance, report link, view-specific quality note, shared source filter, source totals and compact scientific names. TypeScript and 103 focused tests across 20 files passed. The owner selected ImageGen examples based on a collection skull. The Home field capacity change waits for the redesign.
+
+## 0.74 Gate 6: photo delivery without runtime transformations (complete 2026-12-17)
 
 Merged into `main` as #62 (`d7fd16f`) on 2026-12-17 after CI passed; originally on `agent/gate6-media-delivery`, built from the redesigns, which merged as #61 ([ADR 0021](decisions/0021-specimen-photos-on-a-free-static-host.md), architecture section 12.0, plan Gate 6).
 
@@ -40,37 +76,23 @@ Merged into `main` as #62 (`d7fd16f`) on 2026-12-17 after CI passed; originally 
   - The publisher GitHub App now has access to `skull-collection-media` as well as `skull_website` (the owner confirmed the passkey).
   - Not yet exercised: a real hosted publication through the new workflow. The owner's next production submission is the first; if it fails, it stops before anything is published and can be re-run.
 
-## Submission form feedback (2026-12-16)
+## 0.73 Submission form feedback (2026-12-16)
 
-The owner's review of the live form, fixed on `agent/map-redesign` before it merges:
+The owner's review of the live form, fixed on `agent/map-redesign` and merged in #61:
 
 - **Email.** The email counts as answered only once its code is confirmed (Q7), but the form said only `Answer "Email (private)"` with a "How to" link to the privacy notice. A required field can now carry its own missing-answer message (`missingMessage` in the field registry), and the email's reads "Confirm your email: press Send code, then type the 6-digit code from the email", without the link. A note above the button says what Send code does. This was also why the step showed 6 of 7 required: the seventh was the unconfirmed email.
 - **Map precision.** The six chips became a slider with 14 stops from Exact to about 100 km (10 m, 25 m, 50 m, 100 m, 250 m, 500 m, 1 km, 2.5 km, 5 km, 10 km, 25 km, 50 km). The map draws the circle as it moves. The stops are the same `pointPrecisionChoices` vocabulary, so every earlier answer, draft and stored submission stays valid; the ingest fidelity test now reads its radii from that list.
 - **Credit wording.** "Found by someone else?" became "Collected by someone else?" ("Public credit for whoever collected the animal or skull, if not you, such as a relative who gave you the body"), the owner's choice. The payload key stays `found_by`; it becomes `collector_credit` as before.
 - **Verification:** the 288 submission unit tests, TypeScript and ESLint passed. In the browser on a local dev server with intake open, the slider stepped from 1 km to 10 km with the keyboard and the circle followed, and the email field showed the note and the new message after an address was typed and focus left it.
 
-## Map redesign (2026-12-16)
+## 0.72 Map redesign (2026-12-16)
 
-- Committed locally on `agent/map-redesign`, based on the owner-selected catalog and Compare checkpoint `95530e7`. The catalog, bird and main branches are unchanged.
+- Committed locally on `agent/map-redesign`, based on the owner-selected catalog and Compare checkpoint `95530e7`. Merged in #61.
 - Places searches recorded countries and localities with live counts. Class silhouettes, segmented clusters and group zoom support geographic browsing. The optional In view list updates after movement. Record links and map focus are separate targets, with a swipeable strip on narrow screens. Selected pins share the catalog card with location, precision, Compare and eligible 3D links.
 - Verification on Node 24.18.0 and pnpm 11.21.0 included nine passing focused unit tests, TypeScript, scoped ESLint and Prettier, and the frozen reference build (111 pages). All 26 Chromium Map journeys passed across the initial run and a ten-test rerun after fixing landscape height, heading order, accessible naming and provider readiness checks. This includes axe, cluster keyboard access and zoom, the swipe strip, place filtering, map movement, deep links, and fallback access without JavaScript, WebGL or tiles.
-- The live build generated 112 pages with all 20 public points and the four existing optional frontal-view warnings. Next step is owner review of `/map`. No push, main merge or deployment.
+- The live build generated 112 pages with all 20 public points and the four existing optional frontal-view warnings.
 
-## 0.69 Bird measurement diagrams (2026-12-13)
-
-- Committed locally on `agent/bird-measurements`. `pnpm check` passed, including 549 unit tests and five invalid fixtures. Content validation reported the existing four optional frontal-view warnings.
-- The Mammals and Birds links open static class views at `/methodology` and `/methodology/birds`. Both use the same keyboard, touch and table controls. Removed the small brass headings. Specimen guides, comparison links and submission field diagrams use the active profile.
-- Three SPEC-0004 WebPs carry 12 SVG annotations for nine methods. The owner’s dorsal numbers 1–6 are the starting point. Bill height, cranium height and maximum mandible length are 7–9. The [data model](content_data_model.md#measurement-methodology-reference) records the source methods and the distinction between orbital and cranium widths.
-- Checked all 22 bone contacts against the native WebP alpha boundaries, with the lateral diagram registered separately to account for its different framing. Headed Chromium review at 320–1440 px, `pnpm build:e2e` and 11 focused Chromium tests passed, including class switching without JavaScript, the bird submission journey and comparison links. Owner review of the illustrated caliper contacts is next.
-- Owner review follow-up committed locally. Standalone submission diagrams omit the bird label leaders, both classes use shafts that meet inside the arrowheads, and the two Measurements pages use a smaller gap below the breadcrumb. The build, six focused unit tests and 11 Chromium tests passed. Checked heading spacing at 390 and 1440 px and followed the Bill width link in the Compare table to the bird definition.
-
-## 0.68 Unknown addresses answer 404 (2026-12-12)
-
-- **Cause:** all six dynamic page types (species, specimen, specimen 3D, its embed, standalone 3D and taxonomy) rendered unknown addresses on request, and the page functions on Vercel do not contain `.generated`, so production answered 500. `next start` hides this, because the files are on disk.
-- **Fix:** every dynamic page sets `dynamicParams = false` (architecture section 4). The build already pre-renders every published address, so anything else is a 404 without running a function. Specimen 3D pages now also pre-render the redirects from a taxon's previous slugs, as the species and specimen pages did; no taxon has a previous slug today. `src/app/dynamicPages.test.ts` holds every present and future dynamic page to the rule, and `tests/e2e/release.spec.ts` checks the 404 page.
-- **Verification:** `pnpm check` (549 tests) and `pnpm build` pass. The build served from a folder without `.generated`, as on Vercel: the home, species, specimen, specimen 3D and taxonomy pages tried answer 200, and an unknown address of each of the six types answers 404 with the not-found page.
-
-## Compare redesign (2026-12-15)
+## 0.71 Compare redesign (2026-12-15)
 
 Committed locally as `3d5f6f7` on `agent/species-catalog-redesign`. Automatic spacing and overlay centres use visible subject bounds, preserving calibrated image dimensions. All seven workbench layout tests passed, including rotation and asymmetric padding.
 
@@ -82,26 +104,40 @@ Verification on Node 24.18.0 and pnpm 11.21.0 covered focused ESLint and Prettie
 
 Committed locally after merging the reviewed bird methods into the catalog branch. The four toolbar actions are directly accessible. Each slider supports individual reset. The measurement table has two skull selectors, a swap action and previews shared with the submission form. Mixed rows default to mammal methods and can show bird landmarks where applicable.
 
-The reference build passed 38 focused unit tests and 32 Chromium checks across Compare, Measurements and submission diagrams. TypeScript, focused lint and formatting passed. After those browser checks, the final adjustments addressed zoom-independent selection strokes, scrollbar clearance and preview anchoring during scrolling. The final live build generated 112 pages. Chromium confirmed a one-pixel selection stroke at 100%, 450% and 2,000% zoom and a visible bill length preview with 10 px of right clearance after scrolling at 390 px. Next, review the workbench on the local preview. Main and the remote are unchanged.
+The reference build passed 38 focused unit tests and 32 Chromium checks across Compare, Measurements and submission diagrams. TypeScript, focused lint and formatting passed. After those browser checks, the final adjustments addressed zoom-independent selection strokes, scrollbar clearance and preview anchoring during scrolling. The final live build generated 112 pages. Chromium confirmed a one-pixel selection stroke at 100%, 450% and 2,000% zoom and a visible bill length preview with 10 px of right clearance after scrolling at 390 px. Merged in #61.
 
-## Species catalog redesign (2026-12-13)
+## 0.70 Species catalog redesign (2026-12-13)
 
 - Navigation committed locally as `41c5b38` on `agent/species-catalog-redesign` from `main` at `7ab44c5`. The owner chose a continuous common-name grid with optional Family groups. Rank choices filter the catalog, including family headings. Exhibit breadcrumbs link to that group in the catalog. Original rank addresses remain available for indexing, bookmarks and navigation without JavaScript.
 - The compact drawer has separate expansion and selection, class illustrations, branch reset and a native modal on narrow screens. Verified Mustelidae selection, URL and Escape focus return in headed Chromium. TypeScript, focused ESLint and 47 unit tests passed after regenerating route types for this branch.
 - The second local checkpoint commits the compact toolbar, three card sizes, synchronized photo selection and matching photo, link and Compare target. The owner’s Filter skulls panel is unchanged. The grid retains the current card during resize when scroll limits permit. The controls preserve the selected mode, size and photo angle when clearing filters.
 - `pnpm check` passed (551 unit tests, five invalid fixtures, four existing optional frontal-view warnings). The first browser run found that rapid photo changes queued offscreen requests ahead of search. Alternate images now mount within 120 px of the viewport, and card links avoid speculative prefetch. Two geometry checks now measure the usable width excluding scrollbars. Focused lint, format and 41 catalog unit tests passed, followed by `pnpm build:e2e` and 26 passing headed Chromium checks (23 + 3). Coverage includes responsive layout, photo changes, keyboard, axe, no JavaScript, history, chooser, rank links, map isolation and 3D discovery through viewer activation.
-- `pnpm build` passed for all 20 specimens. In the local production build all 37 rank URLs returned HTTP 200. Searching SPEC-0020 returned that individual’s exact link, lateral photograph and Compare action. At 1440 × 696, Medium showed four complete cards in either mode. At 1440 × 900 the species grid showed 12 complete cards in Small, eight in Medium and three in Large. Checked down to 320 px in Chromium. Next is owner review of the local branch. No push, pull request or deployment.
+- `pnpm build` passed for all 20 specimens. In the local production build all 37 rank URLs returned HTTP 200. Searching SPEC-0020 returned that individual’s exact link, lateral photograph and Compare action. At 1440 × 696, Medium showed four complete cards in either mode. At 1440 × 900 the species grid showed 12 complete cards in Small, eight in Medium and three in Large. Checked down to 320 px in Chromium. Merged in #61.
 
 ### Hare ventral framing
 
 - Committed locally on the catalog branch. The owner selected one corrected frame across the catalog, gallery and comparison. The compiler ignores the faint patch at the bottom right on this view alone. The shared span is 1,800 px instead of 1,984 px. The WebP, 98 mm length and height-based calibration rule are unchanged.
-- Inspected the alpha channel, verified the centered photo in Chromium, and checked the frame and calibration in the content compiler test. The full collection compiled with the four known optional frontal-view warnings. Next is review alongside the shared card styling.
+- Inspected the alpha channel, verified the centered photo in Chromium, and checked the frame and calibration in the content compiler test. The full collection compiled with the four known optional frontal-view warnings.
 
 ### Shared catalog layout and site navigation
 
 - Committed locally on `agent/species-catalog-redesign` after the hare correction (`f3b233e`). The 3D catalog shares the class shortcuts, taxonomy drawer, compact facts and three card sizes. Scan suggestions use actual posters and link to the matching viewer. Related cards use the same presentation, and transparent thumbnails in Species and Map inherit the suggestion background.
 - Owner decision on 2026-12-13. The six top-level destinations have no visible breadcrumb. Deeper trails start with Home, align to the wordmark and share their spacing, separators and current-page treatment. Compare, Measurements and Preparation share a top inset. The preparation workflow uses the shell gutter once. Shared styling suppresses the obsolete Measurements trail on both versions of the board so the independent bird branch can retain its class-specific component.
-- Changed-file lint and 56 focused unit tests passed. `pnpm build:e2e` and 17 headed Chromium checks passed, covering catalog sizing and scope, model suggestions, turntable interaction, search on Species and Map, gallery fit, navigation, comparison, measurement and preparation layouts and accessibility. Manual checks at 320, 390, 900, 1080 and 1440 px found no horizontal overflow in any 3D grid size. Next is owner review of both catalogs and navigation. No branch integration or deployment.
+- Changed-file lint and 56 focused unit tests passed. `pnpm build:e2e` and 17 headed Chromium checks passed, covering catalog sizing and scope, model suggestions, turntable interaction, search on Species and Map, gallery fit, navigation, comparison, measurement and preparation layouts and accessibility. Manual checks at 320, 390, 900, 1080 and 1440 px found no horizontal overflow in any 3D grid size.
+
+## 0.69 Bird measurement diagrams (2026-12-13)
+
+- Committed locally on `agent/bird-measurements`. `pnpm check` passed, including 549 unit tests and five invalid fixtures. Content validation reported the existing four optional frontal-view warnings.
+- The Mammals and Birds links open static class views at `/methodology` and `/methodology/birds`. Both use the same keyboard, touch and table controls. Removed the small brass headings. Specimen guides, comparison links and submission field diagrams use the active profile.
+- Three SPEC-0004 WebPs carry 12 SVG annotations for nine methods. The owner’s dorsal numbers 1–6 are the starting point. Bill height, cranium height and maximum mandible length are 7–9. The [data model](content_data_model.md#measurement-methodology-reference) records the source methods and the distinction between orbital and cranium widths.
+- Checked all 22 bone contacts against the native WebP alpha boundaries, with the lateral diagram registered separately to account for its different framing. Headed Chromium review at 320–1440 px, `pnpm build:e2e` and 11 focused Chromium tests passed, including class switching without JavaScript, the bird submission journey and comparison links.
+- Owner review follow-up committed locally. Standalone submission diagrams omit the bird label leaders, both classes use shafts that meet inside the arrowheads, and the two Measurements pages use a smaller gap below the breadcrumb. The build, six focused unit tests and 11 Chromium tests passed. Checked heading spacing at 390 and 1440 px and followed the Bill width link in the Compare table to the bird definition.
+
+## 0.68 Unknown addresses answer 404 (2026-12-12)
+
+- **Cause:** all six dynamic page types (species, specimen, specimen 3D, its embed, standalone 3D and taxonomy) rendered unknown addresses on request, and the page functions on Vercel do not contain `.generated`, so production answered 500. `next start` hides this, because the files are on disk.
+- **Fix:** every dynamic page sets `dynamicParams = false` (architecture section 4). The build already pre-renders every published address, so anything else is a 404 without running a function. Specimen 3D pages now also pre-render the redirects from a taxon's previous slugs, as the species and specimen pages did; no taxon has a previous slug today. `src/app/dynamicPages.test.ts` holds every present and future dynamic page to the rule, and `tests/e2e/release.spec.ts` checks the 404 page.
+- **Verification:** `pnpm check` (549 tests) and `pnpm build` pass. The build served from a folder without `.generated`, as on Vercel: the home, species, specimen, specimen 3D and taxonomy pages tried answer 200, and an unknown address of each of the six types answers 404 with the not-found page.
 
 ## 0.67 Gallery inspection follow-up (2026-12-12)
 

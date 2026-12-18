@@ -17,6 +17,30 @@ beforeAll(() => {
 });
 
 describe("catalog cards", () => {
+  it("distinguishes a contributed skull and a mixed taxon", () => {
+    const card = getTaxonCardRecords(collection).find(
+      (c) => c.specimens.length > 1,
+    )!;
+    const first = card.specimens[0]!;
+    const guest = {
+      ...first,
+      specimen: { ...first.specimen, recordSource: "community" as const },
+    };
+    render(
+      <>
+        <TaxonCard
+          card={{ ...card, specimens: [guest, ...card.specimens.slice(1)] }}
+        />
+        <SpecimenCard card={guest} />
+      </>,
+    );
+    expect(
+      screen.getByRole("button", { name: /includes community specimens/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: "Community specimen" }),
+    ).toBeInTheDocument();
+  });
   it("keeps a long taxon name and missing image state explicit", () => {
     const card = getTaxonCardRecords(collection).find(
       ({ taxon }) => taxon.taxonId === "TAX-0001",

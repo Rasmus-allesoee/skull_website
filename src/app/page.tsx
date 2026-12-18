@@ -1,3 +1,5 @@
+import { CollectionSummary } from "@/features/home/CollectionSummary";
+import { sourceCounts } from "@/data/home";
 import Link from "next/link";
 
 import { MuseumShell } from "@/components/MuseumShell";
@@ -66,35 +68,13 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="collection-summary" aria-label="Collection summary">
-        <div>
-          <strong>{catalog.rankCounts.species}</strong>
-          <span>Published species</span>
-        </div>
-        <div>
-          <strong>{catalog.specimenCount}</strong>
-          <span>
-            Physical {catalog.specimenCount === 1 ? "specimen" : "specimens"}
-          </span>
-        </div>
-        <div>
-          <strong>{catalog.rankCounts.classes}</strong>
-          <span>Represented classes</span>
-        </div>
-        <div>
-          <strong>{catalog.rankCounts.orders}</strong>
-          <span>Represented orders</span>
-        </div>
-        <div>
-          <strong>{catalog.rankCounts.families}</strong>
-          <span>Represented families</span>
-        </div>
-        <div>
-          <strong>{catalog.rankCounts.genera}</strong>
-          <span>Represented genera</span>
-        </div>
-      </section>
-
+      <CollectionSummary
+        counts={{
+          all: { ...catalog.rankCounts, specimenCount: catalog.specimenCount },
+          curator: sourceCounts(catalog, "collection"),
+          community: sourceCounts(catalog, "community"),
+        }}
+      />
       <section className="home-explore" aria-labelledby="home-explore-title">
         <header className="home-explore-heading">
           <p className="section-kicker">Explore the collection</p>

@@ -335,11 +335,13 @@ Required answers: identification, certainty, lateral photo, snout direction, sku
 | Media declaration | Views from slots; orientation; templated alt text ("Lateral view of red fox skull specimen SPEC-0042."); default calibrations (lateral: subject-bounds width ↔ skull length; dorsal/ventral: subject-bounds height ↔ skull length; frontal: width ↔ skull or cranium width). Mandible calibration needs landmarks and stays empty unless the owner adds it |
 | Media pixels | Cut-out, sRGB, stripped metadata, WebP master and responsive variants, bounds and hit paths |
 
+**Future expansion requested 2026-12-18 (after v1).** Extend submissions beyond mammals and birds to reptiles, amphibians, fish and other animal groups. For each group, review taxonomic coverage, identification, measurement profiles, applicable fields and photo guidance before changing eligibility. OD4 still governs current intake.
+
 ### 4.6 Guidance: popovers, data guide and photo guide
 
 - **One source of criteria.** The age, condition and measurement criteria currently live in `src/features/exhibit/RecordGuides.tsx` and `measurementDefinitions`. Gate 2 moves the criteria text into a domain vocabulary module. The specimen-page guides, the form popovers and the data guide all render from it, so visitors and contributors read identical definitions.
 - **Popovers** use the shared `InfoHint` component (native Popover API, hover, click, tap and keyboard), already used by the catalog filters and 3D settings.
-- **Photo guide** (owner-authored content, Gate 7): per view, the camera angle with a silhouette and a good and bad example; lighting (soft, even, no hard shadows); background (plain, matte, contrasting); distance and zoom (shoot from at least about 50 cm with moderate zoom to limit perspective distortion, which matters for scale comparison); filling the frame; keeping the camera level; handling the mandible; optional focus stacking; phone settings. Each automatic photo rule links to the matching section.
+- **Photo guide** (Gate 7, owner-requested ImageGen examples based on SPEC-0003): one Views topic with six silhouettes, individual examples and setup instructions. Separate quality topics cover frontal depth of field and perspective against the original stack, framing, colour balance (saturation and white balance), lighting (soft, even, no hard shadows); background (plain, matte, contrasting); distance and zoom (shoot from at least about 50 cm with moderate zoom to limit perspective distortion, which matters for scale comparison); filling the frame; keeping the camera level; handling the mandible; optional focus stacking; phone settings. Each automatic photo rule links to the matching section.
 - **Data guide** (Gate 7): identification tips and when to choose genus or family; calipers versus ruler and how to report approximate values; links to `/methodology`; age and condition criteria; pathology versus trauma; location precision and privacy; preparation methods linking to the preparation guide.
 
 ### 4.7 After submission
@@ -729,11 +731,11 @@ The agent reviewed every route handler, the tokens, the store, the workflow API 
 ## 11. Public presentation of community specimens
 
 - **Specimen page:** a provenance line, "Community specimen · contributed by Jane D.", with an ⓘ: "Measurements and provenance are as reported by the contributor and reviewed for plausibility. The curator has not examined the physical specimen." Identification shows its certainty and who identified it.
-- **Cards:** a small "Community" label.
-- **Filters:** "Source: Curator's collection / Community" in the shared `CatalogFilters` panel, URL-backed like the other filters (`source=`), on `/species`, `/map` and `/3d`.
+- **Cards (owner amendment, 2026-12-17):** a people icon below the ID or skull count, with an accessible label. A grouped card marks inclusion and its chooser marks individual contributions.
+- **Filters:** "Source: Curator / Community" in the shared `CatalogFilters` panel, URL-backed like the other filters (`source=`), on `/species`, `/map` and `/3d`.
 - **Photos marked non-standard:** a short note under the gallery stage, with an ⓘ linking to the photo guide.
 - **Report a problem:** a link on community specimen pages to the contact address, with the specimen ID prefilled in the subject line.
-- **Home and statistics:** counts can say "18 collection and 12 community specimens". Home's field remains curated; community specimens appear there only if the owner selects them.
+- **Home and statistics:** the default totals combine both sources. A selector scopes all six figures to Curator or Community. Home's field remains curated; community specimens appear there only if the owner selects them.
 - Comparison, map and search treat community specimens like any other, with their approximate values marked as today.
 
 Gate 7 adds the copy to `docs/design_system.md` and `docs/project_overview.md`.
@@ -871,8 +873,10 @@ Each gate ends with verified evidence and a local commit, following AGENTS.md §
 - Community labels, filter, provenance ⓘ, non-standard photo note, report link.
 - The specimen identification line ("Identification: probable (contributor)") from section 7.3.
 - Roman type for family-level names on the compact surfaces that italicize the whole formatted name today: map popup and result list, search suggestions, Home field and comparison. Use `ScientificNameText` with `scientificIdentificationParts`.
-- `/contribute` landing, photo guide and data guide (owner-supplied examples), contributor terms, privacy notice, `RIGHTS.md`, header navigation.
+- `/contribute` landing, photo guide and data guide (owner-requested ImageGen examples based on SPEC-0003), contributor terms, privacy notice, `RIGHTS.md`, header navigation.
 - Design-system and project-overview updates.
+
+Implementation on `agent/gate7-public-presentation` uses static fragment navigation for the guides and native navigation to the form. The reference images are technique illustrations, separate from specimen photography. The acceptance ID remains `contributor-terms-v1` and the rights field is `contributor_licence_v1`. Before launch the owner should check the proposed legal bases, processor transfers and retention, including email copies. Public sending remains closed to visitors.
 
 ### Gate 8 — Launch
 
@@ -1052,7 +1056,7 @@ Evidence log:
 | Gate 7 | `RIGHTS.md`, privacy notice, contributor terms, design system, overview |
 | Gate 9 | ADR 0005 amendment for specimen redirects |
 
-Content dependencies from the owner: photo-guide examples (good and bad photos per view), original background photos for the cut-out benchmark if available, and a reading of the terms and privacy text.
+Content dependencies from the owner: review of the generated photo examples, terms and privacy text before launch.
 
 ## 19. Living-plan update procedure
 

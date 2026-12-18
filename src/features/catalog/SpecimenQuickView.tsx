@@ -1,5 +1,6 @@
 "use client";
 
+import { CommunityMark } from "./CommunityMark";
 import { useRef } from "react";
 import Link from "next/link";
 
@@ -16,6 +17,9 @@ export function SpecimenQuickView({
   specimens: SpecimenCardRecord[];
   defaultSpecimenId: string;
 }) {
+  const includesCommunity = specimens.some(
+    ({ specimen }) => specimen.recordSource === "community",
+  );
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   return (
@@ -24,12 +28,15 @@ export function SpecimenQuickView({
         className="specimen-quick-trigger"
         type="button"
         aria-haspopup="dialog"
-        aria-label={`Choose from ${specimens.length} skulls`}
+        aria-label={`Choose from ${specimens.length} skulls${includesCommunity ? ", includes community specimens" : ""}`}
         title="Choose a specimen"
         onClick={() => dialogRef.current?.showModal()}
       >
         <InteractionHint />
-        <span className="specimen-quick-count">{specimens.length} skulls</span>
+        <span className="specimen-quick-count">
+          {specimens.length} skulls
+          {includesCommunity && <CommunityMark group />}
+        </span>
       </button>
       <dialog
         className="specimen-quick-dialog"
@@ -67,6 +74,9 @@ export function SpecimenQuickView({
                   <div className="specimen-quick-copy">
                     <div>
                       <strong>{specimen.specimenId}</strong>
+                      {specimen.recordSource === "community" && (
+                        <CommunityMark />
+                      )}
                       {specimen.specimenId === defaultSpecimenId ? (
                         <span className="default-specimen-label">Default</span>
                       ) : null}

@@ -9,6 +9,14 @@ import {
 } from "./catalogState";
 
 describe("catalog URL state", () => {
+  it("restores only known sources", () => {
+    expect(
+      serializeCatalogState(
+        parseCatalogState("?source=community,unknown&sex=male"),
+      ),
+    ).toBe("source=community&sex=male");
+    expect(parseCatalogState("?source=curator").source).toEqual(["curator"]);
+  });
   it("starts with common names and preserves explicit family sections and rank links", () => {
     expect(parseCatalogState("").sort).toBe("common-name");
     expect(serializeCatalogState(parseCatalogState("?sort=browse"))).toBe(

@@ -366,7 +366,7 @@ These items were explicitly removed from the focused map milestone. They require
 - [x] Add the separately owner-authorized illustrated Measurements page at `/methodology` using five reviewed real-skull reference pairs, 21 canonical definitions, 24 registered SVG occurrences, a semantic table, responsive interaction, accessibility, and static fallback. Completed on 2026-08-30; the bounded owner-feedback v1/v2/v3 geometry/layout/detail/table/tooltip refinements and the latest table-row/map-menu follow-up were completed locally on 2026-08-31. Published through PR #11 and merged into `main` with normal merge commit `c36838a` on 2026-09-05.
 - [x] Add the bird measurement reference on SPEC-0004 with class links, numbered diagrams and matching methods on both the reference and the submission form (2026-12-13).
 - [ ] Add age-estimation and specimen-condition methodology using owner-supplied/reviewed real-skull imagery and appropriate citations/species caveats.
-- [ ] Add Contribution photography/metadata/rights protocol and reviewed contact link.
+- [x] Add contribution photography, metadata and rights guidance with direct curator contact (submission Gate 7, complete).
 - [ ] Add About and Methodology.
 - [ ] Add accurate Rights and Accessibility statements; the concise Privacy and analytics notice is implemented in v1.0.1.
 - [ ] Add article table of contents, figures, citations, callouts, and responsive prose components.

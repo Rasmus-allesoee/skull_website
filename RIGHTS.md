@@ -21,6 +21,12 @@ Unless a specific asset or content file states a separate licence, these materia
 
 Third-party contributions retain the rights and licence explicitly recorded for that contribution. Do not infer a licence from a filename, contributor credit, or repository access.
 
+## Contributions
+
+Community records use `contributor_licence_v1` under [Contributor terms v1](src/app/contribute/terms/page.tsx) (acceptance identifier `contributor-terms-v1`). Copyright stays with the contributor or other credited rights holder. Skull Collection receives a non-exclusive, worldwide, royalty-free licence to host, process (including cut-outs, resizing and colour normalisation), display and compare the submitted photographs and data on this site. A public credit may be a pseudonym. The licence does not grant general downstream reuse rights. Curator records retain `all_rights_reserved`.
+
+Website removal requests are honoured. Existing exports, copies held by others and prior public Git history cannot be recalled. See the [privacy notice](src/app/privacy/page.tsx) for intake retention and private review evidence. AI-generated examples in the photo guide illustrate photography technique only and are outside the specimen collection.
+
 ## External material and references
 
 Taxonomic names, factual references, citations, software dependencies, fonts, map tiles, and third-party material remain subject to their respective terms. Attribution and licence notices must be preserved where required. The project does not claim ownership over public-domain scientific facts or third-party marks.
@@ -31,7 +37,7 @@ Self-hosted Three.js decoder assets retain their software licences, independentl
 
 ## Requests and corrections
 
-Permission requests, attribution corrections, or takedown concerns will use the public contact address selected before launch. Until that address is configured, open a GitHub issue only if doing so will not disclose personal, sensitive, or rights-confidential information.
+Email the [curator](mailto:rasmus.allesoee@gmail.com) for permission, attribution corrections or removal. Include the specimen or submission ID where available. Keep private details out of public issues.
 
 ## Future data licence
 
