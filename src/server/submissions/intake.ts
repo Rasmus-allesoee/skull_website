@@ -39,6 +39,7 @@ import {
 import type { TokenClaimsFor, TokenKey } from "@/domain/submissions/tokens";
 import { z } from "zod";
 
+import { allowCode, allowGuess, reserveSubmission } from "./limits";
 import { mayContribute } from "./environment";
 import type { IntakeEnvironment } from "./environment";
 import type { Dispatcher } from "./github";
@@ -88,6 +89,7 @@ export interface IntakeDependencies {
 }
 
 export type IntakeError =
+  | "limited"
   | "closed"
   | "not-allowed"
   | "bot-check"
@@ -164,8 +166,9 @@ export async function intakePaused(deps: IntakeDependencies) {
     const value = (await deps.store.readJson(pausePath)) as {
       paused?: unknown;
     } | null;
-    paused = value?.paused === true;
+    paused = value !== null && value.paused !== false;
   } catch (error) {
+    paused = true;
     deps.log?.("Reading the intake pause failed", error);
   }
   pauseCache.set(deps.store, { at: now, paused });
@@ -219,6 +222,12 @@ export async function requestCode(
 
   const { signing } = await currentKey(deps);
   const now = deps.now();
+  if (!(await allowCode(deps.store, signing, email, now)))
+    return fail(
+      429,
+      "limited",
+      "You can request three codes per hour. Try again later.",
+    );
   const nonce = encodeBase64Url(crypto.getRandomValues(new Uint8Array(18)));
   const code = await emailCode(signing, email, nonce);
   const expires = new Date(now.getTime() + codeMinutes * 60_000);
@@ -267,7 +276,14 @@ export async function verifyCode(
   }
   const key = keys.find((candidate) => candidate.id === claims.keyId)!;
   const expected = await emailCode(key, claims.email, claims.nonce);
-  if (!constantTimeEqual(input.code.replace(/\s+/g, ""), expected)) {
+  const correct = constantTimeEqual(input.code.replace(/\s+/g, ""), expected);
+  if (!(await allowGuess(deps.store, claims.nonce, correct)))
+    return fail(
+      429,
+      "expired",
+      "This code has been used or has reached five attempts. Request a new one.",
+    );
+  if (!correct) {
     return fail(
       400,
       "wrong-code",
@@ -536,6 +552,20 @@ export async function startSubmission(
       ...(curator_note?.trim() ? { curator_note } : {}),
     },
   });
+  if (
+    revision === 1 &&
+    !(await reserveSubmission(
+      deps.store,
+      keys.at(-1)!,
+      verified.email,
+      submissionId,
+    ))
+  )
+    return fail(
+      429,
+      "limited",
+      "Five submissions or upload attempts are already open for this email. Finished and abandoned slots clear during daily cleanup. Please try again later.",
+    );
   const upload_token = await signToken(
     {
       purpose: "upload",
@@ -578,6 +608,11 @@ export async function authorizeUpload(
   if (!claims) {
     return fail(401, "expired", "The upload permission expired. Submit again.");
   }
+  if (
+    (await currentAccess(deps)) === "closed" ||
+    !mayContribute(deps.environment, claims.email)
+  )
+    return closed();
   const photo = claims.photos.find(
     (entry) => entry.pathname === input.pathname,
   );
@@ -680,6 +715,11 @@ export async function finishSubmission(
     return fail(404, "not-found", "This submission could not be found.");
   }
 
+  if (
+    (await currentAccess(deps)) === "closed" ||
+    !mayContribute(deps.environment, claims.email)
+  )
+    return closed();
   const missing: CanonicalView[] = [];
   for (const photo of claims.photos) {
     const stored = await deps.store.stat(photo.pathname);
@@ -773,7 +813,7 @@ export async function finishSubmission(
   return { ok: true, value: result };
 }
 
-async function dispatch(
+export async function dispatch(
   deps: IntakeDependencies,
   event: Parameters<Dispatcher["dispatch"]>[0],
   submissionId: string,

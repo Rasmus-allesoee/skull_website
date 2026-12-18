@@ -108,15 +108,17 @@ Gate 5 adds the hosted intake's server side, closed by default (`SUBMISSIONS_OPE
   - `withdraw` works while intake is paused, until publishing starts, and dispatches `submission-withdrawn`;
   - `revision` returns the latest answers once the curator has asked for changes;
   - `start` with a `revise_token` sends the next revision of the same ID, from the address that sent the first one. A photo whose SHA-256, size and type match the previous revision's keeps its earlier `file` and is neither uploaded nor processed again.
-- **Workflow API** (`/api/submissions/workflow/{list,get,event,upload,remove-originals,retention,publish-deployed,usage,pause}`, `workflow.ts`). Only the intake repository's own workflows can use it, on `refs/heads/main`. Each job proves itself with GitHub's OIDC token, which `workflowAuth.ts` checks against GitHub's published keys: signature, issuer, audience `https://github.com/<owner>`, repository, branch and workflow file. No secret is shared.
+- **Workflow API** (`/api/submissions/workflow/{list,get,event,upload,remove-originals,retention,publish-deployed,usage,pause,rotate-keys}`, `workflow.ts`). Only the intake repository's own workflows can use it, on `refs/heads/main`. Each job proves itself with GitHub's OIDC token, which `workflowAuth.ts` checks against GitHub's published keys: signature, issuer, audience `https://github.com/<owner>`, repository, branch and workflow file. No secret is shared.
   - `list` returns every status with its failures since the current revision, for the sweep and the capacity check.
   - `get` returns a revision without its `contact` block, with short-lived presigned download links for the photos still stored and for every candidate processing kept.
   - `upload` presigns writes only under `r{n}/candidates/` and `r{n}/previews/`.
   - `event` applies state-machine events and emails the contributor when the curator asks for changes, rejects or publishes.
   - `remove-originals` deletes a submission's uploaded photos once processing has stored its candidates.
-  - `retention` applies every retention period in plan section 10.2 from one listing of the store (`applyRetention`).
+  - `retention` applies every retention period in plan section 10.2 with separate listings of submissions and abuse counters (`applyRetention`).
   - `publish-deployed` marks `ingesting` submissions published when this deployment's compiled collection contains their specimen.
   - `pause` is the circuit breaker: `control/intake.json` closes intake for everyone, and each instance reads it at most once a minute.
+  - Only maintenance can pause or rotate signing keys. Warm processes refresh keys and pause state after a minute. A missing pause file means normal operation. Read errors close intake. Pause blocks new codes, starts, presigns and new finishes while preserving status and withdrawal.
+  - Gate 8 uses conditional writes under `limits/` for three codes per address per UTC hour, five attempts per challenge and five concurrent new submissions per address. The address key is an HMAC. Correct codes are single use. Daily cleanup releases abandoned or terminal slots after three hours and closes unanswered changes after 90 days through the withdrawal transition. Upload links last ten minutes.
   - The contributor's private note never reaches a workflow: finishing emails it to the curator.
 - **Publication report** (`POST /api/submissions/published`). Only the public repository's own `published.yml`, on `main`, may call it (Vercel's system variables name that repository). It runs `publishDeployed` too, so it can publish only what the answering deployment contains.
 - **Fails closed.** Production without a required variable reports intake closed. Outside production, Cloudflare's Turnstile test keys stand in, the email code is shown on the page, and dispatch is skipped without an app key.

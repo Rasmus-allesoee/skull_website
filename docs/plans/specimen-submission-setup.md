@@ -4,7 +4,7 @@
 
 **What this is:** a record of the accounts, stores, keys and settings that hosted intake uses, and how to replace each key. It began as a step-by-step guide for the owner. On 2026-12-07 the owner authorized the agent to do the setup itself and lifted the rule that the agent never sees a key. The agent then did everything except the steps it may not do: typing a secret into a form and signing up for Google. The owner pasted three secrets into Vercel, stored one GitHub secret from its file, and created the project mailbox.
 
-Nothing here opens intake. It stays closed until the owner asks for the private beta. Every service is on a free plan with no payment method, and Vercel Hobby pauses a store at its limit instead of charging.
+This is a historical setup record. For current access check the [production endpoint](https://skullwebsite-xi.vercel.app/api/submissions/intake) and [operating procedures](specimen-submission-operations.md). Every service is on a free plan with no payment method, and Vercel Hobby pauses a store at its limit instead of charging.
 
 ## What exists
 
@@ -38,7 +38,7 @@ A change takes effect at the next deployment. No deployed code reads these varia
 | `TURNSTILE_SECRET_KEY` | The widget's secret key | — (test keys) | Secret |
 | `SMTP_USER` | `skull.submissions@gmail.com` | — (preview shows the code on the page) | Encrypted |
 | `SMTP_PASSWORD` | The app password | — | Secret |
-| `SUBMISSIONS_OPEN` | Not set, so intake is closed | `open` on Preview for the branch `agent/specimen-submission-system` only, set on 2026-12-07 for testing. Previews sit behind Vercel Authentication | Plain |
+| `SUBMISSIONS_OPEN` | `owner` for the private beta, `open` at Gate 8 launch, `closed` for a deployment stop | `open` on Preview for the branch `agent/specimen-submission-system` only, set on 2026-12-07 for testing. Previews sit behind Vercel Authentication | Plain |
 
 Google shows an app password in groups of four letters. The stored value may keep those spaces, so the mail code (built with the route handlers) removes all whitespace from `SMTP_PASSWORD` before signing in.
 
@@ -151,7 +151,7 @@ Replace a key whenever it may have leaked. After changing a Vercel variable, red
 | Publisher app key | Generate a new key the same way on Skull Collection publisher. Run `gh secret set PUBLISHER_APP_KEY --repo Rasmus-allesoee/skull-collection-intake < <file>.pem`, then delete the old key on GitHub and the file |
 | Turnstile secret | In Cloudflare: **Turnstile → Skull Collection submissions → Rotate secret key**. Replace `TURNSTILE_SECRET_KEY` and redeploy |
 | Mail password | At `https://myaccount.google.com/apppasswords` (signed in as the project mailbox), create a new app password, replace `SMTP_PASSWORD`, redeploy, then remove the old one |
-| Signing key | The website adds a new key ID beside the old one, so existing status links keep working until they expire. The command comes with the route handlers |
+| Signing key | In private Maintenance choose `rotate-keys` to preserve existing links or `revoke-keys` to invalidate every earlier key after compromise. See [rotation](specimen-submission-operations.md#4-secrets-and-breach-response) |
 | Cloudflare API token (photo host) | In Cloudflare: **My Profile → API Tokens**, roll or recreate the token with only **Workers Scripts: Edit** on the account. Run `gh secret set CLOUDFLARE_API_TOKEN --repo Rasmus-allesoee/skull-collection-intake`, then delete the old token |
 
 Paste keys straight into Vercel or GitHub, and delete downloaded `.pem` files once they are stored. The setup's two key files went to the macOS Trash on 2026-12-07.

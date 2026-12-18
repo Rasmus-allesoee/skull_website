@@ -18,13 +18,13 @@ const explanations: Record<string, string> = {
     "The photos are being cut out and checked. This can take up to an hour.",
   in_review: "The curator is reviewing your submission.",
   changes_requested:
-    "The curator asks for a change. See the message below, then revise the submission.",
+    "Please revise your submission within 90 days of the request. See the message below.",
   approved: "Approved. The specimen is being added to the collection.",
   ingesting: "Approved. The specimen is being added to the collection.",
   published: "Published in the collection.",
   rejected: "The curator could not accept this submission.",
   withdrawn:
-    "You withdrew this submission. Its full-size photos and your contact details are deleted within seven days.",
+    "This submission has closed. Its full-size photos and your contact details are deleted within seven days.",
   failed: "Checking is delayed. Nothing is lost; it continues automatically.",
 };
 

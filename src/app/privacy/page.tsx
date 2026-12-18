@@ -15,8 +15,8 @@ export default function PrivacyPage() {
   return (
     <Guide path="/privacy" title="Privacy and analytics">
       <p className="guide-lead">
-        Rasmus Allesøe Nielsen, the curator of Skull Collection in Denmark, is
-        responsible for how this site uses your personal data. Contact{" "}
+        Rasmus Allesøe Nielsen, based in Denmark, is the data controller for
+        Skull Collection. Contact{" "}
         <a href={"mailto:" + siteConfig.contactEmail}>
           {siteConfig.contactEmail}
         </a>{" "}
@@ -36,8 +36,9 @@ export default function PrivacyPage() {
             <p>
               Draft answers and photos are stored in this browser using local
               storage and IndexedDB. Clear your draft or site data on a shared
-              device. A downloaded package stays on your device until you delete
-              it. Photo checks run locally before submission. Searching for an
+              device. Email confirmation can stay in this browser for 180 days.
+              A downloaded package stays on your device until you delete it.
+              Photo checks run locally before submission. Searching for an
               animal sends search text directly to GBIF and iNaturalist.
               Reference images can load from iNaturalist and its Amazon storage.
               OpenFreeMap receives map tile requests for the area you view.
@@ -46,7 +47,7 @@ export default function PrivacyPage() {
             <p>
               Hosted submissions use an email address for verification, review
               messages and removal requests. We cannot take an online submission
-              without it. Keep the emailed status link private. The curator can
+              without it. Keep the emailed status link private. The reviewer can
               see your private note, email and uploaded material. A human
               decides publication.
             </p>
@@ -75,8 +76,9 @@ export default function PrivacyPage() {
               at your request under the{" "}
               <Link href="/contribute/terms">contributor terms</Link> (GDPR
               Article 6(1)(b)). We rely on legitimate interests (Article
-              6(1)(f)) to prevent abuse, keep evidence of permission, handle
-              disputes and understand aggregate site use. See the{" "}
+              6(1)(f)) to prevent abuse, secure the service, keep evidence of
+              permission, handle disputes and understand aggregate site use. See
+              the{" "}
               <a href="https://commission.europa.eu/law/law-topic/data-protection/information-business-and-organisations/legal-grounds-processing-data_en">
                 European Commission’s guide to legal grounds
               </a>
@@ -93,8 +95,30 @@ export default function PrivacyPage() {
               Cloudflare Turnstile checks for abuse and Cloudflare serves public
               media. Google’s Gmail delivers verification and status messages.
               GBIF also checks submitted names. These providers may handle data
-              outside the European Economic Area. Contact the curator for
-              information about transfers and safeguards.
+              outside the European Economic Area, including in the United
+              States. The private upload store and submission functions are in
+              Frankfurt.
+            </p>
+            <p>
+              For transfers to certified US recipients within the scope of their
+              certification, the European Commission recognises the{" "}
+              <a href="https://commission.europa.eu/law/law-topic/data-protection/international-dimension-data-protection/eu-us-data-transfers_en">
+                EU–US Data Privacy Framework
+              </a>
+              . Other transfers may use safeguards such as the Commission’s
+              standard contractual clauses. See the transfer terms of{" "}
+              <a href="https://vercel.com/legal/privacy-notice">Vercel</a>,{" "}
+              <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">
+                GitHub
+              </a>
+              ,{" "}
+              <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a>{" "}
+              and{" "}
+              <a href="https://policies.google.com/privacy/frameworks">
+                Google
+              </a>
+              .<a href="#contact"> Contact us</a> for details or a copy of
+              applicable safeguards.
             </p>
           </div>
         </section>
@@ -113,17 +137,24 @@ export default function PrivacyPage() {
               For published or rejected records the private note is removed
               after 30 days and contact details, submission payload and status
               after 365 days. You may request earlier deletion. Requests for
-              changes stay open until revision, withdrawal or a decision. The
-              hosting firewall limits requests to protect the site against
-              abuse.
+              changes close after 90 days without a revision. The same seven-day
+              cleanup applies as for withdrawals. A minimal withdrawal status
+              remains for 365 days.
+            </p>
+            <p>
+              The firewall limits requests. Daily cleanup removes verification
+              counters once they are three hours old. We use a keyed hash of
+              your address to limit simultaneous uploads. Daily cleanup releases
+              reservations after closure or abandonment once they are at least
+              three hours old.
             </p>
             <p>
               Published records and photo archives are kept for the collection.
               Private review history, including reduced previews, is kept
               indefinitely for provenance. Intake cleanup does not erase
-              correspondence in mailboxes, public repository history or copies
-              already downloaded by others. You can request website removal at
-              any time.
+              correspondence in mailboxes (including private notes forwarded for
+              review), public repository history or copies already downloaded by
+              others. You can request website removal at any time.
             </p>
           </div>
         </section>

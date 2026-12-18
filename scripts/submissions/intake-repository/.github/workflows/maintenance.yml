@@ -23,7 +23,18 @@ on:
         required: true
         type: choice
         default: all
-        options: [all, sweep, publish-deployed, retention, capacity, resume]
+        options:
+          [
+            all,
+            sweep,
+            publish-deployed,
+            retention,
+            capacity,
+            pause,
+            resume,
+            rotate-keys,
+            revoke-keys,
+          ]
 
 permissions:
   contents: read
@@ -109,6 +120,16 @@ jobs:
         id: capacity
         working-directory: website
         run: pnpm -s submissions:intake capacity --actions-minutes "$MINUTES"
+
+      - name: Rotate the signing key
+        if: env.TASK == 'rotate-keys' || env.TASK == 'revoke-keys'
+        working-directory: website
+        run: pnpm -s submissions:intake "$TASK"
+
+      - name: Pause intake by hand
+        if: env.TASK == 'pause'
+        working-directory: website
+        run: pnpm -s submissions:intake pause on --reason "Manual pause"
 
       - name: Resume intake by hand
         if: env.TASK == 'resume'

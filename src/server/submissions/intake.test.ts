@@ -46,7 +46,7 @@ import {
   withdrawSubmission,
 } from "./intake";
 import type { IntakeDependencies } from "./intake";
-import { newKeyFile, signingKeys, signingKeysPath } from "./keys";
+import { newKeyFile, rotateKeys, signingKeys, signingKeysPath } from "./keys";
 import type { OutgoingMail } from "./mail";
 import { createMemoryStore } from "./store";
 import {
@@ -1130,5 +1130,131 @@ describe("configuration and helpers", () => {
         .update(`${header}.${claims}`)
         .verify(publicKey, Buffer.from(signature, "base64url")),
     ).toBe(true);
+  });
+});
+
+describe("public intake safeguards", () => {
+  it("bounds competing requests, consumes a correct code once and ages out counters", async () => {
+    const { deps, store, mail, advance } = setup();
+    const send = () =>
+      requestCode(deps, {
+        email: "Jane@example.org",
+        turnstile: "pass-send-code",
+      });
+    const requests = await Promise.all(Array.from({ length: 6 }, send));
+    expect(requests.filter((r) => r.ok)).toHaveLength(3);
+    const first = requests[0]!;
+    if (!first.ok) throw new Error(first.message);
+    const guess = () =>
+      verifyCode(deps, { challenge: first.value.challenge, code: "invalid" });
+    const attempts = await Promise.all(Array.from({ length: 10 }, guess));
+    expect(
+      attempts.filter((r) => !r.ok && r.error === "wrong-code"),
+    ).toHaveLength(5);
+    expect(await guess()).toMatchObject({ status: 429 });
+    advance(3600000);
+    const fresh = await send();
+    if (!fresh.ok) throw new Error(fresh.message);
+    const confirm = () =>
+      verifyCode(deps, {
+        challenge: fresh.value.challenge,
+        code: codeFrom(mail),
+      });
+    expect(
+      (await Promise.all([confirm(), confirm()])).filter((r) => r.ok),
+    ).toHaveLength(1);
+    expect(JSON.stringify(await store.list("limits/"))).not.toContain(
+      "example.org",
+    );
+    advance(3 * 3600000);
+    await applyRetention(deps);
+    expect(await store.list("limits/")).toEqual([]);
+  });
+
+  it("reserves five uploads per address and releases abandoned slots while retaining active ones", async () => {
+    const ctx = setup();
+    const { deps, advance, store } = ctx;
+    const { emailToken } = await sent(ctx);
+    let next = 0;
+    deps.newSubmissionId = () => "SUB-AAAAAAAAA" + next++;
+    const start = () =>
+      startSubmission(deps, {
+        email_token: emailToken,
+        turnstile: "pass-submit",
+        submission: submission(),
+      });
+    const results = await Promise.all(Array.from({ length: 7 }, start));
+    expect(results.filter((r) => r.ok)).toHaveLength(4);
+    expect(await start()).toMatchObject({ status: 429 });
+    advance(4 * 3600000);
+    await applyRetention(deps);
+    expect(await store.list("limits/open/")).toHaveLength(1);
+    expect((await start()).ok).toBe(true);
+  });
+
+  it("closes unanswered requests at 90 days and clears contact after seven more", async () => {
+    const ctx = setup();
+    const { deps, advance, store, dispatched } = ctx;
+    await sent(ctx);
+    await requestChanges(deps);
+    const day = 86400000;
+    advance(90 * day - 1);
+    await applyRetention(deps);
+    const path = statusPath("SUB-7K3Q9XM2A4");
+    expect(await store.readJson(path)).toMatchObject({
+      state: "changes_requested",
+    });
+    advance(1);
+    await applyRetention(deps);
+    expect(await store.readJson(path)).toMatchObject({ state: "withdrawn" });
+    expect(dispatched.at(-1)?.[0]).toBe("submission-withdrawn");
+    advance(7 * day);
+    await applyRetention(deps);
+    expect(await store.list("limits/")).toEqual([]);
+    expect(await store.readJson(payloadPath("SUB-7K3Q9XM2A4", 1))).toBeNull();
+  });
+
+  it("preserves a concurrent revision during expiry", async () => {
+    const ctx = setup();
+    const { deps, advance, store } = ctx;
+    await sent(ctx);
+    await requestChanges(deps);
+    advance(91 * 86400000);
+    const read = store.readVersioned;
+    store.readVersioned = async (path) => {
+      store.readVersioned = read;
+      await applyEvent(
+        store,
+        "SUB-7K3Q9XM2A4",
+        { type: "revise" },
+        deps.now().toISOString(),
+      );
+      return read(path);
+    };
+    await applyRetention(deps);
+    expect(await store.readJson(statusPath("SUB-7K3Q9XM2A4"))).toMatchObject({
+      state: "processing",
+      revision: 2,
+    });
+  });
+
+  it("fails closed on unreadable pause state", async () => {
+    const { deps, store } = setup();
+    store.readJson = async () => {
+      throw new Error("offline");
+    };
+    expect((await availability(deps)).access).toBe("closed");
+  });
+
+  it("preserves old links on rotation and revokes them on reset", async () => {
+    const { store } = setup();
+    const first = await signingKeys(store);
+    const rotated = await rotateKeys(store, false);
+    expect((await signingKeys(store)).map((k) => k.id)).toEqual([
+      rotated.active,
+      first[0]!.id,
+    ]);
+    const reset = await rotateKeys(store, true);
+    expect((await signingKeys(store)).map((k) => k.id)).toEqual([reset.active]);
   });
 });

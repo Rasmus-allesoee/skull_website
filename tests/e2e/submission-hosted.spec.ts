@@ -33,6 +33,23 @@ const turnstileStandIn = `window.turnstile = {
   remove() {},
 };`;
 
+test("the contribution page reflects server availability", async ({ page }) => {
+  await page.goto("/contribute");
+  await expect(page.locator(".intake-note")).toContainText(
+    "Public submissions are open.",
+  );
+  await page.route("**/api/submissions/intake", (route) =>
+    route.fulfill({ json: { access: "owner" } }),
+  );
+  await page.reload();
+  await expect(page.locator(".intake-note")).toContainText(
+    "Public submissions are paused.",
+  );
+  await page.route("**/api/submissions/intake", (route) => route.abort());
+  await page.reload();
+  await expect(page.locator(".intake-note")).toContainText("Prepare a draft");
+});
+
 let photos: Record<string, string>;
 
 test.beforeAll(async () => {
@@ -70,7 +87,8 @@ test("a hosted submission confirms the email, uploads its photos, links to its s
 
   // Step 7: the code, shown on the page outside production (Q7).
   await goToStep(page, /Credit and rights/);
-  await page.getByLabel(/^Email \(private\)/).fill("tester@example.org");
+  const email = `tester-${crypto.randomUUID()}@example.org`;
+  await page.getByLabel(/^Email \(private\)/).fill(email);
   await page.getByRole("button", { name: "Send code" }).click();
   const code = (await page.getByTestId("shown-code").textContent())!;
   await page
@@ -81,7 +99,7 @@ test("a hosted submission confirms the email, uploads its photos, links to its s
   await page.getByLabel(/^Code sent to/).fill(code);
   await page.getByRole("button", { name: "Confirm" }).click();
   await expect(page.locator(".email-verified")).toContainText(
-    "Confirmed: tester@example.org",
+    `Confirmed: ${email}`,
   );
   await expectNoAxeViolations(page);
 
@@ -112,7 +130,7 @@ test("a hosted submission confirms the email, uploads its photos, links to its s
     submission_id: id,
     revision: 1,
     mode: "hosted",
-    contact: { email: "tester@example.org" },
+    contact: { email },
   });
   for (const view of ["lateral", "dorsal"] as const) {
     const photo = payload.answers.photos[view];

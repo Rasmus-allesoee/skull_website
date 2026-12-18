@@ -13,7 +13,7 @@ import {
 /**
  * Presigned upload links for the private Blob store (plan section 10.1).
  * The browser's upload token names each allowed path, size and media type;
- * the link is valid for that one photo for an hour. No read-write token is
+ * the link is valid for that one photo for ten minutes. No read-write token is
  * involved: the link is signed with the deployment's OIDC credentials.
  */
 export function POST(request: Request) {
@@ -53,7 +53,7 @@ export function POST(request: Request) {
               pathname,
               operations: ["put"],
               ...constraints,
-              validUntil: Date.now() + 3_600_000,
+              validUntil: Date.now() + 600_000,
             }),
             urlOptions: {
               ...constraints,

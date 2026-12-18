@@ -52,14 +52,40 @@ function toKeys(file: SigningKeyFile): TokenKey[] {
   });
 }
 
-const cache = new WeakMap<IntakeStore, Promise<TokenKey[]>>();
+// Bound the lifetime of cached verification keys after an emergency reset.
+const cache = new WeakMap<
+  IntakeStore,
+  { until: number; keys: Promise<TokenKey[]> }
+>();
+
+export async function rotateKeys(store: IntakeStore, revoke: boolean) {
+  const previous = await store.readVersioned(signingKeysPath);
+  const next = newKeyFile(
+    new Date(),
+    crypto.randomUUID().replaceAll("-", "").slice(0, 16),
+  );
+  if (previous && !revoke)
+    next.keys.push(...keyFileSchema.parse(previous.value).keys);
+  const result = await store.writeJson(
+    signingKeysPath,
+    next,
+    previous
+      ? { overwrite: true, ifVersion: previous.version }
+      : { overwrite: false },
+  );
+  if (result !== "written")
+    throw new Error("Signing keys changed during rotation");
+  cache.delete(store);
+  return { active: next.keys[0]!.id, retained: next.keys.length - 1 };
+}
 
 /** The store's keys, created on first use and cached for this instance. */
 export function signingKeys(
   store: IntakeStore,
   now: () => Date = () => new Date(),
 ): Promise<TokenKey[]> {
-  let keys = cache.get(store);
+  const cached = cache.get(store);
+  let keys = cached && cached.until > Date.now() ? cached.keys : undefined;
   if (!keys) {
     keys = (async () => {
       const existing = await store.readJson(signingKeysPath);
@@ -72,7 +98,7 @@ export function signingKeys(
       return toKeys(keyFileSchema.parse(stored));
     })();
     keys.catch(() => cache.delete(store));
-    cache.set(store, keys);
+    cache.set(store, { keys, until: Date.now() + 60_000 });
   }
   return keys;
 }

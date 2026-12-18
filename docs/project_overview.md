@@ -105,7 +105,7 @@ The current release includes the standalone comparison workbench and the prepara
 | `/compare` | Skull comparison workbench | One-to-five calibrated subjects, movable multi-view layers, a directed difference pair, and a class-aware measurement table |
 | `/guides` | Editorial guide hub | Deferred after the first technical release |
 | `/guides/skull-preparation` | Preparation guide | Implemented illustrated five-phase guide, numbered method comparisons, nested maceration troubleshooting, contents drawer, preparation photographs, source-checked practical text and one reference list |
-| `/contribute` | Contribution protocol | Acceptance, gaps, four steps, guides, rights and native entry to the form. Public sending stays closed until Gate 8 |
+| `/contribute` | Contribution protocol | Acceptance, gaps, four steps, guides, rights and native entry to the form. Live sending availability with a draft fallback |
 | `/contribute/photo-guide`, `/contribute/data-guide` | Practical references | Six selectable views, separate photo quality examples and fixes, field criteria, shared measurement diagrams and methods |
 | `/contribute/terms` | Contributor terms v1 | Rights retained, display licence, credit and removal |
 | `/contribute/submit`, `/contribute/status` | Submission and private review progress | Start opens the first of seven steps directly for new contributors. Returning contributors choose a saved draft or a fresh record. Review, local saves and checks remain available. Package mode or hosted review, revision and withdrawal. Both routes remain noindex and outside the sitemap |
@@ -254,7 +254,7 @@ The Species catalog at `/species` is the main way to browse every photographed s
 - Specify background/surface, lighting, focus stacking, camera alignment, scale/calibration, minimum resolution, color profile, file format, canonical views, and naming.
 - Request taxonomy guess, locality/date precision, measurements, preparation, owner/credit, rights grant, and public notes.
 - Explain acceptance, requested corrections, attribution, edits, takedown contact, and non-guaranteed publication.
-- Use direct contact for questions and takedowns. The hosted form handles file transfer when intake opens.
+- Use direct contact for questions and takedowns. The hosted form handles file transfer while intake is open. Contributors have 90 days to respond to requested changes.
 
 ### About and supporting pages
 
