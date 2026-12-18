@@ -356,7 +356,10 @@ async function serve(mode: "serve" | "preview" | "calibrate") {
   for (const model of selected) {
     for (const resource of model.resources) {
       const relative = `${modelResourceBase(model)}/${resource.path}`;
-      if (mode !== "serve" && model.publicationStatus === "draft") {
+      if (
+        mode !== "serve" &&
+        (model.publicationStatus === "draft" || args.includes("--field"))
+      ) {
         const bytes = await readFile(path.join(packages, relative)).catch(
           () => null,
         );
@@ -429,6 +432,7 @@ async function serve(mode: "serve" | "preview" | "calibrate") {
         env: {
           ...process.env,
           MODEL_PREVIEW: "1",
+          MODEL_FIELD_CAPTURE: args.includes("--field") ? "1" : "",
           WATCHPACK_POLLING: process.env.WATCHPACK_POLLING ?? "1000",
           MODEL_PREVIEW_ID: previewId ?? "",
           MODEL_PREVIEW_SPECIMEN: "",
@@ -473,7 +477,7 @@ try {
       all
         ? declarations.filter((m) => m.publicationStatus !== "archived")
         : [await declaration()],
-      { headed: args.includes("--headed") },
+      { headed: args.includes("--headed"), field: args.includes("--field") },
     );
   } else if (command === "assets:prepare") await prepareHost();
   else if (command === "texture-candidate") {

@@ -16,6 +16,19 @@ import {
 import { fromRepositoryRoot } from "../lib/paths";
 import { sha256 } from "./glb";
 
+import { arc, arcFrames } from "../../src/domain/home/motion";
+
+// Look into the composition from both sides. Angles are true mesh yaw.
+const fieldYaw: Record<string, number> = {
+  "MODEL-0001": -133,
+  "MODEL-0002": 14,
+  "SPEC-0003": -25,
+  "SPEC-0007": -152,
+  "SPEC-0008": 5,
+  "SPEC-0015": -147,
+  "SPEC-0018": -4,
+};
+
 const site = "http://127.0.0.1:3000";
 
 /**
@@ -53,7 +66,7 @@ async function assertLitFrames(modelId: string, frames: Buffer[]) {
  */
 export async function renderTurntables(
   declarations: ModelDeclaration[],
-  options: { headed?: boolean } = {},
+  options: { headed?: boolean; field?: boolean } = {},
 ) {
   const compiled = JSON.parse(
     await readFile(fromRepositoryRoot(".generated/models-v2.json"), "utf8"),
@@ -63,7 +76,19 @@ export async function renderTurntables(
       "Start the local draft preview first: pnpm models:preview (all drafts)",
     );
   });
-  const spec = turntableSpec;
+  const field = options.field;
+  const spec = field
+    ? {
+        ...turntableSpec,
+        frames: arcFrames,
+        columns: arc.columns,
+        rows: arc.rows,
+        frameWidth: arc.width,
+        frameHeight: arc.height,
+        renderWidth: 1000,
+        renderHeight: 580,
+      }
+    : turntableSpec;
   const browser = await chromium.launch({
     headless: !options.headed,
     args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"],
@@ -106,8 +131,15 @@ export async function renderTurntables(
       const frames: Buffer[] = [];
       for (let index = 0; index < spec.frames; index++) {
         const url = await page.evaluate(
-          (i) => window.__skullTurntable!.capture(i),
-          index,
+          ({ i, transparent }) =>
+            window.__skullTurntable!.capture(i, transparent),
+          {
+            i: field
+              ? ((fieldYaw[record.modelId] ?? 0) + (index - arc.middle) * 0.5) /
+                10
+              : index,
+            transparent: !!field,
+          },
         );
         frames.push(Buffer.from(url.slice(url.indexOf(",") + 1), "base64"));
         process.stdout.write(
@@ -124,7 +156,9 @@ export async function renderTurntables(
         first.height !== spec.renderHeight
       )
         throw new Error("Capture size differs from the turntable spec");
-      const poster = await sharp(frames[0])
+      if (field && !first.hasAlpha)
+        throw new Error("Missing transparent background");
+      const poster = await sharp(frames[field ? arc.middle : 0])
         .resize(spec.posterWidth, spec.posterHeight, { kernel: "lanczos3" })
         .webp({ quality: 88 })
         .toBuffer();
@@ -140,8 +174,8 @@ export async function renderTurntables(
         create: {
           width: spec.columns * spec.frameWidth,
           height: spec.rows * spec.frameHeight,
-          channels: 3,
-          background: spec.background,
+          channels: field ? 4 : 3,
+          background: field ? "#00000000" : spec.background,
         },
       })
         .composite(
@@ -151,7 +185,7 @@ export async function renderTurntables(
             top: Math.floor(index / spec.columns) * spec.frameHeight,
           })),
         )
-        .webp({ quality: 80, effort: 6, smartSubsample: true })
+        .webp({ quality: field ? 76 : 80, effort: 5, smartSubsample: true })
         .toBuffer();
       outputs.push({ declaration, poster, sheet, frame: frames[0]! });
     }
@@ -159,6 +193,33 @@ export async function renderTurntables(
     await browser.close();
   }
   for (const { declaration, poster, sheet, frame } of outputs) {
+    if (field) {
+      const still = `/media/models/${declaration.modelId}-field.webp`;
+      const motion = `/media/models/${declaration.modelId}-arc.webp`;
+      const updated = modelSchema.parse({
+        ...declaration,
+        field: {
+          still,
+          motion,
+          stillHash: sha256(poster),
+          motionHash: sha256(sheet),
+        },
+      });
+      await writeFile(fromRepositoryRoot("public", still.slice(1)), poster);
+      await writeFile(fromRepositoryRoot("public", motion.slice(1)), sheet);
+      const file = fromRepositoryRoot(
+        `content/models/${declaration.modelId}.json`,
+      );
+      await writeFile(
+        file,
+        await format(JSON.stringify(updated), {
+          ...(await resolveConfig(file)),
+          parser: "json",
+        }),
+      );
+      console.log("Field", declaration.modelId, poster.length, sheet.length);
+      continue;
+    }
     const sheetUrl = turntableSpritePath(declaration.modelId);
     await writeFile(
       fromRepositoryRoot("public", declaration.poster.slice(1)),

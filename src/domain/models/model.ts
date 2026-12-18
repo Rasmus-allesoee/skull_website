@@ -54,6 +54,15 @@ export const modelSchema = z
       .strict()
       .optional(),
     poster: z.string().regex(/^\/media\/models\/[A-Z0-9_-]+\.webp$/),
+    field: z
+      .object({
+        still: z.string(),
+        motion: z.string(),
+        stillHash: hash,
+        motionHash: hash,
+      })
+      .strict()
+      .optional(),
     /** Hover/drag turntable sheet rendered with the poster by `models:turntable`. */
     turntable: z
       .object({
@@ -181,6 +190,16 @@ export const modelSchema = z
         code: "custom",
         path: ["poster"],
         message: "Poster path must match its model ID",
+      });
+    if (
+      m.field &&
+      (m.field.still !== `/media/models/${m.modelId}-field.webp` ||
+        m.field.motion !== `/media/models/${m.modelId}-arc.webp`)
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["field"],
+        message: "Field renders must match the model ID",
       });
     if (m.turntable) {
       const { path, frames, columns, rows } = m.turntable;

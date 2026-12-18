@@ -112,6 +112,8 @@ Local context paths:
 - `agent_context/metadata_csv/` — ignored partial spreadsheet exports supplied during Phase 3; migration evidence only, never runtime or canonical input.
 - `agent_context/prompt_species_page_redesign_suggestions.md` and `agent_context/species_page_redesign_phase_3_2.md` — owner-approved input and binding Phase 3.2/Phase 4 catalog specification; canonical implemented behavior lives in `docs/`.
 - `agent_context/phase_5_map_feature_plan.md` — owner-authored map-only Phase 5 implementation brief; supporting/editorial pages remain deferred.
+- `agent_context/home_page/prompt_home_page_redesign.md`, `agent_context/zero-gravity-specimen-field-design-brief.md` and the three Home concepts guide the 2026-12-18 redesign. Only published museum assets enter Home. Use `pnpm models:preview --field` and `pnpm models:turntable --field --all` for the transparent scan renders (README and ADR 0014).
+
 - `agent_context/home_page_plan.md` — owner-authored Home-page redesign implementation brief covering the interactive specimen-field entrance, live collection statistics, destination hub cards, static map preview, and current-route boundaries.
 - `agent_context/home_page/interactive_parallax_specimen_field_plan.md` — owner-authored Home hero specification for the interactive parallax specimen field, including its visual intent, interaction, responsive behavior, source boundaries, and acceptance criteria.
 - `agent_context/home_page/interactive_parallax_specimen_field_mockup_v1.png` — visual concept reference for the Home hero; context only, never a runtime asset.

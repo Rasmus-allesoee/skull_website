@@ -39,3 +39,7 @@ We also considered a live WebGL mini-viewer for each card. We rejected it becaus
 ## Consequences
 
 Catalog browsing still downloads no model bytes, renderer, or decoder. A hover costs about 200–320 KB once per page. A new or re-oriented model needs another `models:turntable` run against the local preview, and nothing may edit files during the capture, because a reload would dispose the textures. The command replaces the manual `models:poster` step, which could no longer keep the poster identical to frame 0.
+
+## Home amendment (2026-12-18)
+
+The owner requested automatic, independent motion and real model inspection in the Home field. The opaque 10° card sheets would show rectangles and jumps. Use a separate transparent still and a small arc of 40 half-degree mesh renders for each featured model. Vary the starting yaw to face into the field. This adds an optional preview download while the mesh, decoder and renderer remain behind explicit activation. Catalog captures, geometry and publication stay unchanged.

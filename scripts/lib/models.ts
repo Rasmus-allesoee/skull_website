@@ -12,6 +12,7 @@ import {
   type ModelRecord,
 } from "../../src/domain/models/model";
 import type { CompiledCollection } from "../../src/domain/content/types";
+import { arc } from "../../src/domain/home/motion";
 import { fromRepositoryRoot } from "./paths";
 
 export async function readModelDeclarations(): Promise<ModelDeclaration[]> {
@@ -104,7 +105,8 @@ export async function buildModels(
     }
     const draftPreview =
       preview &&
-      declaration.publicationStatus === "draft" &&
+      (declaration.publicationStatus === "draft" ||
+        process.env.MODEL_FIELD_CAPTURE === "1") &&
       (!selected || selected === declaration.modelId);
     const poster = await readFile(
       fromRepositoryRoot("public", declaration.poster.slice(1)),
@@ -133,6 +135,30 @@ export async function buildModels(
       throw new Error(
         `Model poster must be a lightweight metadata-stripped WebP: ${declaration.modelId}`,
       );
+    if (declaration.field) {
+      const { still, motion, stillHash, motionHash } = declaration.field;
+      for (const [url, hash, width, height] of [
+        [still, stillHash, 1000, 580],
+        [motion, motionHash, arc.width * arc.columns, arc.height * arc.rows],
+      ] as const) {
+        const bytes = await readFile(
+          fromRepositoryRoot("public", url.slice(1)),
+        );
+        const meta = await sharp(bytes).metadata();
+        if (
+          meta.format !== "webp" ||
+          !meta.hasAlpha ||
+          meta.width !== width ||
+          meta.height !== height ||
+          meta.exif ||
+          meta.xmp ||
+          meta.iptc ||
+          bytes.length > 800000 ||
+          createHash("sha256").update(bytes).digest("hex") !== hash
+        )
+          throw new Error("Invalid Home model render: " + url);
+      }
+    }
     if (declaration.turntable) {
       const sheet = await readFile(
         fromRepositoryRoot("public", declaration.turntable.path.slice(1)),

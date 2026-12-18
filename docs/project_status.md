@@ -14,6 +14,10 @@
 - Measure the photo checker on a real phone (15 s per photo) and collect real-phone GPU evidence for the 3D viewer (3D plan section 17.13).
 - Address the 30-specimen field limit during the Home redesign. Keep the documentation restructure queued until all submission gates are complete.
 
+## 0.87 Home scan previews (2026-12-18, committed)
+
+On `agent/home-specimen-field` from #64, captured seven transparent stills and 280 half-degree frames from verified local packages. Existing declaration values matched the originals after excluding the optional field. Content compilation and 29 model tests passed. No model or photograph was uploaded. Gate 9 remains separate on `codex/gate9-corrections`.
+
 ## 0.83 Gate 8 launch preparation (2026-12-18, committed)
 
 Added [six operating procedures](plans/specimen-submission-operations.md), a live availability notice and the revised privacy disclosure. The account-specific mail limitation is recorded in the runbook. Local `pnpm check` passed (581 tests and five invalid fixtures). Both production and reference builds passed (116 and 115 pages). Four optional frontal views are missing as before. Production preflight confirmed owner access, hidden verification codes, the ten-endpoint firewall rule and four successful Maintenance runs. Workflow sync dry run changed only Maintenance and Review.
