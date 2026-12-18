@@ -106,7 +106,7 @@ The current release includes the standalone comparison workbench and the prepara
 | `/guides` | Editorial guide hub | Deferred after the first technical release |
 | `/guides/skull-preparation` | Preparation guide | Implemented illustrated five-phase guide, numbered method comparisons, nested maceration troubleshooting, contents drawer, preparation photographs, source-checked practical text and one reference list |
 | `/contribute` | Contribution protocol | Acceptance, gaps, four steps, guides, rights and native entry to the form. Public sending stays closed until Gate 8 |
-| `/contribute/photo-guide`, `/contribute/data-guide` | Practical references | Linkable angle and rule examples, field criteria, shared measurement diagrams and methods |
+| `/contribute/photo-guide`, `/contribute/data-guide` | Practical references | Six selectable views, separate photo quality examples and fixes, field criteria, shared measurement diagrams and methods |
 | `/contribute/terms` | Contributor terms v1 | Rights retained, display licence, credit and removal |
 | `/contribute/submit`, `/contribute/status` | Submission and private review progress | Seven steps and review, local drafts and checks. Package mode or hosted review, revision and withdrawal. Both routes remain noindex and outside the sitemap |
 | `/about` | Collector and project story | Deferred after the first technical release |

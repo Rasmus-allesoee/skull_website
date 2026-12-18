@@ -2,18 +2,18 @@
 
 import { useState, type ReactNode } from "react";
 import Image from "next/image";
-import { photoExamples } from "@/domain/submissions/photoViews";
-import type { CanonicalView } from "@/domain/content/types";
 import { ExhibitIcon } from "@/features/exhibit/ExhibitIcon";
 
 export function PhotoPair({
-  view,
+  original,
+  example,
   instruction,
   good,
   bad,
   children,
 }: {
-  view: CanonicalView;
+  original: string;
+  example: string;
   instruction: string;
   good: string;
   bad: string;
@@ -38,18 +38,18 @@ export function PhotoPair({
         <figure className="swipe-figure">
           <div className="swipe-stage">
             <Image
-              src={photoExamples[view].retake}
+              src={example}
               alt={bad}
               width={762}
               height={508}
-              unoptimized
+              sizes="(max-width: 46rem) 92vw, 42rem"
             />
             <Image
-              src={photoExamples[view].good}
+              src={original}
               alt={good}
               width={762}
               height={508}
-              unoptimized
+              sizes="(max-width: 46rem) 92vw, 42rem"
               style={{ clipPath: `inset(0 ${100 - position}% 0 0)` }}
             />
             <span aria-hidden="true" style={{ left: position + "%" }}>

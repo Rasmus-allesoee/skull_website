@@ -214,13 +214,13 @@ export const photoRules: RuleDefinition[] = [
     scope: "photo",
     severity: "warn",
     title: "The skull itself is small in the photo",
-    guide: { page: "photo-guide", anchor: "distance-and-zoom" },
+    guide: { page: "photo-guide", anchor: "framing" },
     runsIn: ["browser", "processing"],
     check: eachPhoto((view, photo, { context }) => {
       const minimum = context.config.photos.min_subject_long_edge_px;
       return photo.subject &&
         Math.max(photo.subject.width, photo.subject.height) < minimum
-        ? `The skull covers fewer than ${minimum.toLocaleString("en")} pixels in the ${viewNames[view]} photo. Move closer or crop less, so details stay sharp.`
+        ? `The skull covers fewer than ${minimum.toLocaleString("en")} pixels in the ${viewNames[view]} photo. Use optical zoom or a higher resolution to capture more detail.`
         : null;
     }),
   },
@@ -288,7 +288,7 @@ export const photoRules: RuleDefinition[] = [
     scope: "photo",
     severity: "tip",
     title: "A strong colour cast",
-    guide: { page: "photo-guide", anchor: "light" },
+    guide: { page: "photo-guide", anchor: "colour" },
     runsIn: ["browser", "processing"],
     check: eachPhoto((view, photo, { context }) => {
       const quality = exactQuality(photo);

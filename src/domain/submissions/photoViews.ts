@@ -6,54 +6,60 @@ export const viewCopy: Record<
   lateral: {
     label: "Lateral (side)",
     instruction:
-      "The skull from the side, camera level with it and square to the midline.",
+      "Keep the lens at eye level, square to the side of the skull. Line up the near and far sides of the jaw.",
   },
   oblique: {
     label: "Oblique",
-    instruction: "From the front and one side, at about 45 degrees.",
+    instruction:
+      "Keep the lens at eye level. Turn the skull about 45° towards you so you see the front and one cheek.",
   },
   frontal: {
     label: "Frontal",
-    instruction: "Straight at the face, camera level with the eye sockets.",
+    instruction:
+      "Aim straight at the face at eye level. Centre the nose or bill between the eye sockets.",
   },
   dorsal: {
     label: "Dorsal (top)",
-    instruction: "From directly above, looking down on the top of the skull.",
+    instruction:
+      "Point the lens straight down at the crown. Align the skull’s midline with your camera grid.",
   },
   ventral: {
     label: "Ventral (underside)",
-    instruction: "From directly below, with the palate facing the camera.",
+    instruction:
+      "Turn the skull upside down. Shoot straight down at the palate. Remove the lower jaw only if it separates freely.",
   },
   "mandible-dorsal": {
     label: "Lower jaw from above",
-    instruction: "The mandible on its own, photographed from directly above.",
+    instruction:
+      "Rest the detached jaw with the teeth facing up. Shoot straight down. Skip this view if the jaw is fixed or missing.",
   },
 };
 
 // Editorial illustrations only. These are never specimen media.
 export const photoExamples = {
-  lateral: {
-    good: "/media/contribute/lateral-good.webp",
-    retake: "/media/contribute/lateral-retake.webp",
-  },
-  oblique: {
-    good: "/media/contribute/oblique-good.webp",
-    retake: "/media/contribute/oblique-retake.webp",
-  },
-  frontal: {
-    good: "/media/contribute/frontal-good.webp",
-    retake: "/media/contribute/frontal-retake.webp",
-  },
-  dorsal: {
-    good: "/media/contribute/dorsal-good.webp",
-    retake: "/media/contribute/dorsal-retake.webp",
-  },
-  ventral: {
-    good: "/media/contribute/ventral-good.webp",
-    retake: "/media/contribute/ventral-retake.webp",
-  },
-  "mandible-dorsal": {
-    good: "/media/contribute/mandible-dorsal-good.webp",
-    retake: "/media/contribute/mandible-dorsal-retake.webp",
-  },
-} as const satisfies Record<CanonicalView, { good: string; retake: string }>;
+  lateral: "/media/contribute/lateral-good.webp",
+  oblique: "/media/contribute/oblique-good.webp",
+  frontal: "/media/contribute/frontal-good.webp",
+  dorsal: "/media/contribute/dorsal-good.webp",
+  ventral: "/media/contribute/ventral-good.webp",
+  "mandible-dorsal": "/media/contribute/mandible-dorsal-good.webp",
+} as const satisfies Record<CanonicalView, string>;
+
+export const qualityExamples = {
+  bright: "/media/contribute/frontal-retake.webp",
+  clutter: "/media/contribute/mandible-dorsal-retake.webp",
+  small: "/media/contribute/small.webp",
+  tight: "/media/contribute/tight.webp",
+  offset: "/media/contribute/offset.webp",
+  cropped: "/media/contribute/cropped.webp",
+  dark: "/media/contribute/dark.webp",
+  flash: "/media/contribute/flash.webp",
+  shadow: "/media/contribute/shadow.webp",
+  contrast: "/media/contribute/contrast.webp",
+  saturated: "/media/contribute/saturated.webp",
+  muted: "/media/contribute/muted.webp",
+  blue: "/media/contribute/blue.webp",
+  red: "/media/contribute/red.webp",
+  shallow: "/media/contribute/shallow.webp",
+  wide: "/media/contribute/wide.webp",
+} as const;

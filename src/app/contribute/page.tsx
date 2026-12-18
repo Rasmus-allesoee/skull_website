@@ -43,14 +43,14 @@ export default function Contribute() {
           <div className="guide-pair">
             <Link href="/contribute/photo-guide" className="guide-entry">
               <Image
-                src={photoExamples.oblique.good}
+                src={photoExamples.oblique}
                 alt="Example of a three-quarter view of a cat skull"
                 width={762}
                 height={508}
                 sizes="(max-width: 46rem) 46vw, 29vw"
               />
               <strong>Photo guide ↗</strong>
-              <span>Six angles, paired examples and fixes</span>
+              <span>Six views and how to fix common problems</span>
             </Link>
             <Link href="/contribute/data-guide" className="guide-entry">
               <LengthFigure profile="bird" />

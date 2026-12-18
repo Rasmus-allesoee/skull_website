@@ -735,4 +735,4 @@ A package is a ZIP file holding `submission.json` and the photos under `photos/`
 
 ### Gate 7 guide illustrations
 
-`src/domain/submissions/photoViews.ts` declares each view’s instruction and pair of editorial illustrations. The twelve 762 × 508 WebPs under `public/media/contribute/` are ImageGen teaching examples based on SPEC-0003. The photo guide links the genuine specimen and uses its published silhouettes. These illustrations are outside the specimen data model, photo host and duplicate index. `pnpm validate:media` checks the files, dimensions, format and absence of embedded metadata.
+`src/domain/submissions/photoViews.ts` declares each view’s instruction and example plus a separate set of quality illustrations. The 22 762 × 508 WebPs under `public/media/contribute/` are ImageGen teaching examples based on SPEC-0003. The photo guide links the genuine specimen and uses its published silhouettes. These illustrations are outside the specimen data model, photo host and duplicate index. `pnpm validate:media` checks the files, dimensions, format and absence of embedded metadata.

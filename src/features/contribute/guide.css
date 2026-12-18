@@ -266,18 +266,18 @@
       display: none;
       grid-row: 1/-1;
     }
-    .guide-topic:has(> :target) .guide-sheet,
+    .guide-topic:has(:target) .guide-sheet,
     .guide-index:not(:has(:target)) .guide-topic:first-child .guide-sheet {
       display: grid;
     }
-    .guide-topic:has(> :target) .topic-link,
+    .guide-topic:has(:target) .topic-link,
     .guide-index:not(:has(:target)) .guide-topic:first-child .topic-link {
       border-color: var(--gold);
       background: #29271e;
       color: var(--gold);
       box-shadow: inset 3px 0 var(--gold);
     }
-    .guide-topic:has(> :target) svg,
+    .guide-topic:has(:target) svg,
     .guide-index:not(:has(:target)) .guide-topic:first-child .topic-link svg {
       color: inherit;
     }
@@ -549,15 +549,6 @@
     content-visibility: visible;
   }
 }
-.slot-example {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1rem;
-  font-size: 0.88rem;
-}
-.slot-example strong {
-  color: #fab29a;
-}
 .angle-instruction {
   display: flex;
   align-items: center;
@@ -639,5 +630,123 @@
 @media (scripting: none), print {
   .angle-instruction button {
     display: none;
+  }
+}
+
+.angle-picker,
+.view-checks {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.angle-choice {
+  display: contents;
+}
+.angle-choice > a {
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+  color: var(--dim);
+  font-size: 0.84rem;
+  padding: 0.52rem 0.1rem;
+  gap: 0.25rem;
+  border: var(--line);
+  background: #121614;
+  border-radius: 0.4rem;
+}
+.angle-choice > a:hover {
+  color: white;
+  background: #242b26;
+}
+.angle-shot {
+  grid-column: 1/-1;
+  order: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  align-items: center;
+  border: var(--line);
+  overflow: hidden;
+  border-radius: 0.45rem;
+  background: #101411;
+  scroll-margin-top: 16rem;
+}
+.angle-shot img {
+  width: 100%;
+}
+.angle-shot > div {
+  padding: clamp(0.85rem, 2vw, 2rem);
+}
+.angle-shot span {
+  color: var(--jade);
+  font-size: 0.84rem;
+}
+.angle-shot h3 {
+  font: 500 clamp(1.45rem, 2.1vw, 2.15rem)/1.1 var(--font-display);
+  margin: 0.55rem 0;
+}
+@supports selector(:has(:target)) {
+  @media screen {
+    .angle-shot {
+      display: none;
+    }
+    .angle-shot:target,
+    .angle-picker:not(:has(:target)) .angle-choice:first-child .angle-shot {
+      display: grid;
+    }
+    .angle-choice:has(:target) > a,
+    .angle-picker:not(:has(:target)) .angle-choice:first-child > a {
+      border-color: var(--gold);
+      background: #29271e;
+      color: var(--gold);
+    }
+  }
+}
+.view-checks {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.guide-pair.mistakes {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.75rem;
+}
+.mistakes figcaption {
+  display: grid;
+}
+.guide-pair img,
+.swipe-stage img {
+  background: #000;
+}
+.angle-instruction p {
+  flex: 1 1 22rem;
+}
+@media (min-width: 70rem) {
+  .guide-pair.mistakes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .mistakes:has(> :nth-child(4):last-child) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 46rem) {
+  .angle-picker {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .angle-shot,
+  .view-checks {
+    grid-template-columns: 1fr;
+  }
+  .angle-shot {
+    scroll-margin-top: 13rem;
+  }
+  .guide-pair.mistakes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.45rem;
+  }
+}
+@media print {
+  .angle-choice > a {
+    display: none;
+  }
+  .angle-shot {
+    break-inside: avoid;
   }
 }

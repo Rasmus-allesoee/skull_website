@@ -3,7 +3,10 @@ import { loadMeasurementReference } from "./lib/measurements";
 import { loadPreparationMedia } from "./lib/preparation";
 import { readFile } from "node:fs/promises";
 import sharp from "sharp";
-import { photoExamples } from "../src/domain/submissions/photoViews";
+import {
+  photoExamples,
+  qualityExamples,
+} from "../src/domain/submissions/photoViews";
 import { fromRepositoryRoot } from "./lib/paths";
 import { loadHomeMedia } from "./lib/home-media";
 
@@ -14,10 +17,10 @@ try {
   console.log(
     `Preparation media: ${preparation.length} validated derivatives.`,
   );
-  const examples = Object.values(photoExamples).flatMap((pair) => [
-    pair.good,
-    pair.retake,
-  ]);
+  const examples = [
+    ...Object.values(photoExamples),
+    ...Object.values(qualityExamples),
+  ];
   let exampleBytes = 0;
   for (const src of examples) {
     const file = await readFile(fromRepositoryRoot("public", src.slice(1)));

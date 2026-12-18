@@ -16,6 +16,8 @@
 
 **Gate 7 feedback (2026-12-18, committed locally):** Privacy follows the terms layout with section shortcuts. The maintained plan records future animal groups while current intake stays limited to mammals and birds.
 
+**Photo guide feedback (2026-12-18, committed locally):** Six individual angles and separate quality topics with 22 teaching images and the published SPEC-0003 frontal stack. The colour and subject-size checks now link directly to the applicable fixes. Guide and registry tests passed (136), and media validation verified all 22 examples.
+
 **Next action:** Owner review of the pages and generated examples, including contributor terms and the privacy notice. Confirm the proposed legal grounds, processing arrangements and international transfers, ideally with a qualified adviser, before Gate 8. Keep sending owner-only. When launch is approved, update the public availability message alongside intake configuration. No push, merge or deployment has been requested.
 
 **Deferred follow-ups.** The specimen gallery shows the full 3,200 px master, so mobile LCP is above 5 s (before and after Gate 6); showing a fixed variant until the visitor zooms would fix it. Also the 20 Dependabot alerts from Gate 5's own dependencies, which the owner deferred until Gate 5 was done (section 0.63); during the Home redesign, how the field shows all curator specimens, since its three arrangements of ten cover only 30 (`src/data/home.ts`). Still open: real-phone timing of the photo checker (plan limit 15 s a photo) and real-phone GPU evidence for the 3D viewer (3D plan section 17.13). The documentation restructure stays queued until every submission gate is done.

@@ -4,7 +4,11 @@ import Link from "next/link";
 import { createPageMetadata } from "@/config/metadata";
 import { getCollection } from "@/data/collection";
 import { canonicalViews, type CanonicalView } from "@/domain/content/types";
-import { photoExamples, viewCopy } from "@/domain/submissions/photoViews";
+import {
+  photoExamples,
+  qualityExamples,
+  viewCopy,
+} from "@/domain/submissions/photoViews";
 import { photoRules } from "@/domain/submissions/rules/photos";
 import { parseRulesConfig } from "@/domain/submissions/config";
 import rules from "../../../../content/submissions/rules-config.json";
@@ -15,125 +19,28 @@ export const metadata = createPageMetadata({
   path: "/contribute/photo-guide",
   title: "Photo guide",
   description:
-    "Compare six skull photographs with common mistakes and check focus, exposure, backgrounds and file requirements.",
+    "Set up six skull views and learn how to control depth of field, framing, light, perspective, colour and backgrounds.",
 });
 const { photos } = parseRulesConfig(rules);
-const { quality } = photos;
-const shots: Record<
-  CanonicalView,
-  {
-    label: string;
-    hint: string;
-    anchor?: string;
-    rule: string;
-    good: string;
-    bad: string;
-    tip: string;
-    test: string;
-  }
-> = {
-  lateral: {
-    label: "Side",
-    hint: "Focus · Required",
-    anchor: "focus",
-    rule: "IMG-SHARP",
-    good: "Crisp teeth and sutures",
-    bad: "Soft edges obscure the teeth",
-    tip: "Keep the jaw in its resting position if present. Tap the bone to focus, brace the phone and use a timer. Zoom in afterwards to inspect the teeth. With a fixed camera, optional focus stacking can bring near and far edges into focus.",
-    test:
-      "The blur score exceeds " +
-      quality.max_blur +
-      ". Keep portrait mode and background blur off.",
-  },
-  frontal: {
-    label: "Front",
-    hint: "Exposure",
-    anchor: "light",
-    rule: "IMG-EXPOSURE",
-    good: "Texture on pale bone",
-    bad: "Flash washes out detail",
-    tip: "Centre the nose between the eye sockets. Use soft window light and a white card to lift shadows. Turn off flash and lower exposure until you see texture. If even the brightest bone looks grey, add light. For orange or blue bone, check colour under the underside view.",
-    test:
-      "More than " +
-      quality.max_clipped_share * 100 +
-      "% of the skull clips to a bright extreme, or the highlight level falls below " +
-      quality.min_highlight_level +
-      " out of 255.",
-  },
-  oblique: {
-    label: "Three-quarter",
-    hint: "Framing",
-    anchor: "framing",
-    rule: "IMG-FRAMING",
-    good: "Margin around every edge",
-    bad: "Snout and braincase cut off",
-    tip: "Turn the skull partway towards you. Show both the front and one cheek. Check the far canine, bill tip and back of the skull before taking the shot. Leave a strip of background all the way around.",
-    test:
-      "The estimated subject touches more than " +
-      quality.max_edge_contact * 100 +
-      "% of the frame border. Paper edges or a stand can trigger this too.",
-  },
-  dorsal: {
-    label: "Top",
-    hint: "Distance & zoom",
-    anchor: "distance-and-zoom",
-    rule: "IMG-SUBJECT-RES",
-    good: "Skull fills most of the frame",
-    bad: "Too few pixels on the skull",
-    tip: "Point the lens straight down and line up the midline with your camera grid. Start about 50 cm away or farther. Use moderate optical zoom to fill the frame. A wide lens very close to the snout exaggerates its size.",
-    test:
-      "The skull itself spans fewer than " +
-      photos.min_subject_long_edge_px.toLocaleString("en") +
-      " pixels along its longest side. Cropping cannot restore missing detail.",
-  },
-  ventral: {
-    label: "Underside",
-    hint: "Colour balance",
-    rule: "IMG-CAST",
-    good: "Natural ivory and staining",
-    bad: "Warm light turns bone orange",
-    tip: "Turn the skull over and remove the lower jaw only if it separates freely. Keep the palate parallel to the camera. Use daylight alone or match your white balance to the light source. Leave natural staining visible.",
-    test:
-      "The colour differs from the reference by more than " +
-      quality.max_cast_distance +
-      " units in the Lab colour plane. Check the lighting before correcting anything.",
-  },
-  "mandible-dorsal": {
-    label: "Lower jaw",
-    hint: "Background",
-    anchor: "background",
-    rule: "IMG-CUTOUT",
-    good: "One clear outline on matte paper",
-    bad: "Reflections and clutter",
-    tip: "Rest the detached jaw with teeth facing up. Use a single matte sheet that contrasts with the bone. Keep rulers, hands, labels and stands outside the shot. Skip this view if the jaw is fixed or missing.",
-    test: "The preview may keep a reflection or a support. Check the outline around the teeth. If a retake is impossible, the curator reviews the cut-out.",
-  },
-};
-
 function Example({
-  view,
-  retake = false,
+  file,
   issue,
   caption,
 }: {
-  view: CanonicalView;
-  retake?: boolean;
+  file: string;
   issue?: string;
   caption: string;
 }) {
-  const file = photoExamples[view][retake ? "retake" : "good"];
   return (
-    <figure className={retake || issue ? "retake" : "keep"}>
+    <figure className={issue ? "retake" : "keep"}>
       <a
         href={file}
         target="_blank"
-        aria-label={
-          "Enlarge " + shots[view].label + " · " + caption + " (new tab)"
-        }
+        aria-label={"Enlarge " + caption + " (new tab)"}
       >
         <Image
           src={file}
-          alt={viewCopy[view].label + " · " + caption}
+          alt={issue ? issue + " · " + caption : caption}
           width={762}
           height={508}
           sizes="(max-width: 46rem) 46vw, 37vw"
@@ -141,7 +48,7 @@ function Example({
         <ExhibitIcon name="fullscreen" />
       </a>
       <figcaption>
-        <strong>{issue ?? (retake ? "✕ Retake" : "✓ Keep")}</strong>
+        <strong>{issue ?? "✓ Keep"}</strong>
         {caption}
       </figcaption>
     </figure>
@@ -179,37 +86,351 @@ function Silhouette({ view }: { view: CanonicalView }) {
     </svg>
   );
 }
+
+const angleNames: Record<CanonicalView, string> = {
+  lateral: "Side",
+  oblique: "Oblique",
+  frontal: "Front",
+  dorsal: "Top",
+  ventral: "Underside",
+  "mandible-dorsal": "Lower jaw",
+};
+
+function Views() {
+  return (
+    <>
+      <p>
+        Start with the side view. Add any of the other five angles you can
+        photograph.
+      </p>
+      <div className="angle-picker">
+        {canonicalViews.map((view) => (
+          <div key={view} className="angle-choice">
+            <a href={"#" + view} aria-controls={view}>
+              <Silhouette view={view} />
+              {angleNames[view]}
+            </a>
+            <div id={view} className="angle-shot" tabIndex={-1}>
+              <Image
+                src={photoExamples[view]}
+                alt={"Cat skull · " + viewCopy[view].label}
+                width={762}
+                height={508}
+                sizes="(max-width: 46rem) 92vw, 39vw"
+              />
+              <div>
+                <span>
+                  {view === "lateral" ? "Required" : "Optional"} ·{" "}
+                  {["lateral", "oblique", "frontal"].includes(view)
+                    ? "Eye level"
+                    : "Overhead"}
+                </span>
+                <h3>{viewCopy[view].label}</h3>
+                <p>{viewCopy[view].instruction}</p>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="view-checks">
+        <Check id="IMG-LATERAL">
+          Include a true side profile and mark which way the snout points.
+        </Check>
+        <Check id="IMG-DUP-SELF">
+          Use each photo once. Leave the slot empty if you lack that angle.
+        </Check>
+      </div>
+    </>
+  );
+}
+
+type Mistake = [key: keyof typeof qualityExamples, label: string, fix: string];
+
+function Mistakes({ items }: { items: Mistake[] }) {
+  return (
+    <div className="guide-pair mistakes">
+      {items.map(([key, label, fix]) => (
+        <Example
+          key={key}
+          file={qualityExamples[key]}
+          issue={label}
+          caption={fix}
+        />
+      ))}
+    </div>
+  );
+}
+
+function FrontalPair({
+  example,
+  instruction,
+  good,
+  bad,
+}: {
+  example: string;
+  instruction: string;
+  good: string;
+  bad: string;
+}) {
+  const original = getCollection().media.find(
+    (asset) => asset.specimenId === "SPEC-0003" && asset.view === "frontal",
+  )!.publicPath;
+  return (
+    <PhotoPair
+      original={original}
+      example={example}
+      instruction={instruction}
+      good={good}
+      bad={bad}
+    >
+      <Example file={original} caption={good} />
+      <Example file={example} issue="✕ Retake" caption={bad} />
+    </PhotoPair>
+  );
+}
+
 export default function PhotoGuide() {
-  const topics: Topic[] = canonicalViews.map((view) => {
-    const shot = shots[view];
-    return {
-      id: view,
-      aliases: shot.anchor ? [shot.anchor] : [],
-      icon: <Silhouette view={view} />,
-      label: shot.label,
-      hint: shot.hint,
-      title: viewCopy[view].label,
+  const topics: Topic[] = [
+    {
+      id: "views",
+      label: "Views",
+      hint: "Six angles",
+      title: "Set up the view",
+      icon: <ExhibitIcon name="specimen" />,
+      content: <Views />,
+    },
+    {
+      id: "focus",
+      label: "Focus",
+      hint: "Depth of field",
+      title: "Check the teeth and the cheeks",
+      icon: <ExhibitIcon name="coordinates" />,
       content: (
         <>
-          <PhotoPair
-            view={view}
-            instruction={viewCopy[view].instruction}
-            good={shot.good}
-            bad={shot.bad}
-          >
-            <Example view={view} caption={shot.good} />
-            <Example view={view} retake caption={shot.bad} />
-          </PhotoPair>
-          <p>{shot.tip}</p>
-          <Check id={shot.rule}>
-            {shot.test}{" "}
-            {view === "frontal" && <a href="#ventral">Colour cast →</a>}
+          <FrontalPair
+            example={qualityExamples.shallow}
+            instruction="From the front, the teeth can be sharp while the cheek arches fall outside the depth of field."
+            good="Curator’s focus stack · sharp from front to back"
+            bad="Simulated single frame · only the front teeth and nose are sharp"
+          />
+          <Check id="IMG-SHARP">
+            Zoom in on the nearest tooth, then the far edge of the socket. If
+            only one is sharp, back up a little, turn off portrait mode and
+            focus partway between them.
+          </Check>
+          <p className="field-tip">
+            <strong>Focus stacking</strong> · For frontal views the curator
+            combines 30 or more exposures. Fix the camera in place, take a
+            series focused progressively farther back, then merge the sharp
+            areas in stacking software. One shot often covers the top, underside
+            or detached jaw.
+          </p>
+        </>
+      ),
+    },
+    {
+      id: "framing",
+      label: "Framing",
+      hint: "Size & edges",
+      title: "Leave a clear margin",
+      icon: <ExhibitIcon name="fullscreen" />,
+      content: (
+        <>
+          <p>
+            Fill most of the picture. Follow the outline all the way around
+            before you take the shot.
+          </p>
+          <Mistakes
+            items={[
+              [
+                "small",
+                "Too far away",
+                "Use optical zoom so the teeth stay detailed.",
+              ],
+              [
+                "tight",
+                "Too tight",
+                "Zoom out until there’s space on every side.",
+              ],
+              [
+                "offset",
+                "Off-centre",
+                "Move the skull to the middle of the grid.",
+              ],
+              [
+                "cropped",
+                "Cut off",
+                "Include the back of the skull and every tooth or bill tip.",
+              ],
+            ]}
+          />
+          <div className="view-checks">
+            <Check id="IMG-FRAMING">
+              Check for bone touching the border. A stand or the edge of a sheet
+              can also trigger a warning.
+            </Check>
+            <Check id="IMG-SUBJECT-RES">
+              Aim for at least{" "}
+              {photos.min_subject_long_edge_px.toLocaleString("en")} pixels
+              along the skull itself.{" "}
+              <a href="#distance-and-zoom">Choose your distance →</a>
+            </Check>
+          </div>
+        </>
+      ),
+    },
+    {
+      id: "light",
+      label: "Lighting",
+      hint: "Exposure & shadows",
+      title: "Keep texture in light and shade",
+      icon: <ExhibitIcon name="sun" />,
+      content: (
+        <>
+          <p>
+            Start beside a bright window out of direct sun. A sheer curtain
+            softens the light.
+          </p>
+          <Mistakes
+            items={[
+              [
+                "bright",
+                "Overexposed",
+                "Lower exposure until you can see texture on the forehead.",
+              ],
+              [
+                "dark",
+                "Underexposed",
+                "Move closer to the window or raise exposure.",
+              ],
+              [
+                "flash",
+                "Harsh flash",
+                "Turn off direct flash to remove shiny white patches.",
+              ],
+              [
+                "shadow",
+                "Deep shadows",
+                "Bounce light onto the dark side with a white card.",
+              ],
+              [
+                "contrast",
+                "Too much contrast",
+                "Reduce contrast until you can see detail inside the socket and on the cheek.",
+              ],
+            ]}
+          />
+          <Check id="IMG-EXPOSURE">
+            Inspect the palest bone and the deepest recesses. Retake if the bone
+            looks flat white or the whole skull looks grey.
           </Check>
         </>
       ),
-    };
-  });
-  topics.push(
+    },
+    {
+      id: "distance-and-zoom",
+      label: "Distance & zoom",
+      hint: "Perspective",
+      title: "Step back before zooming",
+      icon: <ExhibitIcon name="search" />,
+      content: (
+        <>
+          <FrontalPair
+            example={qualityExamples.wide}
+            instruction="Compare the width of the nose with the space between the cheeks."
+            good="From farther back · natural proportions"
+            bad="Simulated close wide-angle shot · enlarged muzzle and small sockets"
+          />
+          <p>
+            A phone’s wide lens lets you get very close. At that distance the
+            nose is much nearer the lens than the eye sockets, so it looks
+            disproportionately large. Zooming from the same spot keeps that
+            distortion.
+          </p>
+          <p className="field-tip">
+            <strong>Try 2×</strong> · Start about 50 cm away or farther. Use the
+            phone’s 2× optical lens if available to restore the framing. With a
+            single lens, shoot at full resolution and crop lightly.{" "}
+            <a href="#framing">Check framing →</a>
+          </p>
+        </>
+      ),
+    },
+    {
+      id: "colour",
+      label: "Colour balance",
+      hint: "Tint & saturation",
+      title: "Match the bone in daylight",
+      icon: <ExhibitIcon name="adjust" />,
+      content: (
+        <>
+          <p>
+            Compare the screen with the actual skull under one light source.
+            Keep natural yellowing and stains visible.
+          </p>
+          <Mistakes
+            items={[
+              [
+                "saturated",
+                "Oversaturated",
+                "Turn off vivid mode if the bone looks bright orange.",
+              ],
+              [
+                "muted",
+                "Undersaturated",
+                "Reset saturation if warm tones have turned grey.",
+              ],
+              [
+                "blue",
+                "Blue cast",
+                "Warm the white balance or choose the shade setting.",
+              ],
+              [
+                "red",
+                "Red cast",
+                "Switch off warm lamps and reset white balance in daylight.",
+              ],
+            ]}
+          />
+          <Check id="IMG-CAST">
+            Take a test shot with a neutral grey card beside the skull. Use it
+            to set white balance, then remove the card.
+          </Check>
+        </>
+      ),
+    },
+    {
+      id: "background",
+      label: "Background",
+      hint: "Clutter & reflections",
+      title: "Give the jaw a clear outline",
+      icon: <ExhibitIcon name="overlay" />,
+      content: (
+        <>
+          <div className="guide-pair">
+            <Example
+              file={photoExamples["mandible-dorsal"]}
+              caption="Matte paper with a clear outline"
+            />
+            <Example
+              file={qualityExamples.clutter}
+              issue="✕ Retake"
+              caption="Tools and reflected bone compete with the jaw"
+            />
+          </div>
+          <p>
+            Use a single sheet of plain matte paper that contrasts with the
+            bone. Move rulers, labels and tools out of the picture. Hide any
+            support completely behind the specimen.
+          </p>
+          <Check id="IMG-CUTOUT">
+            Inspect the cut-out preview around the teeth and both ends of the
+            jaw. If a reflection or support remains, change the surface and try
+            again.
+          </Check>
+        </>
+      ),
+    },
     {
       id: "files",
       icon: <ExhibitIcon name="record" />,
@@ -219,9 +440,12 @@ export default function PhotoGuide() {
       content: (
         <>
           <div className="guide-pair">
-            <Example view="lateral" caption="Side.jpg · 3,200 × 2,133 px" />
             <Example
-              view="lateral"
+              file={photoExamples.lateral}
+              caption="Side.jpg · 3,200 × 2,133 px"
+            />
+            <Example
+              file={photoExamples.lateral}
               issue="✕ Replace"
               caption="Side.heic · 800 × 533 px"
             />
@@ -242,38 +466,6 @@ export default function PhotoGuide() {
       ),
     },
     {
-      id: "views",
-      icon: <ExhibitIcon name="specimen" />,
-      label: "View order",
-      hint: "Missing or repeated",
-      title: "One angle per slot",
-      content: (
-        <>
-          <div className="guide-pair">
-            <Example view="lateral" caption="Side slot · true profile" />
-            <Example
-              view="oblique"
-              caption="Oblique slot · turned towards you"
-            />
-          </div>
-          <div className="slot-example">
-            <strong>✕ Repeated view</strong>
-            <span>Side · Side.jpg</span>
-            <span>Oblique · Side.jpg</span>
-          </div>
-          <Check id="IMG-LATERAL">
-            Every record needs a side view. A three-quarter photo alone leaves
-            the profile incomplete. Choose the snout direction as it appears in
-            the photo.
-          </Check>
-          <Check id="IMG-DUP-SELF">
-            Putting the side photo in both slots blocks submission. Leave
-            optional angles empty until you have a separate shot.
-          </Check>
-        </>
-      ),
-    },
-    {
       id: "own-photos",
       icon: <ExhibitIcon name="owner" />,
       label: "Originals",
@@ -282,9 +474,12 @@ export default function PhotoGuide() {
       content: (
         <>
           <div className="guide-pair">
-            <Example view="dorsal" caption="Your original, with permission" />
             <Example
-              view="dorsal"
+              file={photoExamples.dorsal}
+              caption="Your original, with permission"
+            />
+            <Example
+              file={photoExamples.dorsal}
               issue="✕ Duplicate"
               caption="Same image already published"
             />
@@ -302,16 +497,17 @@ export default function PhotoGuide() {
         </>
       ),
     },
-  );
+  ];
   return (
     <Guide path="/contribute/photo-guide" title="Photo guide">
       <p className="guide-lead">
-        Start with the side view. The other five are optional. Select an angle
-        or a check to see what to change.
+        Choose a view to set up your camera, or select a photo problem to see
+        how to fix it.
       </p>
       <GuideIndex topics={topics} />
       <p className="guide-caption">
-        AI-generated teaching examples based on{" "}
+        The focus and distance comparisons use the curator’s frontal photograph.
+        Other images are AI-generated illustrations based on{" "}
         <Link href="/species/domestic-cat/specimens/SPEC-0003">SPEC-0003</Link>.
         Use the original record for anatomy. File sizes and matches are
         illustrative. Fix blocking issues, review warnings and use tips as
