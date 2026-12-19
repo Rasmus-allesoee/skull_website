@@ -4,7 +4,7 @@
     {
       "asset_id": "species-catalog-thumbnail",
       "public_path": "/media/home/species-catalog-thumbnail.webp",
-      "alt": "Layered collage of published animal skulls shown from multiple angles.",
+      "alt": "Species catalog showing searchable filters and cards with published skull photographs.",
       "credit": "Rasmus",
       "rights": "all_rights_reserved"
     },
@@ -18,7 +18,7 @@
     {
       "asset_id": "measurements-thumbnail",
       "public_path": "/media/home/measurements-thumbnail.webp",
-      "alt": "Illustrated dorsal and ventral skull measurement reference with numbered landmarks.",
+      "alt": "Side-by-side mammal and bird skull diagrams with numbered measurement landmarks.",
       "credit": "Rasmus",
       "rights": "all_rights_reserved"
     },
@@ -41,6 +41,13 @@
       "public_path": "/media/home/3d-models-thumbnail.webp",
       "alt": "Rendered European hare skull with an orbit arrow and a magnified view of the openings in the bone.",
       "credit": "Rasmus",
+      "rights": "all_rights_reserved"
+    },
+    {
+      "asset_id": "contribute-thumbnail",
+      "public_path": "/media/home/contribute-thumbnail.webp",
+      "alt": "Generated illustration showing how to photograph and document a skull and submit it for review.",
+      "credit": "Generated with OpenAI ImageGen",
       "rights": "all_rights_reserved"
     }
   ]

@@ -2,23 +2,47 @@
 
 **Snapshot date:** 2026-12-19
 
-**Next action:** Review the completed [Gate 9](plans/specimen-submission-system.md#gate-9--corrections-and-re-identification) branch. On owner approval, merge after CI and sync the private publisher with `pnpm submissions:sync-intake --target production`. The documentation restructure remains queued until rollout.
+**Next action:** Complete [Gate 9](plans/specimen-submission-system.md#gate-9--corrections-and-re-identification) rollout by syncing the private publisher with `pnpm submissions:sync-intake --target production` after merge and verifying the live correction form. The documentation restructure follows rollout.
 
-**Current phase:** Gates 0–9 complete locally. [v1.3.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.3.0) is live with Gate 8 public sending. Gate 9 has not been deployed.
+**Current phase:** [v1.3.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.3.0) is live with public sending. The owner approved Gate 9 integration and production publisher sync.
 
-**Branches:** `codex/gate9-corrections` from `main` at `355c7ef` (#64).
+**Branches:** Home merged in #65 at `890e9fb`. The Gate 9 branch `codex/gate9-corrections` incorporates that merge.
 
 **Deferred follow-ups:**
 
 - Load a fixed gallery variant until zoom to address mobile LCP above 5 s. Triage 32 dependency alerts separately (section 0.63 originally recorded 20). Public input reaches Zod 4.6.7 and decoded images, with fixed model sources on Linux. Windows shell and untrusted model-loading advisories are outside this upload path.
 - Measure the photo checker on a real phone (15 s per photo) and collect real-phone GPU evidence for the 3D viewer (3D plan section 17.13).
-- Address the 30-specimen field limit during the Home redesign. Keep the documentation restructure queued until all submission gates are complete.
+- Keep the documentation restructure queued until all submission gates are complete.
 
 ## 0.91 Submission reliability review (2026-12-19, committed)
 
 Retry a missing receipt once with the same submission token and refuse a different payload for an already stored revision. Check photo metadata concurrently, batch status reads and queue approved publications so a burst of approvals does not replace waiting work. The production sync dry run changes only the private publisher workflow.
 
-All 340 focused tests passed. Chromium recovered a deliberately lost correction receipt under the same submission ID. The hosted submission journey covered upload, revision and withdrawal.
+The full local check passed with 590 tests and five invalid fixtures. All 14 submission browser journeys passed. Chromium recovered a deliberately lost correction receipt under the same submission ID. The hosted submission journey covered upload, revision and withdrawal.
+
+## 0.90 Home rotation smoothness (2026-12-19, committed)
+
+Rendered both halves of each scan's 120° sweep at half-degree intervals. Home draws on every animation frame and eases only near the endpoints. The opposite sheet loads on the return trip. Focused rotation uses the existing 72-view sheet.
+
+All seven canvases drew on 181 of 181 Chromium animation frames over three seconds, up from 91 of 182. Checked each adjacent pair of rendered poses for movement. Both builds, media validation, changed-file ESLint, 44 focused unit tests and all 13 Home Chromium journeys passed. Physical phone performance remains unmeasured.
+
+PR #65 exposed stale Home link labels in the Compare and model catalog journeys. Both now exercise the redesigned directory, including the 3D preview on hover. Both passed against the reference build (committed).
+
+## 0.89 Home field and directory feedback (2026-12-19, committed)
+
+Re-rendered all seven model previews as transparent 72-frame sheets. Resting scans sweep through 120° at about the original turn speed. Selecting a scan opens the full turntable for pointer, horizontal swipe and keyboard controls. The Species preview uses the catalog itself. Measurements pairs the published mammal and bird diagrams. Contribute shows the photograph, document and submit-for-review steps. The 3D models entry uses the catalog cube icon.
+
+Media validation, changed-file ESLint, 44 focused unit tests and the 122-page reference build passed. Twelve Home Chromium tests passed on the first run. The accessibility test passed on its own after an initial timeout. Verified automatic scan motion, mouse rotation and an emulated 390 px touchscreen swipe in Chromium. Checked the three new directory previews at desktop size.
+
+## 0.88 Home redesign (2026-12-18, committed)
+
+Replaced the sidebar and ten fixed slots with an edge-to-edge scene, 16 desktop and nine narrow positions, pause, shuffle and in-place inspection. The cycle reaches every curated subject without the previous 30-record ceiling. Keep the two independent scans separate from physical records. Load 3D opens a transparent same-origin document on demand. The directory includes Contribute. Source selection updates eight totals and the associated links.
+
+`pnpm check` passed (591 tests and five invalid fixtures). Four optional frontal views remain absent. The 122-page reference build passed all 13 Home Chromium journeys, including axe, source changes, reduced motion, keyboard, simulated touch, failed images and static links without JavaScript. The 123-page full build passed. Confirmed all seven inspection documents return 200 with SAMEORIGIN and noindex, stay out of the sitemap and keep mesh URLs out of the initial Home HTML. Checked the full red fox scan loading, drag rotation and Escape in Chromium. Reviewed desktop, focus, 390 px and 320 px layouts. Physical phone GPU performance remains unmeasured.
+
+## 0.87 Home scan previews (2026-12-18, committed)
+
+On `agent/home-specimen-field` from #64, captured seven transparent stills and 280 half-degree frames from verified local packages. Existing declaration values matched the originals after excluding the optional field. Content compilation and 29 model tests passed. No model or photograph was uploaded. Gate 9 remains separate on `codex/gate9-corrections`.
 
 ## 0.86 Gate 9 corrections and re-identification (2026-12-18, committed)
 

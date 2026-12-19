@@ -80,7 +80,7 @@ declare global {
     /** Local draft-preview capture hook driven by `pnpm models:turntable`. */
     __skullTurntable?: {
       spec: typeof turntableSpec;
-      capture: (index: number) => string;
+      capture: (index: number, field?: boolean) => string;
     };
   }
 }
@@ -109,6 +109,7 @@ function sampleSurface(root: Object3D, limit: number) {
 }
 
 export interface ModelRuntimeProps {
+  transparent?: boolean;
   model: ModelRecord;
   settings: ViewerSettings;
   navigationMode: NavigationMode;
@@ -546,7 +547,7 @@ function Scene(props: ModelRuntimeProps) {
     const spec = turntableSpec;
     const api = {
       spec,
-      capture(index: number) {
+      capture(index: number, field = false) {
         const baseQuaternion = group.quaternion.clone();
         const basePosition = group.position.clone();
         const background = scene.background;
@@ -587,9 +588,13 @@ function Scene(props: ModelRuntimeProps) {
             );
           camera.lookAt(...fit.target);
           camera.updateMatrixWorld();
-          scene.background = new Color(spec.background);
+          scene.background = field ? null : new Color(spec.background);
           gl.setPixelRatio(1);
-          gl.setSize(spec.renderWidth, spec.renderHeight, false);
+          gl.setSize(
+            field ? 1000 : spec.renderWidth,
+            field ? 580 : spec.renderHeight,
+            false,
+          );
           gl.render(scene, camera);
           // Read before the browser composites; no preserved buffer needed.
           return gl.domElement.toDataURL("image/png");
@@ -724,7 +729,7 @@ function Scene(props: ModelRuntimeProps) {
     applyProps(gl, { toneMappingExposure: settings.exposure });
     applyProps(scene, {
       environmentIntensity: settings.environmentIntensity,
-      background: new Color(settings.background),
+      background: props.transparent ? null : new Color(settings.background),
     });
     invalidate();
   }, [
@@ -732,6 +737,7 @@ function Scene(props: ModelRuntimeProps) {
     scene,
     settings.exposure,
     settings.environmentIntensity,
+    props.transparent,
     settings.background,
     invalidate,
   ]);

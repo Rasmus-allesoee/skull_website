@@ -59,10 +59,12 @@ export function ModelViewer({
   model,
   maintenance = false,
   embedded = false,
+  field = false,
 }: {
   model: ModelRecord;
   maintenance?: boolean;
   embedded?: boolean;
+  field?: boolean;
 }) {
   const hydrated = useSyncExternalStore(
     subscribeToHydration,
@@ -164,11 +166,11 @@ export function ModelViewer({
     return () => window.removeEventListener("message", receive);
   }, [embedded]);
   useEffect(() => {
-    if (ready && document.activeElement === document.body)
+    if (!field && ready && document.activeElement === document.body)
       root.current
         ?.querySelector<HTMLElement>(".model-stage")
         ?.focus({ preventScroll: true });
-  }, [ready]);
+  }, [field, ready]);
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -299,6 +301,8 @@ export function ModelViewer({
     }
   }
   function keyboard(e: KeyboardEvent<HTMLDivElement>) {
+    if (field && e.key === "Escape")
+      window.parent.postMessage("field-close", location.origin);
     if (
       e.target instanceof HTMLInputElement ||
       e.target instanceof HTMLSelectElement ||
@@ -393,6 +397,7 @@ export function ModelViewer({
         {Runtime && !error ? (
           <RenderBoundary onFailure={onFailure}>
             <Runtime
+              transparent={field}
               key={model.revision}
               model={model}
               navigationMode={navigationMode}
@@ -422,6 +427,18 @@ export function ModelViewer({
         ) : null}
         {!ready && (
           <div className="model-status" role="status">
+            {field && model.field && (
+              <Image
+                className="field-loading-still"
+                src={
+                  model.field.still + "?v=" + model.field.stillHash.slice(0, 12)
+                }
+                alt=""
+                width={1000}
+                height={580}
+                unoptimized
+              />
+            )}
             {phase === "idle" ? (
               <button
                 ref={loadButton}

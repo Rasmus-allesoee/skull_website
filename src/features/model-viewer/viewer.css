@@ -805,3 +805,32 @@ body:has(.model-embed-document) {
   align-items: center;
   gap: 0.5rem 1rem;
 }
+
+html:has(.field-document),
+body:has(.field-document),
+.field-document .model-workspace,
+.field-document .model-stage {
+  background: transparent;
+  min-width: 0;
+}
+.field-document .model-workspace {
+  grid-template-rows: 100%;
+}
+.field-document .model-toolbar,
+.field-document .model-poster {
+  display: none;
+}
+
+.field-document .model-status {
+  background: transparent;
+  isolation: isolate;
+}
+.field-loading-still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0.5;
+  z-index: -1;
+}

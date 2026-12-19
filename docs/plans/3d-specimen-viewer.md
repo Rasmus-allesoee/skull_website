@@ -593,7 +593,7 @@ The three additional packages preserve their 8K JPEG pixels and all 1,500,000, 1
 
 The owner’s fourth 3D review asks for a Home card that communicates inspection, an unmistakable hare render, working roughness on the marten, and first-click gallery activation. It prioritizes a predictable full-skull orbit and keeps surface-centred navigation for details.
 
-- **Discovery.** The Home card uses the destination grid, brass overline and arrow action. Its 1200 × 720 WebP combines a rotated render and a detail render of SPEC-0007 with concise rotation and zoom cues. The catalog, gallery, and viewer posters are now frame 0 of each turntable (section 17.8); the earlier dorsal-oblique hare poster was replaced by the shared lateral-oblique view. Serve these small model posters directly so a replacement can revalidate at the stable path.
+- **Discovery.** The Home directory uses an icon, a single title and an arrow action. Its 1200 × 720 WebP combines a rotated render and a detail render of SPEC-0007 with concise rotation and zoom cues. The catalog, gallery, and viewer posters are now frame 0 of each turntable (section 17.8); the earlier dorsal-oblique hare poster was replaced by the shared lateral-oblique view. Serve these small model posters directly so a replacement can revalidate at the stable path.
 - **Navigation.** The default camera orbits the model centre. It keeps the vertical direction stable through repeated drags and keeps the model centred around its own projected position even after a pan. Auto Depth retains exact surface picks, background fallback, and pointer-anchored zoom. The toolbar toggle switches modes in place. Wheel, pinch, and keyboard zoom remain available. Camera settings holds the two single-tap zoom controls.
 - **Gallery.** The original disabled thumbnail was visible before its event handlers were ready. A native `#specimen-3d` link records the click during that interval. After hydration the gallery creates the same isolated document, which starts loading inside the selected frame. Photo selection removes the fragment and frame.
 - **Materials.** The marten’s `KHR_materials_specular` factor of zero removed its dielectric highlights. For a nonmetallic photographic display material with completely disabled, unmapped specular intensity, restore the standard highlight on the renderer’s material clone. Roughness then controls its spread. Original Texture still uses the source pixels without viewer lighting. The source and delivery files retain their checked hashes.
@@ -677,6 +677,10 @@ Both scans use the red fox controls from ADR 0015. The closed pose preserves eac
 
 Wide view moves the facts below the gallery without replacing the embedded viewer. The existing stage-width breakpoint selects the right drawer automatically. Compact settings use aligned label and control rows and matching type sizes. The turntable keeps the same dark backdrop on hover. The lateral thumbnail and previous/next controls replace the separate Photographs action.
 
+## Home field follow-up (2026-12-18)
+
+Serve a transparent still and full-turn sheet of mesh renders in the field. Resting scans use two additional sheets sampled every half degree for steady travel through 120° with gentle reversals. Focused scans use the full-turn sheet for mouse, swipe and keyboard rotation. The local capture mode verifies the packaged assets, including those already published. Use the paired `--field` commands in README. Eligible independent models keep their own identity. The dedicated Load 3D action mounts one transparent inspection document and exposes orbit and zoom. Advanced controls remain on the full viewer. Preserve ordinary gallery and catalog turntables.
+
 ## 18. Living-plan update procedure and change log
 
 During implementation, update this file in the same coherent change as any deviation. Do not leave abandoned instructions in the active sections and rely on chat history to correct them.
@@ -689,6 +693,7 @@ During implementation, update this file in the same coherent change as any devia
 
 | Date | Change | Evidence / state |
 | --- | --- | --- |
+| 2026-12-18 | Added transparent Home previews and on-demand inspection | Seven scan previews, local fox rotation checked. ADRs 0012 and 0014. Same geometry and hosting. |
 | 2026-12-11 | Published the articulated domestic cat and harbour seal scans | Section 17.14, ADR 0015 |
 | 2026-11-30 | Published all five models to the free Cloudflare host, added the one-step `models:publish` command, and recorded the foundation review | Owner authorization, section 17.13, ADR 0011 amendment |
 | 2026-11-30 | Gave `/3d` the Species search field, shared filter panel and sort controls, and removed the Specimen record select | Owner feedback 7, section 17.12, ADR 0013 amendment |

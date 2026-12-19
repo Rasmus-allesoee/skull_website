@@ -20,20 +20,22 @@
     "vertexColors": false,
     "animations": 0,
     "textures": [
-      {
-        "width": 8192,
-        "height": 8192,
-        "format": "jpeg"
-      },
-      {
-        "width": 8192,
-        "height": 8192,
-        "format": "jpeg"
-      }
+      { "width": 8192, "height": 8192, "format": "jpeg" },
+      { "width": 8192, "height": 8192, "format": "jpeg" }
     ],
     "captureImageCount": null
   },
   "poster": "/media/models/SPEC-0015.webp",
+  "field": {
+    "still": "/media/models/SPEC-0015-field.webp",
+    "motion": "/media/models/SPEC-0015-arc.webp",
+    "stillHash": "c3270a2b452c43146320f84f5f81a38bda78c054778ae1735959d28042d12ac6",
+    "motionHash": "0c71b15af112e17682e08d0f93abe03f4a9ac2151d8486e7520a28aedfa2ae02",
+    "sweeps": [
+      "b9e25805daec41bd9487932b231d2d306b676c7b13281457e62606baf468f0dd",
+      "d06c8eebca7eee4d75f0e291d8d4c06e18ba7cdb177c09b55f6da4d7172984a0"
+    ]
+  },
   "turntable": {
     "path": "/media/models/SPEC-0015-turntable.webp",
     "frames": 36,

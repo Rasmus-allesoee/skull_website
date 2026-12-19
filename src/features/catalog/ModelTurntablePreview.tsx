@@ -87,9 +87,11 @@ function prefersSavingData() {
 export function ModelTurntablePreview({
   poster,
   turntable,
+  label,
 }: {
   poster: string;
-  turntable: TurntableMedia | null;
+  turntable: Omit<TurntableMedia, "bytes"> | null;
+  label?: string;
 }) {
   const root = useRef<HTMLSpanElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -101,7 +103,7 @@ export function ModelTurntablePreview({
     // Non-null bindings for the hoisted helpers below.
     const element: HTMLSpanElement = host;
     const surface: HTMLCanvasElement = view;
-    const link = element.closest("a");
+    const keyboardTarget = label ? element : element.closest("a");
     const sheet = turntable;
     let source: CanvasImageSource | null = null;
     let decoding: Promise<CanvasImageSource | null> | null = null;
@@ -314,8 +316,8 @@ export function ModelTurntablePreview({
     element.addEventListener("pointerup", onPointerEnd);
     element.addEventListener("pointercancel", onPointerEnd);
     element.addEventListener("click", onClick, true);
-    link?.addEventListener("keydown", onKeyDown);
-    link?.addEventListener("blur", onBlur);
+    keyboardTarget?.addEventListener("keydown", onKeyDown);
+    keyboardTarget?.addEventListener("blur", onBlur);
     setPhase("idle");
     return () => {
       disposed = true;
@@ -329,15 +331,18 @@ export function ModelTurntablePreview({
       element.removeEventListener("pointerup", onPointerEnd);
       element.removeEventListener("pointercancel", onPointerEnd);
       element.removeEventListener("click", onClick, true);
-      link?.removeEventListener("keydown", onKeyDown);
-      link?.removeEventListener("blur", onBlur);
+      keyboardTarget?.removeEventListener("keydown", onKeyDown);
+      keyboardTarget?.removeEventListener("blur", onBlur);
     };
-  }, [turntable]);
+  }, [turntable, label]);
 
   // A span, so the preview is valid inside a button as well as a link.
   return (
     <span
       ref={root}
+      tabIndex={label ? 0 : undefined}
+      role={label ? "group" : undefined}
+      aria-label={label}
       className="model-turntable"
       data-turntable={turntable ? "idle" : undefined}
       data-turntable-frame="poster"
