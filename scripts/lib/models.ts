@@ -12,7 +12,11 @@ import {
   type ModelRecord,
 } from "../../src/domain/models/model";
 import type { CompiledCollection } from "../../src/domain/content/types";
-import { fieldTurntable } from "../../src/domain/home/motion";
+import {
+  fieldTurntable,
+  fieldSweep,
+  sweepPath,
+} from "../../src/domain/home/motion";
 import { fromRepositoryRoot } from "./paths";
 
 export async function readModelDeclarations(): Promise<ModelDeclaration[]> {
@@ -145,6 +149,15 @@ export async function buildModels(
           fieldTurntable.frameWidth * fieldTurntable.columns,
           fieldTurntable.frameHeight * fieldTurntable.rows,
         ],
+        ...(declaration.field.sweeps ?? []).map(
+          (digest, side) =>
+            [
+              sweepPath(declaration.modelId, side),
+              digest,
+              fieldSweep.frameWidth * fieldSweep.columns,
+              fieldSweep.frameHeight * fieldSweep.rows,
+            ] as const,
+        ),
       ] as const) {
         const bytes = await readFile(
           fromRepositoryRoot("public", url.slice(1)),

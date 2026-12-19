@@ -679,7 +679,7 @@ Wide view moves the facts below the gallery without replacing the embedded viewe
 
 ## Home field follow-up (2026-12-18)
 
-Serve a transparent still and full-turn sheet of mesh renders in the field. Resting scans sweep through 120° at a calm pace. Focused scans use the same sheet for mouse, swipe and keyboard rotation. The local capture mode verifies the packaged assets, including those already published. Use the paired `--field` commands in README. Eligible independent models keep their own identity. The dedicated Load 3D action mounts one transparent inspection document and exposes orbit and zoom. Advanced controls remain on the full viewer. Preserve ordinary gallery and catalog turntables.
+Serve a transparent still and full-turn sheet of mesh renders in the field. Resting scans use two additional sheets sampled every half degree for steady travel through 120° with gentle reversals. Focused scans use the full-turn sheet for mouse, swipe and keyboard rotation. The local capture mode verifies the packaged assets, including those already published. Use the paired `--field` commands in README. Eligible independent models keep their own identity. The dedicated Load 3D action mounts one transparent inspection document and exposes orbit and zoom. Advanced controls remain on the full viewer. Preserve ordinary gallery and catalog turntables.
 
 ## 18. Living-plan update procedure and change log
 

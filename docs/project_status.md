@@ -2,7 +2,7 @@
 
 **Snapshot date:** 2026-12-19
 
-**Next action:** Review the wider Home scan rotation, focused turntable and revised directory previews on `agent/home-specimen-field`. The independent Gate 9 changes on `codex/gate9-corrections` still await owner review.
+**Next action:** Review the smoother Home rotation, focused turntable and revised directory previews on `agent/home-specimen-field`. The independent Gate 9 changes on `codex/gate9-corrections` still await owner review.
 
 **Current phase:** [v1.3.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.3.0) is live. Home is local only.
 
@@ -13,6 +13,12 @@
 - Load a fixed gallery variant until zoom to address mobile LCP above 5 s. Triage 32 dependency alerts separately (section 0.63 originally recorded 20). Public input reaches Zod 4.6.7 and decoded images, with fixed model sources on Linux. Windows shell and untrusted model-loading advisories are outside this upload path.
 - Measure the photo checker on a real phone (15 s per photo) and collect real-phone GPU evidence for the 3D viewer (3D plan section 17.13).
 - Keep the documentation restructure queued until all submission gates are complete.
+
+## 0.90 Home rotation smoothness (2026-12-19, committed)
+
+Rendered both halves of each scan's 120° sweep at half-degree intervals. Home draws on every animation frame and eases only near the endpoints. The opposite sheet loads on the return trip. Focused rotation uses the existing 72-view sheet.
+
+All seven canvases drew on 181 of 181 Chromium animation frames over three seconds, up from 91 of 182. Checked each adjacent pair of rendered poses for movement. Both builds, media validation, changed-file ESLint, 44 focused unit tests and all 13 Home Chromium journeys passed. Physical phone performance remains unmeasured.
 
 ## 0.89 Home field and directory feedback (2026-12-19, committed)
 

@@ -228,7 +228,7 @@ Do not show false skeletons on statically available content. Avoid disabled navi
 - Animate opacity and transform when possible; avoid layout-shifting height animations around content.
 - Gallery crossfades may clarify view changes but cannot hide selected state.
 - Map movement follows direct user intent and offers a reset; deep-link focus should not create repeated animation.
-- The Home field alone permits gentle independent drift, automatic scan motion and bounded depth parallax. Pause stops these effects. They also stop during inspection and outside the viewport. Reduced motion and data saving keep the field still. Do not animate page layout or require motion to find or open a specimen.
+- The Home field alone permits gentle independent drift, automatic scan motion and bounded depth parallax. Keep angular speed steady across the 120° sweep, easing only at the two reversals. Pause stops these effects. They also stop during inspection and outside the viewport. Reduced motion and data saving keep the field still. Do not animate page layout or require motion to find or open a specimen.
 - Under `prefers-reduced-motion: reduce`, remove smooth scrolling, large transforms, crossfades, and nonessential transitions.
 
 ## 12. Accessibility requirements

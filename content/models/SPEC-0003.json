@@ -30,7 +30,11 @@
     "still": "/media/models/SPEC-0003-field.webp",
     "motion": "/media/models/SPEC-0003-arc.webp",
     "stillHash": "3f5b1eac2a31cf6cce591ad5b1b76ffb1db9eb873f3e18694a8d493cff23aed4",
-    "motionHash": "b40d7bb853d7a1e98b1aa70723e4e6284596f642d7adbc3d2926394cd86d9533"
+    "motionHash": "b40d7bb853d7a1e98b1aa70723e4e6284596f642d7adbc3d2926394cd86d9533",
+    "sweeps": [
+      "3cb982bece649c8c6b4fb5a537967acdf3d06ef1731f38159b0df8a3d71af6ac",
+      "9f123597c18b771263ebee5889e20dc058632c449d64c273c43938c242b6f9d4"
+    ]
   },
   "turntable": {
     "path": "/media/models/SPEC-0003-turntable.webp",

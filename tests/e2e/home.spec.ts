@@ -158,7 +158,7 @@ test("motion can be stopped and respects reduced motion, including scan requests
 }) => {
   const motion: string[] = [];
   page.on("request", (r) => {
-    if (r.url().includes("-arc.webp")) motion.push(r.url());
+    if (/-((sweep-[01])|arc)\.webp/.test(r.url())) motion.push(r.url());
   });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");

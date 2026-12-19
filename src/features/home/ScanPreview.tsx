@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { useEffect, useRef } from "react";
-import { fieldTurntable, fieldFrames } from "@/domain/home/motion";
+import { fieldSweep, sweepPosition } from "@/domain/home/motion";
 import type { FieldSubject } from "@/data/home";
 
 // The same-origin render has real transparency. Sample each horizontal span
@@ -37,6 +37,25 @@ function silhouette(ctx: CanvasRenderingContext2D) {
   if (left.length) return "polygon(" + left.concat(right).join(",") + ")";
 }
 
+function paint(
+  ctx: CanvasRenderingContext2D,
+  image: HTMLImageElement,
+  index: number,
+) {
+  const { columns, frameWidth, frameHeight } = fieldSweep;
+  ctx.drawImage(
+    image,
+    (index % columns) * frameWidth,
+    Math.floor(index / columns) * frameHeight,
+    frameWidth,
+    frameHeight,
+    0,
+    0,
+    ctx.canvas.width,
+    ctx.canvas.height,
+  );
+}
+
 export function ScanPreview({
   scan,
   slot,
@@ -51,89 +70,80 @@ export function ScanPreview({
   const hit = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const canvas = ref.current;
-    if (!playing || !scan.motion || !canvas || !canvas.offsetWidth) return;
+    const sheets = scan.sweeps;
+    if (!playing || !sheets || !canvas || !canvas.offsetWidth) return;
     const ctx = canvas.getContext("2d");
+    if (!ctx) return;
     const mask = maskContext();
     const target = hit.current;
     const outlines = new Map<number, string>();
+    const images = new Map<number, HTMLImageElement>();
+    const pending = new Set<number>();
     let hitFrame = -1;
-    if (!ctx) return;
-    const sheet = new window.Image();
-    sheet.src = scan.motion;
-    let disposed = false,
-      request = 0,
-      previous = 0;
+    let disposed = false;
+    let request = 0;
+    let previous = 0;
+
+    function load(side: number) {
+      if (pending.has(side) || images.has(side)) return;
+      pending.add(side);
+      const image = new window.Image();
+      image.src = sheets![side]!;
+      void image
+        .decode()
+        .then(() => {
+          if (disposed) return;
+          images.set(side, image);
+          if (sweepPosition(elapsed.current, slot).side === side) {
+            previous = 0;
+            request = requestAnimationFrame(draw);
+          }
+        })
+        .catch(() => {
+          // Keep the poster or last good pose if a sheet is unavailable.
+        });
+    }
+
     function draw(now: number) {
-      request = requestAnimationFrame(draw);
-      if (previous && now - previous < 32) return;
       if (previous) elapsed.current += Math.min(70, now - previous);
       previous = now;
-      // Stretch the period with the sweep so the visual speed stays gentle.
-      const time = elapsed.current / (16_000 + slot * 751);
-      const amplitude =
-        fieldTurntable.sweepDegrees / (2 * fieldTurntable.stepDegrees);
-      const yaw = (slot % 2 ? 1 : -1) * Math.sin(time) * amplitude;
-      const position = (fieldFrames + yaw) % fieldFrames;
-      const index = Math.floor(position);
-      const mix = position - index;
-      ctx!.clearRect(
-        0,
-        0,
-        fieldTurntable.frameWidth,
-        fieldTurntable.frameHeight,
-      );
-      // Alpha-weight adjacent mesh renders for sub-frame movement.
+      const pose = sweepPosition(elapsed.current, slot);
+      const { side } = pose;
+      const image = images.get(side);
+      if (!image) return;
+      // Start decoding on the way back, well before crossing the poster.
+      if (pose.returning) load(1 - side);
+      const index = Math.floor(pose.position);
+      const mix = pose.position - index;
+      ctx!.clearRect(0, 0, fieldSweep.frameWidth, fieldSweep.frameHeight);
       ctx!.globalCompositeOperation = "lighter";
-      for (const i of [index, (index + 1) % fieldFrames]) {
-        ctx!.globalAlpha = i === index ? 1 - mix : mix;
-        ctx!.drawImage(
-          sheet,
-          (i % fieldTurntable.columns) * fieldTurntable.frameWidth,
-          Math.floor(i / fieldTurntable.columns) * fieldTurntable.frameHeight,
-          fieldTurntable.frameWidth,
-          fieldTurntable.frameHeight,
-          0,
-          0,
-          fieldTurntable.frameWidth,
-          fieldTurntable.frameHeight,
-        );
+      ctx!.globalAlpha = 1 - mix;
+      paint(ctx!, image, index);
+      if (mix > 0) {
+        ctx!.globalAlpha = mix;
+        paint(ctx!, image, index + 1);
       }
       if (!canvas!.dataset.ready) canvas!.dataset.ready = "true";
-      const closestFrame = Math.round(position) % fieldFrames;
-      if (mask && target && closestFrame !== hitFrame) {
-        hitFrame = closestFrame;
-        if (!outlines.has(hitFrame)) {
+      // Refresh the hit area every two degrees, away from the visible canvas.
+      const nearest = Math.round(pose.position / 4) * 4;
+      const key = side ? nearest : -nearest;
+      if (mask && target && key !== hitFrame) {
+        hitFrame = key;
+        if (!outlines.has(key)) {
           mask.clearRect(0, 0, maskWidth, maskHeight);
-          mask.drawImage(
-            sheet,
-            (hitFrame % fieldTurntable.columns) * fieldTurntable.frameWidth,
-            Math.floor(hitFrame / fieldTurntable.columns) *
-              fieldTurntable.frameHeight,
-            fieldTurntable.frameWidth,
-            fieldTurntable.frameHeight,
-            0,
-            0,
-            maskWidth,
-            maskHeight,
-          );
-          outlines.set(hitFrame, silhouette(mask) ?? "");
+          paint(mask, image, nearest);
+          outlines.set(key, silhouette(mask) ?? "");
         }
-        target.style.clipPath = outlines.get(hitFrame) ?? "";
+        target.style.clipPath = outlines.get(key) ?? "";
       }
+      request = requestAnimationFrame(draw);
     }
-    void sheet
-      .decode()
-      .then(() => {
-        if (!disposed) request = requestAnimationFrame(draw);
-      })
-      .catch(() => {
-        /* Keep the high-resolution still. */
-      });
+    load(sweepPosition(elapsed.current, slot).side);
     return () => {
       disposed = true;
       cancelAnimationFrame(request);
     };
-  }, [scan.motion, slot, playing]);
+  }, [scan.sweeps, slot, playing]);
   return (
     <div className="field-scan">
       <span ref={hit} />
@@ -155,8 +165,8 @@ export function ScanPreview({
       />
       <canvas
         ref={ref}
-        width={fieldTurntable.frameWidth}
-        height={fieldTurntable.frameHeight}
+        width={fieldSweep.frameWidth}
+        height={fieldSweep.frameHeight}
         aria-hidden="true"
       />
     </div>

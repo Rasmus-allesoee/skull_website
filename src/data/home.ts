@@ -6,6 +6,7 @@ import {
 } from "@/domain/content/display";
 import { getCatalog } from "@/data/catalog";
 import { getCollection } from "@/data/collection";
+import { sweepPath } from "@/domain/home/motion";
 import { getModels } from "@/data/models";
 import type {
   CanonicalView,
@@ -53,6 +54,7 @@ export interface FieldSubject {
     id: string;
     poster: string;
     motion?: string;
+    sweeps?: string[];
     mb: number;
   } | null;
 }
@@ -93,6 +95,10 @@ export function getHomePageModel() {
         poster: m.field
           ? m.field.still + "?v=" + m.field.stillHash.slice(0, 12)
           : m.poster,
+        sweeps: m.field?.sweeps?.map(
+          (hash, side) =>
+            sweepPath(m.modelId, side) + "?v=" + hash.slice(0, 12),
+        ),
         motion: m.field
           ? m.field.motion + "?v=" + m.field.motionHash.slice(0, 12)
           : undefined,

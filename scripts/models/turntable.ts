@@ -16,7 +16,14 @@ import {
 import { fromRepositoryRoot } from "../lib/paths";
 import { sha256 } from "./glb";
 
-import { fieldTurntable, fieldFrames } from "../../src/domain/home/motion";
+import {
+  fieldTurntable,
+  fieldFrames,
+  fieldSweep,
+  sweepSteps,
+  sweepStepDegrees,
+  sweepPath,
+} from "../../src/domain/home/motion";
 
 // Look into the composition from both sides. Angles are true mesh yaw.
 const fieldYaw: Record<string, number> = {
@@ -57,6 +64,35 @@ async function assertLitFrames(modelId: string, frames: Buffer[]) {
     throw new Error(
       `${modelId}: frames ${failed.join(", ") || "all"} lost their lit surface (was the dev server reloaded during capture?). Nothing was written; rerun.`,
     );
+}
+
+async function packSheet(
+  tiles: Buffer[],
+  spec: {
+    columns: number;
+    rows: number;
+    frameWidth: number;
+    frameHeight: number;
+  },
+  transparent: boolean,
+) {
+  return sharp({
+    create: {
+      width: spec.columns * spec.frameWidth,
+      height: spec.rows * spec.frameHeight,
+      channels: transparent ? 4 : 3,
+      background: transparent ? "#00000000" : turntableSpec.background,
+    },
+  })
+    .composite(
+      tiles.map((input, index) => ({
+        input,
+        left: (index % spec.columns) * spec.frameWidth,
+        top: Math.floor(index / spec.columns) * spec.frameHeight,
+      })),
+    )
+    .webp({ quality: transparent ? 76 : 80, effort: 5, smartSubsample: true })
+    .toBuffer();
 }
 
 /**
@@ -100,6 +136,7 @@ export async function renderTurntables(
     declaration: ModelDeclaration;
     poster: Buffer;
     sheet: Buffer;
+    sweeps: Buffer[];
     frame: Buffer;
   }[] = [];
   await mkdir(review, { recursive: true });
@@ -148,8 +185,6 @@ export async function renderTurntables(
         );
       }
       process.stdout.write("\n");
-      await page.close();
-
       await assertLitFrames(declaration.modelId, frames);
       const first = await sharp(frames[0]).metadata();
       if (
@@ -171,29 +206,52 @@ export async function renderTurntables(
             .toBuffer(),
         ),
       );
-      const sheet = await sharp({
-        create: {
-          width: spec.columns * spec.frameWidth,
-          height: spec.rows * spec.frameHeight,
-          channels: field ? 4 : 3,
-          background: field ? "#00000000" : spec.background,
-        },
-      })
-        .composite(
-          tiles.map((input, index) => ({
-            input,
-            left: (index % spec.columns) * spec.frameWidth,
-            top: Math.floor(index / spec.columns) * spec.frameHeight,
-          })),
-        )
-        .webp({ quality: field ? 76 : 80, effort: 5, smartSubsample: true })
-        .toBuffer();
-      outputs.push({ declaration, poster, sheet, frame: frames[0]! });
+      const sheet = await packSheet(tiles, spec, !!field);
+      const sweeps: Buffer[] = [];
+      if (field) {
+        for (const sign of [-1, 1]) {
+          const samples = [frames[0]!];
+          for (let step = 1; step <= sweepSteps; step++) {
+            const angle = sign * step * sweepStepDegrees;
+            const fullIndex =
+              (angle / fieldTurntable.stepDegrees + fieldFrames) % fieldFrames;
+            if (Number.isInteger(fullIndex)) {
+              samples.push(frames[fullIndex]!);
+              continue;
+            }
+            const url = await page.evaluate(
+              (yaw) => window.__skullTurntable!.capture(yaw / 10, true),
+              (fieldYaw[record.modelId] ?? 0) + angle,
+            );
+            samples.push(
+              Buffer.from(url.slice(url.indexOf(",") + 1), "base64"),
+            );
+          }
+          await assertLitFrames(declaration.modelId, samples);
+          const sweepTiles = await Promise.all(
+            samples.map((frame) =>
+              sharp(frame)
+                .resize(fieldSweep.frameWidth, fieldSweep.frameHeight)
+                .png()
+                .toBuffer(),
+            ),
+          );
+          sweeps.push(await packSheet(sweepTiles, fieldSweep, true));
+          console.log(
+            "Sweep",
+            declaration.modelId,
+            sign,
+            sweeps.at(-1)!.length,
+          );
+        }
+      }
+      await page.close();
+      outputs.push({ declaration, poster, sheet, sweeps, frame: frames[0]! });
     }
   } finally {
     await browser.close();
   }
-  for (const { declaration, poster, sheet, frame } of outputs) {
+  for (const { declaration, poster, sheet, sweeps, frame } of outputs) {
     if (field) {
       const still = `/media/models/${declaration.modelId}-field.webp`;
       const motion = `/media/models/${declaration.modelId}-arc.webp`;
@@ -204,10 +262,20 @@ export async function renderTurntables(
           motion,
           stillHash: sha256(poster),
           motionHash: sha256(sheet),
+          sweeps: sweeps.map((bytes) => sha256(bytes)),
         },
       });
       await writeFile(fromRepositoryRoot("public", still.slice(1)), poster);
       await writeFile(fromRepositoryRoot("public", motion.slice(1)), sheet);
+      for (const [side, bytes] of sweeps.entries()) {
+        await writeFile(
+          fromRepositoryRoot(
+            "public",
+            sweepPath(declaration.modelId, side).slice(1),
+          ),
+          bytes,
+        );
+      }
       const file = fromRepositoryRoot(
         `content/models/${declaration.modelId}.json`,
       );

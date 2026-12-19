@@ -42,4 +42,4 @@ Catalog browsing still downloads no model bytes, renderer, or decoder. A hover c
 
 ## Home amendment (2026-12-18)
 
-Home uses a transparent still and a separate 72-frame full-turn sheet. The resting scan sweeps through 120° and blends adjacent 5° renders. The focused scan reuses that sheet with the catalog turntable controls. Mesh and decoder downloads begin with Load 3D. Vary the resting yaw so that models face into the composition.
+Home uses a transparent still and a separate 72-frame full-turn sheet. The focused scan uses this sheet with the catalog turntable controls. For automatic motion, fading between views 5° apart produced double edges and visible jumps. As of 2026-12-19, render each half of the 120° sweep separately at 0.5° intervals. Decode the first half on demand and preload the opposite half on the return trip. Blend adjacent views on each animation frame. Mesh and decoder downloads begin with Load 3D. Vary the resting yaw so that models face into the composition.
