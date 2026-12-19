@@ -1,6 +1,6 @@
 # Project status
 
-**Snapshot date:** 2026-12-18
+**Snapshot date:** 2026-12-19
 
 **Next action:** Review the completed [Gate 9](plans/specimen-submission-system.md#gate-9--corrections-and-re-identification) branch. On owner approval, merge after CI and sync the private publisher with `pnpm submissions:sync-intake --target production`. The documentation restructure remains queued until rollout.
 
@@ -13,6 +13,12 @@
 - Load a fixed gallery variant until zoom to address mobile LCP above 5 s. Triage 32 dependency alerts separately (section 0.63 originally recorded 20). Public input reaches Zod 4.6.7 and decoded images, with fixed model sources on Linux. Windows shell and untrusted model-loading advisories are outside this upload path.
 - Measure the photo checker on a real phone (15 s per photo) and collect real-phone GPU evidence for the 3D viewer (3D plan section 17.13).
 - Address the 30-specimen field limit during the Home redesign. Keep the documentation restructure queued until all submission gates are complete.
+
+## 0.91 Submission reliability review (2026-12-19, committed)
+
+Retry a missing receipt once with the same submission token and refuse a different payload for an already stored revision. Check photo metadata concurrently, batch status reads and queue approved publications so a burst of approvals does not replace waiting work. The production sync dry run changes only the private publisher workflow.
+
+All 340 focused tests passed. Chromium recovered a deliberately lost correction receipt under the same submission ID. The hosted submission journey covered upload, revision and withdrawal.
 
 ## 0.86 Gate 9 corrections and re-identification (2026-12-18, committed)
 

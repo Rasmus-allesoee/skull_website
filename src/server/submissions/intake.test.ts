@@ -620,6 +620,16 @@ describe("withdrawal and revisions", () => {
     if (!started.ok) throw new Error(started.message);
     expect(started.value.submission_id).toBe("SUB-7K3Q9XM2A4");
     expect(started.value.payload.revision).toBe(2);
+    const competing = await startSubmission(deps, {
+      email_token: emailToken,
+      turnstile: "pass-submit",
+      submission: {
+        ...revised,
+        curator_note: "A different edit from a second tab.",
+      },
+      revise_token: statusToken,
+    });
+    if (!competing.ok) throw new Error(competing.message);
     expect(started.value.uploads.map((upload) => upload.pathname)).toEqual([
       "submissions/SUB-7K3Q9XM2A4/r2/photos/lateral.png",
     ]);
@@ -657,6 +667,13 @@ describe("withdrawal and revisions", () => {
     ]);
 
     // A retried finish is safe, and a second revision cannot start now.
+    expect(
+      await finishSubmission(deps, {
+        upload_token: competing.value.upload_token,
+        payload: competing.value.payload,
+        origin: "https://example.org",
+      }),
+    ).toMatchObject({ ok: false, status: 409, error: "changed" });
     expect(
       (
         await finishSubmission(deps, {

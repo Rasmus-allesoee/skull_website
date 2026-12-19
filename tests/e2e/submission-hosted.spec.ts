@@ -304,9 +304,19 @@ test("a visitor can propose a factual correction without resubmitting the skull"
     .all())
     await check.check();
   await expectNoAxeViolations(page);
+  // Lose the first response after the server has actually saved the correction.
+  const finishes: string[] = [];
+  await page.route("**/api/submissions/finish", async (route) => {
+    finishes.push(route.request().postDataJSON().payload.submission_id);
+    if (finishes.length === 1) {
+      expect((await route.fetch()).ok()).toBe(true);
+      await route.abort("connectionreset");
+    } else await route.continue();
+  });
   await page.getByRole("button", { name: "Send the correction" }).click();
   await expect(page.getByRole("heading", { name: "Sent" })).toBeVisible();
   const id = await page.locator(".package-saved strong").first().innerText();
+  expect(finishes).toEqual([id, id]);
   const payload = JSON.parse(
     readFileSync(
       path.join(

@@ -29,6 +29,8 @@ permissions:
 concurrency:
   # One at a time, so two publications never take the same ID.
   group: ingest
+  # Keep earlier approvals waiting when several reviews land together.
+  queue: max
   cancel-in-progress: false
 
 env:
@@ -89,7 +91,7 @@ jobs:
           echo "LABELS=$labels" >> "$GITHUB_ENV"
           reserved=""
           if [[ -n "$PUBLISHER_TOKEN" ]]; then
-            reserved=$(GH_TOKEN="$PUBLISHER_TOKEN" gh pr list --repo "$PUBLIC_REPOSITORY" --state open \
+            reserved=$(GH_TOKEN="$PUBLISHER_TOKEN" gh pr list --repo "$PUBLIC_REPOSITORY" --state open --limit 1000 \
               --json body,headRefName \
               --jq '[.[] | select(.headRefName | startswith("content/")) | .body | capture("Reserved IDs: (?<ids>[A-Z0-9 -]+)") | .ids] | join(" ")' \
               | tr -cd 'A-Z0-9 -')

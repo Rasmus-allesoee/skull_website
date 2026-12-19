@@ -520,6 +520,8 @@ The data guide reads the shared vocabulary and methodology references. The photo
 
 ## Gate 9 correction workflow
 
+The form retries a lost finish response once using the same upload token. A retry succeeds only for the stored payload. Competing versions of one revision return a conflict. The server checks the bounded set of photo headers concurrently and reads status lists in groups of eight. Publication runs one at a time with up to 100 pending approvals (`queue: max`), checking up to 1,000 open pull requests for reserved IDs.
+
 The static record endpoint under `/contribute/submit/records/{specimenId}` exposes only editable facts and a version digest. The server reads its own generated correction bases. Recompute the digest from the canonical specimen at publication. Bind revisions to the same target and version, and check the reviewed target against intake. Processing includes an escaped change summary. The shared writer compares previous JSON before replacement and restores prior bytes on validation failure. No master or delivery file is written. Keep the private publisher in sync with `scripts/submissions/intake-repository/`.
 
 Test IDs alone cannot freeze edited records. The test-only source fixture in `tests/fixtures/submissions/reference-records.json` supplies the original 16 taxa and 19 specimens for reference builds and the earlier golden subset. The normal build validates the live records.
