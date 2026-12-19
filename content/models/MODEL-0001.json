@@ -19,16 +19,20 @@
     "uvSets": 1,
     "vertexColors": false,
     "animations": 0,
-    "textures": [
-      {
-        "width": 8192,
-        "height": 8192,
-        "format": "jpeg"
-      }
-    ],
+    "textures": [{ "width": 8192, "height": 8192, "format": "jpeg" }],
     "captureImageCount": null
   },
   "poster": "/media/models/MODEL-0001.webp",
+  "field": {
+    "still": "/media/models/MODEL-0001-field.webp",
+    "motion": "/media/models/MODEL-0001-arc.webp",
+    "stillHash": "21d6e539e9dd8083e82b96355761f8f72d6028f23173299b3d420887ce1cc712",
+    "motionHash": "370528439b9d4f29217580a994760e0aa6a282edc74bc6c4ac2f66319f71b15a",
+    "sweeps": [
+      "58544da2a0425d8d179802d3165568dbefea8ef8f49032bf0ca9c35627550481",
+      "1a85746a8110d3d4ca7e7091b8564e7b5a9f143a34231abaf55764f6b6fb2c12"
+    ]
+  },
   "turntable": {
     "path": "/media/models/MODEL-0001-turntable.webp",
     "frames": 36,

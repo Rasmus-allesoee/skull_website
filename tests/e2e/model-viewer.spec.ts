@@ -54,9 +54,9 @@ test("lists eligible scans with their own records and defers graphics on catalog
       requests.push(request.url());
   });
   await page.goto("/");
-  await expect(
-    page.getByRole("link", { name: /^Interactive inspection 3D models\b/ }),
-  ).toHaveCount(catalog.length ? 1 : 0);
+  const directory = page.getByRole("region", { name: "Explore the museum" });
+  const homeEntry = directory.getByRole("link", { name: /^3D models\b/ });
+  await expect(homeEntry).toHaveCount(catalog.length ? 1 : 0);
   if (!catalog.length) {
     const empty = await page.goto("/3d");
     expect(empty?.status()).toBe(200);
@@ -73,18 +73,20 @@ test("lists eligible scans with their own records and defers graphics on catalog
     return;
   }
 
-  const homeEntry = page.getByRole("link", {
-    name: /^Interactive inspection 3D models\b/,
-  });
-  await homeEntry.scrollIntoViewIfNeeded();
-  await expect(homeEntry.getByText("Interactive inspection")).toBeVisible();
-  await expect(homeEntry.getByText("Browse 3D models →")).toBeVisible();
-  const preview = homeEntry.locator(".home-model-preview");
+  await homeEntry.hover();
+  await expect(
+    homeEntry.getByRole("heading", { name: "3D models" }),
+  ).toBeVisible();
+  await expect(homeEntry.getByText(/Turn a scan/)).toBeVisible();
+  const preview = homeEntry.locator(".hub-picture");
+  await expect(preview).toHaveCSS("opacity", "1");
   await expect(preview.locator("img")).toHaveAttribute(
     "src",
-    /3d-models-thumbnail\.webp/,
+    /3d-models-thumbnail/,
   );
-  const comparison = page.locator(".home-comparison-preview");
+  const comparison = directory
+    .getByRole("link", { name: /^Compare skulls\b/ })
+    .locator(".hub-picture");
   expect((await preview.boundingBox())!.height).toBe(
     (await comparison.boundingBox())!.height,
   );

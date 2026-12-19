@@ -16,6 +16,26 @@ import {
 import { fromRepositoryRoot } from "../lib/paths";
 import { sha256 } from "./glb";
 
+import {
+  fieldTurntable,
+  fieldFrames,
+  fieldSweep,
+  sweepSteps,
+  sweepStepDegrees,
+  sweepPath,
+} from "../../src/domain/home/motion";
+
+// Look into the composition from both sides. Angles are true mesh yaw.
+const fieldYaw: Record<string, number> = {
+  "MODEL-0001": -133,
+  "MODEL-0002": 14,
+  "SPEC-0003": -25,
+  "SPEC-0007": -152,
+  "SPEC-0008": 5,
+  "SPEC-0015": -147,
+  "SPEC-0018": -4,
+};
+
 const site = "http://127.0.0.1:3000";
 
 /**
@@ -46,6 +66,35 @@ async function assertLitFrames(modelId: string, frames: Buffer[]) {
     );
 }
 
+async function packSheet(
+  tiles: Buffer[],
+  spec: {
+    columns: number;
+    rows: number;
+    frameWidth: number;
+    frameHeight: number;
+  },
+  transparent: boolean,
+) {
+  return sharp({
+    create: {
+      width: spec.columns * spec.frameWidth,
+      height: spec.rows * spec.frameHeight,
+      channels: transparent ? 4 : 3,
+      background: transparent ? "#00000000" : turntableSpec.background,
+    },
+  })
+    .composite(
+      tiles.map((input, index) => ({
+        input,
+        left: (index % spec.columns) * spec.frameWidth,
+        top: Math.floor(index / spec.columns) * spec.frameHeight,
+      })),
+    )
+    .webp({ quality: transparent ? 76 : 80, effort: 5, smartSubsample: true })
+    .toBuffer();
+}
+
 /**
  * Render each selected model's poster and turntable sheet from the viewer
  * itself, so card previews match the interactive appearance exactly. Requires
@@ -53,7 +102,7 @@ async function assertLitFrames(modelId: string, frames: Buffer[]) {
  */
 export async function renderTurntables(
   declarations: ModelDeclaration[],
-  options: { headed?: boolean } = {},
+  options: { headed?: boolean; field?: boolean } = {},
 ) {
   const compiled = JSON.parse(
     await readFile(fromRepositoryRoot(".generated/models-v2.json"), "utf8"),
@@ -63,7 +112,19 @@ export async function renderTurntables(
       "Start the local draft preview first: pnpm models:preview (all drafts)",
     );
   });
-  const spec = turntableSpec;
+  const field = options.field;
+  const spec = field
+    ? {
+        ...turntableSpec,
+        frames: fieldFrames,
+        columns: fieldTurntable.columns,
+        rows: fieldTurntable.rows,
+        frameWidth: fieldTurntable.frameWidth,
+        frameHeight: fieldTurntable.frameHeight,
+        renderWidth: 1000,
+        renderHeight: 580,
+      }
+    : turntableSpec;
   const browser = await chromium.launch({
     headless: !options.headed,
     args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"],
@@ -75,6 +136,7 @@ export async function renderTurntables(
     declaration: ModelDeclaration;
     poster: Buffer;
     sheet: Buffer;
+    sweeps: Buffer[];
     frame: Buffer;
   }[] = [];
   await mkdir(review, { recursive: true });
@@ -106,8 +168,16 @@ export async function renderTurntables(
       const frames: Buffer[] = [];
       for (let index = 0; index < spec.frames; index++) {
         const url = await page.evaluate(
-          (i) => window.__skullTurntable!.capture(i),
-          index,
+          ({ i, transparent }) =>
+            window.__skullTurntable!.capture(i, transparent),
+          {
+            i: field
+              ? ((fieldYaw[record.modelId] ?? 0) +
+                  index * fieldTurntable.stepDegrees) /
+                10
+              : index,
+            transparent: !!field,
+          },
         );
         frames.push(Buffer.from(url.slice(url.indexOf(",") + 1), "base64"));
         process.stdout.write(
@@ -115,8 +185,6 @@ export async function renderTurntables(
         );
       }
       process.stdout.write("\n");
-      await page.close();
-
       await assertLitFrames(declaration.modelId, frames);
       const first = await sharp(frames[0]).metadata();
       if (
@@ -124,6 +192,8 @@ export async function renderTurntables(
         first.height !== spec.renderHeight
       )
         throw new Error("Capture size differs from the turntable spec");
+      if (field && !first.hasAlpha)
+        throw new Error("Missing transparent background");
       const poster = await sharp(frames[0])
         .resize(spec.posterWidth, spec.posterHeight, { kernel: "lanczos3" })
         .webp({ quality: 88 })
@@ -136,29 +206,89 @@ export async function renderTurntables(
             .toBuffer(),
         ),
       );
-      const sheet = await sharp({
-        create: {
-          width: spec.columns * spec.frameWidth,
-          height: spec.rows * spec.frameHeight,
-          channels: 3,
-          background: spec.background,
-        },
-      })
-        .composite(
-          tiles.map((input, index) => ({
-            input,
-            left: (index % spec.columns) * spec.frameWidth,
-            top: Math.floor(index / spec.columns) * spec.frameHeight,
-          })),
-        )
-        .webp({ quality: 80, effort: 6, smartSubsample: true })
-        .toBuffer();
-      outputs.push({ declaration, poster, sheet, frame: frames[0]! });
+      const sheet = await packSheet(tiles, spec, !!field);
+      const sweeps: Buffer[] = [];
+      if (field) {
+        for (const sign of [-1, 1]) {
+          const samples = [frames[0]!];
+          for (let step = 1; step <= sweepSteps; step++) {
+            const angle = sign * step * sweepStepDegrees;
+            const fullIndex =
+              (angle / fieldTurntable.stepDegrees + fieldFrames) % fieldFrames;
+            if (Number.isInteger(fullIndex)) {
+              samples.push(frames[fullIndex]!);
+              continue;
+            }
+            const url = await page.evaluate(
+              (yaw) => window.__skullTurntable!.capture(yaw / 10, true),
+              (fieldYaw[record.modelId] ?? 0) + angle,
+            );
+            samples.push(
+              Buffer.from(url.slice(url.indexOf(",") + 1), "base64"),
+            );
+          }
+          await assertLitFrames(declaration.modelId, samples);
+          const sweepTiles = await Promise.all(
+            samples.map((frame) =>
+              sharp(frame)
+                .resize(fieldSweep.frameWidth, fieldSweep.frameHeight)
+                .png()
+                .toBuffer(),
+            ),
+          );
+          sweeps.push(await packSheet(sweepTiles, fieldSweep, true));
+          console.log(
+            "Sweep",
+            declaration.modelId,
+            sign,
+            sweeps.at(-1)!.length,
+          );
+        }
+      }
+      await page.close();
+      outputs.push({ declaration, poster, sheet, sweeps, frame: frames[0]! });
     }
   } finally {
     await browser.close();
   }
-  for (const { declaration, poster, sheet, frame } of outputs) {
+  for (const { declaration, poster, sheet, sweeps, frame } of outputs) {
+    if (field) {
+      const still = `/media/models/${declaration.modelId}-field.webp`;
+      const motion = `/media/models/${declaration.modelId}-arc.webp`;
+      const updated = modelSchema.parse({
+        ...declaration,
+        field: {
+          still,
+          motion,
+          stillHash: sha256(poster),
+          motionHash: sha256(sheet),
+          sweeps: sweeps.map((bytes) => sha256(bytes)),
+        },
+      });
+      await writeFile(fromRepositoryRoot("public", still.slice(1)), poster);
+      await writeFile(fromRepositoryRoot("public", motion.slice(1)), sheet);
+      for (const [side, bytes] of sweeps.entries()) {
+        await writeFile(
+          fromRepositoryRoot(
+            "public",
+            sweepPath(declaration.modelId, side).slice(1),
+          ),
+          bytes,
+        );
+      }
+      const file = fromRepositoryRoot(
+        `content/models/${declaration.modelId}.json`,
+      );
+      await writeFile(
+        file,
+        await format(JSON.stringify(updated), {
+          ...(await resolveConfig(file)),
+          parser: "json",
+        }),
+      );
+      console.log("Field", declaration.modelId, poster.length, sheet.length);
+      continue;
+    }
     const sheetUrl = turntableSpritePath(declaration.modelId);
     await writeFile(
       fromRepositoryRoot("public", declaration.poster.slice(1)),

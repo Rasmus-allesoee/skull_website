@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
 
+import { getCollection } from "@/data/collection";
+import { getModels } from "@/data/models";
 import { getCatalog } from "@/data/catalog";
 import {
   getHeroDepthPresentation,
-  heroDepthProfile,
+  arrangement,
+  portraitCount,
+  slots,
 } from "@/domain/home/depth";
 
-import {
-  distributeHeroCandidates,
-  getHomePageModel,
-  sourceCounts,
-} from "./home";
+import { getHomePageModel, sourceCounts } from "./home";
 
 describe("Home page model", () => {
   it("counts shared taxa once for each source and leaves an empty source at zero", () => {
@@ -48,57 +48,65 @@ describe("Home page model", () => {
       catalog.specimenCount - ids.size,
     );
   });
-  it("shows ten varied specimens per state and covers curator specimens across the cycle", () => {
-    const model = getHomePageModel();
-    const visibleIds = model.heroStates.flatMap((state) =>
-      state.specimens.map((specimen) => specimen.specimenId),
+  it("uses each eligible scan once, preserving independent identities", () => {
+    const { subjects, counts, catalog } = getHomePageModel();
+    const scene = arrangement(subjects, 0).visible;
+    const records = catalog.specimens.filter(
+      (s) => s.specimen.recordSource === "collection",
     );
-    const publishedIds = getCatalog().specimens.map(
-      ({ specimen }) => specimen.specimenId,
+    const eligible = getModels().filter(
+      (m) =>
+        m.poster &&
+        (!m.specimenId ||
+          records.some((r) => r.specimen.specimenId === m.specimenId)),
     );
-
-    expect(model.heroStates).toHaveLength(3);
     expect(
-      model.heroStates.every((state) => state.specimens.length === 10),
-    ).toBe(true);
-    expect(new Set(visibleIds)).toEqual(new Set(publishedIds));
-    const firstViews = new Set(
-      model.heroStates[0]!.specimens.map((specimen) => specimen.image.view),
+      subjects
+        .filter((s) => s.scan)
+        .map((s) => s.scan?.id)
+        .sort(),
+    ).toEqual(eligible.map((m) => m.modelId).sort());
+    expect(subjects.map((s) => s.id).sort()).toEqual(
+      [
+        ...records.map((r) => r.specimen.specimenId),
+        ...eligible.filter((m) => !m.specimenId).map((m) => m.modelId),
+      ].sort(),
     );
-    for (const view of [
-      "lateral",
-      "oblique",
-      "frontal",
-      "dorsal",
-      "mandible-dorsal",
-      "ventral",
-    ] as const) {
-      expect(firstViews.has(view)).toBe(true);
+    expect(counts.all.photos).toBe(getCollection().media.length);
+    expect(counts.all.models).toBe(eligible.length);
+    expect(counts.curator.models).toBe(
+      eligible.filter((m) => m.specimenId).length,
+    );
+    expect(counts.community.photos).toBe(0);
+    expect(new Set(subjects.map((s) => s.id)).size).toBe(subjects.length);
+    for (const s of subjects) {
+      expect(
+        s.href.endsWith(
+          s.id.startsWith("MODEL-") ? "/3d/" + s.id : "/specimens/" + s.id,
+        ),
+      ).toBe(true);
+      if (!s.scan) expect(s.image?.hitPath).toMatch(/^M/);
     }
-    expect(
-      model.heroStates
-        .flatMap((state) => state.specimens)
-        .every((specimen) =>
-          specimen.href.endsWith(`/specimens/${specimen.specimenId}`),
-        ),
-    ).toBe(true);
-    expect(
-      model.heroStates.every((state) =>
-        state.specimens.every(
-          (specimen, index) =>
-            specimen.depth ===
-            heroDepthProfile[index % heroDepthProfile.length],
-        ),
-      ),
-    ).toBe(true);
-    expect(
-      model.heroStates.every((state) =>
-        state.specimens.every((specimen) =>
-          specimen.image.hitPath?.startsWith("M"),
-        ),
-      ),
-    ).toBe(true);
+
+    expect(scene.some((s) => s.image?.view === "dorsal")).toBe(true);
   });
+
+  it.each([0, 1, 7, 9, 10, 16, 30, 31, 104])(
+    "cycles through %i subjects on both screen sizes",
+    (n) => {
+      const ids = Array.from({ length: n }, (_, i) => i);
+      for (const size of [portraitCount, slots.length]) {
+        const seen = new Set<number>();
+        const { count } = arrangement(ids, 0);
+        for (let i = 0; i < count; i++) {
+          const frame = arrangement(ids, i).visible.slice(0, size);
+          expect(new Set(frame).size).toBe(Math.min(n, size));
+          frame.forEach((id) => seen.add(id));
+        }
+        expect(seen).toEqual(new Set(ids));
+      }
+    },
+  );
 
   it("derives all depth cues monotonically from one normalized value", () => {
     const background = getHeroDepthPresentation(0.2);
@@ -112,13 +120,5 @@ describe("Home page model", () => {
     expect(foreground.parallaxX).toBeGreaterThan(background.parallaxX);
     expect(foreground.parallaxY).toBeGreaterThan(background.parallaxY);
     expect(foreground.zIndex).toBeGreaterThan(background.zIndex);
-  });
-
-  it("keeps small collections useful without creating empty states", () => {
-    const candidates = getHomePageModel().heroStates[0]!.specimens.slice(0, 3);
-    const states = distributeHeroCandidates(candidates);
-
-    expect(states).toHaveLength(1);
-    expect(states[0]!.specimens).toHaveLength(3);
   });
 });

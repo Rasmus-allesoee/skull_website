@@ -1,62 +1,57 @@
 "use client";
 import { useState } from "react";
-import type { sourceCounts } from "@/data/home";
-type Source = "all" | "curator" | "community";
-export function CollectionSummary({
-  counts,
-}: {
-  counts: Record<Source, ReturnType<typeof sourceCounts>>;
-}) {
-  const [source, setSource] = useState<Source>("all");
-  const catalog = counts[source];
+import type { getHomePageModel } from "@/data/home";
+type Totals = ReturnType<typeof getHomePageModel>["counts"];
+
+export function CollectionSummary({ counts }: { counts: Totals }) {
+  const [source, setSource] = useState<keyof Totals>("all");
+  const filter = source === "all" ? "" : `source=${source}`;
+  const values = counts[source];
+  const stats = [
+    ["specimenCount", "Specimens", "/species?mode=specimens"],
+    ["species", "Species", "/species"],
+    ["photos", "Photographs", "/species?mode=specimens&size=large"],
+    ["models", "3D models", "/3d"],
+    ["classes", "Classes", null],
+    ["orders", "Orders", null],
+    ["families", "Families", "/species?sort=browse"],
+    ["genera", "Genera", null],
+  ] as const;
   return (
-    <>
-      <div className="summary-source">
-        <label>
-          Collection totals{" "}
-          <select
-            value={source}
-            onChange={(event) => setSource(event.target.value as Source)}
-          >
-            <option value="all">All specimens</option>
-            <option value="curator">Curator</option>
-            <option value="community">Community</option>
-          </select>
-        </label>
+    <section className="home-totals" aria-label="Collection summary">
+      <label className="summary-source">
+        Collection totals
+        <select
+          value={source}
+          onChange={(event) => setSource(event.target.value as keyof Totals)}
+        >
+          <option value="all">All specimens</option>
+          <option value="curator">Curator</option>
+          <option value="community">Community</option>
+        </select>
+      </label>
+      <div className="collection-summary" aria-live="polite" aria-atomic="true">
+        {stats.map(([key, label, href]) => {
+          const text = (
+            <>
+              <strong>{values[key]}</strong>
+              <span>{label}</span>
+            </>
+          );
+          return href ? (
+            <a
+              key={key}
+              href={
+                href + (filter ? (href.includes("?") ? "&" : "?") + filter : "")
+              }
+            >
+              {text}
+            </a>
+          ) : (
+            <div key={key}>{text}</div>
+          );
+        })}
       </div>
-      <section
-        aria-live="polite"
-        aria-atomic="true"
-        className="collection-summary"
-        aria-label="Collection summary"
-      >
-        <div>
-          <strong>{catalog.species}</strong>
-          <span>Published species</span>
-        </div>
-        <div>
-          <strong>{catalog.specimenCount}</strong>
-          <span>
-            Physical {catalog.specimenCount === 1 ? "specimen" : "specimens"}
-          </span>
-        </div>
-        <div>
-          <strong>{catalog.classes}</strong>
-          <span>Represented classes</span>
-        </div>
-        <div>
-          <strong>{catalog.orders}</strong>
-          <span>Represented orders</span>
-        </div>
-        <div>
-          <strong>{catalog.families}</strong>
-          <span>Represented families</span>
-        </div>
-        <div>
-          <strong>{catalog.genera}</strong>
-          <span>Represented genera</span>
-        </div>
-      </section>
-    </>
+    </section>
   );
 }

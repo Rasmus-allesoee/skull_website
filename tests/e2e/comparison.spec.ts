@@ -994,7 +994,8 @@ test("site entry points create explicit shareable comparison destinations", asyn
 }) => {
   await page.goto("/");
   await page
-    .getByRole("link", { name: /^Calibrated comparison Skull Comparison\b/ })
+    .getByRole("region", { name: "Explore the museum" })
+    .getByRole("link", { name: /^Compare skulls\b/ })
     .click();
   await expect(page).toHaveURL("/compare");
 

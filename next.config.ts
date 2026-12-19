@@ -171,8 +171,11 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   async headers() {
     return [
-      {
-        source: "/species/:taxonSlug/specimens/:specimenId/3d/embed",
+      ...[
+        "/species/:taxonSlug/specimens/:specimenId/3d/embed",
+        "/3d/:modelId((?:MODEL|SPEC)-\\d{4,})/embed",
+      ].map((source) => ({
+        source,
         headers: [
           ...commonSecurityHeaders.filter(
             (header) => header.key !== "X-Frame-Options",
@@ -186,7 +189,7 @@ const nextConfig: NextConfig = {
             ),
           },
         ],
-      },
+      })),
       {
         source: "/species/:taxonSlug/specimens/:specimenId/3d",
         headers: [
@@ -262,7 +265,7 @@ const nextConfig: NextConfig = {
       },
       {
         source:
-          "/((?!map(?:/|$)|maplibre(?:/|$)|model-decoders(?:/|$)|submission-checker(?:/|$)|_next/static/chunks/photo-analysis\\.[0-9a-f]+\\.js$|contribute/submit/?$|3d/MODEL-[0-9]{4,}/?$|species/[^/]+/specimens/[^/]+/3d(?:/|$)).*)",
+          "/((?!map(?:/|$)|maplibre(?:/|$)|model-decoders(?:/|$)|submission-checker(?:/|$)|_next/static/chunks/photo-analysis\\.[0-9a-f]+\\.js$|contribute/submit/?$|3d/MODEL-[0-9]{4,}/?$|3d/(?:MODEL|SPEC)-[0-9]{4,}/embed/?$|species/[^/]+/specimens/[^/]+/3d(?:/|$)).*)",
         headers: [
           ...commonSecurityHeaders,
           {

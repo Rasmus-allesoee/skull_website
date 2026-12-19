@@ -399,6 +399,10 @@ These items were explicitly removed from the focused map milestone. They require
 
 **Gate result:** Passed locally on 2026-09-02 on `agent/next-additions`. The bounded Home feedback refinement was published through PR #12 and merged into `main` with normal merge commit `4db6804` on 2026-09-05; the source branch is preserved for review history.
 
+### December 2026 Home revision
+
+The 2026-12-18 brief replaces the ten-slot arrangement, side introduction and tall cards. The current [Home contract](project_overview.md#home) covers responsive inspection, the seven destinations, eight totals and source links. [ADR 0014](decisions/0014-turntable-model-card-previews.md) covers preview capture and [ADR 0012](decisions/0012-inline-specimen-3d-and-model-discovery.md) covers full inspection. Keep the original static fallback and route isolation checks.
+
 ## 8.2 Owner-authorized Skull Preparation guide
 
 The 2026-09-06 brief authorizes only the complete `/guides/skull-preparation` page and its coherent commits. The owner approved publication and a normal merge on 2026-09-08; the clean publication branch is `agent/skull-prep-release`. The 2026-09-10 refinement is a bounded follow-up on `preparation_guide_refinement`: it extends the same page/media contract with two additional owner-photo derivatives, square thumbnails, numbered method disclosures, internal detail subheadings, and the removal of the mummified-tissue troubleshooting case, without changing collection data or adding routes. System, content decisions, source/media contracts, acceptance checks and remaining limitations are maintained in [skull_preparation_guide.md](skull_preparation_guide.md). It does not authorize a Guides hub or other editorial pages. Exact local gate evidence and publication status live in `project_status.md`.

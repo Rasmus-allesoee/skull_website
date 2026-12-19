@@ -12,6 +12,14 @@ import {
 } from "./model";
 
 describe("3D model contract", () => {
+  it("binds both Home renders to the declared scan and permits a poster-only fallback", () => {
+    expect(() =>
+      modelSchema.parse({ ...source, field: standalone.field }),
+    ).toThrow(/Field renders/);
+    expect(
+      modelSchema.parse({ ...source, field: undefined }).field,
+    ).toBeUndefined();
+  });
   it("keeps the reviewed anatomical midline parallel to the frontal camera plane", () => {
     const model = modelSchema.parse(source);
     const points = model.orientationReference!.landmarks.map((point) =>

@@ -36,3 +36,7 @@ An isolated frame has another document/React tree, with a small startup cost and
 A direct parent-page renderer could be made safe, but would require decoder permissions on more documents plus native navigation enforcement at all entry points. A preview-only tile would miss the owner's preferred direct interaction. A hosted external viewer would abandon the approved renderer/delivery boundary. None is selected.
 
 External asset account/publication, draft promotion, real-device acceptance, and production release retain their existing explicit gates. [ADR 0013](0013-model-catalog-and-independent-scans.md) adds the dedicated catalog and extends the model identity and navigation contracts.
+
+## Home inspection (2026-12-18)
+
+The owner's field brief calls for free rotation in context, including models without specimen records. Add a static noindex `/3d/{modelId}/embed` for eligible models. Use the existing same-origin frame policy and renderer with a transparent stage and no gallery toolbar. Only Load 3D mounts the frame. The parent keeps the identification, link and close action. An Escape request from the frame must match both its Window and the page origin. Exclude these documents from the sitemap and page-view analytics. No renderer or decoder permissions are added to Home.
