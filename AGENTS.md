@@ -20,7 +20,7 @@ GitHub authentication is verified valid in the user’s regular Terminal; if Cod
 
 Build a fast, visually led online natural-history museum for animal skulls. Photography leads; taxonomy, measurements, specimen provenance, preparation, rights, and citations are progressively disclosed.
 
-Current phase: **Gate 8 launch for v1.3.0**. Gate 9 is the final submission gate. Consult `docs/project_status.md` for current verification and the merge map.
+Current phase: **v1.3.0 is live**. Gate 9 is implemented on `codex/gate9-corrections`. Correction proposals must preserve specimen identity, original rights and credit. Follow [ADR 0005](docs/decisions/0005-species-and-specimen-url-model.md) for all historical links. Use the same reviewed path for owner corrections. Consult `docs/project_status.md` for current verification and the merge map.
 
 Use the owner-selected public v1 name **Skull Collection** from central site configuration.
 
@@ -179,7 +179,7 @@ pnpm test:e2e
 
 Available focused commands are documented in `README.md`. `validate:content`, `validate:media`, and `test:fixtures` are real blocking checks; `content:build` emits replaceable ignored artifacts. Taxonomy refresh and media staging/processing are explicit maintainer commands, never implicit build steps.
 
-No test may need editing when the collection grows, because approved submissions publish themselves once CI passes. Every test runs on the frozen reference collection (`scripts/lib/reference-collection.ts`): unit tests through `src/test/setup.ts`, browser tests against `pnpm build:e2e`. Never write a live collection total into a test ([architecture](docs/architecture.md) section 17).
+No test may need editing when the collection grows, because approved submissions publish themselves once CI passes. The reference record fixture in `tests/fixtures/submissions/reference-records.json` preserves pre-correction facts. Every test runs on the frozen reference collection (`scripts/lib/reference-collection.ts`): unit tests through `src/test/setup.ts`, browser tests against `pnpm build:e2e`. Never write a live collection total into a test ([architecture](docs/architecture.md) section 17).
 
 Before a checkpoint:
 

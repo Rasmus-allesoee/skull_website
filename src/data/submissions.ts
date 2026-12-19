@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
+import type { CorrectionBase } from "@/domain/submissions/corrections";
 import { getCollection } from "@/data/collection";
 import { getMeasurementReference } from "@/data/measurements";
 import { parseRulesConfig } from "@/domain/submissions/config";
@@ -67,4 +68,14 @@ export function getSubmissionFormData() {
       bird: getMeasurementReference("bird"),
     },
   };
+}
+
+let bases: Record<string, CorrectionBase> | undefined;
+export function getCorrectionBases() {
+  return (bases ??= JSON.parse(
+    readFileSync(
+      path.join(process.cwd(), ".generated", "correction-bases.json"),
+      "utf8",
+    ),
+  ) as Record<string, CorrectionBase>);
 }

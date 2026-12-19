@@ -534,7 +534,7 @@ Today the build computes bounds and hit paths from files in `public/media`. When
 
 ### 7.7 Re-identification and redirects
 
-Refining "Laridae, genus undetermined" to *Larus* moves a specimen to another taxon, which changes its nested URL. Gate 9 adds `previous_taxon_ids` on specimens. The build emits permanent redirects from every earlier nested URL to the current one, and an emptied taxon is archived with its slug reserved. [ADR 0005](../decisions/0005-species-and-specimen-url-model.md) needs an amendment for specimen-level redirects.
+Refining "Laridae, genus undetermined" to *Larus* moves a specimen to another taxon, which changes its nested URL. Gate 9 records `previous_taxon_ids` on specimens. The build emits permanent redirects from every earlier nested URL to the current one, and an emptied taxon is archived with its slug reserved. [ADR 0005](../decisions/0005-species-and-specimen-url-model.md) now covers specimen-level redirects.
 
 ## 8. Review and publication workflow
 
@@ -890,7 +890,11 @@ Implementation on `agent/gate7-public-presentation` uses static fragment navigat
 - "Suggest a correction" on specimen pages (same form, prefilled, producing a change proposal); owner corrections through the same path.
 - Re-identification with previous-taxon redirects (section 7.7); ADR 0005 amendment.
 
-Gate 9 may start after Gate 5 if family-level identifications accumulate.
+**Implemented on `codex/gate9-corrections` (2026-12-18).** A correction targets the selected physical specimen, including on the default exhibit. It prefills public facts, asks for a reason and shows a before/after comparison. The owner and visitors use the same draft, email, review, revision, withdrawal and publication paths. Photo, ownership, credit and removal requests go through Report a problem. The owner selected factual corrections only.
+
+The server checks the original specimen version again at ingest. A changed target needs a new review. A local label collision requires an explicit `review.replacement_label` in the private proposal. A change of measurement class requires separate calibration review. Unchanged coordinates retain their recorded precision. Never expose a more precise point for a generalized record.
+
+The publication keeps the original ID, rights, source and credits. Old exact links follow that skull. An emptied taxon redirects to the sole current taxon, or lists the moved records if there are multiple destinations. See ADR 0005. Install the updated private publisher with `pnpm submissions:sync-intake --target production` at rollout. Never run a correction through an older publisher.
 
 ## 14. Verification
 

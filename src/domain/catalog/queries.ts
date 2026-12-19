@@ -434,6 +434,40 @@ export function getTaxonSuggestions(
   };
 }
 
+/** Only real historical associations may redirect. An arbitrary taxon/specimen pair stays a 404. */
+export function specimenRoutes(collection: CompiledCollection) {
+  const taxa = new Map(
+    collection.taxa
+      .filter(
+        (t) =>
+          t.publicationStatus === "published" ||
+          t.publicationStatus === "archived",
+      )
+      .map((t) => [t.taxonId, t]),
+  );
+  return collection.specimens.flatMap((specimen) => {
+    const current = taxa.get(specimen.taxonId);
+    if (
+      specimen.publicationStatus !== "published" ||
+      current?.publicationStatus !== "published"
+    )
+      return [];
+    return [current.taxonId, ...(specimen.previousTaxonIds ?? [])].flatMap(
+      (id) => {
+        const taxon = taxa.get(id);
+        return taxon
+          ? [taxon.slug, ...taxon.previousSlugs].map((taxonSlug) => ({
+              taxonSlug,
+              specimenId: specimen.specimenId,
+              taxon: current,
+              redirect: taxonSlug !== current.slug,
+            }))
+          : [];
+      },
+    );
+  });
+}
+
 export function resolvePublishedTaxonSlug(
   collection: CompiledCollection,
   slug: string,

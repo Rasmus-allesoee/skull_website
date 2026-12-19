@@ -5,7 +5,10 @@ import type {
   TaxonProfile,
   TaxonRecord,
 } from "@/domain/content/types";
-import { resolvePublishedTaxonSlug } from "@/domain/catalog/queries";
+import {
+  resolvePublishedTaxonSlug,
+  specimenRoutes,
+} from "@/domain/catalog/queries";
 
 import { readCompiledCollection } from "@/data/collectionSource";
 
@@ -32,6 +35,16 @@ export function getPublishedTaxa(): TaxonRecord[] {
 
 export function getTaxonSlugResolution(taxonSlug: string) {
   return resolvePublishedTaxonSlug(getCollection(), taxonSlug);
+}
+
+export function getSpecimenRoutes() {
+  return specimenRoutes(getCollection());
+}
+
+export function getSpecimenResolution(slug: string, id: string) {
+  return getSpecimenRoutes().find(
+    (route) => route.taxonSlug === slug && route.specimenId === id,
+  );
 }
 
 export function getExhibit(

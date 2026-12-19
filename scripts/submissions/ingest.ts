@@ -1,5 +1,6 @@
-import { readFile, rm, rmdir, writeFile } from "node:fs/promises";
+import { readFile, rmdir } from "node:fs/promises";
 import path from "node:path";
+import { correctionMedia, IngestWrites } from "../lib/ingest-files";
 
 import {
   formatDiagnostics,
@@ -78,7 +79,8 @@ if (
   process.exit(1);
 }
 
-const written: string[] = [];
+const writes = new IngestWrites();
+const written = writes.paths;
 try {
   const pkg = await readSubmissionPackage(
     new Uint8Array(await readFile(packagePath)),
@@ -109,7 +111,7 @@ try {
   // GBIF itself, as in hosted publication (P7). The owner's own packages
   // keep the form's match.
   let proposal = unchecked;
-  if (source === "community") {
+  if (source === "community" || payload.answers.correction) {
     const checked = await checkTaxonWithGbif(
       unchecked,
       [...taxonSources.values()],
@@ -123,6 +125,7 @@ try {
     config,
     taxa: [...taxonSources.values()],
     specimens: [...specimenSources.values()],
+    media: await correctionMedia(payload.answers.correction),
     ranges,
     publishedPhotos: fingerprints,
     borders: await loadCountryBorders(),
@@ -136,11 +139,7 @@ try {
     process.exit(0);
   }
 
-  for (const file of result.files) {
-    const target = fromRepositoryRoot(file.path);
-    await writeFile(target, file.contents, { encoding: "utf8", flag: "wx" });
-    written.push(target);
-  }
+  for (const file of result.files) await writes.write(file);
   for (const photo of result.photos) {
     written.push(
       await writeSpecimenMaster(
@@ -152,23 +151,22 @@ try {
   }
   // The photos go into the archive and content/media-files/ (ADR 0021);
   // pnpm media:publish then uploads and verifies them.
-  await preparePhotos(
-    result.specimenId,
-    await outgoingMasters(result.specimenId),
-  );
-  written.push(
-    fromRepositoryRoot("content", "media-files", `${result.specimenId}.json`),
-  );
-
+  if (result.photos.length) {
+    await preparePhotos(
+      result.specimenId,
+      await outgoingMasters(result.specimenId),
+    );
+    written.push(
+      fromRepositoryRoot("content", "media-files", `${result.specimenId}.json`),
+    );
+  }
   await validatePublicMedia({ writeManifest: true });
   const build = await buildContent({ writeArtifact: true });
   console.log(
-    `Ingested ${result.specimenId}${result.newTaxon ? ` and new taxon ${result.taxonId}` : ` into ${result.taxonId}`}. The content build passed with ${build.collection.specimens.length} specimens. Put its photos on the host with pnpm media:publish ${result.specimenId}, then review the changes and commit them.`,
+    `Ingested ${result.specimenId}${result.newTaxon ? ` and new taxon ${result.taxonId}` : ` into ${result.taxonId}`}. The content build passed with ${build.collection.specimens.length} specimens. ${result.photos.length ? `Put its photos on the host with pnpm media:publish ${result.specimenId}.` : "The photographs are unchanged."} Review the changes before committing.`,
   );
 } catch (error) {
-  for (const file of written.reverse()) {
-    await rm(file, { force: true });
-  }
+  await writes.rollback();
   // The outgoing folder of a new specimen is new too; remove it once empty.
   for (const directory of new Set(
     written
@@ -178,7 +176,7 @@ try {
     await rmdir(directory).catch(() => undefined);
   }
   if (written.length > 0) {
-    console.error(`Removed the ${written.length} file(s) this ingest wrote.`);
+    console.error(`Rolled back ${written.length} file(s).`);
   }
   if (error instanceof ValidationError) {
     console.error(formatDiagnostics(error.diagnostics));

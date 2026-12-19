@@ -103,13 +103,18 @@ export function ExhibitPage({
                 }{" "}
                 ({specimen.identification.identifiedBy})
               </span>
-              <a
-                href={`mailto:${siteConfig.contactEmail}?subject=${encodeURIComponent("Report a problem with " + specimen.specimenId)}`}
-              >
-                Report a problem
-              </a>
             </div>
           )}
+          <div className="community-credit">
+            <a href={`/contribute/submit#correct=${specimen.specimenId}`}>
+              Suggest a correction
+            </a>
+            <a
+              href={`mailto:${siteConfig.contactEmail}?subject=${encodeURIComponent("Report a problem with " + specimen.specimenId)}`}
+            >
+              Report a problem
+            </a>
+          </div>
           {(taxon.identificationQualifier !== "confirmed" ||
             (specimen.recordSource !== "community" &&
               confidence !== "high")) && (

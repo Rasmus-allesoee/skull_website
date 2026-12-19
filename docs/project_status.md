@@ -2,17 +2,23 @@
 
 **Snapshot date:** 2026-12-19
 
-**Next action:** Review the smoother Home rotation, focused turntable and revised directory previews on `agent/home-specimen-field`. The independent Gate 9 changes on `codex/gate9-corrections` still await owner review.
+**Next action:** Complete [Gate 9](plans/specimen-submission-system.md#gate-9--corrections-and-re-identification) rollout by syncing the private publisher with `pnpm submissions:sync-intake --target production` after merge and verifying the live correction form. The documentation restructure follows rollout.
 
-**Current phase:** [v1.3.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.3.0) is live. Home is local only.
+**Current phase:** [v1.3.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.3.0) is live with public sending. The owner approved Gate 9 integration and production publisher sync.
 
-**Branches:** The Home redesign and Gate 9 both start from `main` at `355c7ef` (#64). Keep both histories when integrating the branches.
+**Branches:** Home merged in #65 at `890e9fb`. The Gate 9 branch `codex/gate9-corrections` incorporates that merge.
 
 **Deferred follow-ups:**
 
 - Load a fixed gallery variant until zoom to address mobile LCP above 5 s. Triage 32 dependency alerts separately (section 0.63 originally recorded 20). Public input reaches Zod 4.6.7 and decoded images, with fixed model sources on Linux. Windows shell and untrusted model-loading advisories are outside this upload path.
 - Measure the photo checker on a real phone (15 s per photo) and collect real-phone GPU evidence for the 3D viewer (3D plan section 17.13).
 - Keep the documentation restructure queued until all submission gates are complete.
+
+## 0.91 Submission reliability review (2026-12-19, committed)
+
+Retry a missing receipt once with the same submission token and refuse a different payload for an already stored revision. Check photo metadata concurrently, batch status reads and queue approved publications so a burst of approvals does not replace waiting work. The production sync dry run changes only the private publisher workflow.
+
+The full local check passed with 590 tests and five invalid fixtures. All 14 submission browser journeys passed. Chromium recovered a deliberately lost correction receipt under the same submission ID. The hosted submission journey covered upload, revision and withdrawal.
 
 ## 0.90 Home rotation smoothness (2026-12-19, committed)
 
@@ -37,6 +43,20 @@ Replaced the sidebar and ten fixed slots with an edge-to-edge scene, 16 desktop 
 ## 0.87 Home scan previews (2026-12-18, committed)
 
 On `agent/home-specimen-field` from #64, captured seven transparent stills and 280 half-degree frames from verified local packages. Existing declaration values matched the originals after excluding the optional field. Content compilation and 29 model tests passed. No model or photograph was uploaded. Gate 9 remains separate on `codex/gate9-corrections`.
+
+## 0.86 Gate 9 corrections and re-identification (2026-12-18, committed)
+
+Implemented factual proposals through the shared form and review path. The original source, rights, credits and media stay attached to the specimen. Reject stale or unchanged edits, protect generalized points and preserve legacy facts. A former overview redirects to one destination, or lists the moved skulls when split. Test-only reference sources preserve the original baseline after edits.
+
+`pnpm check` passed (589 tests and five invalid fixtures). Added a further protected-pin test and reran all five correction tests, lint and TypeScript. Production and reference builds passed. The hosted Chromium correction journey passed with accessibility checks, saved draft, email confirmation and no photo upload. In an isolated production build a synthetic move returned HTTP 308 directly to the new overview, specimen, 3D and embed URLs, each returning 200. An unrelated pair returned 404. No real specimen or production workflow was changed.
+
+## 0.85 Gate 9 stable specimen URLs (2026-12-18, committed)
+
+Amended ADR 0005. The compiler validates former associations and correction IDs. The specimen and 3D routes cover former names and archived taxa. Publication recognizes a correction only when its ID ships. Checked content compilation, catalog routes and hosted publication.
+
+## 0.84 Gate 8 released (2026-12-18)
+
+PR #64 merged at `355c7ef`. Production pause, capacity and resume worked. Verified live public sending, mobile entry and guide routes. Main CI passed with 142 browser tests and one preview-only skip. Published v1.3.0 on the verified merge.
 
 ## 0.83 Gate 8 launch preparation (2026-12-18, committed)
 

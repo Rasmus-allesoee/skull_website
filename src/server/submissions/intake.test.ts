@@ -620,6 +620,16 @@ describe("withdrawal and revisions", () => {
     if (!started.ok) throw new Error(started.message);
     expect(started.value.submission_id).toBe("SUB-7K3Q9XM2A4");
     expect(started.value.payload.revision).toBe(2);
+    const competing = await startSubmission(deps, {
+      email_token: emailToken,
+      turnstile: "pass-submit",
+      submission: {
+        ...revised,
+        curator_note: "A different edit from a second tab.",
+      },
+      revise_token: statusToken,
+    });
+    if (!competing.ok) throw new Error(competing.message);
     expect(started.value.uploads.map((upload) => upload.pathname)).toEqual([
       "submissions/SUB-7K3Q9XM2A4/r2/photos/lateral.png",
     ]);
@@ -657,6 +667,13 @@ describe("withdrawal and revisions", () => {
     ]);
 
     // A retried finish is safe, and a second revision cannot start now.
+    expect(
+      await finishSubmission(deps, {
+        upload_token: competing.value.upload_token,
+        payload: competing.value.payload,
+        origin: "https://example.org",
+      }),
+    ).toMatchObject({ ok: false, status: 409, error: "changed" });
     expect(
       (
         await finishSubmission(deps, {
@@ -885,65 +902,75 @@ describe("the workflow API", () => {
     expect(await store.list("submissions/")).toEqual([]);
   });
 
-  it("marks a submission published only when this deployment holds its specimen", async () => {
-    const context = setup();
-    await sent(context);
-    const { deps, store, mail } = context;
-    const id = "SUB-7K3Q9XM2A4";
-    const collection = {
-      taxa: [{ taxonId: "TAX-0003", slug: "red-fox" }],
-      specimens: [
-        { specimenId: "SPEC-0042", taxonId: "TAX-0003", submissionId: id },
-      ],
-    } as unknown as Parameters<typeof publishDeployed>[1];
-    for (const type of [
-      "start_processing",
-      "processing_succeeded",
-      "approve",
-    ] as const) {
-      await applyEvent(store, id, { type }, deps.now().toISOString());
-    }
-    // Approved but not yet ingesting: nothing to publish.
-    expect(
-      await publishDeployed(deps, collection, "https://example.org"),
-    ).toEqual({ ok: true, value: { published: [] } });
-    await applyEvent(
-      store,
-      id,
-      { type: "start_ingest" },
-      deps.now().toISOString(),
-    );
-    expect(
-      await publishDeployed(
-        deps,
-        { ...collection, specimens: [] },
-        "https://example.org",
-      ),
-    ).toEqual({ ok: true, value: { published: [] } });
-    const before = mail.length;
-    expect(
-      await publishDeployed(deps, collection, "https://example.org"),
-    ).toEqual({
-      ok: true,
-      value: {
-        published: [
+  it.each(["original", "correction"])(
+    "marks a %s published only when this deployment holds its specimen",
+    async (kind) => {
+      const context = setup();
+      await sent(context);
+      const { deps, store, mail } = context;
+      const id = "SUB-7K3Q9XM2A4";
+      const collection = {
+        taxa: [{ taxonId: "TAX-0003", slug: "red-fox" }],
+        specimens: [
           {
-            submission_id: id,
-            url: "https://example.org/species/red-fox/specimens/SPEC-0042",
+            specimenId: "SPEC-0042",
+            taxonId: "TAX-0003",
+            publicationStatus: "published",
+            ...(kind === "original"
+              ? { submissionId: id }
+              : { submissionId: null, correctionIds: [id] }),
           },
         ],
-      },
-    });
-    expect(mail.length).toBe(before + 1);
-    expect(mail.at(-1)!.text).toContain(
-      "https://example.org/species/red-fox/specimens/SPEC-0042",
-    );
-    // A second report changes nothing and sends nothing.
-    expect(
-      await publishDeployed(deps, collection, "https://example.org"),
-    ).toEqual({ ok: true, value: { published: [] } });
-    expect(mail.length).toBe(before + 1);
-  });
+      } as unknown as Parameters<typeof publishDeployed>[1];
+      for (const type of [
+        "start_processing",
+        "processing_succeeded",
+        "approve",
+      ] as const) {
+        await applyEvent(store, id, { type }, deps.now().toISOString());
+      }
+      // Approved but not yet ingesting: nothing to publish.
+      expect(
+        await publishDeployed(deps, collection, "https://example.org"),
+      ).toEqual({ ok: true, value: { published: [] } });
+      await applyEvent(
+        store,
+        id,
+        { type: "start_ingest" },
+        deps.now().toISOString(),
+      );
+      expect(
+        await publishDeployed(
+          deps,
+          { ...collection, specimens: [] },
+          "https://example.org",
+        ),
+      ).toEqual({ ok: true, value: { published: [] } });
+      const before = mail.length;
+      expect(
+        await publishDeployed(deps, collection, "https://example.org"),
+      ).toEqual({
+        ok: true,
+        value: {
+          published: [
+            {
+              submission_id: id,
+              url: "https://example.org/species/red-fox/specimens/SPEC-0042",
+            },
+          ],
+        },
+      });
+      expect(mail.length).toBe(before + 1);
+      expect(mail.at(-1)!.text).toContain(
+        "https://example.org/species/red-fox/specimens/SPEC-0042",
+      );
+      // A second report changes nothing and sends nothing.
+      expect(
+        await publishDeployed(deps, collection, "https://example.org"),
+      ).toEqual({ ok: true, value: { published: [] } });
+      expect(mail.length).toBe(before + 1);
+    },
+  );
 
   it("deletes a withdrawn submission's details after seven days", async () => {
     const context = setup();

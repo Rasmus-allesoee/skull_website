@@ -355,3 +355,7 @@ Terms and privacy share the compact reference header and paired heading and text
 Keep the landing page compact. Show public availability next to the contact link and keep the two illustrated guides beside the four-step process. The photo guide groups six silhouettes under Views, each with one setup example. Separate quality topics show common mistakes alongside fixes. A labelled range input compares the original frontal stack with simulated shallow focus and close wide-angle perspective. Show file properties and corrective actions directly. A close crop is fine if the entire specimen is visible. Keep checker scores out of the advice. Check labels mirror the form. The data guide uses the same answer criteria and measurement drawings as the form. Multiple age or condition descriptions may remain open for comparison.
 
 Use a left topic list on desktop and a compact grid on narrow screens. A fragment selects the topic, including aliases for specific checks. Back and Forward restore earlier topics. Printed pages show all topics. Form links open guidance separately to preserve draft context.
+
+## Corrections
+
+Use a native “Suggest a correction” link next to “Report a problem” for every selected skull. The same form opens with the specimen ID, a reason field, direct links to factual sections and a comparison of the published and proposed values. Repeat the comparison at Review and link each edit back to its field. The correction path has no photo upload, ownership claim or replacement credit.

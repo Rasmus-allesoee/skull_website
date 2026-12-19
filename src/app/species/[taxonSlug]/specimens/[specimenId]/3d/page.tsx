@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 
-import { getExhibit, getTaxonSlugResolution } from "@/data/collection";
+import { getExhibit, getSpecimenResolution } from "@/data/collection";
 import { getSpecimenModel, getSpecimenModelPageParams } from "@/data/models";
 import {
   ModelExhibit,
@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function SpecimenModelPage({ params }: Props) {
   const { taxonSlug, specimenId } = await params;
-  const resolution = getTaxonSlugResolution(taxonSlug);
+  const resolution = getSpecimenResolution(taxonSlug, specimenId);
   if (!resolution) notFound();
   const model = getSpecimenModel(specimenId);
   if (!model || model.taxonSlug !== resolution.taxon.slug) notFound();

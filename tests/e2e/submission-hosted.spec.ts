@@ -249,3 +249,90 @@ test("a hosted submission confirms the email, uploads its photos, links to its s
     "This status link is not valid.",
   );
 });
+
+test("a visitor can propose a factual correction without resubmitting the skull", async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  await page.route("https://challenges.cloudflare.com/**", (route) =>
+    route.fulfill({ contentType: "text/javascript", body: turnstileStandIn }),
+  );
+  await page.goto("/species/domestic-cat/specimens/SPEC-0003");
+  const link = page.getByRole("link", { name: "Suggest a correction" });
+  await expect(link).toHaveAttribute(
+    "href",
+    "/contribute/submit#correct=SPEC-0003",
+  );
+  await link.click();
+  await expect(page.locator(".correction-banner")).toContainText("SPEC-0003");
+  await page
+    .getByLabel(/^Reason for the correction/)
+    .fill("Place name verified against the field notes.");
+  await expectNoAxeViolations(page);
+  await page
+    .locator(".correction-sections")
+    .getByRole("button", { name: /Origin/ })
+    .click();
+  await expect(page.getByLabel(/^Place name/)).toHaveValue("Esbjerg, Denmark");
+  await page.getByLabel(/^Place name/).fill("Esbjerg");
+  await page.getByRole("button", { name: "All drafts" }).click();
+  await page.getByRole("button", { name: /Continue.*Correction/ }).click();
+  await expect(page.getByLabel(/^Place name/)).toHaveValue("Esbjerg");
+  await goToStep(page, /Contact and terms/);
+  await expect(page.getByLabel(/^Your public credit name/)).toHaveCount(0);
+  await expect(page.locator(".consent-row")).toHaveCount(2);
+  for (const check of await page.locator(".consent-row input").all())
+    await check.check();
+  await page
+    .getByLabel(/^Email \(private\)/)
+    .fill(`correct-${crypto.randomUUID()}@example.org`);
+  await page.getByRole("button", { name: "Send code" }).click();
+  await page
+    .getByLabel(/^Code sent to/)
+    .fill((await page.getByTestId("shown-code").textContent())!);
+  await page.getByRole("button", { name: "Confirm", exact: true }).click();
+  await expect(page.locator(".email-verified")).toBeVisible();
+  await goToStep(page, /Review and send/);
+  await expect(page.locator(".correction-changes del")).toHaveText(
+    "Esbjerg, Denmark",
+  );
+  await expect(page.locator(".correction-changes strong")).toHaveText(
+    "Esbjerg",
+  );
+  for (const check of await page
+    .locator(".review-warnings input[type=checkbox]")
+    .all())
+    await check.check();
+  await expectNoAxeViolations(page);
+  // Lose the first response after the server has actually saved the correction.
+  const finishes: string[] = [];
+  await page.route("**/api/submissions/finish", async (route) => {
+    finishes.push(route.request().postDataJSON().payload.submission_id);
+    if (finishes.length === 1) {
+      expect((await route.fetch()).ok()).toBe(true);
+      await route.abort("connectionreset");
+    } else await route.continue();
+  });
+  await page.getByRole("button", { name: "Send the correction" }).click();
+  await expect(page.getByRole("heading", { name: "Sent" })).toBeVisible();
+  const id = await page.locator(".package-saved strong").first().innerText();
+  expect(finishes).toEqual([id, id]);
+  const payload = JSON.parse(
+    readFileSync(
+      path.join(
+        process.cwd(),
+        ".staging",
+        "intake-local",
+        "submissions",
+        id,
+        "r1",
+        "submission.json",
+      ),
+      "utf8",
+    ),
+  );
+  expect(payload.answers.correction.specimen_id).toBe("SPEC-0003");
+  expect(payload.answers.photos).toBeUndefined();
+  expect(payload.answers.credit).toBeUndefined();
+  expect(payload.answers.location.place_name).toBe("Esbjerg");
+});

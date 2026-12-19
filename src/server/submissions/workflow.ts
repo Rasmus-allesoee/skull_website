@@ -83,23 +83,29 @@ export async function listSubmissions(
 ): Promise<WorkflowOutcome<{ submissions: ListedSubmission[] }>> {
   const files = await deps.store.list("submissions/");
   const submissions: ListedSubmission[] = [];
-  for (const file of files) {
-    if (!/^submissions\/SUB-[0-9A-Z]{10}\/status\.json$/.test(file.pathname)) {
-      continue;
-    }
-    const status = storedStatusSchema.safeParse(
-      await deps.store.readJson(file.pathname),
+  const paths = files.filter((file) =>
+    /^submissions\/SUB-[0-9A-Z]{10}\/status\.json$/.test(file.pathname),
+  );
+  // Bound simultaneous Blob requests while preserving the store's listing order.
+  const batchSize = 8;
+  for (let offset = 0; offset < paths.length; offset += batchSize) {
+    const batch = paths.slice(offset, offset + batchSize);
+    const statuses = await Promise.all(
+      batch.map((file) => deps.store.readJson(file.pathname)),
     );
-    if (!status.success) continue;
-    submissions.push({
-      submission_id: status.data.submissionId,
-      state: status.data.state,
-      revision: status.data.revision,
-      failed_from: status.data.failedFrom,
-      failures: failuresSinceRevision(status.data as StoredStatus),
-      record_source: status.data.record_source,
-      updated_at: status.data.updatedAt,
-    });
+    for (const value of statuses) {
+      const status = storedStatusSchema.safeParse(value);
+      if (!status.success) continue;
+      submissions.push({
+        submission_id: status.data.submissionId,
+        state: status.data.state,
+        revision: status.data.revision,
+        failed_from: status.data.failedFrom,
+        failures: failuresSinceRevision(status.data as StoredStatus),
+        record_source: status.data.record_source,
+        updated_at: status.data.updatedAt,
+      });
+    }
   }
   return { ok: true, value: { submissions } };
 }
@@ -417,7 +423,10 @@ export async function publishDeployed(
   for (const submission of listed.value.submissions) {
     if (submission.state !== "ingesting") continue;
     const specimen = collection.specimens.find(
-      (entry) => entry.submissionId === submission.submission_id,
+      (entry) =>
+        entry.publicationStatus === "published" &&
+        (entry.submissionId === submission.submission_id ||
+          entry.correctionIds?.includes(submission.submission_id)),
     );
     const taxon =
       specimen &&

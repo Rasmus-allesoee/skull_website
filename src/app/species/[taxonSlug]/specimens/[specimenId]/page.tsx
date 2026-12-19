@@ -3,9 +3,9 @@ import { notFound, permanentRedirect } from "next/navigation";
 
 import { createPageMetadata } from "@/config/metadata";
 import {
-  getCollection,
+  getSpecimenRoutes,
   getExhibit,
-  getTaxonSlugResolution,
+  getSpecimenResolution,
 } from "@/data/collection";
 import { ExhibitPage } from "@/features/exhibit/ExhibitPage";
 
@@ -17,27 +17,17 @@ interface SpecimenPageProps {
 export const dynamicParams = false;
 
 export function generateStaticParams() {
-  const collection = getCollection();
-  return collection.specimens
-    .filter((specimen) => specimen.publicationStatus === "published")
-    .flatMap((specimen) => {
-      const taxon = collection.taxa.find(
-        (candidate) => candidate.taxonId === specimen.taxonId,
-      );
-      return taxon
-        ? [taxon.slug, ...taxon.previousSlugs].map((taxonSlug) => ({
-            taxonSlug,
-            specimenId: specimen.specimenId,
-          }))
-        : [];
-    });
+  return getSpecimenRoutes().map(({ taxonSlug, specimenId }) => ({
+    taxonSlug,
+    specimenId,
+  }));
 }
 
 export async function generateMetadata({
   params,
 }: SpecimenPageProps): Promise<Metadata> {
   const { taxonSlug, specimenId } = await params;
-  const resolution = getTaxonSlugResolution(taxonSlug);
+  const resolution = getSpecimenResolution(taxonSlug, specimenId);
   if (!resolution) return {};
   const exhibit = getExhibit(resolution.taxon.slug, specimenId);
   if (!exhibit) return {};
@@ -54,7 +44,7 @@ export async function generateMetadata({
 
 export default async function SpecimenPage({ params }: SpecimenPageProps) {
   const { taxonSlug, specimenId } = await params;
-  const resolution = getTaxonSlugResolution(taxonSlug);
+  const resolution = getSpecimenResolution(taxonSlug, specimenId);
   if (!resolution) notFound();
   if (resolution.redirect) {
     permanentRedirect(

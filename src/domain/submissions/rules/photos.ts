@@ -93,14 +93,14 @@ export function photoSizeProblem(
 export const photoRules: RuleDefinition[] = [
   {
     id: "IMG-LATERAL",
-    revision: 1,
+    revision: 2,
     scope: "submission",
     severity: "block",
     title: "A lateral photo is required",
     guide: { page: "photo-guide", anchor: "lateral" },
     runsIn: ["browser", "server", "processing"],
     check: ({ answers }) =>
-      answers.photos?.lateral
+      answers.correction || answers.photos?.lateral
         ? []
         : [
             {

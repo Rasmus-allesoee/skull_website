@@ -10,6 +10,12 @@ import {
   useSyncExternalStore,
 } from "react";
 
+import {
+  CorrectionStep,
+  CorrectionChanges,
+  fetchCorrection,
+} from "./steps/CorrectionStep";
+import type { CorrectionBase } from "@/domain/submissions/corrections";
 import { canonicalViews } from "@/domain/content/types";
 import type { CanonicalView } from "@/domain/content/types";
 import type { MeasurementReference } from "@/domain/methodology/types";
@@ -135,6 +141,8 @@ function localToday() {
 }
 
 function draftTitle(draft: Draft, taxa: readonly PickerTaxon[]) {
+  if (draft.answers.correction)
+    return "Correction · " + draft.answers.correction.specimen_id;
   const taxon = draft.answers.identification?.taxon;
   if (!taxon) return "Unnamed specimen";
   if (taxon.kind === "collection") {
@@ -204,6 +212,54 @@ function BrowserForm(props: SubmissionFormProps) {
   // 4.7): the draft it was sent from when this browser still has it,
   // otherwise its answers from the server, whose photos are added again.
   const [revisionProblem, setRevisionProblem] = useState<string | null>(null);
+  const [requested, setRequested] = useState(
+    () => /^#correct=(SPEC-\d{4,})$/.exec(window.location.hash)?.[1],
+  );
+  const [base, setBase] = useState<CorrectionBase>();
+  const targetId = requested ?? draft?.answers.correction?.specimen_id;
+  useEffect(() => {
+    if (!targetId || (!requested && base?.specimen_id === targetId)) return;
+    const controller = new AbortController();
+    void fetchCorrection(targetId, controller.signal)
+      .then((record) => {
+        if (controller.signal.aborted) return;
+        setBase(record);
+        setRevisionProblem(null);
+        if (requested) {
+          const { answers, specimen_id, base_sha256 } = record;
+          const saved = listDrafts()
+            .map((d) => loadDraft(d.id))
+            .find(
+              (d) =>
+                !d?.submitted &&
+                !d?.revising &&
+                d?.answers.correction?.specimen_id === specimen_id &&
+                d.answers.correction.base_sha256 === base_sha256,
+            );
+          setDraft(
+            saved ?? {
+              ...newDraft(new Date()),
+              step: 2,
+              answers: { ...answers, correction: { specimen_id, base_sha256 } },
+            },
+          );
+          setRequested(undefined);
+          window.history.replaceState(
+            window.history.state,
+            "",
+            window.location.pathname,
+          );
+        }
+      })
+      .catch(() => {
+        if (controller.signal.aborted) return;
+        setRevisionProblem(
+          "The published record could not be loaded. Check your connection and reopen the specimen.",
+        );
+        setRequested(undefined);
+      });
+    return () => controller.abort();
+  }, [targetId, requested, base]);
   useEffect(() => {
     const match = /^#revise=(.+)$/.exec(window.location.hash);
     if (!match) return;
@@ -260,6 +316,8 @@ function BrowserForm(props: SubmissionFormProps) {
     };
   }, []);
 
+  if (requested)
+    return <p role="status">Opening {requested} for correction…</p>;
   const availability = (
     <span>
       {intake?.access === "owner"
@@ -290,6 +348,7 @@ function BrowserForm(props: SubmissionFormProps) {
             }}
             onDelete={async (id) => {
               await deleteDraft(id);
+              setBase(undefined);
               refreshDrafts();
             }}
           />
@@ -298,6 +357,7 @@ function BrowserForm(props: SubmissionFormProps) {
         <DraftEditor
           key={draft.id}
           initial={draft}
+          correctionBase={base?.specimen_id === targetId ? base : undefined}
           {...props}
           mode={mode}
           intake={intake}
@@ -401,6 +461,7 @@ function DraftChooser({
 
 function DraftEditor({
   initial,
+  correctionBase,
   mode,
   config,
   termsVersion,
@@ -416,6 +477,7 @@ function DraftEditor({
 }: SubmissionFormProps & {
   intake: IntakeAvailability | null;
   initial: Draft;
+  correctionBase: CorrectionBase | undefined;
   onSwitch: (draft: Draft) => void;
   onClose: () => void;
   availability: ReactNode;
@@ -536,12 +598,24 @@ function DraftEditor({
     () => ({
       config,
       today,
+      correctionBases: correctionBase
+        ? { [correctionBase.specimen_id]: correctionBase }
+        : undefined,
       taxa: pickerTaxa,
       ranges: ranges ?? undefined,
       publishedPhotos: publishedPhotos ?? undefined,
       borders: country && border ? { [country]: border } : undefined,
     }),
-    [config, today, pickerTaxa, ranges, publishedPhotos, country, border],
+    [
+      config,
+      today,
+      pickerTaxa,
+      ranges,
+      publishedPhotos,
+      country,
+      border,
+      correctionBase,
+    ],
   );
   const verifiedEmail = useSyncExternalStore(
     subscribeVerifiedEmail,
@@ -750,7 +824,9 @@ function DraftEditor({
     [change, draft.id],
   );
 
+  const correction = draft.answers.correction;
   const api: SubmissionFormApi = {
+    correctionBase,
     draft,
     mode,
     config,
@@ -911,7 +987,11 @@ function DraftEditor({
             ? { ...entry, title: "Review and send" }
             : entry,
         )
-      : steps;
+      : [...steps];
+  if (correction) {
+    shownSteps[1] = { step: 2, title: "What needs correcting?" };
+    shownSteps[6] = { step: 7, title: "Contact and terms" };
+  }
   const current = shownSteps.find((entry) => entry.step === draft.step)!;
   const blockingByStep = new Map<number, number>();
   for (const finding of evaluation.blocking) {
@@ -974,7 +1054,11 @@ function DraftEditor({
                     <span className="step-rail-number">{entry.step}</span>
                     <span className="step-rail-title">{entry.title}</span>
                     <span className="step-short">
-                      {shortTitles[entry.step]}
+                      {correction && entry.step === 2
+                        ? "Reason"
+                        : correction && entry.step === 7
+                          ? "Terms"
+                          : shortTitles[entry.step]}
                     </span>
                     {counts && counts.required.total > 0 ? (
                       <span className="step-rail-count">
@@ -1002,6 +1086,32 @@ function DraftEditor({
         </nav>
 
         <section className="submission-step" aria-labelledby="step-heading">
+          {correction ? (
+            <div className="revision-banner correction-banner">
+              <strong>Correction · {correction.specimen_id}</strong>
+              <span>
+                Only changed facts go forward for review. The original photos
+                and credits stay in place.
+              </span>
+              {correctionBase &&
+              correctionBase.base_sha256 !== correction.base_sha256 ? (
+                <p role="alert">
+                  This record has changed.{" "}
+                  <a
+                    href={`/contribute/submit#correct=${correction.specimen_id}`}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      window.location.hash =
+                        "correct=" + correction.specimen_id;
+                      window.location.reload();
+                    }}
+                  >
+                    Open the latest version
+                  </a>
+                </p>
+              ) : null}
+            </div>
+          ) : null}
           {draft.revising ? (
             <div className="revision-banner" role="note">
               <p>
@@ -1023,7 +1133,13 @@ function DraftEditor({
             </h2>
           </header>
           {draft.step === 1 ? <IdentificationStep /> : null}
-          {draft.step === 2 ? <PhotosStep viewExamples={viewExamples} /> : null}
+          {draft.step === 2 ? (
+            correction ? (
+              <CorrectionStep />
+            ) : (
+              <PhotosStep viewExamples={viewExamples} />
+            )
+          ) : null}
           {draft.step === 3 ? (
             <MeasurementsStep references={references} />
           ) : null}
@@ -1031,6 +1147,9 @@ function DraftEditor({
           {draft.step === 5 ? <LocationStep /> : null}
           {draft.step === 6 ? <PreparationStep /> : null}
           {draft.step === 7 ? <CreditStep /> : null}
+          {correction && draft.step === reviewStep ? (
+            <CorrectionChanges />
+          ) : null}
           {draft.step === reviewStep ? (
             <ReviewStep
               onDownload={buildPackage}

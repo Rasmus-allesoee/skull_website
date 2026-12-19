@@ -1751,3 +1751,38 @@
   margin: 0;
   white-space: pre-wrap;
 }
+
+.correction-banner {
+  font-size: 0.9rem;
+  gap: 0.25rem;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+}
+.correction-banner strong,
+.correction-changes strong {
+  color: var(--color-accent);
+}
+.correction-sections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-block: 1rem 1.4rem;
+}
+.correction-sections button span {
+  color: var(--color-accent);
+}
+.correction-changes {
+  margin: 1rem 0;
+}
+.correction-changes del {
+  color: var(--color-text-muted);
+}
+.correction-changes dd {
+  align-self: center;
+  white-space: pre-wrap;
+}
+.correction-changes .text-button {
+  text-align: left;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}

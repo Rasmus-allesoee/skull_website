@@ -5,7 +5,7 @@ import {
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { getCollection } from "@/data/collection";
+import { getCollection, getSpecimenRoutes } from "@/data/collection";
 import {
   modelsArtifactPath,
   type ModelCardMedia,
@@ -33,15 +33,10 @@ export function getSpecimenModelParams() {
 
 /** The 3D pages, with the previous taxon slugs that redirect to them. */
 export function getSpecimenModelPageParams() {
-  const { taxa } = getCollection();
-  return getSpecimenModelParams().flatMap(({ taxonSlug, specimenId }) => {
-    const previous =
-      taxa.find((taxon) => taxon.slug === taxonSlug)?.previousSlugs ?? [];
-    return [taxonSlug, ...previous].map((slug) => ({
-      taxonSlug: slug,
-      specimenId,
-    }));
-  });
+  const ids = new Set(getSpecimenModelParams().map((p) => p.specimenId));
+  return getSpecimenRoutes()
+    .filter((route) => ids.has(route.specimenId))
+    .map(({ taxonSlug, specimenId }) => ({ taxonSlug, specimenId }));
 }
 
 export function getModelCards() {

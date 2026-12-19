@@ -33,7 +33,8 @@ export function countryOptions(): { code: string; name: string }[] {
 }
 
 export function LocationStep() {
-  const { draft, updateAnswers, touch, config } = useSubmissionForm();
+  const { correctionBase, draft, updateAnswers, touch, config } =
+    useSubmissionForm();
   const location = draft.answers.location ?? {};
   const countries = useMemo(() => countryOptions(), []);
   const set = <K extends keyof Location>(key: K, value: Location[K]) =>
@@ -85,7 +86,13 @@ export function LocationStep() {
           />
         )}
       </Field>
-      <MapPicker />
+      {correctionBase?.generalized ? (
+        <p className="step-note">
+          This pin is protected. Use Report a problem for a location change.
+        </p>
+      ) : (
+        <MapPicker />
+      )}
       <Field
         field="location.date_found"
         label="Date found"
@@ -124,24 +131,26 @@ export function LocationStep() {
           />
         )}
       </Field>
-      <Field
-        field="location.found_by"
-        label="Collected by someone else?"
-        tier="optional"
-        hint="Public credit for whoever collected the animal or skull, if not you, such as a relative who gave you the body."
-      >
-        {({ id, describedBy, invalid }) => (
-          <TextInput
-            id={id}
-            limit={textLimit("location.found_by", config.text_limits)}
-            value={location.found_by}
-            describedBy={describedBy}
-            invalid={invalid}
-            onChange={(value) => set("found_by", value)}
-            onBlur={() => touch("location.found_by")}
-          />
-        )}
-      </Field>
+      {!draft.answers.correction ? (
+        <Field
+          field="location.found_by"
+          label="Collected by someone else?"
+          tier="optional"
+          hint="Public credit for whoever collected the animal or skull, if not you, such as a relative who gave you the body."
+        >
+          {({ id, describedBy, invalid }) => (
+            <TextInput
+              id={id}
+              limit={textLimit("location.found_by", config.text_limits)}
+              value={location.found_by}
+              describedBy={describedBy}
+              invalid={invalid}
+              onChange={(value) => set("found_by", value)}
+              onBlur={() => touch("location.found_by")}
+            />
+          )}
+        </Field>
+      ) : null}
       <Field
         field="location.story"
         label="Story"

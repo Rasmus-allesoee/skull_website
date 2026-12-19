@@ -8,8 +8,11 @@ import {
   writeFile,
 } from "node:fs/promises";
 import path from "node:path";
+import { correctionMedia, IngestWrites } from "../lib/ingest-files";
 
 import sharp from "sharp";
+import { correctionBase } from "../../src/domain/submissions/correctionBase";
+import { factChanges } from "../../src/domain/submissions/corrections";
 
 import {
   canonicalViews,
@@ -555,7 +558,12 @@ async function summarize(
   sheet: string | null,
   gbifNotes: string[] = [],
 ): Promise<ReviewSummary> {
-  const context = await ingestContext();
+  const target = proposal.answers.correction;
+  const context = await ingestContext([], target);
+  const original =
+    target &&
+    context.specimens.find((s) => s.specimen_id === target.specimen_id);
+  const base = original && correctionBase(original);
   let ingest: ReviewSummary["ingest"];
   let evaluation: Evaluation;
   try {
@@ -584,6 +592,7 @@ async function summarize(
         termsVersion: proposal.terms_version,
       },
       {
+        correctionBases: base ? { [base.specimen_id]: base } : undefined,
         config: context.config,
         today: context.today,
         taxa: collectionTaxaFromSources(context.taxa, context.specimens),
@@ -624,9 +633,18 @@ async function summarize(
   );
   const point = answers.location?.point;
   return {
+    ...(target
+      ? {
+          correction: {
+            id: target.specimen_id,
+            reason: target.reason ?? "",
+            changes: base ? factChanges(base.answers, proposal.answers) : [],
+          },
+        }
+      : {}),
     submissionId: proposal.submission_id,
     revision: proposal.revision,
-    recordSource: proposal.review.record_source,
+    recordSource: original?.record_source ?? proposal.review.record_source,
     scientificName:
       resolved?.scientificName ??
       (choice?.kind === "unmatched" ? choice.scientific_name : null),
@@ -668,7 +686,10 @@ async function summarize(
   };
 }
 
-async function ingestContext(reservedIds: string[] = []) {
+async function ingestContext(
+  reservedIds: string[] = [],
+  target?: Proposal["answers"]["correction"],
+) {
   const config = await loadRulesConfig();
   const { ranges, fingerprints } = await loadSubmissionArtifacts().catch(() => {
     throw new Error(
@@ -681,6 +702,7 @@ async function ingestContext(reservedIds: string[] = []) {
     config,
     taxa: [...taxonSources.values()],
     specimens: [...specimenSources.values()],
+    media: await correctionMedia(target),
     reservedIds,
     ranges,
     publishedPhotos: fingerprints,
@@ -714,6 +736,15 @@ async function publish() {
       `The proposal is for ${proposal.submission_id} revision ${proposal.revision}, but ${id} is at revision ${revision}. Wait for the review of the latest revision.`,
     );
   }
+  const target = proposal.answers.correction;
+  const submitted = submission.payload.answers.correction;
+  if (
+    target?.specimen_id !== submitted?.specimen_id ||
+    target?.base_sha256 !== submitted?.base_sha256
+  )
+    throw new Error(
+      "The reviewed proposal must keep its original correction target.",
+    );
   const manifest = await readManifest(intake, submission, revision);
   if (!manifest)
     throw new Error(`${id} revision ${revision} has no candidates.`);
@@ -756,7 +787,9 @@ async function publish() {
   }
   const chosen: Proposal = {
     ...proposal,
-    answers: { ...proposal.answers, photos: photos as never },
+    answers: target
+      ? proposal.answers
+      : { ...proposal.answers, photos: photos as never },
     review: {
       ...proposal.review,
       ...(Object.keys(cutouts).length > 0 && { cutouts }),
@@ -769,19 +802,20 @@ async function publish() {
   const reserved = (option("--reserved") ?? "")
     .split(/[\s,]+/)
     .filter((value) => /^(?:TAX|SPEC)-\d{4,}$/.test(value));
-  const context = await ingestContext(reserved);
+  if (target && reserved.includes(target.specimen_id))
+    throw new Error(
+      "Another publication holds this specimen. Wait for it to finish and review the current record.",
+    );
+  const context = await ingestContext(reserved, target);
   // GBIF is asked again here, so a taxon the curator changed in review is
   // checked too, and nothing is published unchecked (P7).
   const checked = await checkTaxonWithGbif(chosen, context.taxa, { today });
   for (const note of checked.notes) console.log(`::warning::${note}`);
   const result = ingestProposal(checked.proposal, context);
-  const written: string[] = [];
+  const writes = new IngestWrites();
+  const written = writes.paths;
   try {
-    for (const file of result.files) {
-      const target = fromRepositoryRoot(file.path);
-      await writeFile(target, file.contents, { encoding: "utf8", flag: "wx" });
-      written.push(target);
-    }
+    for (const file of result.files) await writes.write(file);
     for (const photo of result.photos) {
       const pathname = candidates.get(photo.view)!;
       const bytes = await intake.download({
@@ -797,17 +831,24 @@ async function publish() {
     // Into the archive checkout (MEDIA_ARCHIVE_DIR) and
     // content/media-files/; the workflow then runs pnpm media:publish,
     // which uploads and verifies them before the public pull request opens.
-    await preparePhotos(
-      result.specimenId,
-      await outgoingMasters(result.specimenId),
-    );
-    written.push(
-      fromRepositoryRoot("content", "media-files", `${result.specimenId}.json`),
-    );
+    if (result.photos.length) {
+      await preparePhotos(
+        result.specimenId,
+        await outgoingMasters(result.specimenId),
+      );
+      written.push(
+        fromRepositoryRoot(
+          "content",
+          "media-files",
+          `${result.specimenId}.json`,
+        ),
+      );
+    }
     await validatePublicMedia({ writeManifest: true });
     await buildContent({ writeArtifact: true });
   } catch (error) {
-    await rollBack(written);
+    await writes.rollback();
+    await cleanOutgoing(written);
     throw error;
   }
   const slug =
@@ -851,12 +892,17 @@ async function publish() {
   await output("url_path", urlPath);
   await output("reserved_ids", summary.reserved_ids.join(" "));
   await output("title_name", summary.scientific_name);
-  await output("record_source", proposal.review.record_source);
+  await output("correction", String(Boolean(target)));
+  await output(
+    "record_source",
+    context.specimens.find((s) => s.specimen_id === result.specimenId)
+      ?.record_source ?? proposal.review.record_source,
+  );
 }
 
 function describe(result: IngestResult): string {
-  const taxon = result.files.find((file) =>
-    file.path.startsWith("content/taxa/"),
+  const taxon = result.files.find(
+    (file) => file.path === `content/taxa/${result.taxonId}.json`,
   );
   if (taxon) {
     const parsed = JSON.parse(taxon.contents) as { scientific_name?: string };
@@ -865,8 +911,7 @@ function describe(result: IngestResult): string {
   return result.taxonId;
 }
 
-async function rollBack(written: string[]) {
-  for (const file of [...written].reverse()) await rm(file, { force: true });
+async function cleanOutgoing(written: string[]) {
   for (const directory of new Set(
     written
       .filter((file) => file.startsWith(outgoingPhotosDirectory))

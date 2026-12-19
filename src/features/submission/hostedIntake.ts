@@ -290,20 +290,35 @@ export async function sendSubmission(input: {
   }
 
   input.onProgress({ stage: "finishing", loaded: total, total });
-  const finish = () =>
-    post<{ submission_id: string; status_url: string }>("finish", {
-      upload_token: started.upload_token,
-      payload: started.payload,
-    });
+  const finish = async () => {
+    const receipt = await post<{ submission_id: string; status_url: string }>(
+      "finish",
+      {
+        upload_token: started.upload_token,
+        payload: started.payload,
+      },
+    );
+    if (receipt.submission_id !== started.submission_id || !receipt.status_url)
+      throw new IntakeRequestError(
+        "The receipt was incomplete. Check your email before sending again.",
+        502,
+        "unavailable",
+      );
+    return receipt;
+  };
   let finished;
   try {
     finished = await finish();
   } catch (error) {
-    if (!(error instanceof IntakeRequestError) || error.views.length === 0) {
+    if (!(error instanceof IntakeRequestError)) throw error;
+    if (error.views.length) {
+      await send(error.views);
+      input.onProgress({ stage: "finishing", loaded: total, total });
+    } else if (error.status !== 0 && error.status < 500) {
       throw error;
     }
-    await send(error.views);
-    input.onProgress({ stage: "finishing", loaded: total, total });
+    // A lost response can follow a successful write. Reuse this upload token
+    // so the server returns the original receipt without allocating another ID.
     finished = await finish();
   }
   return {

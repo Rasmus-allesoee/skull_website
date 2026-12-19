@@ -131,6 +131,8 @@ Hierarchy fields are denormalized deliberately for readable review and fast vali
 | `specimen_id` | ID | Yes | Immutable physical specimen identity |
 | `taxon_id` | taxon ID | Yes | Must resolve to one taxon |
 | `species_name` | string | Yes | Review-only readable mirror of the linked taxon identity; genus-level records end with `sp.` and family-level records with `indet.` (`Laridae indet.`) |
+| `previous_taxon_ids` | string list | No | Distinct former published or archived taxa, excluding the current ID. All their slugs resolve this specimen (ADR 0005). |
+| `correction_ids` | string list | No | Reviewed changes in publication order. Each SUB ID is unique across originals and corrections. Never replace the original submission ID. |
 | `specimen_id_raw` | string | No | Owner's legacy per-taxon specimen label (ADR 0006); when present, unique together with `species_name`; never used in public URLs |
 | `record_source` | enum | Yes | `collection` (the curator's own specimen) or `community` (contributed through a reviewed submission) |
 | `submission_id` | `SUB-` + ten Crockford base-32 characters | Conditional | Required for `community`; optional for collection records entered through the form; unique; links to the private review history |
@@ -738,3 +740,7 @@ A package is a ZIP file holding `submission.json` and the photos under `photos/`
 ### Gate 7 guide illustrations
 
 `src/domain/submissions/photoViews.ts` declares each view’s instruction and example plus a separate set of quality illustrations. The 21 WebPs (762 × 508) under `public/media/contribute/` are ImageGen teaching examples based on SPEC-0003. The photo guide links the genuine specimen and uses its published silhouettes. These illustrations are outside the specimen data model, photo host and duplicate index. `pnpm validate:media` checks the files, dimensions, format and absence of embedded metadata.
+
+### Correction proposals
+
+`answers.correction` carries a published `specimen_id`, a SHA-256 digest of the canonical source (`base_sha256`) and a review-only reason. CORRECTION-TARGET rejects a missing, stale or unchanged target, replacement photos or credits, and edits to generalized pins. The same factual answers, rules, acceptance version and private contact boundary apply. The private review may resolve a per-taxon label collision using `review.replacement_label`. Keep the original `submission_id` and append each approved correction to `correction_ids`. On a move preserve earlier taxa, refresh the review name and image descriptions, and retain the physical assets.

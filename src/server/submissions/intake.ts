@@ -428,6 +428,17 @@ export async function startSubmission(
         "Confirm the email address you used for this submission first.",
       );
     }
+    const original = target.value.payload.answers.correction;
+    const revised = parsed.data.answers.correction;
+    if (
+      original?.specimen_id !== revised?.specimen_id ||
+      original?.base_sha256 !== revised?.base_sha256
+    )
+      return fail(
+        409,
+        "changed",
+        "A revision must refer to the same specimen and version.",
+      );
     submissionId = target.value.status.submissionId;
     revision = target.value.status.revision + 1;
     previous = target.value.payload;
@@ -694,11 +705,27 @@ export async function finishSubmission(
   };
 
   // Finishing twice (a retry after a lost response) is safe.
+  const path = payloadPath(claims.sub, claims.rev);
+  const matchesStored = async () => {
+    const stored = submissionPayloadSchema.safeParse(
+      await deps.store.readJson(path),
+    );
+    return (
+      stored.success && (await payloadHash(stored.data)) === claims.payload
+    );
+  };
+  const conflict = () =>
+    fail(
+      409,
+      "changed",
+      "A different version was already sent. Check the submission status before making more changes.",
+    );
   const existing = storedStatusSchema.safeParse(
     await deps.store.readJson(statusPath(claims.sub)),
   );
   if (existing.success) {
     if (existing.data.revision >= claims.rev) {
+      if (!(await matchesStored())) return conflict();
       return { ok: true, value: result };
     }
     if (
@@ -720,17 +747,20 @@ export async function finishSubmission(
     !mayContribute(deps.environment, claims.email)
   )
     return closed();
-  const missing: CanonicalView[] = [];
-  for (const photo of claims.photos) {
-    const stored = await deps.store.stat(photo.pathname);
-    if (
-      !stored ||
-      stored.size !== photo.bytes ||
-      stored.contentType.split(";")[0]!.trim() !== photo.media_type
-    ) {
-      missing.push(photo.view);
-    }
-  }
+  const checks = await Promise.all(
+    claims.photos.map(async (photo) => {
+      const stored = await deps.store.stat(photo.pathname);
+      if (
+        !stored ||
+        stored.size !== photo.bytes ||
+        stored.contentType.split(";")[0]!.trim() !== photo.media_type
+      ) {
+        return photo.view;
+      }
+      return null;
+    }),
+  );
+  const missing = checks.filter((view) => view !== null);
   if (missing.length > 0) {
     return fail(
       409,
@@ -742,9 +772,10 @@ export async function finishSubmission(
     );
   }
 
-  await deps.store.writeJson(payloadPath(claims.sub, claims.rev), payload, {
+  const written = await deps.store.writeJson(path, payload, {
     overwrite: false,
   });
+  if (written !== "written" && !(await matchesStored())) return conflict();
   if (claims.rev === 1) {
     const status: StoredStatus = {
       ...receivedStatus(claims.sub, now.toISOString()),
@@ -768,10 +799,23 @@ export async function finishSubmission(
         claims.sub,
         { type: "revise" },
         now.toISOString(),
+        (current) => {
+          if (current.revision !== claims.rev - 1)
+            throw new TransitionError(current.state, "revise");
+        },
       );
       if (!revised?.changed) return { ok: true, value: result };
     } catch (error) {
       if (!(error instanceof TransitionError)) throw error;
+      const current = storedStatusSchema.safeParse(
+        await deps.store.readJson(statusPath(claims.sub)),
+      );
+      if (
+        current.success &&
+        current.data.revision >= claims.rev &&
+        (await matchesStored())
+      )
+        return { ok: true, value: result };
       return fail(
         409,
         "changed",

@@ -21,6 +21,7 @@ import {
   getTaxonSuggestions,
   getTaxonomyLanding,
   resolvePublishedTaxonSlug,
+  specimenRoutes,
 } from "./queries";
 
 let baseline: CompiledCollection;
@@ -82,6 +83,37 @@ describe("catalog queries", () => {
     );
     expect(specimenIds).toContain("SPEC-9998");
     expect(specimenIds).not.toContain("SPEC-9999");
+  });
+
+  it("routes only historical pairs directly to the current specimen, including archived aliases", () => {
+    const collection = cloneCollection();
+    const [current, former, earlier, other] = collection.taxa;
+    const specimen = collection.specimens.find(
+      (s) => s.taxonId === current!.taxonId,
+    )!;
+    former!.publicationStatus = "archived";
+    former!.previousSlugs = ["before-renaming"];
+    current!.previousSlugs = ["current-alias"];
+    specimen.previousTaxonIds = [earlier!.taxonId, former!.taxonId];
+    const routes = specimenRoutes(collection).filter(
+      (route) => route.specimenId === specimen.specimenId,
+    );
+    expect(routes.filter((r) => r.redirect).map((r) => r.taxonSlug)).toEqual([
+      "current-alias",
+      earlier!.slug,
+      former!.slug,
+      "before-renaming",
+    ]);
+    expect(
+      routes.every((r) => r.taxon === current && r.taxonSlug !== other!.slug),
+    ).toBe(true);
+    expect(resolvePublishedTaxonSlug(collection, former!.slug)).toBeNull();
+    specimen.publicationStatus = "archived";
+    expect(
+      specimenRoutes(collection).some(
+        (route) => route.specimenId === specimen.specimenId,
+      ),
+    ).toBe(false);
   });
 
   it("resolves previous slugs without changing stable identity", () => {

@@ -369,6 +369,8 @@ export interface SpecimenRecord {
   recordSource: RecordSource;
   /** The private review history's `SUB-` identifier, when the record came through a submission. */
   submissionId: string | null;
+  previousTaxonIds?: string[];
+  correctionIds?: string[];
   publicationStatus: PublicationStatus;
   isTypeOrReferenceSpecimen: boolean;
   identification: SpecimenIdentification;

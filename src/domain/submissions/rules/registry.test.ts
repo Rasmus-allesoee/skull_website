@@ -142,6 +142,18 @@ const bird = communityGullAnswers;
  * or gull (bird) submission.
  */
 const cases: Record<string, Case[]> = {
+  "CORRECTION-TARGET": [
+    {
+      name: "an unknown correction target",
+      change: (a) => {
+        a.correction = {
+          specimen_id: "SPEC-9999",
+          base_sha256: "0".repeat(64),
+        };
+      },
+      fires: true,
+    },
+  ],
   "REQ-FIELD": [
     {
       name: "missing condition",

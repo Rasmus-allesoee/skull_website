@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
+import { referenceSources } from "../../../scripts/lib/reference-collection";
 import { currentPhotoHostOrigin } from "@/config/photos";
 import { compileCollection } from "@/domain/content/compiler";
 import { parseProfile } from "@/domain/content/profile";
@@ -89,7 +90,11 @@ function inBaseline(id: string, last: string, options: LoadOptions) {
 }
 
 export function loadTaxonSources(options: LoadOptions = {}): TaxonSource[] {
-  return readJsonDirectory("content/taxa")
+  return (
+    options.baseline
+      ? referenceSources().taxa
+      : readJsonDirectory("content/taxa")
+  )
     .map((json) => taxonSourceSchema.parse(json))
     .filter((taxon) =>
       inBaseline(taxon.taxon_id, goldenBaseline.lastTaxonId, options),
@@ -99,7 +104,11 @@ export function loadTaxonSources(options: LoadOptions = {}): TaxonSource[] {
 export function loadSpecimenSources(
   options: LoadOptions = {},
 ): SpecimenSource[] {
-  return readJsonDirectory("content/specimens")
+  return (
+    options.baseline
+      ? referenceSources().specimens
+      : readJsonDirectory("content/specimens")
+  )
     .map((json) => specimenSourceSchema.parse(json))
     .filter((specimen) =>
       inBaseline(specimen.specimen_id, goldenBaseline.lastSpecimenId, options),

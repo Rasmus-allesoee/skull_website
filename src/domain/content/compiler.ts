@@ -167,9 +167,43 @@ export function compileCollection(input: CompilationInput): CompilationResult {
     }
   }
 
+  const usedSubmissions = new Set(specimens.map((s) => s.submissionId));
   for (const specimen of specimens) {
     const source =
       specimenSources.get(specimen.specimenId) ?? specimenSourceDirectory;
+    const seen = new Set([specimen.taxonId]);
+    for (const id of specimen.previousTaxonIds ?? []) {
+      const previous = taxaById.get(id);
+      if (
+        !previous ||
+        !["published", "archived"].includes(previous.publicationStatus) ||
+        seen.has(id)
+      ) {
+        diagnostics.push({
+          source,
+          key: specimen.specimenId,
+          field: "previous_taxon_ids",
+          value: id,
+          rule: "Invalid former specimen taxon",
+          suggestion:
+            "Use each former published or archived taxon once and omit the current taxon.",
+        });
+      }
+      seen.add(id);
+    }
+    for (const id of specimen.correctionIds ?? []) {
+      if (!submissionIdPattern.test(id) || usedSubmissions.has(id))
+        diagnostics.push({
+          source,
+          key: specimen.specimenId,
+          field: "correction_ids",
+          value: id,
+          rule: "Invalid or reused correction ID",
+          suggestion:
+            "Use a distinct reviewed submission ID for each correction.",
+        });
+      usedSubmissions.add(id);
+    }
     const taxon = taxaById.get(specimen.taxonId);
     if (!taxon) {
       diagnostics.push({
@@ -432,7 +466,7 @@ function validateComparisonCalibration(
   }
 }
 
-function transformTaxon(
+export function transformTaxon(
   row: ParsedRow<RawTaxon>,
   diagnostics: Diagnostic[],
 ): TaxonRecord {
@@ -605,7 +639,7 @@ function transformTaxon(
   };
 }
 
-function transformSpecimen(
+export function transformSpecimen(
   row: ParsedRow<RawSpecimen>,
   diagnostics: Diagnostic[],
 ): SpecimenRecord {
@@ -933,6 +967,10 @@ function transformSpecimen(
     taxonId: raw.taxon_id,
     recordSource: raw.record_source,
     submissionId: nullable(raw.submission_id),
+    ...(raw.previous_taxon_ids && {
+      previousTaxonIds: parseList(raw.previous_taxon_ids),
+    }),
+    ...(raw.correction_ids && { correctionIds: parseList(raw.correction_ids) }),
     publicationStatus: raw.publication_status,
     isTypeOrReferenceSpecimen: raw.is_type_or_reference_specimen === "true",
     identification: {

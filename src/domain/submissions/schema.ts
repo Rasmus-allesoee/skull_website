@@ -299,6 +299,13 @@ const methodListSchema = <T extends readonly { value: string }[]>(choices: T) =>
   z.array(z.enum(values(choices))).max(choices.length);
 
 export const submissionAnswersSchema = z.strictObject({
+  correction: z
+    .strictObject({
+      specimen_id: z.string().regex(/^SPEC-\d{4,}$/),
+      base_sha256: z.string().regex(/^[a-f0-9]{64}$/),
+      reason: text.optional(),
+    })
+    .optional(),
   identification: z
     .strictObject({
       taxon: taxonChoiceSchema.optional(),
@@ -447,6 +454,8 @@ export const proposalSchema = z.strictObject({
   acknowledgements: z.array(acknowledgementSchema).max(200),
   review: z.strictObject({
     record_source: z.enum(["collection", "community"]),
+    /** The reviewer can resolve an existing per-taxon label collision on a move. */
+    replacement_label: z.string().trim().min(1).max(100).optional(),
     /** Replaces the submitted identification, for example a refined genus. */
     taxon: taxonChoiceSchema.optional(),
     /** Set when the curator checked the identification. */

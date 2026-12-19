@@ -62,144 +62,153 @@ export function CreditStep() {
 
   return (
     <>
-      <Field
-        field="credit.name"
-        label="Your public credit name"
-        tier="required"
-        hint="Shown with the specimen. A pseudonym is fine."
-      >
-        {({ id, describedBy, invalid }) => (
-          <TextInput
-            id={id}
-            autoComplete="name"
-            limit={textLimit("credit.name", config.text_limits)}
-            value={credit.name}
-            describedBy={describedBy}
-            invalid={invalid}
-            onChange={(value) => set("name", value)}
-            onBlur={() => touch("credit.name")}
-          />
-        )}
-      </Field>
-      <div className="form-field">
-        <label className="checkbox-row">
-          <input
-            type="checkbox"
-            checked={photographer !== undefined}
-            onChange={(event) => {
-              set(
-                "photographer",
-                event.target.checked ? { name: "", agreed: false } : undefined,
-              );
-              touch("credit.photographer");
-            }}
-          />
-          Someone else took the photos
-        </label>
-      </div>
-      {photographer ? (
+      {!draft.answers.correction ? (
         <>
           <Field
-            field="credit.photographer.name"
-            className="form-field-follow-up"
-            label="Photographer's name"
+            field="credit.name"
+            label="Your public credit name"
             tier="required"
+            hint="Shown with the specimen. A pseudonym is fine."
           >
             {({ id, describedBy, invalid }) => (
               <TextInput
                 id={id}
-                limit={textLimit(
-                  "credit.photographer.name",
-                  config.text_limits,
-                )}
-                value={photographer.name}
+                autoComplete="name"
+                limit={textLimit("credit.name", config.text_limits)}
+                value={credit.name}
                 describedBy={describedBy}
                 invalid={invalid}
-                onChange={(value) =>
-                  set("photographer", { ...photographer, name: value ?? "" })
-                }
-                onBlur={() => touch("credit.photographer.name")}
+                onChange={(value) => set("name", value)}
+                onBlur={() => touch("credit.name")}
+              />
+            )}
+          </Field>
+          <div className="form-field">
+            <label className="checkbox-row">
+              <input
+                type="checkbox"
+                checked={photographer !== undefined}
+                onChange={(event) => {
+                  set(
+                    "photographer",
+                    event.target.checked
+                      ? { name: "", agreed: false }
+                      : undefined,
+                  );
+                  touch("credit.photographer");
+                }}
+              />
+              Someone else took the photos
+            </label>
+          </div>
+          {photographer ? (
+            <>
+              <Field
+                field="credit.photographer.name"
+                className="form-field-follow-up"
+                label="Photographer's name"
+                tier="required"
+              >
+                {({ id, describedBy, invalid }) => (
+                  <TextInput
+                    id={id}
+                    limit={textLimit(
+                      "credit.photographer.name",
+                      config.text_limits,
+                    )}
+                    value={photographer.name}
+                    describedBy={describedBy}
+                    invalid={invalid}
+                    onChange={(value) =>
+                      set("photographer", {
+                        ...photographer,
+                        name: value ?? "",
+                      })
+                    }
+                    onBlur={() => touch("credit.photographer.name")}
+                  />
+                )}
+              </Field>
+              <Field
+                field="credit.photographer.agreed"
+                className="form-field-follow-up"
+                label="Permission"
+                tier="required"
+                group
+              >
+                {({ describedBy }) => (
+                  <label className="checkbox-row">
+                    <input
+                      type="checkbox"
+                      checked={photographer.agreed}
+                      aria-describedby={describedBy}
+                      onChange={(event) => {
+                        set("photographer", {
+                          ...photographer,
+                          agreed: event.target.checked,
+                        });
+                        touch("credit.photographer.agreed");
+                      }}
+                    />
+                    The photographer agreed to these photos being used
+                  </label>
+                )}
+              </Field>
+            </>
+          ) : null}
+          <Field
+            field="credit.photographed_on"
+            label="Date photographed"
+            tier="optional"
+            group
+            hint={
+              captured && captured !== credit.photographed_on ? (
+                <>
+                  The photos say {formatDate(captured)}.{" "}
+                  <button
+                    type="button"
+                    className="text-button"
+                    onClick={() => {
+                      set("photographed_on", captured);
+                      touch("credit.photographed_on");
+                    }}
+                  >
+                    Use this date
+                  </button>
+                </>
+              ) : undefined
+            }
+          >
+            {({ describedBy }) => (
+              <PartialDateInput
+                idPrefix="photographed"
+                value={credit.photographed_on}
+                describedBy={describedBy}
+                onChange={(value) => set("photographed_on", value)}
+                onBlur={() => touch("credit.photographed_on")}
               />
             )}
           </Field>
           <Field
-            field="credit.photographer.agreed"
-            className="form-field-follow-up"
-            label="Permission"
-            tier="required"
-            group
+            field="credit.own_label"
+            label="Your own label for the specimen"
+            tier="optional"
+            hint="Public, if you give one. For example the number on its box."
           >
-            {({ describedBy }) => (
-              <label className="checkbox-row">
-                <input
-                  type="checkbox"
-                  checked={photographer.agreed}
-                  aria-describedby={describedBy}
-                  onChange={(event) => {
-                    set("photographer", {
-                      ...photographer,
-                      agreed: event.target.checked,
-                    });
-                    touch("credit.photographer.agreed");
-                  }}
-                />
-                The photographer agreed to these photos being used
-              </label>
+            {({ id, describedBy, invalid }) => (
+              <TextInput
+                id={id}
+                limit={textLimit("credit.own_label", config.text_limits)}
+                value={credit.own_label}
+                describedBy={describedBy}
+                invalid={invalid}
+                onChange={(value) => set("own_label", value)}
+                onBlur={() => touch("credit.own_label")}
+              />
             )}
           </Field>
         </>
       ) : null}
-      <Field
-        field="credit.photographed_on"
-        label="Date photographed"
-        tier="optional"
-        group
-        hint={
-          captured && captured !== credit.photographed_on ? (
-            <>
-              The photos say {formatDate(captured)}.{" "}
-              <button
-                type="button"
-                className="text-button"
-                onClick={() => {
-                  set("photographed_on", captured);
-                  touch("credit.photographed_on");
-                }}
-              >
-                Use this date
-              </button>
-            </>
-          ) : undefined
-        }
-      >
-        {({ describedBy }) => (
-          <PartialDateInput
-            idPrefix="photographed"
-            value={credit.photographed_on}
-            describedBy={describedBy}
-            onChange={(value) => set("photographed_on", value)}
-            onBlur={() => touch("credit.photographed_on")}
-          />
-        )}
-      </Field>
-      <Field
-        field="credit.own_label"
-        label="Your own label for the specimen"
-        tier="optional"
-        hint="Public, if you give one. For example the number on its box."
-      >
-        {({ id, describedBy, invalid }) => (
-          <TextInput
-            id={id}
-            limit={textLimit("credit.own_label", config.text_limits)}
-            value={credit.own_label}
-            describedBy={describedBy}
-            invalid={invalid}
-            onChange={(value) => set("own_label", value)}
-            onBlur={() => touch("credit.own_label")}
-          />
-        )}
-      </Field>
       {mode === "hosted" ? (
         <EmailVerification />
       ) : (
@@ -232,15 +241,26 @@ export function CreditStep() {
           </a>{" "}
           before confirming.
         </p>
-        {consentKeys.map((key) => (
-          <ConsentRow
-            key={key}
-            consentKey={key}
-            label={consentLabel(key)}
-            hint={consentHints[key]}
-            checked={consents[key] === true}
-          />
-        ))}
+        {consentKeys
+          .filter(
+            (key) =>
+              !draft.answers.correction ||
+              key === "privacy" ||
+              key === "licence",
+          )
+          .map((key) => (
+            <ConsentRow
+              key={key}
+              consentKey={key}
+              label={
+                draft.answers.correction && key === "licence"
+                  ? "I agree to the contributor terms for my proposed changes"
+                  : consentLabel(key)
+              }
+              hint={draft.answers.correction ? undefined : consentHints[key]}
+              checked={consents[key] === true}
+            />
+          ))}
       </fieldset>
     </>
   );

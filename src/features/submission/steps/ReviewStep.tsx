@@ -244,27 +244,29 @@ export function ReviewStep({
           : []),
       ],
     },
-    {
-      step: 2,
-      rows: canonicalViews
-        .filter((view) => answers.photos?.[view])
-        .map((view): [string, ReactNode] => [
-          viewCopy[view].label,
-          draft.photos[view]?.fileName ?? "Added",
-        ])
-        .concat(
-          answers.photos?.lateral?.orientation
-            ? [
-                [
-                  "Snout points",
-                  answers.photos.lateral.orientation === "left"
-                    ? "Left"
-                    : "Right",
-                ],
-              ]
-            : [],
-        ),
-    },
+    answers.correction
+      ? { step: 2, rows: [["Reason", answers.correction.reason]] }
+      : {
+          step: 2,
+          rows: canonicalViews
+            .filter((view) => answers.photos?.[view])
+            .map((view): [string, ReactNode] => [
+              viewCopy[view].label,
+              draft.photos[view]?.fileName ?? "Added",
+            ])
+            .concat(
+              answers.photos?.lateral?.orientation
+                ? [
+                    [
+                      "Snout points",
+                      answers.photos.lateral.orientation === "left"
+                        ? "Left"
+                        : "Right",
+                    ],
+                  ]
+                : [],
+            ),
+        },
     { step: 3, rows: measurementRows },
     {
       step: 4,
@@ -371,7 +373,7 @@ export function ReviewStep({
           ["Photographer", credit.photographer?.name],
           ["Date photographed", credit.photographed_on],
           ["Your label", credit.own_label],
-          ["Confirmations", `${consentCount} of 5`],
+          ["Confirmations", `${consentCount} of ${answers.correction ? 2 : 5}`],
         ] as [string, ReactNode][]
       ).filter(([, value]) => value !== undefined && value !== ""),
     },
@@ -458,7 +460,12 @@ export function ReviewStep({
             key={card.step}
             step={card.step}
             title={
-              submissionSteps.find((entry) => entry.step === card.step)!.title
+              answers.correction && card.step === 2
+                ? "Correction"
+                : answers.correction && card.step === 7
+                  ? "Contact and terms"
+                  : submissionSteps.find((entry) => entry.step === card.step)!
+                      .title
             }
             rows={card.rows}
           />
@@ -471,8 +478,9 @@ export function ReviewStep({
         <section className="package-panel" aria-labelledby="package-title">
           <h3 id="package-title">Save the submission</h3>
           <p>
-            Online sending is paused. Save a package with your answers and
-            photos on this device for later review.
+            Online sending is paused. Save a package with your{" "}
+            {answers.correction ? "correction" : "answers and photos"} on this
+            device for later review.
           </p>
           {!evaluation.canSubmit ? (
             <p className="package-locked" id="package-locked">
@@ -521,9 +529,11 @@ export function ReviewStep({
                 browser until you delete it.
               </p>
               <div className="form-actions">
-                <button type="button" onClick={onNext}>
-                  Start the next specimen from this one
-                </button>
+                {!answers.correction ? (
+                  <button type="button" onClick={onNext}>
+                    Start the next specimen from this one
+                  </button>
+                ) : null}
                 <button type="button" className="text-button" onClick={onNew}>
                   Start an empty submission
                 </button>

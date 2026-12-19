@@ -32,6 +32,7 @@ export function SendPanel({
     null,
   );
 
+  const correction = draft.answers.correction;
   if (!intake) return null;
 
   if (draft.submitted && !draft.revising) {
@@ -48,9 +49,11 @@ export function SendPanel({
             emailed you this link; keep it private.
           </p>
           <div className="form-actions">
-            <button type="button" onClick={onNext}>
-              Start the next specimen from this one
-            </button>
+            {!correction ? (
+              <button type="button" onClick={onNext}>
+                Start the next specimen from this one
+              </button>
+            ) : null}
             <button type="button" className="text-button" onClick={onNew}>
               Start an empty submission
             </button>
@@ -75,17 +78,25 @@ export function SendPanel({
   return (
     <section className="package-panel" aria-labelledby="send-title">
       <h3 id="send-title">
-        {draft.revising ? "Send the changes" : "Send the submission"}
+        {draft.revising
+          ? "Send the changes"
+          : correction
+            ? "Send the correction"
+            : "Send the submission"}
       </h3>
       {draft.revising ? (
         <p>
           This sends revision {draft.revising.revision} of {draft.revising.id}.
-          Photos you did not change are not uploaded or processed again.
+          {!correction
+            ? "Photos you did not change are not uploaded or processed again."
+            : null}
         </p>
       ) : (
         <p>
-          Your answers and photos go to the curator for review. You will get an
-          email with a link to follow the submission.
+          {correction
+            ? "Your proposed changes go to review."
+            : "Your answers and photos go to the curator for review."}{" "}
+          You will get an email with a link to follow the submission.
         </p>
       )}
       {locked ? (
@@ -128,7 +139,9 @@ export function SendPanel({
             ? "Sending…"
             : draft.revising
               ? "Send the changes"
-              : "Send the submission"}
+              : correction
+                ? "Send the correction"
+                : "Send the submission"}
         </button>
         <button
           type="button"

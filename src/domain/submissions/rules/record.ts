@@ -8,6 +8,7 @@ import {
 } from "../borders";
 import { formatCoordinates, roundCoordinate } from "../coordinates";
 
+import { factChanges } from "../corrections";
 import { applicableFields } from "../fields";
 import type { SubmissionAnswers } from "../schema";
 import { isEmailAddress, normalizeEmail } from "../tokens";
@@ -30,6 +31,14 @@ interface TextField {
 }
 
 const textFields: TextField[] = [
+  {
+    field: "correction.reason",
+    label: "Reason for the correction",
+    limit: "long",
+    public: true,
+    multiline: true,
+    read: ({ answers }) => answers.correction?.reason,
+  },
   {
     field: "credit.name",
     label: "Public credit name",
@@ -228,8 +237,60 @@ const amountFields = [
 
 export const recordRules: RuleDefinition[] = [
   {
-    id: "REQ-FIELD",
+    id: "CORRECTION-TARGET",
     revision: 1,
+    scope: "submission",
+    severity: "block",
+    title: "A correction must change a current public specimen",
+    runsIn: everywhere,
+    check: ({ answers, context }) => {
+      const target = answers.correction;
+      if (!target) return [];
+      const base = context.correctionBases?.[target.specimen_id];
+      const problem = (message: string) => [
+        { field: "correction.reason", message },
+      ];
+      if (!base || base.base_sha256 !== target.base_sha256)
+        return problem(
+          "This record has changed or is no longer available. Open the specimen again and start a fresh correction.",
+        );
+      if (
+        answers.photos ||
+        answers.credit ||
+        answers.location?.found_by !== undefined
+      )
+        return problem(
+          "Corrections cannot replace photographs, ownership or credits. Use Report a problem instead.",
+        );
+      const changes = factChanges(base.answers, answers);
+      if (
+        !answers.identification?.confidence &&
+        (base.answers.identification?.confidence ||
+          changes.some((c) => c.field === "identification.taxon"))
+      )
+        return [
+          {
+            field: "identification.confidence",
+            message: "Choose a confidence level for the identification.",
+          },
+        ];
+      if (!changes.length)
+        return problem(
+          "Change at least one fact about the specimen before sending a correction.",
+        );
+      if (
+        base.generalized &&
+        changes.some((c) => c.field.startsWith("location.point."))
+      )
+        return problem(
+          "This location is protected. Keep the published pin unchanged and contact us about location changes.",
+        );
+      return [];
+    },
+  },
+  {
+    id: "REQ-FIELD",
+    revision: 2,
     scope: "submission",
     severity: "block",
     title: "A required answer is missing",
