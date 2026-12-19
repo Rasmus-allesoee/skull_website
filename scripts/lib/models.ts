@@ -12,7 +12,7 @@ import {
   type ModelRecord,
 } from "../../src/domain/models/model";
 import type { CompiledCollection } from "../../src/domain/content/types";
-import { arc } from "../../src/domain/home/motion";
+import { fieldTurntable } from "../../src/domain/home/motion";
 import { fromRepositoryRoot } from "./paths";
 
 export async function readModelDeclarations(): Promise<ModelDeclaration[]> {
@@ -139,7 +139,12 @@ export async function buildModels(
       const { still, motion, stillHash, motionHash } = declaration.field;
       for (const [url, hash, width, height] of [
         [still, stillHash, 1000, 580],
-        [motion, motionHash, arc.width * arc.columns, arc.height * arc.rows],
+        [
+          motion,
+          motionHash,
+          fieldTurntable.frameWidth * fieldTurntable.columns,
+          fieldTurntable.frameHeight * fieldTurntable.rows,
+        ],
       ] as const) {
         const bytes = await readFile(
           fromRepositoryRoot("public", url.slice(1)),

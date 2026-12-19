@@ -113,6 +113,11 @@ test("keyboard inspection settles the scene, dismisses and opens the correct rec
     page.getByRole("button", { name: "Back to field" }),
   ).toBeFocused();
   await expect(field.locator("iframe")).toHaveCount(0);
+  const preview = field.getByRole("group", { name: /Red fox turntable/ });
+  await preview.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(preview).toHaveAttribute("data-turntable-frame", "turned");
+  await expect(field.locator("iframe")).toHaveCount(0);
   await expect(field.locator(".field-caption")).toContainText("Vulpes vulpes");
   await page.keyboard.press("Escape");
   await expect(link).toBeFocused();
@@ -258,6 +263,10 @@ test("source totals keep destination links scoped and the directory responds to 
   await contribute.focus();
   await expect(contribute.locator(".hub-picture")).toHaveCSS("opacity", "1");
   await expect(contribute).toHaveAttribute("href", "/contribute");
+  await expect(contribute.locator("img")).toHaveAttribute(
+    "src",
+    /contribute-thumbnail/,
+  );
 });
 
 test("Home reflows without overflow and simplifies motion and color-dependent treatment", async ({

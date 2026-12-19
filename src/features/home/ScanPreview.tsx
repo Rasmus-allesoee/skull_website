@@ -1,31 +1,37 @@
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
-import { arc, arcFrames } from "@/domain/home/motion";
+import { useEffect, useRef } from "react";
+import { fieldTurntable, fieldFrames } from "@/domain/home/motion";
 import type { FieldSubject } from "@/data/home";
 
 // The same-origin render has real transparency. Sample each horizontal span
 // once so transparent corners don't steal hits from the next plane.
-function silhouette(image: HTMLImageElement) {
+const maskWidth = 64;
+const maskHeight = 38;
+
+function maskContext() {
   const canvas = document.createElement("canvas");
-  canvas.width = 80;
-  canvas.height = 48;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return;
-  ctx.drawImage(image, 0, 0, 80, 48);
-  const bytes = ctx.getImageData(0, 0, 80, 48).data;
+  canvas.width = maskWidth;
+  canvas.height = maskHeight;
+  return canvas.getContext("2d", { willReadFrequently: true });
+}
+
+function silhouette(ctx: CanvasRenderingContext2D) {
+  const bytes = ctx.getImageData(0, 0, maskWidth, maskHeight).data;
   const left: string[] = [],
     right: string[] = [];
-  for (let y = 0; y < 48; y++) {
-    let a = 80,
+  for (let y = 0; y < maskHeight; y++) {
+    let a = maskWidth,
       b = -1;
-    for (let x = 0; x < 80; x++)
-      if (bytes[(y * 80 + x) * 4 + 3]! > 96) {
+    for (let x = 0; x < maskWidth; x++)
+      if (bytes[(y * maskWidth + x) * 4 + 3]! > 96) {
         a = Math.min(a, x);
         b = x;
       }
     if (b >= 0) {
-      left.push((a / 80) * 100 + "% " + (y / 48) * 100 + "%");
-      right.unshift(((b + 1) / 80) * 100 + "% " + ((y + 1) / 48) * 100 + "%");
+      left.push((a / maskWidth) * 100 + "% " + (y / maskHeight) * 100 + "%");
+      right.unshift(
+        ((b + 1) / maskWidth) * 100 + "% " + ((y + 1) / maskHeight) * 100 + "%",
+      );
     }
   }
   if (left.length) return "polygon(" + left.concat(right).join(",") + ")";
@@ -35,20 +41,22 @@ export function ScanPreview({
   scan,
   slot,
   playing,
-  focused,
 }: {
   scan: NonNullable<FieldSubject["scan"]>;
   slot: number;
   playing: boolean;
-  focused: boolean;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const elapsed = useRef(0);
-  const [clip, setClip] = useState<string>();
+  const hit = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const canvas = ref.current;
     if (!playing || !scan.motion || !canvas || !canvas.offsetWidth) return;
     const ctx = canvas.getContext("2d");
+    const mask = maskContext();
+    const target = hit.current;
+    const outlines = new Map<number, string>();
+    let hitFrame = -1;
     if (!ctx) return;
     const sheet = new window.Image();
     sheet.src = scan.motion;
@@ -60,29 +68,58 @@ export function ScanPreview({
       if (previous && now - previous < 32) return;
       if (previous) elapsed.current += Math.min(70, now - previous);
       previous = now;
-      const time = elapsed.current / (2650 + slot * 127);
-      const position =
-        arc.middle + (slot % 2 ? 1 : -1) * Math.sin(time) * (arc.middle - 1);
+      // Stretch the period with the sweep so the visual speed stays gentle.
+      const time = elapsed.current / (16_000 + slot * 751);
+      const amplitude =
+        fieldTurntable.sweepDegrees / (2 * fieldTurntable.stepDegrees);
+      const yaw = (slot % 2 ? 1 : -1) * Math.sin(time) * amplitude;
+      const position = (fieldFrames + yaw) % fieldFrames;
       const index = Math.floor(position);
       const mix = position - index;
-      ctx!.clearRect(0, 0, arc.width, arc.height);
-      // Alpha-weight adjacent half-degree renders for sub-frame movement.
+      ctx!.clearRect(
+        0,
+        0,
+        fieldTurntable.frameWidth,
+        fieldTurntable.frameHeight,
+      );
+      // Alpha-weight adjacent mesh renders for sub-frame movement.
       ctx!.globalCompositeOperation = "lighter";
-      for (const i of [index, Math.min(index + 1, arcFrames - 1)]) {
+      for (const i of [index, (index + 1) % fieldFrames]) {
         ctx!.globalAlpha = i === index ? 1 - mix : mix;
         ctx!.drawImage(
           sheet,
-          (i % arc.columns) * arc.width,
-          Math.floor(i / arc.columns) * arc.height,
-          arc.width,
-          arc.height,
+          (i % fieldTurntable.columns) * fieldTurntable.frameWidth,
+          Math.floor(i / fieldTurntable.columns) * fieldTurntable.frameHeight,
+          fieldTurntable.frameWidth,
+          fieldTurntable.frameHeight,
           0,
           0,
-          arc.width,
-          arc.height,
+          fieldTurntable.frameWidth,
+          fieldTurntable.frameHeight,
         );
       }
       if (!canvas!.dataset.ready) canvas!.dataset.ready = "true";
+      const closestFrame = Math.round(position) % fieldFrames;
+      if (mask && target && closestFrame !== hitFrame) {
+        hitFrame = closestFrame;
+        if (!outlines.has(hitFrame)) {
+          mask.clearRect(0, 0, maskWidth, maskHeight);
+          mask.drawImage(
+            sheet,
+            (hitFrame % fieldTurntable.columns) * fieldTurntable.frameWidth,
+            Math.floor(hitFrame / fieldTurntable.columns) *
+              fieldTurntable.frameHeight,
+            fieldTurntable.frameWidth,
+            fieldTurntable.frameHeight,
+            0,
+            0,
+            maskWidth,
+            maskHeight,
+          );
+          outlines.set(hitFrame, silhouette(mask) ?? "");
+        }
+        target.style.clipPath = outlines.get(hitFrame) ?? "";
+      }
     }
     void sheet
       .decode()
@@ -99,7 +136,7 @@ export function ScanPreview({
   }, [scan.motion, slot, playing]);
   return (
     <div className="field-scan">
-      <span style={{ clipPath: focused ? undefined : clip }} />
+      <span ref={hit} />
       <Image
         src={scan.poster}
         alt=""
@@ -108,13 +145,18 @@ export function ScanPreview({
         unoptimized
         loading={slot < 3 ? "eager" : "lazy"}
         onLoad={(event) => {
-          if (scan.motion) setClip(silhouette(event.currentTarget));
+          const target = hit.current;
+          if (!scan.motion || !target || ref.current?.dataset.ready) return;
+          const mask = maskContext();
+          if (!mask) return;
+          mask.drawImage(event.currentTarget, 0, 0, maskWidth, maskHeight);
+          target.style.clipPath = silhouette(mask) ?? "";
         }}
       />
       <canvas
         ref={ref}
-        width={arc.width}
-        height={arc.height}
+        width={fieldTurntable.frameWidth}
+        height={fieldTurntable.frameHeight}
         aria-hidden="true"
       />
     </div>

@@ -42,4 +42,4 @@ Catalog browsing still downloads no model bytes, renderer, or decoder. A hover c
 
 ## Home amendment (2026-12-18)
 
-The owner requested automatic, independent motion and real model inspection in the Home field. The opaque 10° card sheets would show rectangles and jumps. Use a separate transparent still and a small arc of 40 half-degree mesh renders for each featured model. Vary the starting yaw to face into the field. This adds an optional preview download while the mesh, decoder and renderer remain behind explicit activation. Catalog captures, geometry and publication stay unchanged.
+Home uses a transparent still and a separate 72-frame full-turn sheet. The resting scan sweeps through 120° and blends adjacent 5° renders. The focused scan reuses that sheet with the catalog turntable controls. Mesh and decoder downloads begin with Load 3D. Vary the resting yaw so that models face into the composition.

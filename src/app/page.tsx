@@ -3,7 +3,7 @@ import { MuseumShell } from "@/components/MuseumShell";
 import { createPageMetadata } from "@/config/metadata";
 import { siteConfig } from "@/config/site";
 import { getHomePageModel } from "@/data/home";
-import { photoExamples } from "@/domain/submissions/photoViews";
+import { ModelControlIcon } from "@/features/catalog/CatalogControlIcons";
 import { ExhibitIcon } from "@/features/exhibit/ExhibitIcon";
 import { CollectionSummary } from "@/features/home/CollectionSummary";
 import { SpecimenField } from "@/features/home/SpecimenField";
@@ -68,7 +68,7 @@ const destinations = [
     "Contribute a skull",
     "Learn how to photograph and document a skull for review.",
     "/contribute",
-    null,
+    "contribute-thumbnail",
     "record",
   ],
 ] as const;
@@ -88,9 +88,9 @@ export default function Home() {
         <div className="hub-directory">
           {destinations.map(([key, title, description, href, id, icon]) => {
             if (key === "models" && !counts.all.models) return null;
-            const src = id
-              ? homeMedia.assets.find((a) => a.assetId === id)?.publicPath
-              : photoExamples.oblique;
+            const src = homeMedia.assets.find(
+              (a) => a.assetId === id,
+            )?.publicPath;
             if (!src) throw new Error("Missing Home preview " + id);
             return (
               <a
@@ -98,7 +98,11 @@ export default function Home() {
                 href={href}
                 className={`home-hub-card home-hub-card-${key}`}
               >
-                <ExhibitIcon name={icon} />
+                {key === "models" ? (
+                  <ModelControlIcon />
+                ) : (
+                  <ExhibitIcon name={icon} />
+                )}
                 <div>
                   <h3>{title}</h3>
                   <p>{description}</p>

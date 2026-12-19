@@ -16,7 +16,7 @@ import {
 import { fromRepositoryRoot } from "../lib/paths";
 import { sha256 } from "./glb";
 
-import { arc, arcFrames } from "../../src/domain/home/motion";
+import { fieldTurntable, fieldFrames } from "../../src/domain/home/motion";
 
 // Look into the composition from both sides. Angles are true mesh yaw.
 const fieldYaw: Record<string, number> = {
@@ -80,11 +80,11 @@ export async function renderTurntables(
   const spec = field
     ? {
         ...turntableSpec,
-        frames: arcFrames,
-        columns: arc.columns,
-        rows: arc.rows,
-        frameWidth: arc.width,
-        frameHeight: arc.height,
+        frames: fieldFrames,
+        columns: fieldTurntable.columns,
+        rows: fieldTurntable.rows,
+        frameWidth: fieldTurntable.frameWidth,
+        frameHeight: fieldTurntable.frameHeight,
         renderWidth: 1000,
         renderHeight: 580,
       }
@@ -135,7 +135,8 @@ export async function renderTurntables(
             window.__skullTurntable!.capture(i, transparent),
           {
             i: field
-              ? ((fieldYaw[record.modelId] ?? 0) + (index - arc.middle) * 0.5) /
+              ? ((fieldYaw[record.modelId] ?? 0) +
+                  index * fieldTurntable.stepDegrees) /
                 10
               : index,
             transparent: !!field,
@@ -158,7 +159,7 @@ export async function renderTurntables(
         throw new Error("Capture size differs from the turntable spec");
       if (field && !first.hasAlpha)
         throw new Error("Missing transparent background");
-      const poster = await sharp(frames[field ? arc.middle : 0])
+      const poster = await sharp(frames[0])
         .resize(spec.posterWidth, spec.posterHeight, { kernel: "lanczos3" })
         .webp({ quality: 88 })
         .toBuffer();

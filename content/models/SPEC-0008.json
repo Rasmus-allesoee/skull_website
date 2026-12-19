@@ -27,7 +27,7 @@
     "still": "/media/models/SPEC-0008-field.webp",
     "motion": "/media/models/SPEC-0008-arc.webp",
     "stillHash": "bab0188f31d04e53fbe656cedce31cfc97ab75c1eba7b9fa4097f552e13bc292",
-    "motionHash": "aa4540b45d96650682f1ab9f352e341dd7584b57c718d5995ae491cbad9bdf9f"
+    "motionHash": "7f1a357f3be9f2d4d25cbe54c6d89e3547039738849be5a4e138122d046722d4"
   },
   "turntable": {
     "path": "/media/models/SPEC-0008-turntable.webp",

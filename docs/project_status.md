@@ -1,8 +1,8 @@
 # Project status
 
-**Snapshot date:** 2026-12-18
+**Snapshot date:** 2026-12-19
 
-**Next action:** Review the new Home field, scan inspection and destination directory on `agent/home-specimen-field`. The independent Gate 9 changes on `codex/gate9-corrections` still await owner review.
+**Next action:** Review the wider Home scan rotation, focused turntable and revised directory previews on `agent/home-specimen-field`. The independent Gate 9 changes on `codex/gate9-corrections` still await owner review.
 
 **Current phase:** [v1.3.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.3.0) is live. Home is local only.
 
@@ -13,6 +13,12 @@
 - Load a fixed gallery variant until zoom to address mobile LCP above 5 s. Triage 32 dependency alerts separately (section 0.63 originally recorded 20). Public input reaches Zod 4.6.7 and decoded images, with fixed model sources on Linux. Windows shell and untrusted model-loading advisories are outside this upload path.
 - Measure the photo checker on a real phone (15 s per photo) and collect real-phone GPU evidence for the 3D viewer (3D plan section 17.13).
 - Keep the documentation restructure queued until all submission gates are complete.
+
+## 0.89 Home field and directory feedback (2026-12-19, committed)
+
+Re-rendered all seven model previews as transparent 72-frame sheets. Resting scans sweep through 120° at about the original turn speed. Selecting a scan opens the full turntable for pointer, horizontal swipe and keyboard controls. The Species preview uses the catalog itself. Measurements pairs the published mammal and bird diagrams. Contribute shows the photograph, document and submit-for-review steps. The 3D models entry uses the catalog cube icon.
+
+Media validation, changed-file ESLint, 44 focused unit tests and the 122-page reference build passed. Twelve Home Chromium tests passed on the first run. The accessibility test passed on its own after an initial timeout. Verified automatic scan motion, mouse rotation and an emulated 390 px touchscreen swipe in Chromium. Checked the three new directory previews at desktop size.
 
 ## 0.88 Home redesign (2026-12-18, committed)
 

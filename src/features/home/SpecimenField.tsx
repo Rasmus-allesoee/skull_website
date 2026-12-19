@@ -16,6 +16,9 @@ import {
   getHeroDepthPresentation,
   portraitCount,
 } from "@/domain/home/depth";
+import { ModelTurntablePreview } from "@/features/catalog/ModelTurntablePreview";
+import { ModelControlIcon } from "@/features/catalog/CatalogControlIcons";
+import { fieldTurntable, fieldFrames } from "@/domain/home/motion";
 import { ScanPreview } from "./ScanPreview";
 import { ExhibitIcon } from "@/features/exhibit/ExhibitIcon";
 import { siteConfig } from "@/config/site";
@@ -89,6 +92,7 @@ export function SpecimenField({ subjects }: { subjects: FieldSubject[] }) {
   const closeButton = useRef<HTMLButtonElement>(null);
   const links = useRef<(HTMLAnchorElement | null)[]>([]);
   const focus = selected === null ? null : visible[selected];
+  const motion = focus?.scan?.motion;
   const active = hover === null ? null : visible[hover];
   const hoveredSlot = hover === null ? null : slots[hover];
   const anchor = portrait ? hoveredSlot?.narrow : hoveredSlot?.wide;
@@ -121,9 +125,11 @@ export function SpecimenField({ subjects }: { subjects: FieldSubject[] }) {
     setLive(false);
     if (selected !== null) {
       const link = links.current[selected];
-      if (link?.offsetWidth && !(portrait && selected >= portraitCount))
-        link.focus({ preventScroll: true });
-      else field.current?.focus({ preventScroll: true });
+      requestAnimationFrame(() => {
+        if (link?.offsetWidth && !(portrait && selected >= portraitCount))
+          link.focus({ preventScroll: true });
+        else field.current?.focus({ preventScroll: true });
+      });
     }
   }, [selected, portrait, setHover, setLive, setSelected]);
   useEffect(() => {
@@ -226,7 +232,7 @@ export function SpecimenField({ subjects }: { subjects: FieldSubject[] }) {
               data-extra={i >= portraitCount}
               data-selected={isFocus}
               data-active={i === hover}
-              data-live={isFocus && live}
+              data-live={isFocus && (live || !!motion)}
               data-inner={slotNearCentre(i, portrait)}
               style={pose(subject, i)}
               href={subject.href}
@@ -263,7 +269,6 @@ export function SpecimenField({ subjects }: { subjects: FieldSubject[] }) {
                     playing={
                       playing && hover !== i && (!portrait || i < portraitCount)
                     }
-                    focused={isFocus}
                   />
                 ) : (
                   subject.image && (
@@ -319,6 +324,26 @@ export function SpecimenField({ subjects }: { subjects: FieldSubject[] }) {
             <button className="field-back" ref={closeButton} onClick={dismiss}>
               <span aria-hidden="true">×</span> Back to field
             </button>
+            {!live && motion && focus.scan && selected !== null && (
+              <div
+                className="specimen-field-link field-focused-preview"
+                data-selected="true"
+                style={pose(focus, selected)}
+              >
+                <ModelTurntablePreview
+                  poster={focus.scan.poster}
+                  turntable={{
+                    src: motion,
+                    frames: fieldFrames,
+                    columns: fieldTurntable.columns,
+                    rows: fieldTurntable.rows,
+                    frameWidth: fieldTurntable.frameWidth,
+                    frameHeight: fieldTurntable.frameHeight,
+                  }}
+                  label={`${focus.commonName} turntable. Move the pointer, swipe horizontally, or use the arrow keys to turn the skull.`}
+                />
+              </div>
+            )}
             {live && focus.scan && (
               <iframe
                 ref={frame}
@@ -330,10 +355,16 @@ export function SpecimenField({ subjects }: { subjects: FieldSubject[] }) {
             )}
             <div className="field-caption" aria-live="polite">
               <Identity subject={focus} />
+              {!live && motion && (
+                <small className="field-turntable-hint">
+                  <span>Move across the skull to rotate</span>
+                  <span>Swipe the skull to rotate</span>
+                </small>
+              )}
               <div>
                 {focus.scan && (
                   <button onClick={() => setLive(!live)}>
-                    <ExhibitIcon name="source" />
+                    <ModelControlIcon />
                     {live ? "Close 3D" : `Load 3D · ${focus.scan.mb} MB`}
                   </button>
                 )}
