@@ -20,6 +20,8 @@ Rendered both halves of each scan's 120° sweep at half-degree intervals. Home d
 
 All seven canvases drew on 181 of 181 Chromium animation frames over three seconds, up from 91 of 182. Checked each adjacent pair of rendered poses for movement. Both builds, media validation, changed-file ESLint, 44 focused unit tests and all 13 Home Chromium journeys passed. Physical phone performance remains unmeasured.
 
+PR #65 exposed stale Home link labels in the Compare and model catalog journeys. Both now exercise the redesigned directory, including the 3D preview on hover. Both passed against the reference build (committed).
+
 ## 0.89 Home field and directory feedback (2026-12-19, committed)
 
 Re-rendered all seven model previews as transparent 72-frame sheets. Resting scans sweep through 120° at about the original turn speed. Selecting a scan opens the full turntable for pointer, horizontal swipe and keyboard controls. The Species preview uses the catalog itself. Measurements pairs the published mammal and bird diagrams. Contribute shows the photograph, document and submit-for-review steps. The 3D models entry uses the catalog cube icon.
