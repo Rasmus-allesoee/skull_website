@@ -14,6 +14,10 @@
 - Measure the photo checker on a real phone (15 s per photo) and collect real-phone GPU evidence for the 3D viewer (3D plan section 17.13).
 - Keep the documentation restructure queued until all submission gates are complete.
 
+## 0.96 Preview dialog selector (2026-12-20, committed)
+
+PR #67 found two gallery checks that detected the retired inspection dialog selector on a related specimen chooser. Renamed the shared preview class. Confirmed no application references to the retired selector remain. Formatting and four catalog card tests passed.
+
 ## 0.95 Specimen chooser alignment (2026-12-20, committed)
 
 Centre icon labels and values together in the chooser. Chromium measured zero vertical centre offset for all twelve pairs in the two European badger rows at 1440 × 665. CSS formatting passed.

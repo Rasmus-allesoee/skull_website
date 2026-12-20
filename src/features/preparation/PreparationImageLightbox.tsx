@@ -75,7 +75,7 @@ export function PreparationImageLightbox({
         createPortal(
           <dialog
             ref={dialogRef}
-            className={`inspection-dialog prep-viewer ${condition ? "prep-condition-lightbox" : "prep-image-lightbox"}`}
+            className={`collection-preview-dialog prep-viewer ${condition ? "prep-condition-lightbox" : "prep-image-lightbox"}`}
             style={{
               width: `min(54rem, max(20rem, 70dvh * ${asset.width / asset.height}))`,
             }}

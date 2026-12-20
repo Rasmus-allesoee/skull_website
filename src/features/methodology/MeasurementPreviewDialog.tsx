@@ -43,7 +43,7 @@ export function MeasurementPreviewDialog({
   return (
     <dialog
       ref={ref}
-      className="inspection-dialog measurement-preview-dialog"
+      className="collection-preview-dialog measurement-preview-dialog"
       aria-labelledby={id}
       onClose={onClose}
       onClick={(e) => {

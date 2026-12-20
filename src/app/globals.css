@@ -2656,10 +2656,10 @@ h3 {
   }
 }
 
-body:has(.inspection-dialog[open]) {
+body:has(.collection-preview-dialog[open]) {
   overflow: hidden;
 }
-.inspection-dialog {
+.collection-preview-dialog {
   position: fixed;
   inset: 0;
   margin: auto;
@@ -2675,7 +2675,7 @@ body:has(.inspection-dialog[open]) {
   overflow: auto;
   overscroll-behavior: contain;
 }
-.inspection-dialog::backdrop {
+.collection-preview-dialog::backdrop {
   background: #030604c7;
   backdrop-filter: blur(4px);
 }

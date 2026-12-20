@@ -43,7 +43,7 @@ export function SpecimenQuickView({
         </span>
       </button>
       <dialog
-        className="inspection-dialog specimen-quick-dialog"
+        className="collection-preview-dialog specimen-quick-dialog"
         ref={dialogRef}
         aria-labelledby={`specimen-dialog-${defaultSpecimenId}`}
         onClick={(event) => {
