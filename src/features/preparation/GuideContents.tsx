@@ -1,177 +1,288 @@
 "use client";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { PreparationGuide } from "@/domain/guides/guide";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
+import type { GuideHeading } from "@/domain/guides/guide";
+import { GuideIcon } from "./GuideIcon";
+import { GuideSearch } from "./GuideSearch";
+
+export type Chapter = { id: string; title: string; topics: GuideHeading[] };
 const subscribe = () => () => {};
+function jump(target: HTMLElement) {
+  for (let node: HTMLElement | null = target; node; node = node.parentElement) {
+    if (node instanceof HTMLDetailsElement) node.open = true;
+  }
+  const focus =
+    target instanceof HTMLDetailsElement
+      ? target.querySelector("summary")
+      : target;
+  if (focus && !focus.hasAttribute("tabindex") && focus.tagName !== "SUMMARY") {
+    focus.tabIndex = -1;
+    focus.addEventListener("blur", () => focus.removeAttribute("tabindex"), {
+      once: true,
+    });
+  }
+  focus?.focus({ preventScroll: true });
+  target.scrollIntoView({ behavior: "instant" });
+}
+
 export function GuideContents({
-  headings,
+  chapters,
+  children,
 }: {
-  headings: PreparationGuide["headings"];
+  chapters: Chapter[];
+  children: ReactNode[];
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const destination = useRef<string | null>(null);
   const ready = useSyncExternalStore(
     subscribe,
     () => true,
     () => false,
   );
-  const [open, setOpen] = useState(false);
+  const [full, setFull] = useState(false);
+  const [position, setPosition] = useState({ chapter: 0, topic: "" });
+  const dialog = useRef<HTMLDialogElement>(null);
+  // Keep the destination until React has revealed its chapter. A search result
+  // can point deeper than the shareable section or method fragment.
+  const next = useRef<HTMLElement | null>(null);
+  const passage = useRef<HTMLElement | null>(null);
+  const current = chapters[position.chapter]!;
   useEffect(() => {
-    if (!open) return;
-    const previous = document.documentElement.style.overflow;
-    document.documentElement.style.overflow = "hidden";
-    return () => {
-      document.documentElement.style.overflow = previous;
-    };
-  }, [open]);
-  const [active, setActive] = useState("");
-  useEffect(() => {
-    let frame = 0;
-    const update = () => {
-      const current = headings
-        .filter((h) => h.level === 2)
-        .findLast(
-          (h) =>
-            (document.getElementById(h.id)?.getBoundingClientRect().top ??
-              Infinity) <= 150,
-        );
-      setActive(current?.id ?? "");
-      frame = 0;
-    };
-    const scroll = () => {
-      if (!frame) frame = requestAnimationFrame(update);
-    };
-    window.addEventListener("scroll", scroll, { passive: true });
-    frame = requestAnimationFrame(update);
-    return () => {
-      window.removeEventListener("scroll", scroll);
-      cancelAnimationFrame(frame);
-    };
-  }, [headings]);
-  useEffect(() => {
-    const revealHashTarget = () => {
-      const id = decodeURIComponent(window.location.hash.slice(1));
-      const target = id ? document.getElementById(id) : null;
+    function visit(id: string) {
+      const target = document.getElementById(id);
+      const chapter = Number(
+        target?.closest<HTMLElement>("[data-chapter]")?.dataset.chapter,
+      );
+      if (!target || !Number.isInteger(chapter)) return;
+      next.current = passage.current ?? target;
+      passage.current = null;
+      setPosition({ chapter, topic: id });
+    }
+    function follow() {
+      if (!location.hash) {
+        setPosition({ chapter: 0, topic: "" });
+      } else visit(location.hash.slice(1));
+    }
+    function sameHash(event: MouseEvent) {
+      const link =
+        event.target instanceof Element
+          ? event.target.closest<HTMLAnchorElement>(".prep-page a[href^='#']")
+          : null;
       if (
-        target instanceof HTMLDetailsElement &&
-        target.dataset.guideDisclosure
-      )
-        target.open = true;
+        link &&
+        link.hash !== "#workflow" &&
+        link.hash === location.hash &&
+        !event.metaKey &&
+        !event.ctrlKey &&
+        !event.shiftKey &&
+        !event.altKey
+      ) {
+        event.preventDefault();
+        follow();
+      }
+    }
+    follow();
+    window.addEventListener("hashchange", follow);
+    document.addEventListener("click", sameHash);
+    return () => {
+      window.removeEventListener("hashchange", follow);
+      document.removeEventListener("click", sameHash);
     };
-    revealHashTarget();
-    window.addEventListener("hashchange", revealHashTarget);
-    return () => window.removeEventListener("hashchange", revealHashTarget);
   }, []);
-  const links = (
-    <ol>
-      {headings
-        .filter((h) => h.level < 4)
-        .map((h) => (
-          <li key={h.id} className={h.level === 3 ? "prep-contents-sub" : ""}>
-            <a
-              href={`#${h.id}`}
-              aria-current={active === h.id ? "location" : undefined}
-              onClick={() => {
-                const target = document.getElementById(h.id);
-                if (
-                  target instanceof HTMLDetailsElement &&
-                  target.dataset.guideDisclosure
-                )
-                  target.open = true;
-                destination.current = h.id;
-                dialog.current?.close();
-              }}
-            >
-              {h.text}
-            </a>
-          </li>
-        ))}
-      <li>
-        <a
-          href="#references"
-          onClick={() => {
-            destination.current = "references";
-            dialog.current?.close();
-          }}
-        >
-          References
-        </a>
-      </li>
-    </ol>
-  );
+  useEffect(() => {
+    if (next.current) {
+      jump(next.current);
+      next.current = null;
+    }
+  }, [position, full]);
+  useEffect(() => {
+    if (!ready) return;
+    let frame = 0;
+    const targets = document.querySelectorAll<HTMLElement>(
+      ".prep-article [data-topic]",
+    );
+    function update() {
+      frame = 0;
+      let chapter = 0,
+        topic = "";
+      for (const target of targets) {
+        if (!target.getClientRects().length) continue;
+        if (target.getBoundingClientRect().top > 110) break;
+        chapter = Number(
+          target.closest<HTMLElement>("[data-chapter]")!.dataset.chapter,
+        );
+        topic = target.id;
+      }
+      setPosition((prev) => {
+        if (!full) chapter = prev.chapter;
+        return prev.chapter === chapter && prev.topic === topic
+          ? prev
+          : { chapter, topic };
+      });
+    }
+    function schedule() {
+      if (!frame) frame = requestAnimationFrame(update);
+    }
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    document.addEventListener("toggle", schedule, true);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      document.removeEventListener("toggle", schedule, true);
+    };
+  }, [full, ready]);
+  function links(expanded: boolean) {
+    return (
+      <nav aria-label="Guide contents">
+        <ol>
+          {chapters.map(({ id, title, topics }, i) => (
+            <li key={id}>
+              <a
+                href={"#" + id}
+                aria-current={current.id === id ? "step" : undefined}
+              >
+                <GuideIcon name={id} />
+                {i > 0 && i < chapters.length - 1 && (
+                  <span className="prep-index-number">0{i}</span>
+                )}
+                {title}
+              </a>
+              {(expanded || i === position.chapter) && topics.length > 0 && (
+                <ol className="prep-method-links">
+                  {topics.map((topic) => (
+                    <li key={topic.id} data-level={topic.level}>
+                      <a
+                        href={"#" + topic.id}
+                        aria-current={
+                          position.topic === topic.id ? "location" : undefined
+                        }
+                      >
+                        {topic.text}
+                      </a>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </li>
+          ))}
+        </ol>
+      </nav>
+    );
+  }
   return (
-    <>
-      <div className="prep-nav-bar">
-        <a href="#workflow">↑ Process overview</a>
-        <button
-          ref={trigger}
-          hidden={!ready}
-          onClick={() => {
-            destination.current = null;
-            dialog.current?.showModal();
-            setOpen(true);
-          }}
-          aria-haspopup="dialog"
-        >
-          Contents <span aria-hidden="true">☰</span>
-        </button>
-        <span className="prep-current" aria-hidden="true">
-          {headings.find((h) => h.id === active)?.text ?? "Preparation guide"}
-        </span>
-      </div>
-      {!ready && (
+    <div className="prep-reader">
+      {ready ? (
+        <div className="prep-rail">
+          <div className="prep-nav-bar">
+            <button
+              className="prep-menu"
+              aria-label={`${current.title} – Contents`}
+              aria-haspopup="dialog"
+              onClick={() => dialog.current?.showModal()}
+            >
+              <GuideIcon name="contents" />
+              <span>{current.title}</span>
+              <GuideIcon name="down" />
+            </button>
+            <GuideSearch
+              onChoose={(node) => {
+                passage.current = node;
+              }}
+            />
+            <label>
+              <input
+                type="checkbox"
+                checked={full}
+                onChange={() => {
+                  const anchor = document.getElementById(
+                    position.topic || current.id,
+                  );
+                  if (
+                    anchor &&
+                    (position.chapter > 0 ||
+                      anchor.getBoundingClientRect().top < 0)
+                  ) {
+                    const offset = anchor.getBoundingClientRect().top;
+                    requestAnimationFrame(() =>
+                      window.scrollBy({
+                        top: anchor.getBoundingClientRect().top - offset,
+                        behavior: "instant",
+                      }),
+                    );
+                  }
+                  setFull(!full);
+                }}
+              />
+              Full guide
+            </label>
+          </div>
+          {links(false)}
+          <a className="prep-top" href="#workflow">
+            ↑ Process overview
+          </a>
+          <dialog
+            ref={dialog}
+            className="prep-drawer"
+            aria-labelledby="guide-contents-title"
+            onClick={(e) => {
+              if (
+                e.target === e.currentTarget ||
+                (e.target instanceof Element && e.target.closest("a"))
+              )
+                dialog.current?.close();
+            }}
+            onKeyDown={(e) => {
+              if (e.key !== "Tab") return;
+              const items =
+                e.currentTarget.querySelectorAll<HTMLElement>("button,a");
+              const first = items[0],
+                last = items[items.length - 1];
+              if (e.shiftKey && document.activeElement === first) {
+                e.preventDefault();
+                last?.focus();
+              } else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault();
+                first?.focus();
+              }
+            }}
+          >
+            <div className="prep-drawer-frame">
+              <header>
+                <h2 id="guide-contents-title">Guide contents</h2>
+                <button
+                  autoFocus
+                  aria-label="Close guide contents"
+                  onClick={() => dialog.current?.close()}
+                >
+                  Close ×
+                </button>
+              </header>
+              {links(true)}
+            </div>
+          </dialog>
+        </div>
+      ) : (
         <details className="prep-static-contents">
           <summary>Guide contents</summary>
-          <nav aria-label="Guide contents">{links}</nav>
+          {links(true)}
         </details>
       )}
-      <dialog
-        ref={dialog}
-        className="prep-drawer"
-        aria-labelledby="guide-contents-title"
-        onClick={(e) => {
-          if (e.target === e.currentTarget) dialog.current?.close();
-        }}
-        onKeyDown={(event) => {
-          if (event.key !== "Tab") return;
-          const controls = Array.from(
-            event.currentTarget.querySelectorAll<HTMLElement>(
-              "button, a[href]",
-            ),
-          );
-          const first = controls[0];
-          const last = controls.at(-1);
-          if (event.shiftKey && document.activeElement === first) {
-            event.preventDefault();
-            last?.focus();
-          } else if (!event.shiftKey && document.activeElement === last) {
-            event.preventDefault();
-            first?.focus();
-          }
-        }}
-        onClose={() => {
-          setOpen(false);
-          if (destination.current)
-            document
-              .getElementById(destination.current)
-              ?.focus({ preventScroll: true });
-          else trigger.current?.focus({ preventScroll: true });
-        }}
-      >
-        <div className="prep-drawer-frame">
-          <header>
-            <h2 id="guide-contents-title">Guide contents</h2>
-            <button
-              autoFocus
-              onClick={() => dialog.current?.close()}
-              aria-label="Close guide contents"
-            >
-              Close ×
-            </button>
-          </header>
-          <nav aria-label="Guide contents">{links}</nav>
-        </div>
-      </dialog>
-    </>
+      <article className="prep-article" aria-label="Detailed preparation guide">
+        {children.map((child, i) => (
+          <section
+            key={chapters[i]!.id}
+            data-chapter={i}
+            hidden={ready && !full && i !== position.chapter}
+          >
+            {child}
+          </section>
+        ))}
+      </article>
+    </div>
   );
 }

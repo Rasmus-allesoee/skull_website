@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import { createPortal } from "react-dom";
-import { useRef, useSyncExternalStore, type MouseEvent } from "react";
+import { InspectionHeader } from "@/components/InspectionHeader";
+import { useId, useRef, useSyncExternalStore, type MouseEvent } from "react";
 import type { GuideMediaAsset } from "@/domain/guides/guide";
 
 const subscribeToHydration = () => () => {};
@@ -13,10 +14,12 @@ export function PreparationImageLightbox({
   asset,
   label,
   thumbnail = false,
+  condition = false,
 }: {
   asset: GuideMediaAsset;
   label: string;
   thumbnail?: boolean;
+  condition?: boolean;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLAnchorElement>(null);
@@ -25,7 +28,7 @@ export function PreparationImageLightbox({
     getClientHydrationSnapshot,
     getServerHydrationSnapshot,
   );
-  const titleId = `prep-image-${asset.assetId}-title`;
+  const titleId = useId();
   const imageSrc = `${asset.publicPath}?v=${asset.bytes}`;
 
   function openPreview(event: MouseEvent<HTMLAnchorElement>) {
@@ -45,23 +48,24 @@ export function PreparationImageLightbox({
       <a
         ref={triggerRef}
         className={
-          thumbnail
-            ? "prep-image-thumbnail-link"
-            : "prep-inline-link prep-image-link"
+          condition
+            ? "prep-condition-thumbnail"
+            : thumbnail
+              ? "prep-image-thumbnail-link"
+              : "prep-inline-link prep-image-link"
         }
         href={imageSrc}
-        aria-label={`Show image: ${label}`}
+        aria-label={condition ? `Enlarge ${asset.alt}` : `Show image: ${label}`}
         onClick={openPreview}
       >
-        {thumbnail ? (
+        {thumbnail || condition ? (
           <Image
-            className="prep-image-thumbnail"
+            className={condition ? undefined : "prep-image-thumbnail"}
             src={imageSrc}
             width={asset.width}
             height={asset.height}
             alt=""
             unoptimized
-            sizes="(max-width: 42rem) 3rem, 3.25rem"
           />
         ) : (
           label
@@ -71,27 +75,37 @@ export function PreparationImageLightbox({
         createPortal(
           <dialog
             ref={dialogRef}
-            className="prep-image-lightbox"
+            className={`collection-preview-dialog prep-viewer ${condition ? "prep-condition-lightbox" : "prep-image-lightbox"}`}
+            style={{
+              width: `min(54rem, max(20rem, 70dvh * ${asset.width / asset.height}))`,
+            }}
             aria-labelledby={titleId}
             onClick={closeOnBackdrop}
-            onClose={() => triggerRef.current?.focus()}
+            onClose={() => triggerRef.current?.focus({ preventScroll: true })}
           >
-            <div className="prep-image-lightbox-frame">
-              <form method="dialog">
-                <button type="submit">Close image</button>
-              </form>
-              <h2 id={titleId}>{asset.alt}</h2>
+            <div className="prep-viewer-frame">
+              <InspectionHeader
+                titleId={titleId}
+                title={condition ? label : "Preparation photograph"}
+                closeLabel="Close image"
+                context={
+                  <a href={imageSrc} target="_blank" rel="noreferrer">
+                    Full size ↗
+                  </a>
+                }
+              />
               <Image
-                className="prep-image-lightbox-image"
                 src={imageSrc}
                 width={asset.width}
                 height={asset.height}
-                alt=""
+                alt={asset.alt}
                 unoptimized
-                sizes="(max-width: 42rem) calc(100vw - 2rem), 48rem"
               />
               <p>
-                {asset.caption} Photo: {asset.credit}.
+                {asset.caption}
+                {asset.provenance === "owner-photograph" && (
+                  <span> Photo by {asset.credit}</span>
+                )}
               </p>
             </div>
           </dialog>,

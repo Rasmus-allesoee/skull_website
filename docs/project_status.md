@@ -1,18 +1,42 @@
 # Project status
 
-**Snapshot date:** 2026-12-19
+**Snapshot date:** 2026-12-20
 
-**Next action:** Complete [Gate 9](plans/specimen-submission-system.md#gate-9--corrections-and-re-identification) rollout by syncing the private publisher with `pnpm submissions:sync-intake --target production` after merge and verifying the live correction form. The documentation restructure follows rollout.
+**Next action:** Check the published guide, specimen chooser and both Measurements pages after integration.
 
 **Current phase:** [v1.3.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.3.0) is live with public sending. The owner approved Gate 9 integration and production publisher sync.
 
-**Branches:** Home merged in #65 at `890e9fb`. The Gate 9 branch `codex/gate9-corrections` incorporates that merge.
+**Branches:** Home merged in #65 at `890e9fb`. Gate 9 merged in #66 at `0f181fe`. The guide redesign is on `agent/preparation-guide-redesign` from that merge.
 
 **Deferred follow-ups:**
 
 - Load a fixed gallery variant until zoom to address mobile LCP above 5 s. Triage 32 dependency alerts separately (section 0.63 originally recorded 20). Public input reaches Zod 4.6.7 and decoded images, with fixed model sources on Linux. Windows shell and untrusted model-loading advisories are outside this upload path.
 - Measure the photo checker on a real phone (15 s per photo) and collect real-phone GPU evidence for the 3D viewer (3D plan section 17.13).
 - Keep the documentation restructure queued until all submission gates are complete.
+
+## 0.96 Preview dialog selector (2026-12-20, committed)
+
+PR #67 found two gallery checks that detected the retired inspection dialog selector on a related specimen chooser. Renamed the shared preview class. Confirmed no application references to the retired selector remain. Formatting and four catalog card tests passed.
+
+## 0.95 Specimen chooser alignment (2026-12-20, committed)
+
+Centre icon labels and values together in the chooser. Chromium measured zero vertical centre offset for all twelve pairs in the two European badger rows at 1440 × 665. CSS formatting passed.
+
+## 0.94 Measurement diagrams and in-place previews (2026-12-20, committed)
+
+Centred all 24 mammal badges on the reviewed dimensions, including widths. Retained the original bird placements, drawing coordinates and definitions. The selected badge has a circular keyboard focus indicator. The nearby definition panel follows scroll and zoom. Each figure offers Photo only. Table numbers and Find a measurement open the shared annotated drawing without moving the page. Visitors can switch between registered views or step through the definitions.
+
+`pnpm check` passed with 602 tests and five invalid fixtures. The 141-page reference build passed eight Measurements journeys plus shared layout, Compare and the submission diagram in Chromium. Verified the midpoint of every mammal badge, the placement of the nasal length panel, unchanged table position on desktop and phone, keyboard restoration, axe, zoom, touch, reduced motion, forced colors and static access. The submission check ran after regenerating the frozen data for the existing reference build. Phone checks used emulation. The 143-page full build passed.
+
+## 0.93 Preparation images and specimen chooser (2026-12-20, committed)
+
+Condition illustrations and photographs share one viewport-fitted viewer with a full-size link. The species chooser reuses the card actions beside each specimen, including 3D where available. Checked both dialogs in Chromium at 1440 × 665 and 375 × 780. The reference build, changed-file ESLint, 15 guide and card unit tests and 12 Chromium journeys covering the reader and chooser passed.
+
+## 0.92 Preparation guide redesign (2026-12-20, committed)
+
+The illustrated selector opens one step at a time. Full guide keeps the continuous reading option. The sticky desktop index becomes a contents drawer on phones. Local search reaches passages inside closed methods and cases. Comparison rows link to procedures, each defleshing method links to its trimming directions, and sources appear beside the citation. The reviewed MDX, 22 sources and 18 assets are unchanged.
+
+`pnpm check` passed with 602 tests and five invalid fixtures. Four optional frontal views remain absent. The 141-page reference build passed 12 targeted Chromium tests across Preparation, the specimen link and shared layout. These covered axe, touch and keyboard use, history, nested search, source previews, image failures, reduced motion, forced colors and static access. The mobile menu now includes the visible step in its accessible name after the first axe check flagged it. The 143-page full build passed. Reviewed desktop and emulated phone layouts down to 320 px. A physical phone was not tested.
 
 ## 0.91 Submission reliability review (2026-12-19, committed)
 

@@ -18,10 +18,9 @@ test("preparation guide exposes all methods, sources and working workflow links"
   await expect(page.locator(".references li")).toHaveCount(22);
   await expect(page.locator(".prep-figure")).toHaveCount(7);
   await expect(page.locator(".prep-condition-thumbnail")).toHaveCount(6);
-  await expect(
-    page.getByRole("button", { name: "Contents", exact: true }),
-  ).toBeVisible();
-  await page.locator("#maceration > summary").click();
+  await page.getByRole("checkbox", { name: "Full guide" }).check();
+  await page.locator('.prep-row-link[href="#maceration"]').click();
+  await expect(page.locator("#maceration")).toHaveAttribute("open", "");
   await page.locator("#maceration-troubleshooting > summary").click();
   await expect(
     page.locator("#maceration-troubleshooting details[open]"),
@@ -126,7 +125,7 @@ test("preparation guide exposes all methods, sources and working workflow links"
   expect(subheadingStyles.color).not.toBe("rgb(183, 154, 104)");
   await expect(
     page.locator(
-      '.prep-condition-thumbnail a[href*="condition-partly-decomposed-head.webp?v="]',
+      'a.prep-condition-thumbnail[href*="condition-partly-decomposed-head.webp?v="]',
     ),
   ).toHaveCount(1);
   await expect(
@@ -154,7 +153,7 @@ test("preparation guide exposes all methods, sources and working workflow links"
           .filter((href) => !document.getElementById(href.slice(1))),
       ),
   ).toEqual([]);
-  await page.locator('.prep-method-links a[href="#beetles"]').click();
+  await page.locator('.prep-rail > nav a[href="#beetles"]').click();
   await expect(page).toHaveURL(`${route}#beetles`);
   await expect(page.locator("#beetles")).toHaveAttribute("open", "");
   for (const id of ["beetles", "burial", "heat", "detergent"]) {
@@ -171,8 +170,8 @@ test("preparation guide exposes all methods, sources and working workflow links"
     .poll(() =>
       page.locator("#beetles").evaluate((e) => e.getBoundingClientRect().top),
     )
-    .toBeGreaterThan(60);
-  await page.locator(".prep-nav-bar a").click();
+    .toBeGreaterThan(0);
+  await page.locator(".prep-top").click();
   await expect(page).toHaveURL(`${route}#workflow`);
   await page.goBack();
   await expect(page).toHaveURL(`${route}#beetles`);
@@ -195,10 +194,9 @@ test("descriptive image links open native lightboxes and restore focus", async (
   page,
 }) => {
   await page.goto(route);
-  await expect(
-    page.getByRole("button", { name: "Contents", exact: true }),
-  ).toBeVisible();
-  await page.locator("#maceration > summary").click();
+  await page.getByRole("checkbox", { name: "Full guide" }).check();
+  await page.locator('.prep-row-link[href="#maceration"]').click();
+  await expect(page.locator("#maceration")).toHaveAttribute("open", "");
   const brainLink = page.getByRole("link", {
     name: "Show image: soft white or grey mass inside the cranium",
   });
@@ -282,11 +280,19 @@ test("condition thumbnails progressively enhance to a focus-restoring quick prev
   page,
 }) => {
   await page.goto(route);
-  const trigger = page.locator(".prep-condition-thumbnail a").first();
+  await page.setViewportSize({ width: 1440, height: 660 });
+  const trigger = page.locator("a.prep-condition-thumbnail").first();
   await trigger.click();
   const dialog = page.locator(".prep-condition-lightbox[open]");
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText("AI-generated condition illustration");
+  await expect(dialog.getByRole("link", { name: /Full size/ })).toHaveAttribute(
+    "href",
+    /condition-fresh-body.webp/,
+  );
+  expect(
+    await dialog.evaluate((el) => el.scrollHeight - el.clientHeight),
+  ).toBeLessThanOrEqual(1);
   await page.mouse.click(4, 4);
   await expect(dialog).not.toBeVisible();
   await expect(trigger).toBeFocused();
@@ -301,7 +307,11 @@ test("contents drawer traps focus, restores it on Escape and focuses selected he
   page,
 }) => {
   await page.goto(route);
-  const trigger = page.getByRole("button", { name: "Contents", exact: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  const trigger = page.getByRole("button", {
+    name: "Before you begin – Contents",
+    exact: true,
+  });
   await trigger.click();
   const drawer = page.getByRole("dialog", { name: "Guide contents" });
   await expect(drawer).toBeVisible();
@@ -318,9 +328,7 @@ test("contents drawer traps focus, restores it on Escape and focuses selected he
   await expect(drawer).not.toBeVisible();
   await expect(trigger).toBeFocused();
   await trigger.click();
-  await drawer
-    .getByRole("link", { name: "Replacing teeth", exact: true })
-    .click();
+  await drawer.getByRole("link", { name: "Teeth", exact: true }).click();
   await expect(page).toHaveURL(`${route}#teeth`);
   await expect(page.locator("#teeth")).toBeFocused();
   await expect(drawer).not.toBeVisible();
@@ -348,7 +356,13 @@ test("mobile guide reflows, retains touch navigation and usable disclosures", as
     ).toBeLessThanOrEqual(1);
   }
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.locator('.prep-method-links a[href="#maceration"]').tap();
+  await page.getByRole("button", { name: "Show reference 10" }).first().tap();
+  const source = page.locator(".prep-citation-popover:popover-open");
+  await expect(source).toBeInViewport();
+  await page.locator("#before-you-begin").tap();
+  await expect(source).toBeHidden();
+  await page.locator('.prep-stage[href="#defleshing"]').tap();
+  await page.locator('.prep-row-link[href="#maceration"]').tap();
   await expect(page).toHaveURL(`${route}#maceration`);
   await expect(page.locator("#maceration")).toHaveAttribute("open", "");
   await expect(
@@ -378,7 +392,11 @@ test("mobile guide reflows, retains touch navigation and usable disclosures", as
     "open",
     "",
   );
-  await page.locator("#degreaser-comparison").scrollIntoViewIfNeeded();
+  await page
+    .getByRole("button", { name: "Deflesh – Contents", exact: true })
+    .tap();
+  await page.locator('.prep-drawer a[href="#degreaser-comparison"]').tap();
+  await expect(page.locator("#degreaser-comparison")).toBeInViewport();
   await expect(page.locator(".prep-nav-bar")).toBeInViewport();
   expect(
     await page
@@ -411,17 +429,17 @@ test("static guide works without JavaScript and every table retains semantic con
   await page.keyboard.press("Enter");
   await expect(page.locator("#burial")).toHaveAttribute("open", "");
   await expect(page.locator(".prep-table table")).toHaveCount(6);
-  await expect(page.locator(".prep-condition-thumbnail a")).toHaveCount(6);
+  await expect(page.locator("a.prep-condition-thumbnail")).toHaveCount(6);
   await expect(page.locator(".prep-image-link")).toHaveCount(3);
   await expect(
-    page.locator(".prep-condition-thumbnail a").first(),
+    page.locator("a.prep-condition-thumbnail").first(),
   ).toHaveAttribute(
     "href",
     /^\/media\/preparation\/condition-fresh-body\.webp\?v=\d+$/,
   );
   expect(
     await page
-      .locator(".prep-article > ol")
+      .locator(".prep-article .prep-note > ol")
       .first()
       .evaluate((element) => getComputedStyle(element).listStyleType),
   ).toBe("decimal");
@@ -451,14 +469,103 @@ test("deep links, reduced motion, forced colors and failed images preserve guide
     ),
   ).toBe("auto");
   await page.emulateMedia({ forcedColors: "active" });
-  await page.getByRole("button", { name: "Contents", exact: true }).click();
-  await page
-    .getByRole("dialog")
-    .getByRole("link", { name: "Drying, storage and optional records" })
-    .click();
+  await page.locator('.prep-rail > nav a[href="#assembly"]').click();
+  await page.locator('.prep-rail > nav a[href="#storage"]').click();
   await expect(page.locator("#storage")).toBeFocused();
   await expect(page.locator("#storage")).toBeInViewport();
   expect(
     await page.locator(".prep-figure-degreasing img").getAttribute("alt"),
   ).toContain("Illustration");
+});
+
+test("step navigation, related trimming, repeat links and browser history", async ({
+  page,
+}) => {
+  await page.goto(route);
+  await expect(page.locator(".prep-rail")).toBeVisible();
+  await expect(page.locator("#before-you-begin")).toBeVisible();
+  await expect(page.locator("#defleshing")).toBeHidden();
+  await page.locator('.prep-stage[href="#defleshing"]').click();
+  await expect(page.locator("#defleshing")).toBeInViewport();
+  await expect(page.locator("#before-you-begin")).toBeHidden();
+  await page.locator('.prep-row-link[href="#burial"]').click();
+  await expect(page.locator("#burial")).toHaveAttribute("open", "");
+  await page.locator("#burial .prep-pair").click();
+  await expect(page.locator("#prep-burial")).toHaveAttribute("open", "");
+  await expect(page.locator("#prep-burial")).toBeInViewport();
+  await page.goBack();
+  await expect(page.locator("#burial")).toBeInViewport();
+  await page.locator("#burial summary").click();
+  await page.locator('.prep-rail > nav a[href="#burial"]').click();
+  await expect(page.locator("#burial")).toHaveAttribute("open", "");
+  await page.goBack();
+  await page.goBack();
+  await expect(page.locator("#before-you-begin")).toBeVisible();
+  await page.goForward();
+  await expect(page.locator("#defleshing")).toBeInViewport();
+  const full = page.getByRole("checkbox", { name: "Full guide" });
+  await full.check();
+  await expect(page.locator("#assembly")).toBeVisible();
+  await expect(page.locator("#defleshing")).toBeInViewport();
+  await full.uncheck();
+  await expect(page.locator("#assembly")).toBeHidden();
+  await expect(page.locator("#defleshing")).toBeInViewport();
+});
+
+test("search reaches the exact passage inside a collapsed troubleshooting case", async ({
+  page,
+}) => {
+  await page.goto(route);
+  await page.getByRole("button", { name: "Search guide" }).click();
+  const search = page.getByRole("searchbox");
+  await search.fill("xyzunknown");
+  await expect(page.getByRole("status")).toContainText("No matches");
+  await search.fill("scrape off the rough");
+  await expect(page.locator(".prep-search mark")).toHaveCount(1);
+  await search.press("Enter");
+  await expect(page.locator(".prep-search")).toBeHidden();
+  await expect(page.locator("#maceration-troubleshooting")).toHaveAttribute(
+    "open",
+    "",
+  );
+  const match = page
+    .locator(".prep-details li")
+    .filter({ hasText: "Scrape off the rough" });
+  await expect(match).toBeFocused();
+  await expect(match).toBeInViewport();
+  await page.reload();
+  await expect(match).toBeVisible();
+});
+
+test("citation previews stay beside their trigger and fit the phone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 720 });
+  await page.goto(route);
+  await expect(page.locator(".prep-nav-bar")).toBeVisible();
+  const trigger = page
+    .getByRole("button", { name: "Show reference 10" })
+    .first();
+  const popover = page.locator(".prep-citation-popover:popover-open");
+  await trigger.hover();
+  await expect(popover).toBeVisible();
+  const bounds = (await popover.boundingBox())!;
+  const button = (await trigger.boundingBox())!;
+  expect(bounds.x).toBeGreaterThanOrEqual(0);
+  expect(bounds.x + bounds.width).toBeLessThanOrEqual(360);
+  expect(
+    Math.min(
+      Math.abs(bounds.y + bounds.height - button.y),
+      Math.abs(button.y + button.height - bounds.y),
+    ),
+  ).toBeLessThan(12);
+  await popover.getByRole("link").hover();
+  await expect(popover).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(popover).not.toBeVisible();
+  await trigger.focus();
+  await trigger.press("Enter");
+  await expect(popover).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(popover.getByRole("link")).toBeFocused();
 });
