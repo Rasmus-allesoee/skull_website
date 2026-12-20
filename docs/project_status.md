@@ -2,17 +2,21 @@
 
 **Snapshot date:** 2026-12-20
 
-**Next action:** Review the local changes to Measurements, Preparation images and the Species chooser on `agent/preparation-guide-redesign` before publication.
+**Next action:** Check the published guide, specimen chooser and both Measurements pages after integration.
 
 **Current phase:** [v1.3.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.3.0) is live with public sending. The owner approved Gate 9 integration and production publisher sync.
 
-**Branches:** Home merged in #65 at `890e9fb`. Gate 9 merged in #66 at `0f181fe`. The guide redesign is local on `agent/preparation-guide-redesign` from that merge.
+**Branches:** Home merged in #65 at `890e9fb`. Gate 9 merged in #66 at `0f181fe`. The guide redesign is on `agent/preparation-guide-redesign` from that merge.
 
 **Deferred follow-ups:**
 
 - Load a fixed gallery variant until zoom to address mobile LCP above 5 s. Triage 32 dependency alerts separately (section 0.63 originally recorded 20). Public input reaches Zod 4.6.7 and decoded images, with fixed model sources on Linux. Windows shell and untrusted model-loading advisories are outside this upload path.
 - Measure the photo checker on a real phone (15 s per photo) and collect real-phone GPU evidence for the 3D viewer (3D plan section 17.13).
 - Keep the documentation restructure queued until all submission gates are complete.
+
+## 0.95 Specimen chooser alignment (2026-12-20, committed)
+
+Centre icon labels and values together in the chooser. Chromium measured zero vertical centre offset for all twelve pairs in the two European badger rows at 1440 × 665. CSS formatting passed.
 
 ## 0.94 Measurement diagrams and in-place previews (2026-12-20, committed)
 
