@@ -1,0 +1,951 @@
+.methodology-page {
+  --measure-gold: #e0c18c;
+  --measure-sage: #a6cbbc;
+  min-width: 0;
+  padding: var(--tool-heading-space) 0 4rem;
+}
+.methodology-page :is(h1, h2, figure, tr) {
+  scroll-margin-top: 1rem;
+}
+.measurement-board-heading,
+.measurement-table-heading,
+.measurement-classes,
+.measurement-tools,
+.measurement-tools label,
+.measurement-tools a,
+.measurement-classes a,
+.measurement-how-to,
+.measurement-how-to nav,
+.measurement-figure figcaption,
+.measurement-photo,
+.measurement-views,
+.measurement-preview-dialog footer {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+.measurement-board-heading,
+.measurement-table-heading {
+  flex-wrap: wrap;
+  gap: 0.85rem 1.6rem;
+}
+.measurement-board-heading h1 {
+  font-size: clamp(2.15rem, 3.55vw, 3.65rem);
+  letter-spacing: -0.043em;
+  line-height: 1;
+}
+.measurement-classes {
+  padding: 0.2rem;
+  gap: 0.1rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 0.4rem;
+}
+.measurement-classes a {
+  padding: 0.45rem 0.8rem;
+  font-weight: 500;
+  gap: 0.4rem;
+  color: #c5c6ba;
+  border-radius: 0.25rem;
+  font-size: 0.88rem;
+  text-decoration: none;
+}
+.measurement-classes svg {
+  width: 1.35rem;
+  height: 1.2rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.measurement-classes a:hover,
+.measurement-how-to a:hover {
+  color: var(--measure-gold);
+}
+.measurement-classes a[aria-current] {
+  background: var(--measure-gold);
+  color: #12160f;
+}
+.measurement-tools {
+  margin-left: auto;
+  font-size: 0.87rem;
+}
+.measurement-tools label,
+.measurement-tools a,
+.measurement-table-heading a {
+  color: var(--measure-gold);
+  padding: 0 0.75rem;
+  min-height: 2.7rem;
+  border-radius: 0.35rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  text-decoration: none;
+}
+.measurement-tools label {
+  position: relative;
+  padding: 0;
+}
+.measurement-tools label svg {
+  position: absolute;
+  left: 0.7rem;
+  pointer-events: none;
+}
+.measurement-tools select {
+  width: 13rem;
+  font: inherit;
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+  padding: 0 0.2rem 0 2.25rem;
+  min-height: 2.7rem;
+}
+.measurement-tools a:hover,
+.measurement-tools label:hover,
+.measurement-table-heading a:hover {
+  border-color: var(--color-accent);
+}
+.measurement-tools option {
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+.measurement-how-to {
+  justify-content: space-between;
+  margin: 0.85rem 0 1rem;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+.measurement-how-to nav {
+  flex-wrap: wrap;
+  gap: 0.25rem 1.1rem;
+}
+.measurement-how-to a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  color: var(--measure-sage);
+  font-size: 0.84rem;
+  text-decoration: underline;
+  text-decoration-color: #587669;
+}
+.measurement-how-to p {
+  margin: 0;
+  color: #b4b6ac;
+  font-size: 0.81rem;
+}
+.measurement-how-to p:last-child {
+  display: none;
+}
+@media (pointer: coarse) {
+  .measurement-how-to p:first-of-type {
+    display: none;
+  }
+  .measurement-how-to p:last-child {
+    display: block;
+  }
+}
+.measurement-board {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: clamp(0.8rem, 1.3vw, 1.4rem);
+  --measurement-number-fill: var(--color-bg);
+}
+.measurement-figure figcaption {
+  min-height: 3rem;
+  padding: 0.45rem 0.85rem 0.45rem 1rem;
+  border-bottom: 1px solid var(--color-border);
+  line-height: 1.25;
+}
+.measurement-figure figcaption span {
+  font-size: 1rem;
+  font-weight: 600;
+}
+.measurement-figure small {
+  font-size: 0.78rem;
+  color: var(--measure-sage);
+}
+.measurement-photo {
+  margin-left: auto;
+  justify-content: center;
+  flex: none;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  color: var(--measure-gold);
+  padding: 0.35rem 0.65rem;
+  background: var(--color-surface-elevated);
+  min-height: 2.1rem;
+}
+.measurement-photo[aria-pressed="true"] {
+  color: var(--measure-sage);
+  border-color: #729b8a;
+  background: #1a3028;
+}
+.measurement-board[data-profile="bird"] {
+  --measurement-number-size: 69px;
+}
+
+.measurement-board[data-profile="bird"] .measurement-figure--lateral-skull {
+  --measurement-number-size: 90px;
+}
+
+.measurement-figure {
+  border-radius: 0.45rem;
+  position: relative;
+  min-width: 0;
+  margin: 0;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.measurement-figure--dorsal-skull,
+.measurement-figure--mandible-dorsal,
+.measurement-figure--ventral-skull {
+  grid-column: span 6;
+}
+
+.measurement-figure--lateral-skull {
+  grid-column: 1 / -1;
+}
+
+.measurement-figure--mandible-lateral {
+  grid-column: span 7;
+}
+
+.measurement-figure--canine-lengths {
+  grid-column: span 5;
+}
+
+.measurement-diagram-scroll {
+  border-radius: 0 0 0.45rem 0.45rem;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior: auto;
+  scrollbar-color: var(--color-accent) var(--color-bg);
+  touch-action: pan-x pan-y pinch-zoom;
+}
+
+.measurement-diagram-scroll:focus-visible {
+  outline: 0.1875rem solid var(--color-accent);
+  outline-offset: -0.35rem;
+}
+
+.measurement-diagram-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: var(--measurement-aspect);
+  overflow: hidden;
+  background: var(--color-bg);
+}
+
+.measurement-diagram-stage > img,
+.measurement-overlay {
+  position: absolute;
+  top: var(--measurement-layer-top);
+  left: var(--measurement-layer-left);
+  width: var(--measurement-layer-width);
+  max-width: none;
+  height: var(--measurement-layer-height);
+}
+
+.measurement-diagram-stage > img {
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.measurement-overlay {
+  overflow: visible;
+  pointer-events: auto;
+  filter: var(--measurement-outline);
+}
+
+.measurement-overlay marker path {
+  fill: context-stroke;
+}
+
+.measurement-annotation {
+  -webkit-tap-highlight-color: transparent;
+  color: var(--color-accent);
+  cursor: pointer;
+  pointer-events: visiblePainted;
+  transition: opacity 160ms ease;
+}
+
+.measurement-line,
+.measurement-extension {
+  fill: none;
+  stroke: var(--color-text);
+}
+
+.measurement-line {
+  --measurement-arrow-width: 2.25px;
+}
+
+.measurement-extension {
+  stroke-width: 2;
+  stroke-dasharray: 5 8;
+  stroke-linecap: round;
+}
+
+.measurement-hit-line {
+  fill: none;
+  stroke: transparent;
+  stroke-linecap: round;
+  stroke-width: 24;
+  pointer-events: stroke;
+}
+
+.measurement-number-backdrop {
+  fill: var(--measurement-number-fill, rgb(11 13 12 / 76%));
+  stroke: var(--color-accent);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.measurement-number {
+  fill: var(--color-accent);
+  font-family: var(--font-sans);
+  font-size: var(--measurement-number-size, 142px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  user-select: none;
+}
+
+.measurement-focus-ring {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 4;
+}
+
+.measurement-annotation:hover .measurement-line,
+.measurement-annotation:focus-visible .measurement-line,
+.measurement-annotation[data-selected="true"] .measurement-line,
+.measurement-annotation[data-selected="true"] .measurement-extension {
+  stroke: var(--color-accent);
+  stroke-width: 3.5;
+}
+
+.measurement-annotation:hover .measurement-line,
+.measurement-annotation:focus-visible .measurement-line,
+.measurement-annotation[data-selected="true"] .measurement-line {
+  --measurement-arrow-width: 3.5px;
+}
+
+.measurement-annotation:hover .measurement-number-backdrop,
+.measurement-annotation:focus-visible .measurement-number-backdrop,
+.measurement-annotation[data-selected="true"] .measurement-number-backdrop {
+  fill: var(--color-accent);
+  stroke: var(--color-text);
+  stroke-width: 3;
+}
+
+.measurement-annotation:hover .measurement-number,
+.measurement-annotation:focus-visible .measurement-number,
+.measurement-annotation[data-selected="true"] .measurement-number {
+  fill: var(--color-bg);
+}
+
+.measurement-overlay .measurement-annotation:focus {
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.measurement-annotation:focus-visible .measurement-focus-ring {
+  stroke: var(--color-text);
+}
+
+.measurement-board[data-profile="mammal"]
+  .measurement-figure--dorsal-skull
+  .measurement-number {
+  font-size: 122px;
+}
+.measurement-annotation[data-subdued="true"] {
+  opacity: 0.38;
+}
+
+.measurement-annotation[data-selected="true"] {
+  opacity: 1;
+}
+
+/* The shortest skull widths still need clearance on both sides of the badge. */
+@media (max-width: 35rem) {
+  .measurement-board[data-profile="mammal"] .measurement-line {
+    --measurement-arrow-width: 1.55px;
+  }
+  .measurement-board[data-profile="mammal"] .measurement-extension {
+    stroke-width: 1.45;
+    stroke-dasharray: 3 5;
+  }
+  .measurement-board[data-profile="mammal"]
+    .measurement-annotation:is(:hover, :focus-visible, [data-selected="true"])
+    .measurement-line {
+    --measurement-arrow-width: 2px;
+  }
+  .measurement-board[data-profile="mammal"]
+    .measurement-annotation:is(:hover, :focus-visible, [data-selected="true"])
+    .measurement-extension {
+    stroke-width: 2;
+  }
+  .measurement-board[data-profile="mammal"]
+    .measurement-figure--dorsal-skull
+    .measurement-number {
+    font-size: 139px;
+  }
+  .measurement-board[data-profile="mammal"]
+    .measurement-figure--mandible-lateral {
+    --measurement-number-size: 175px;
+  }
+  .measurement-board[data-profile="mammal"]
+    .measurement-figure--mandible-lateral
+    .measurement-number-backdrop {
+    r: 167px;
+  }
+  .measurement-board[data-profile="mammal"]
+    .measurement-figure--mandible-lateral
+    .measurement-focus-ring {
+    r: 184px;
+  }
+}
+.measurement-table-target:focus-visible {
+  border-radius: 50%;
+}
+/* Short bill dimensions need room for both arrowheads on a phone. */
+@media (max-width: 35rem) {
+  .measurement-board[data-profile="bird"] .measurement-figure--lateral-skull {
+    --measurement-number-size: 132px;
+
+    .measurement-number-backdrop {
+      r: 116px;
+    }
+
+    .measurement-focus-ring {
+      r: 135px;
+    }
+
+    .measurement-line {
+      --measurement-arrow-width: 1.75px;
+    }
+
+    .measurement-extension {
+      stroke-width: 1.5;
+      stroke-dasharray: 3 5;
+    }
+  }
+}
+
+.measurement-tooltip {
+  position: absolute;
+  z-index: 3;
+  top: var(--measurement-tooltip-top, 4.65rem);
+  left: var(--measurement-tooltip-left, 50%);
+  display: flex;
+  max-width: min(32rem, calc(100% - 2rem));
+  min-height: 2.75rem;
+  align-items: center;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--color-accent);
+  border-radius: 0.25rem;
+  background: rgb(20 24 22 / 96%);
+  box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 36%);
+  color: var(--color-text);
+  font-size: 0.78rem;
+  pointer-events: none;
+}
+
+.measurement-tooltip:not([data-positioned="true"]) {
+  visibility: hidden;
+}
+
+.measurement-tooltip--hover {
+  display: none;
+}
+
+.measurement-tooltip--touch {
+  width: fit-content;
+  max-width: min(18rem, calc(100vw - 1.5rem));
+  min-height: 0;
+  padding: 0.28rem 0.75rem;
+  background: rgb(20 24 22 / 82%);
+  box-shadow: 0 0.5rem 1.25rem rgb(0 0 0 / 24%);
+  pointer-events: auto;
+}
+
+.measurement-tooltip--touch > button {
+  min-width: 0;
+  min-height: 0;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: left;
+  text-wrap: balance;
+}
+
+.measurement-tooltip--touch > button:hover:not(:disabled) {
+  border: 0;
+  background: transparent;
+  color: var(--color-accent);
+}
+
+.measurement-tooltip--touch > button:focus-visible {
+  border-radius: 0.125rem;
+  outline-offset: 0.15rem;
+}
+
+.measurement-image-fallback {
+  position: absolute;
+  inset: 1rem;
+  display: grid;
+  place-content: center;
+  gap: 0.35rem;
+  border: 1px dashed var(--color-warning);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.measurement-image-fallback strong {
+  color: var(--color-text);
+}
+
+.measurement-table-section {
+  margin-top: 2.5rem;
+  padding-top: 1.4rem;
+  border-top: 1px solid var(--color-border);
+}
+.measurement-table-heading {
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.measurement-table-heading h2 {
+  font-size: clamp(1.9rem, 3.25vw, 3rem);
+}
+.measurement-table-heading a {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.83rem;
+  min-height: 2.3rem;
+}
+.measurement-table-intro {
+  font-size: 0.88rem;
+  margin: 0.75rem 0 1.1rem;
+  color: #babcb3;
+}
+.measurement-table-intro strong {
+  font-weight: 500;
+  color: var(--measure-sage);
+}
+.measurement-sources {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  margin-top: 1rem;
+}
+.measurement-sources a {
+  color: var(--measure-gold);
+  text-decoration: underline;
+}
+.measurement-table-wrap {
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 0.4rem;
+}
+.measurement-reference-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.94rem;
+  line-height: 1.5;
+}
+.measurement-reference-table :is(td, th) {
+  padding: 0.9rem 1rem;
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: middle;
+}
+.measurement-reference-table thead th {
+  background: var(--color-surface-elevated);
+  color: #c6c8c0;
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.measurement-reference-table thead th:first-child {
+  width: 4.7rem;
+  text-align: center;
+}
+.measurement-reference-table thead th:nth-child(2) {
+  width: min(25%, 19rem);
+}
+.measurement-reference-table tbody tr:nth-child(even) {
+  background: var(--color-surface);
+}
+.measurement-reference-table tbody th {
+  font-weight: 600;
+}
+.measurement-reference-table tbody td:last-child {
+  color: #c6c6bd;
+  border-left: 1px solid var(--color-border);
+}
+.measurement-reference-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+.measurement-reference-table
+  tbody
+  tr:is(:hover, :focus-within, :target, [data-selected="true"]) {
+  background: #242720;
+  box-shadow: inset 3px 0 var(--color-accent);
+}
+.measurement-table-target {
+  width: 2.65rem;
+  min-height: 2.65rem;
+  border-radius: 50%;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--measure-gold);
+  font-variant-numeric: tabular-nums;
+  border: 1px solid #85704f;
+}
+.measurement-table-target:is(:hover, :focus-visible):not(:disabled) {
+  color: var(--color-bg);
+  background: var(--measure-gold);
+}
+.measurement-detail-panel {
+  position: fixed;
+  z-index: 120;
+  left: 0;
+  top: 0;
+  transform: scale(var(--measurement-detail-scale, 1));
+  transform-origin: top left;
+  padding: 0.8rem 0.95rem;
+  border: 1px solid #a48e62;
+  border-radius: 0.45rem;
+  color: var(--color-text);
+  background: #191e1b;
+  box-shadow: 0 0.75rem 2rem #0009;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.measurement-detail-panel > header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.6rem;
+  align-items: center;
+}
+.measurement-detail-panel > header h2 {
+  font: 600 0.94rem/1.26 var(--font-sans);
+  letter-spacing: 0;
+}
+.measurement-detail-panel > header button {
+  min-height: 2rem;
+  width: 2rem;
+  line-height: 1;
+  font-size: 1.2rem;
+}
+.measurement-detail-number {
+  color: var(--color-bg);
+  background: var(--measure-gold);
+  font-size: 0.8rem;
+  font-weight: 600;
+  border-radius: 50%;
+  width: 1.8rem;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+}
+.measurement-detail-panel > p {
+  margin: 0.5rem 0;
+  color: #d0d1c7;
+  font-size: 0.87rem;
+  line-height: 1.5;
+}
+.measurement-alone {
+  background: none;
+  color: var(--measure-sage);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  border: 0;
+  padding: 0;
+  min-height: 1.8rem;
+  font-size: 0.8rem;
+}
+.measurement-preview-dialog {
+  width: min(42rem, 100vw - 1.5rem);
+}
+.measurement-preview-stage {
+  display: grid;
+  place-items: center;
+  background: var(--color-bg);
+  padding: 0.65rem;
+  min-height: 10rem;
+}
+.measurement-preview-stage .measurement-diagram-figure {
+  width: 100%;
+  max-height: min(50dvh, 30rem);
+}
+.measurement-views {
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  border-block: 1px solid var(--color-border);
+  padding: 0.55rem 1rem;
+  color: var(--measure-sage);
+  font-size: 0.85rem;
+}
+.measurement-views button,
+.measurement-preview-dialog footer button {
+  font-size: 0.83rem;
+  min-height: 2.2rem;
+  padding: 0.4rem 0.65rem;
+  background: var(--color-surface-elevated);
+}
+.measurement-views button[aria-pressed="true"] {
+  color: var(--measure-sage);
+  border-color: #729b8a;
+  background: #1a3028;
+}
+.measurement-preview-dialog p {
+  padding: 1rem;
+  font-size: 0.96rem;
+  line-height: 1.5;
+}
+.measurement-preview-dialog footer {
+  justify-content: space-between;
+  border-top: 1px solid var(--color-border);
+  padding: 0.6rem 0.9rem;
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+.measurement-preview-dialog footer button {
+  color: var(--measure-gold);
+  min-width: 6.25rem;
+}
+@media (max-width: 69rem) {
+  .measurement-board-heading {
+    justify-content: space-between;
+  }
+  .measurement-tools {
+    margin-left: 0;
+  }
+}
+@media (max-width: 52rem) {
+  .measurement-how-to nav {
+    gap: 0 0.85rem;
+  }
+  .measurement-preview-dialog footer button {
+    min-width: auto;
+  }
+  .measurement-tools {
+    width: 100%;
+    gap: 0.4rem;
+  }
+  .measurement-tools label {
+    flex: 1;
+    min-width: 0;
+  }
+  .measurement-tools select {
+    width: 100%;
+    font-size: 0.85rem;
+  }
+  .measurement-classes {
+    margin: 0;
+  }
+  .measurement-how-to {
+    margin: 0.5rem 0 0.8rem;
+  }
+}
+@media (max-width: 40rem) {
+  .measurement-board-heading {
+    gap: 0.65rem;
+  }
+  .measurement-board-heading h1 {
+    font-size: clamp(1.85rem, 8vw, 2.4rem);
+  }
+  .measurement-classes {
+    width: 100%;
+  }
+  .measurement-classes a {
+    flex: 1;
+    justify-content: center;
+  }
+  .measurement-tools a {
+    font-size: 0.8rem;
+    padding: 0 0.45rem;
+  }
+  .measurement-tools label svg {
+    left: 0.35rem;
+    width: 14px;
+  }
+  .measurement-tools select {
+    padding-left: 1.35rem;
+    font-size: 0.78rem;
+  }
+  .measurement-figure figcaption {
+    padding: 0.42rem 0.55rem;
+    gap: 0.4rem;
+  }
+  .measurement-figure figcaption span {
+    font-size: 0.91rem;
+  }
+  .measurement-figure small {
+    display: none;
+  }
+  .measurement-photo {
+    min-height: 2.4rem;
+  }
+  .measurement-views {
+    padding: 0.45rem;
+  }
+  .measurement-views button {
+    font-size: 0.78rem;
+    padding: 0.25rem 0.4rem;
+  }
+  .measurement-preview-dialog p {
+    font-size: 0.9rem;
+    padding: 0.8rem;
+  }
+}
+@media (scripting: none) {
+  .measurement-photo,
+  .measurement-tools label,
+  .measurement-how-to p {
+    display: none;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .measurement-tooltip--hover {
+    display: flex;
+  }
+}
+
+@media (max-width: 51.25rem) {
+  .measurement-board {
+    grid-template-columns: 1fr;
+  }
+
+  .measurement-figure--dorsal-skull,
+  .measurement-figure--mandible-dorsal,
+  .measurement-figure--ventral-skull,
+  .measurement-figure--lateral-skull,
+  .measurement-figure--mandible-lateral,
+  .measurement-figure--canine-lengths {
+    grid-column: 1;
+  }
+}
+
+@media (max-width: 45rem) {
+  .measurement-table-wrap {
+    overflow: visible;
+    border: 0;
+  }
+
+  .measurement-reference-table,
+  .measurement-reference-table tbody,
+  .measurement-reference-table tr,
+  .measurement-reference-table th,
+  .measurement-reference-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .measurement-reference-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .measurement-reference-table tbody {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .measurement-reference-table tbody tr {
+    display: grid;
+    grid-template-columns: 3.75rem minmax(0, 1fr);
+    padding: 0.85rem;
+    border-radius: 0.4rem;
+    align-items: center;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+  }
+
+  .measurement-reference-table :is(th, td) {
+    padding: 0;
+    border: 0;
+  }
+
+  .measurement-reference-table td:first-child {
+    grid-row: 1 / span 2;
+    grid-column: 1;
+  }
+
+  .measurement-reference-table tbody th {
+    grid-column: 2;
+    padding-top: 0.15rem;
+  }
+
+  .measurement-reference-table tbody td:last-child {
+    grid-column: 1 / -1;
+    border-left: 0;
+    padding-top: 0.7rem;
+    margin-top: 0.7rem;
+    border-top: 1px solid var(--color-border);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .measurement-annotation {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .measurement-overlay {
+    filter: none;
+  }
+
+  .measurement-line,
+  .measurement-extension,
+  .measurement-annotation:hover .measurement-line,
+  .measurement-annotation:focus-visible .measurement-line,
+  .measurement-annotation[data-selected="true"] .measurement-line,
+  .measurement-annotation[data-selected="true"] .measurement-extension {
+    stroke: CanvasText;
+  }
+
+  .measurement-number-backdrop {
+    fill: Canvas;
+    stroke: ButtonText;
+  }
+
+  .measurement-number {
+    fill: ButtonText;
+  }
+
+  .measurement-annotation:hover .measurement-number-backdrop,
+  .measurement-annotation:focus-visible .measurement-number-backdrop,
+  .measurement-annotation[data-selected="true"] .measurement-number-backdrop {
+    fill: Highlight;
+    stroke: HighlightText;
+  }
+
+  .measurement-annotation:hover .measurement-number,
+  .measurement-annotation:focus-visible .measurement-number,
+  .measurement-annotation[data-selected="true"] .measurement-number {
+    fill: HighlightText;
+  }
+
+  .measurement-tooltip,
+  .measurement-detail-panel,
+  .measurement-reference-table tbody tr[data-selected="true"] {
+    border-color: Highlight;
+    forced-color-adjust: none;
+  }
+}

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import "./measurements.css";
 
 import { MuseumShell } from "@/components/MuseumShell";
 import { getMeasurementReference } from "@/data/measurements";
@@ -12,16 +12,6 @@ export function MeasurementPage({ profile }: { profile: "bird" | "mammal" }) {
       footerContext="Measurements · Illustrated collection reference"
       mainClassName="methodology-page"
     >
-      <nav className="methodology-breadcrumb" aria-label="Breadcrumb">
-        <ol>
-          <li>
-            <Link href="/">Home</Link>
-          </li>
-          <li>Methodology</li>
-          <li aria-current="page">Measurements</li>
-        </ol>
-      </nav>
-
       <MeasurementReferenceBoard profile={profile} reference={reference} />
     </MuseumShell>
   );

@@ -95,27 +95,26 @@ test("measurement reference renders canonical content, geometry, and accessible 
       name: "Show measurement 21: Mandibular canine length on its reference diagram",
     })
     .click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  const canineOccurrence = page.locator(
-    '[data-diagram-id="canine-lengths"][data-measurement-number="21"]',
+  const preview = page.locator(".measurement-preview-dialog");
+  await expect(preview).toBeVisible();
+  await expect(preview.getByRole("img")).toHaveAccessibleName(/Canine lengths/);
+  await expect(preview.locator(".measurement-diagram-figure-line")).toHaveCount(
+    1,
   );
-  await expect(canineOccurrence).toBeFocused();
-  await expect(canineOccurrence).toHaveAttribute("data-selected", "true");
-  await expect(page.locator(".measurement-board")).toHaveAttribute(
-    "data-isolated",
-    "true",
-  );
-
-  await page
-    .getByRole("button", {
-      name: "Show measurement 01: Skull length on its reference diagram",
-    })
-    .click();
-  await expect(firstOccurrence).toBeFocused();
-  await page.locator(".measurement-board-heading").click();
+  await preview.getByRole("button", { name: "Next →" }).click();
+  await expect(preview).toHaveAccessibleName("01 · Skull length");
+  await expect(preview.getByRole("img")).toHaveAccessibleName(/Lateral skull/);
+  await preview.getByRole("button", { name: "Dorsal skull" }).click();
+  await expect(preview.getByRole("img")).toHaveAccessibleName(/Dorsal skull/);
+  await page.keyboard.press("ArrowRight");
+  await expect(preview).toHaveAccessibleName("02 · Condylobasal length");
   await expect(
-    page.locator('[data-measurement-number="1"][data-selected="true"]'),
-  ).toHaveCount(0);
+    preview.locator(".measurement-diagram-figure-extension"),
+  ).toHaveCount(2);
+  await page.keyboard.press("Escape");
+  await expect(
+    page.locator('[data-measurement-row="21"] button'),
+  ).toBeFocused();
 
   const overlayGeometry = await page
     .locator('[data-diagram-id="lateral-skull"][data-measurement-number="1"]')
@@ -220,10 +219,6 @@ test("touch uses preview before details and narrow layouts contain scrolling dia
     );
   });
   await expect(page.locator(".measurement-tooltip--touch")).toBeVisible();
-  await firstOccurrence.locator(".measurement-number-backdrop").tap();
-  await expect(
-    page.getByRole("dialog", { name: "Skull length" }),
-  ).toBeVisible();
   const previewLayout = await page
     .locator(".measurement-tooltip--touch")
     .evaluate((element) => {
@@ -245,6 +240,11 @@ test("touch uses preview before details and narrow layouts contain scrolling dia
   expect(previewLayout.compact).toBe(true);
   expect(previewLayout.leftPadding).toBeGreaterThanOrEqual(12);
   expect(previewLayout.withinViewport).toBe(true);
+  await firstOccurrence.locator(".measurement-number-backdrop").tap();
+  await expect(
+    page.getByRole("dialog", { name: "Skull length" }),
+  ).toBeVisible();
+  await expect(page.locator(".measurement-tooltip--touch")).toHaveCount(0);
   await page.evaluate(() => {
     document.body.dispatchEvent(
       new PointerEvent("pointerdown", {
@@ -443,36 +443,98 @@ test("measurement board keeps paired figures until the narrow layout breakpoint"
   expect(narrowLayout.overflow).toBeLessThanOrEqual(0);
 });
 
-test("dismissing a table-isolated measurement returns the viewport to the table", async ({
+test("table previews preserve the row, viewport and keyboard focus", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/methodology");
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 820 });
+    await page.goto("/methodology");
+    const trigger = page.locator('[data-measurement-row="8"] button');
+    await trigger.evaluate((el) =>
+      el.scrollIntoView({ block: "center", behavior: "instant" }),
+    );
+    const y = await page.evaluate(() => scrollY);
+    await trigger.click();
+    const modal = page.getByRole("dialog", { name: /08 · Nasal length/ });
+    await expect(modal).toBeVisible();
+    await expect(modal.getByRole("img")).toHaveAccessibleName(/Dorsal skull/);
+    expect(await page.evaluate(() => scrollY)).toBe(y);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await page.mouse.click(3, 3);
+    await expect(modal).not.toBeVisible();
+    await expect(trigger).toBeFocused();
+    expect(await page.evaluate(() => scrollY)).toBe(y);
+  }
+});
 
+test("mammal numbers centre on each dimension and the method stays beside the selected drawing", async ({
+  page,
+}) => {
+  await page.goto("/methodology");
+  const positions = await page
+    .locator(".measurement-annotation")
+    .evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const line = node.querySelector(".measurement-hit-line")!;
+        const circle = node.querySelector(".measurement-number-backdrop")!;
+        return ["x", "y"].every(
+          (axis) =>
+            Number(circle.getAttribute("c" + axis)) ===
+            (Number(line.getAttribute(axis + "1")) +
+              Number(line.getAttribute(axis + "2"))) /
+              2,
+        );
+      }),
+    );
+  expect(positions).toEqual(Array(24).fill(true));
+  const nasal = page.locator(
+    '[data-diagram-id="dorsal-skull"][data-measurement-number="8"]',
+  );
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 760 });
+    const circle = nasal.locator(".measurement-number-backdrop");
+    await circle.evaluate((el) =>
+      el.scrollIntoView({ behavior: "instant", block: "center" }),
+    );
+    await circle.click();
+    await expect(nasal).toHaveCSS("outline-style", "none");
+    const dialog = page.getByRole("dialog", { name: "Nasal length" });
+    await expect(dialog).toBeVisible();
+    const box = (await dialog.boundingBox())!;
+    const badge = (await circle.boundingBox())!;
+    const drawing = (await nasal.locator(".measurement-line").boundingBox())!;
+    expect(
+      box.x >= drawing.x + drawing.width ||
+        box.x + box.width <= drawing.x ||
+        box.y >= drawing.y + drawing.height ||
+        box.y + box.height <= drawing.y,
+    ).toBeTruthy();
+    expect(
+      Math.max(
+        box.x - badge.x - badge.width,
+        badge.x - box.x - box.width,
+        box.y - badge.y - badge.height,
+        badge.y - box.y - box.height,
+      ),
+    ).toBeLessThan(150);
+    await dialog.getByRole("button", { name: /View this measurement/ }).click();
+    await expect(page.locator(".measurement-preview-dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(nasal).toBeFocused();
+  }
+  const toggle = page.getByRole("button", {
+    name: "Photo only for Dorsal skull",
+  });
+  await toggle.click();
+  await expect(nasal).toHaveCount(0);
+  await toggle.click();
+  await expect(nasal).toBeVisible();
   await page
-    .getByRole("button", {
-      name: "Show measurement 21: Mandibular canine length on its reference diagram",
-    })
-    .click();
-  const tableRow = page.locator('[data-measurement-row="21"]');
+    .getByRole("combobox", { name: "Find a measurement" })
+    .selectOption("12");
   await expect(
-    page.locator(
-      '[data-diagram-id="canine-lengths"][data-measurement-number="21"]',
-    ),
-  ).toBeFocused();
-  await page.locator(".measurement-board-heading").click();
-  await expect
-    .poll(() =>
-      tableRow.evaluate((element) => element.getBoundingClientRect().top),
-    )
-    .toBeGreaterThanOrEqual(0);
-  await expect
-    .poll(() =>
-      tableRow.evaluate((element) => element.getBoundingClientRect().bottom),
-    )
-    .toBeLessThanOrEqual(900);
-  await expect(page.locator('[data-selected="true"]')).toHaveCount(0);
+    page.getByRole("dialog", { name: /Zygomatic width/ }),
+  ).toBeVisible();
 });
 
 test("measurement definitions and figures remain useful without JavaScript", async ({
@@ -519,9 +581,14 @@ test("bird measurements share numbers between views and link back to mammals", a
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(375);
   await page.locator('[data-measurement-row="9"] button').click();
-  await expect(
-    page.locator('[data-measurement-number="9"][data-selected="true"]'),
-  ).toHaveCount(2);
+  const preview = page.locator(".measurement-preview-dialog");
+  await expect(preview.getByRole("img")).toHaveAccessibleName(
+    /Lateral skull and mandible/,
+  );
+  await preview.getByRole("button", { name: "Mandible (dorsal view)" }).click();
+  await expect(preview.getByRole("img")).toHaveAccessibleName(
+    /Mandible \(dorsal view\)/,
+  );
   await page.keyboard.press("Escape");
   const orbital = page.locator(
     '[data-diagram-id="dorsal-skull"][data-measurement-number="5"]',

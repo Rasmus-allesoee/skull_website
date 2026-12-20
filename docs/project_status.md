@@ -2,7 +2,7 @@
 
 **Snapshot date:** 2026-12-20
 
-**Next action:** Finish the Measurements board and definition previews on the same local branch.
+**Next action:** Review the local changes to Measurements, Preparation images and the Species chooser on `agent/preparation-guide-redesign` before publication.
 
 **Current phase:** [v1.3.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.3.0) is live with public sending. The owner approved Gate 9 integration and production publisher sync.
 
@@ -13,6 +13,12 @@
 - Load a fixed gallery variant until zoom to address mobile LCP above 5 s. Triage 32 dependency alerts separately (section 0.63 originally recorded 20). Public input reaches Zod 4.6.7 and decoded images, with fixed model sources on Linux. Windows shell and untrusted model-loading advisories are outside this upload path.
 - Measure the photo checker on a real phone (15 s per photo) and collect real-phone GPU evidence for the 3D viewer (3D plan section 17.13).
 - Keep the documentation restructure queued until all submission gates are complete.
+
+## 0.94 Measurement diagrams and in-place previews (2026-12-20, committed)
+
+Centred all 24 mammal badges on the reviewed dimensions, including widths. Retained the original bird placements, drawing coordinates and definitions. The selected badge has a circular keyboard focus indicator. The nearby definition panel follows scroll and zoom. Each figure offers Photo only. Table numbers and Find a measurement open the shared annotated drawing without moving the page. Visitors can switch between registered views or step through the definitions.
+
+`pnpm check` passed with 602 tests and five invalid fixtures. The 141-page reference build passed eight Measurements journeys plus shared layout, Compare and the submission diagram in Chromium. Verified the midpoint of every mammal badge, the placement of the nasal length panel, unchanged table position on desktop and phone, keyboard restoration, axe, zoom, touch, reduced motion, forced colors and static access. The submission check ran after regenerating the frozen data for the existing reference build. Phone checks used emulation. The 143-page full build passed.
 
 ## 0.93 Preparation images and specimen chooser (2026-12-20, committed)
 

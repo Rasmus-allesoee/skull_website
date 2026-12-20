@@ -6,7 +6,6 @@ import {
   type CSSProperties,
   type FocusEvent,
   type KeyboardEvent,
-  type MouseEvent,
   type PointerEvent,
   useCallback,
   useEffect,
@@ -16,10 +15,7 @@ import {
   useState,
 } from "react";
 
-import {
-  preferredDiagram,
-  standaloneExtensions,
-} from "@/domain/methodology/links";
+import { standaloneExtensions } from "@/domain/methodology/links";
 import type {
   MeasurementDefinition,
   MeasurementDiagram,
@@ -27,11 +23,12 @@ import type {
   MeasurementReference,
 } from "@/domain/methodology/types";
 
+import { ClassIcon } from "../catalog/CatalogControlIcons";
+import { MeasurementPreviewDialog } from "./MeasurementPreviewDialog";
+import { positionMeasurement } from "./positionMeasurement";
 import { MeasurementArrow, MeasurementArrowhead } from "./MeasurementArrow";
 
 type ActiveOccurrence = { diagramId: string; number: number };
-type FocusTarget = HTMLElement | SVGGElement;
-type SelectionOrigin = "diagram" | "table";
 
 const diagramDisplayOrder = [
   "dorsal-skull",
@@ -54,14 +51,15 @@ export function MeasurementReferenceBoard({
   const [touchPreview, setTouchPreview] = useState<ActiveOccurrence | null>(
     null,
   );
-  const [selectionOrigin, setSelectionOrigin] =
-    useState<SelectionOrigin | null>(null);
-  const [detailNumber, setDetailNumber] = useState<number | null>(null);
+  const [previewDefinition, setPreviewDefinition] =
+    useState<MeasurementDefinition | null>(null);
+  const [detailTarget, setDetailTarget] = useState<SVGGElement | null>(null);
+  const [photos, setPhotos] = useState<Set<string>>(new Set());
   const [failedImages, setFailedImages] = useState<Set<string>>(new Set());
-  const returnFocusRef = useRef<FocusTarget | null>(null);
+  const returnFocusRef = useRef<SVGGElement | null>(null);
   const detailCloseRef = useRef<HTMLButtonElement>(null);
   const detailPanelRef = useRef<HTMLElement>(null);
-  const tableSectionRef = useRef<HTMLElement>(null);
+
   const pointerStartRef = useRef<{
     pointerId: number;
     clientX: number;
@@ -73,7 +71,7 @@ export function MeasurementReferenceBoard({
     reference.definitions.map((definition) => [definition.number, definition]),
   );
   const detail =
-    detailNumber === null ? null : (definitions.get(detailNumber) ?? null);
+    detailTarget && selectedNumber ? definitions.get(selectedNumber) : null;
   const bird = profile === "bird";
   const diagrams = bird
     ? reference.diagrams
@@ -87,100 +85,49 @@ export function MeasurementReferenceBoard({
           ),
       );
 
-  function openDetails(options: {
+  function openDetails({
+    number,
+    trigger,
+    preserveTouchPreview = false,
+    focusPanel,
+  }: {
     number: number;
-    trigger: FocusTarget;
+    trigger: SVGGElement;
     preserveTouchPreview?: boolean;
     focusPanel?: boolean;
   }) {
-    const {
-      number,
-      trigger,
-      preserveTouchPreview = false,
-      focusPanel,
-    } = options;
     setSelectedNumber(number);
-    setSelectionOrigin("diagram");
     setHovered(null);
     setFocused(null);
     if (!preserveTouchPreview) setTouchPreview(null);
-    setDetailNumber(number);
+    setDetailTarget(trigger);
     returnFocusRef.current = trigger;
     if (focusPanel)
-      requestAnimationFrame(() => detailCloseRef.current?.focus());
+      requestAnimationFrame(() =>
+        detailCloseRef.current?.focus({ preventScroll: true }),
+      );
   }
 
-  function closeDetails({ restoreFocus = true } = {}) {
-    setDetailNumber(null);
-    if (restoreFocus)
-      requestAnimationFrame(() => returnFocusRef.current?.focus());
-  }
-
-  const clearSelection = useCallback(
-    ({ restoreFocus = false } = {}) => {
-      const returnTarget = returnFocusRef.current;
-      const returnToTable = selectionOrigin === "table";
-      setSelectedNumber(null);
-      setSelectionOrigin(null);
-      setTouchPreview(null);
-      setHovered(null);
-      setFocused(null);
-      setDetailNumber(null);
-      if (returnToTable || restoreFocus) {
-        requestAnimationFrame(() => {
-          if (returnToTable) {
-            const tableRow = returnTarget?.closest<HTMLElement>(
-              "[data-measurement-row]",
-            );
-            const behavior = window.matchMedia(
-              "(prefers-reduced-motion: reduce)",
-            ).matches
-              ? "auto"
-              : "smooth";
-            (tableRow ?? tableSectionRef.current)?.scrollIntoView({
-              block: tableRow ? "center" : "start",
-              behavior,
-            });
-          }
-          if (restoreFocus) returnTarget?.focus({ preventScroll: true });
-        });
-      }
-    },
-    [selectionOrigin],
-  );
-
-  function showMeasurementFromTable(
-    definition: MeasurementDefinition,
-    trigger: HTMLButtonElement,
-  ) {
-    const diagram = preferredDiagram(reference.diagrams, definition.number);
-    if (!diagram) return;
-    setSelectedNumber(definition.number);
-    setSelectionOrigin("table");
+  const clearSelection = useCallback(() => {
+    setSelectedNumber(null);
     setTouchPreview(null);
     setHovered(null);
-    setDetailNumber(null);
-    returnFocusRef.current = trigger;
-    requestAnimationFrame(() => {
-      const target = document.querySelector<SVGGElement>(
-        `[data-diagram-id="${diagram.id}"][data-measurement-number="${definition.number}"]`,
-      );
-      const figure = document.getElementById(
-        `measurement-figure-${diagram.id}`,
-      );
-      target?.focus({ preventScroll: true });
-      figure?.scrollIntoView({
-        block: "center",
-        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-          ? "auto"
-          : "smooth",
-      });
-    });
+    setFocused(null);
+    setDetailTarget(null);
+  }, []);
+
+  function closeDetails() {
+    setDetailTarget(null);
+    returnFocusRef.current?.focus({ preventScroll: true });
+  }
+  function previewMeasurement(definition: MeasurementDefinition) {
+    clearSelection();
+    setPreviewDefinition(definition);
   }
 
   useEffect(() => {
     function handlePointerDown(event: globalThis.PointerEvent) {
-      if (selectedNumber === null && detailNumber === null) return;
+      if (selectedNumber === null) return;
       if (!event.isPrimary) {
         pointerStartRef.current = null;
         return;
@@ -211,7 +158,7 @@ export function MeasurementReferenceBoard({
         )
       )
         return;
-      clearSelection({ restoreFocus: selectionOrigin === "table" });
+      clearSelection();
     }
 
     function handlePointerCancel(event: globalThis.PointerEvent) {
@@ -221,11 +168,12 @@ export function MeasurementReferenceBoard({
 
     function handleKeyDown(event: globalThis.KeyboardEvent) {
       if (event.key !== "Escape") return;
-      if (detailNumber !== null) {
+      if (detailTarget) {
         event.preventDefault();
         closeDetails();
       } else if (selectedNumber !== null) {
-        clearSelection({ restoreFocus: true });
+        clearSelection();
+        returnFocusRef.current?.focus({ preventScroll: true });
       }
     }
 
@@ -239,54 +187,25 @@ export function MeasurementReferenceBoard({
       document.removeEventListener("pointercancel", handlePointerCancel);
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [clearSelection, detailNumber, selectedNumber, selectionOrigin]);
+  }, [clearSelection, detailTarget, selectedNumber]);
 
-  useEffect(() => {
-    if (detailNumber === null) return;
+  useLayoutEffect(() => {
+    const panel = detailPanelRef.current;
+    if (!panel || !detailTarget) return;
     const viewport = window.visualViewport;
-    let animationFrame = 0;
-    let lastPlacement = "";
-
-    function placeDetailPanel() {
-      const panel = detailPanelRef.current;
-      if (!panel) return;
-      const scale = viewport?.scale ?? 1;
-      const offsetLeft = viewport?.offsetLeft ?? 0;
-      const offsetTop = viewport?.offsetTop ?? 0;
-      const viewportWidth =
-        viewport?.width ?? document.documentElement.clientWidth;
-      const inset = 12 / scale;
-      const top = offsetTop + inset;
-      const right = Math.max(
-        0,
-        document.documentElement.clientWidth -
-          (offsetLeft + viewportWidth) +
-          inset,
-      );
-      const placement = `${scale}:${top}:${right}`;
-      if (placement === lastPlacement) return;
-      lastPlacement = placement;
-      panel.style.setProperty("--measurement-detail-scale", String(1 / scale));
-      panel.style.setProperty("--measurement-detail-top", `${top}px`);
-      panel.style.setProperty("--measurement-detail-right", `${right}px`);
-    }
-
-    function trackVisualViewport() {
-      placeDetailPanel();
-      animationFrame = requestAnimationFrame(trackVisualViewport);
-    }
-
-    trackVisualViewport();
-    viewport?.addEventListener("resize", placeDetailPanel);
-    viewport?.addEventListener("scroll", placeDetailPanel);
-    window.addEventListener("resize", placeDetailPanel);
+    const update = () => positionMeasurement(panel, detailTarget);
+    update();
+    window.addEventListener("resize", update);
+    document.addEventListener("scroll", update, true);
+    viewport?.addEventListener("resize", update);
+    viewport?.addEventListener("scroll", update);
     return () => {
-      cancelAnimationFrame(animationFrame);
-      viewport?.removeEventListener("resize", placeDetailPanel);
-      viewport?.removeEventListener("scroll", placeDetailPanel);
-      window.removeEventListener("resize", placeDetailPanel);
+      window.removeEventListener("resize", update);
+      document.removeEventListener("scroll", update, true);
+      viewport?.removeEventListener("resize", update);
+      viewport?.removeEventListener("scroll", update);
     };
-  }, [detailNumber]);
+  }, [detailTarget]);
 
   return (
     <>
@@ -298,40 +217,74 @@ export function MeasurementReferenceBoard({
           <h1 id="measurement-board-title">Measurement diagrams</h1>
           <nav className="measurement-classes" aria-label="Measurement class">
             <Link href="/methodology" aria-current={bird ? undefined : "page"}>
-              Mammals
+              <ClassIcon slug="mammals" /> Mammals
             </Link>
             <Link
               href="/methodology/birds"
               aria-current={bird ? "page" : undefined}
             >
-              Birds
+              <ClassIcon slug="birds" /> Birds
             </Link>
           </nav>
+          <div className="measurement-tools">
+            <label>
+              <svg
+                width="17"
+                height="17"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                aria-hidden="true"
+              >
+                <circle cx="10" cy="10" r="7" />
+                <path d="m15 15 6 6" />
+              </svg>
+              <select
+                aria-label="Find a measurement"
+                value=""
+                onChange={(event) => {
+                  const match = definitions.get(Number(event.target.value));
+                  if (match) previewMeasurement(match);
+                }}
+              >
+                <option value="" disabled>
+                  Find a measurement
+                </option>
+                {reference.definitions.map((d) => (
+                  <option key={d.number} value={d.number}>
+                    {d.number}. {d.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <a href="#measurement-table-title">Definitions ↓</a>
+          </div>
         </div>
-
-        <div
-          className="measurement-how-to"
-          aria-label="How to use the diagrams"
-        >
-          <p>
-            Hover or focus a number to see its name. Click or press Enter for
-            the method. On touch, tap once to preview and again for details.
-          </p>
+        <div className="measurement-how-to">
+          <nav aria-label="Diagram views">
+            {diagrams.map((d) => (
+              <a key={d.id} href={"#measurement-figure-" + d.id}>
+                {d.title}
+              </a>
+            ))}
+          </nav>
+          <p>Choose a number to see where to measure.</p>
+          <p>Tap once for the name, twice for the method.</p>
         </div>
-
-        <div
-          className="measurement-board"
-          data-profile={profile}
-          data-isolated={selectionOrigin === "table"}
-        >
+        <div className="measurement-board" data-profile={profile}>
           {diagrams.map((diagram, index) => {
-            const preview = resolveDiagramPreview({
-              diagram,
-              definitions,
-              hovered,
-              focused,
-              touchPreview,
-            });
+            const photoOnly = photos.has(diagram.id);
+            const preview =
+              !photoOnly &&
+              !detailTarget &&
+              resolveDiagramPreview({
+                diagram,
+                definitions,
+                hovered,
+                focused,
+                touchPreview,
+              });
             return (
               <figure
                 className={`measurement-figure measurement-figure--${diagram.id}`}
@@ -340,12 +293,40 @@ export function MeasurementReferenceBoard({
               >
                 <figcaption>
                   <span>{diagram.title}</span>
-                  <span>
+                  <small>
+                    {diagram.occurrences.length}{" "}
                     {diagram.occurrences.length === 1
-                      ? "Measurement"
-                      : "Measurements"}{" "}
-                    {diagram.occurrences.map(({ number }) => number).join(", ")}
-                  </span>
+                      ? "measurement"
+                      : "measurements"}
+                  </small>
+                  <button
+                    type="button"
+                    className="measurement-photo"
+                    aria-pressed={photoOnly}
+                    aria-label={"Photo only for " + diagram.title}
+                    onClick={() => {
+                      clearSelection();
+                      const next = new Set(photos);
+                      if (photoOnly) next.delete(diagram.id);
+                      else next.add(diagram.id);
+                      setPhotos(next);
+                    }}
+                  >
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.7"
+                      aria-hidden="true"
+                    >
+                      <rect x="3" y="4" width="18" height="16" rx="2" />
+                      <circle cx="9" cy="9" r="1.6" />
+                      <path d="m4 18 5-5 3 3 5-6 4 5" />
+                    </svg>
+                    Photo only
+                  </button>
                 </figcaption>
                 <div className="measurement-diagram-scroll" tabIndex={0}>
                   <div
@@ -383,73 +364,76 @@ export function MeasurementReferenceBoard({
                             );
                           }}
                         />
-                        <MeasurementOverlay
-                          diagram={diagram}
-                          bird={bird}
-                          definitions={definitions}
-                          selectedNumber={selectedNumber}
-                          onPointerUp={(event, occurrence) => {
-                            const active = {
-                              diagramId: diagram.id,
-                              number: occurrence.number,
-                            };
-                            if (
-                              event.pointerType === "touch" ||
-                              event.pointerType === "pen"
-                            ) {
-                              event.preventDefault();
+                        {!photoOnly && (
+                          <MeasurementOverlay
+                            diagram={diagram}
+                            bird={bird}
+                            definitions={definitions}
+                            selectedNumber={selectedNumber}
+                            onPointerUp={(event, occurrence) => {
+                              const active = {
+                                diagramId: diagram.id,
+                                number: occurrence.number,
+                              };
                               if (
-                                touchPreview?.diagramId === diagram.id &&
-                                touchPreview.number === occurrence.number
+                                event.pointerType === "touch" ||
+                                event.pointerType === "pen"
                               ) {
-                                openDetails({
-                                  number: occurrence.number,
-                                  trigger: event.currentTarget,
-                                  preserveTouchPreview: true,
-                                });
-                              } else {
-                                setSelectedNumber(occurrence.number);
-                                setSelectionOrigin("diagram");
-                                setTouchPreview(active);
+                                event.preventDefault();
+                                if (
+                                  touchPreview?.diagramId === diagram.id &&
+                                  touchPreview.number === occurrence.number
+                                ) {
+                                  openDetails({
+                                    number: occurrence.number,
+                                    trigger: event.currentTarget,
+                                    preserveTouchPreview: true,
+                                  });
+                                } else {
+                                  setSelectedNumber(occurrence.number);
+                                  setDetailTarget(null);
+                                  returnFocusRef.current = event.currentTarget;
+                                  setTouchPreview(active);
+                                }
+                                return;
                               }
-                              return;
+                              openDetails({
+                                number: occurrence.number,
+                                trigger: event.currentTarget,
+                              });
+                            }}
+                            onKeyDown={(event, occurrence) => {
+                              if (event.key !== "Enter" && event.key !== " ")
+                                return;
+                              event.preventDefault();
+                              openDetails({
+                                number: occurrence.number,
+                                trigger: event.currentTarget,
+                                focusPanel: true,
+                              });
+                            }}
+                            onHover={(occurrence) =>
+                              setHovered(
+                                occurrence
+                                  ? {
+                                      diagramId: diagram.id,
+                                      number: occurrence.number,
+                                    }
+                                  : null,
+                              )
                             }
-                            openDetails({
-                              number: occurrence.number,
-                              trigger: event.currentTarget,
-                            });
-                          }}
-                          onKeyDown={(event, occurrence) => {
-                            if (event.key !== "Enter" && event.key !== " ")
-                              return;
-                            event.preventDefault();
-                            openDetails({
-                              number: occurrence.number,
-                              trigger: event.currentTarget,
-                              focusPanel: true,
-                            });
-                          }}
-                          onHover={(occurrence) =>
-                            setHovered(
-                              occurrence
-                                ? {
-                                    diagramId: diagram.id,
-                                    number: occurrence.number,
-                                  }
-                                : null,
-                            )
-                          }
-                          onFocus={(occurrence) =>
-                            setFocused(
-                              occurrence
-                                ? {
-                                    diagramId: diagram.id,
-                                    number: occurrence.number,
-                                  }
-                                : null,
-                            )
-                          }
-                        />
+                            onFocus={(occurrence) =>
+                              setFocused(
+                                occurrence
+                                  ? {
+                                      diagramId: diagram.id,
+                                      number: occurrence.number,
+                                    }
+                                  : null,
+                              )
+                            }
+                          />
+                        )}
                       </>
                     )}
                   </div>
@@ -458,10 +442,11 @@ export function MeasurementReferenceBoard({
                   <MeasurementTooltip
                     diagram={diagram}
                     preview={preview}
-                    onViewDetails={(event) =>
+                    onViewDetails={() =>
+                      returnFocusRef.current &&
                       openDetails({
                         number: preview.definition.number,
-                        trigger: event.currentTarget,
+                        trigger: returnFocusRef.current,
                         preserveTouchPreview: true,
                       })
                     }
@@ -474,12 +459,15 @@ export function MeasurementReferenceBoard({
       </section>
 
       <section
-        ref={tableSectionRef}
         className="measurement-table-section"
         aria-labelledby="measurement-table-title"
       >
         <div className="measurement-table-heading">
           <h2 id="measurement-table-title">Measurement definitions</h2>
+          <a href="#measurement-board-title">↑ Diagrams</a>
+        </div>
+        <div className="measurement-table-intro">
+          <strong>Choose a number for an illustrated view.</strong>
           <p>
             {bird
               ? reference.sourceNote
@@ -505,21 +493,18 @@ export function MeasurementReferenceBoard({
                   key={definition.number}
                   id={`measurement-definition-${definition.number}`}
                   data-measurement-row={definition.number}
-                  data-selected={selectedNumber === definition.number}
+                  data-selected={
+                    (previewDefinition?.number ?? selectedNumber) ===
+                    definition.number
+                  }
                 >
                   <td data-label="Number">
                     <button
                       type="button"
                       className="measurement-table-target"
                       aria-label={`Show measurement ${String(definition.number).padStart(2, "0")}: ${definition.name} on its reference diagram`}
-                      aria-controls={`measurement-figure-${preferredDiagram(reference.diagrams, definition.number)?.id}`}
-                      aria-pressed={selectedNumber === definition.number}
-                      onClick={(event) =>
-                        showMeasurementFromTable(
-                          definition,
-                          event.currentTarget,
-                        )
-                      }
+                      aria-haspopup="dialog"
+                      onClick={() => previewMeasurement(definition)}
                     >
                       {String(definition.number).padStart(2, "0")}
                     </button>
@@ -551,6 +536,13 @@ export function MeasurementReferenceBoard({
         )}
       </section>
 
+      {previewDefinition && (
+        <MeasurementPreviewDialog
+          reference={reference}
+          initial={previewDefinition}
+          onClose={() => setPreviewDefinition(null)}
+        />
+      )}
       {detail ? (
         <aside
           ref={detailPanelRef}
@@ -575,6 +567,16 @@ export function MeasurementReferenceBoard({
             </button>
           </header>
           <p id={detailDescriptionId}>{detail.description}</p>
+          <button
+            type="button"
+            className="measurement-alone"
+            onClick={() => {
+              closeDetails();
+              previewMeasurement(detail);
+            }}
+          >
+            View this measurement alone ↗
+          </button>
         </aside>
       ) : null}
     </>
@@ -623,9 +625,13 @@ function MeasurementOverlay({
         const definition = definitions.get(occurrence.number)!;
         const selected = selectedNumber === occurrence.number;
         const subdued = selectedNumber !== null && !selected;
-        const [labelX, labelY] = occurrence.label;
-        const compactRing =
-          diagram.id === "dorsal-skull" && occurrence.number === 12;
+        // Keep reviewed source labels for birds and derive mammal badges from
+        // the dimension itself. The original annotation coordinates stay intact.
+        const [x1, y1, x2, y2] = occurrence.line;
+        const [labelX, labelY] = bird
+          ? occurrence.label
+          : [(x1 + x2) / 2, (y1 + y2) / 2];
+        const compactRing = !bird && diagram.id === "dorsal-skull";
         const extensions = selected
           ? standaloneExtensions(diagram, occurrence.number)
           : occurrence.extensions;
@@ -655,7 +661,6 @@ function MeasurementOverlay({
                 onFocus(null);
             }}
           >
-            <title>{`${occurrence.number}. ${definition.name}`}</title>
             {guides.map((extension, index) => (
               <line
                 key={index}
@@ -750,7 +755,7 @@ function MeasurementTooltip({
     occurrence: MeasurementOccurrence;
     touch: boolean;
   };
-  onViewDetails: (event: MouseEvent<HTMLButtonElement>) => void;
+  onViewDetails: () => void;
 }) {
   const tooltipRef = useRef<HTMLDivElement>(null);
 

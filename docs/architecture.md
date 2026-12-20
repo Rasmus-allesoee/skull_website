@@ -352,6 +352,8 @@ Owner-supplied Home thumbnail sources remain staging input under `agent_context/
 
 Mammal measurement methodology image sources remain ignored under `agent_context/measurement_page/`. `pnpm media:verify:methodology-sources` proves exact annotated/raw dimensions, identity canvas registration, correspondence between each encoded primary line/label and the annotation pixels, and the owner-corrected shared/extended dashed guides. `pnpm media:process:methodology` publishes only the five unannotated, transparent, sRGB, metadata-stripped WebPs under `public/media/methodology/`. The canonical overlay manifest retains the original 6000×4000 or 6200×4133 coordinate system and adds an in-bounds presentation viewport per figure; image and SVG are transformed together, so empty transparent canvas can be cropped without altering source pixels or registered coordinates.
 
+The Measurements board derives the displayed mammal badges from the registered line midpoints. The definition dialog reuses `MeasurementDiagramFigure` from the form and Compare, selecting the preferred view first and offering every other occurrence. Mount the isolated drawing only on request. The table keeps its existing fragment IDs and scroll position. Board styles are route-local. Keep the arrow shaft and outline rules available to every consumer.
+
 Page code consumes `MediaAsset` records rather than constructing filenames. That interface permits a later object-store/CDN migration when public media approaches approximately 500 MB.
 
 ## 12.1 Calibrated comparison architecture
