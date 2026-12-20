@@ -6,14 +6,18 @@ import Link from "next/link";
 
 import { SubjectImage } from "@/components/SubjectImage";
 import type { SpecimenCardRecord } from "@/domain/catalog/queries";
-import { buildComparisonHref } from "@/domain/comparison/link";
+import { InspectionHeader } from "@/components/InspectionHeader";
+import { ModelLink, SpecimenCompareLink } from "./SpecimenActions";
+import { FacetIcon } from "./CatalogControlIcons";
 import { formatMeasurement, humanizeToken } from "@/domain/content/display";
 import type { Measurement, PartialDate } from "@/domain/content/types";
 
 export function SpecimenQuickView({
+  name,
   specimens,
   defaultSpecimenId,
 }: {
+  name: string;
   specimens: SpecimenCardRecord[];
   defaultSpecimenId: string;
 }) {
@@ -39,7 +43,7 @@ export function SpecimenQuickView({
         </span>
       </button>
       <dialog
-        className="specimen-quick-dialog"
+        className="inspection-dialog specimen-quick-dialog"
         ref={dialogRef}
         aria-labelledby={`specimen-dialog-${defaultSpecimenId}`}
         onClick={(event) => {
@@ -47,21 +51,14 @@ export function SpecimenQuickView({
         }}
       >
         <div className="specimen-quick-dialog-inner">
-          <header>
-            <div>
-              <h2 id={`specimen-dialog-${defaultSpecimenId}`}>
-                Choose a specimen
-              </h2>
-            </div>
-            <form method="dialog">
-              <button className="dialog-close" type="submit">
-                <span aria-hidden="true">×</span>
-                <span className="visually-hidden">Close specimen chooser</span>
-              </button>
-            </form>
-          </header>
+          <InspectionHeader
+            titleId={`specimen-dialog-${defaultSpecimenId}`}
+            title="Choose a specimen"
+            context={<small>{name}</small>}
+            closeLabel="Close specimen chooser"
+          />
           <ul>
-            {specimens.map(({ specimen, image, href }) => (
+            {specimens.map(({ specimen, image, href, model }) => (
               <li key={specimen.specimenId}>
                 <Link href={href} className="specimen-quick-record-link">
                   <div className="specimen-quick-image">
@@ -73,7 +70,9 @@ export function SpecimenQuickView({
                   </div>
                   <div className="specimen-quick-copy">
                     <div>
-                      <strong>{specimen.specimenId}</strong>
+                      <strong>
+                        {specimen.specimenId} <span aria-hidden="true">↗</span>
+                      </strong>
                       {specimen.recordSource === "community" && (
                         <CommunityMark />
                       )}
@@ -83,15 +82,24 @@ export function SpecimenQuickView({
                     </div>
                     <dl>
                       <div>
-                        <dt>Age</dt>
+                        <dt>
+                          <FacetIcon name="age" />
+                          Age
+                        </dt>
                         <dd>{formatChooserToken(specimen.ageClass)}</dd>
                       </div>
                       <div>
-                        <dt>Sex</dt>
+                        <dt>
+                          <FacetIcon name="sex" />
+                          Sex
+                        </dt>
                         <dd>{formatChooserToken(specimen.sex)}</dd>
                       </div>
                       <div>
-                        <dt>Length</dt>
+                        <dt>
+                          <FacetIcon name="length" />
+                          Length
+                        </dt>
                         <dd>
                           {formatChooserMeasurement(
                             specimen.measurements.skullLength,
@@ -99,7 +107,10 @@ export function SpecimenQuickView({
                         </dd>
                       </div>
                       <div>
-                        <dt>Mass</dt>
+                        <dt>
+                          <FacetIcon name="mass" />
+                          Mass
+                        </dt>
                         <dd>
                           {formatChooserMeasurement(
                             specimen.measurements.skullMass,
@@ -107,24 +118,31 @@ export function SpecimenQuickView({
                         </dd>
                       </div>
                       <div>
-                        <dt>Condition</dt>
+                        <dt>
+                          <FacetIcon name="condition" />
+                          Condition
+                        </dt>
                         <dd>{formatChooserToken(specimen.condition)}</dd>
                       </div>
                       <div>
-                        <dt>Date</dt>
+                        <dt>
+                          <FacetIcon name="date" />
+                          Date
+                        </dt>
                         <dd>{formatChooserDate(specimen.acquisitionDate)}</dd>
                       </div>
                     </dl>
                   </div>
                 </Link>
-                <Link
-                  className="specimen-quick-compare"
-                  href={buildComparisonHref([
-                    { id: `specimen:${specimen.specimenId}` },
-                  ])}
-                >
-                  Compare {specimen.specimenId} →
-                </Link>
+                <div className="specimen-quick-actions">
+                  <SpecimenCompareLink quick specimenId={specimen.specimenId} />
+                  {model && (
+                    <ModelLink
+                      specimenId={specimen.specimenId}
+                      href={model.href}
+                    />
+                  )}
+                </div>
               </li>
             ))}
           </ul>

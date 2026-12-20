@@ -9,7 +9,6 @@ import { CitationList } from "@/components/Citations";
 import { GuideCitation } from "./GuideCitation";
 import { GuideIcon } from "./GuideIcon";
 import { GuideContents, type Chapter } from "./GuideContents";
-import { PreparationConditionThumbnail } from "./PreparationConditionThumbnail";
 import { PreparationImageLightbox } from "./PreparationImageLightbox";
 export function PreparationGuide({ guide }: { guide: Guide }) {
   const numbers = new Map(
@@ -74,7 +73,9 @@ export function PreparationGuide({ guide }: { guide: Guide }) {
         );
       } else if (match[3]) {
         nodes.push(
-          <PreparationConditionThumbnail
+          <PreparationImageLightbox
+            condition
+            label={match[2]!}
             key={`prep-media-${match[3]}-${index}`}
             asset={asset(match[3])}
           />,

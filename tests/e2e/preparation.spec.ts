@@ -125,7 +125,7 @@ test("preparation guide exposes all methods, sources and working workflow links"
   expect(subheadingStyles.color).not.toBe("rgb(183, 154, 104)");
   await expect(
     page.locator(
-      '.prep-condition-thumbnail a[href*="condition-partly-decomposed-head.webp?v="]',
+      'a.prep-condition-thumbnail[href*="condition-partly-decomposed-head.webp?v="]',
     ),
   ).toHaveCount(1);
   await expect(
@@ -280,11 +280,19 @@ test("condition thumbnails progressively enhance to a focus-restoring quick prev
   page,
 }) => {
   await page.goto(route);
-  const trigger = page.locator(".prep-condition-thumbnail a").first();
+  await page.setViewportSize({ width: 1440, height: 660 });
+  const trigger = page.locator("a.prep-condition-thumbnail").first();
   await trigger.click();
   const dialog = page.locator(".prep-condition-lightbox[open]");
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText("AI-generated condition illustration");
+  await expect(dialog.getByRole("link", { name: /Full size/ })).toHaveAttribute(
+    "href",
+    /condition-fresh-body.webp/,
+  );
+  expect(
+    await dialog.evaluate((el) => el.scrollHeight - el.clientHeight),
+  ).toBeLessThanOrEqual(1);
   await page.mouse.click(4, 4);
   await expect(dialog).not.toBeVisible();
   await expect(trigger).toBeFocused();
@@ -421,10 +429,10 @@ test("static guide works without JavaScript and every table retains semantic con
   await page.keyboard.press("Enter");
   await expect(page.locator("#burial")).toHaveAttribute("open", "");
   await expect(page.locator(".prep-table table")).toHaveCount(6);
-  await expect(page.locator(".prep-condition-thumbnail a")).toHaveCount(6);
+  await expect(page.locator("a.prep-condition-thumbnail")).toHaveCount(6);
   await expect(page.locator(".prep-image-link")).toHaveCount(3);
   await expect(
-    page.locator(".prep-condition-thumbnail a").first(),
+    page.locator("a.prep-condition-thumbnail").first(),
   ).toHaveAttribute(
     "href",
     /^\/media\/preparation\/condition-fresh-body\.webp\?v=\d+$/,

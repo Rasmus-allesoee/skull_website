@@ -2,7 +2,7 @@
 
 **Snapshot date:** 2026-12-20
 
-**Next action:** Review the redesigned [Skull preparation guide](skull_preparation_guide.md) locally at `/guides/skull-preparation`. Check the step selector, method links, search and mobile reading layout before publication.
+**Next action:** Finish the Measurements board and definition previews on the same local branch.
 
 **Current phase:** [v1.3.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.3.0) is live with public sending. The owner approved Gate 9 integration and production publisher sync.
 
@@ -13,6 +13,10 @@
 - Load a fixed gallery variant until zoom to address mobile LCP above 5 s. Triage 32 dependency alerts separately (section 0.63 originally recorded 20). Public input reaches Zod 4.6.7 and decoded images, with fixed model sources on Linux. Windows shell and untrusted model-loading advisories are outside this upload path.
 - Measure the photo checker on a real phone (15 s per photo) and collect real-phone GPU evidence for the 3D viewer (3D plan section 17.13).
 - Keep the documentation restructure queued until all submission gates are complete.
+
+## 0.93 Preparation images and specimen chooser (2026-12-20, committed)
+
+Condition illustrations and photographs share one viewport-fitted viewer with a full-size link. The species chooser reuses the card actions beside each specimen, including 3D where available. Checked both dialogs in Chromium at 1440 × 665 and 375 × 780. The reference build, changed-file ESLint, 15 guide and card unit tests and 12 Chromium journeys covering the reader and chooser passed.
 
 ## 0.92 Preparation guide redesign (2026-12-20, committed)
 
