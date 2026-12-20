@@ -1,18 +1,24 @@
 # Project status
 
-**Snapshot date:** 2026-12-19
+**Snapshot date:** 2026-12-20
 
-**Next action:** Complete [Gate 9](plans/specimen-submission-system.md#gate-9--corrections-and-re-identification) rollout by syncing the private publisher with `pnpm submissions:sync-intake --target production` after merge and verifying the live correction form. The documentation restructure follows rollout.
+**Next action:** Review the redesigned [Skull preparation guide](skull_preparation_guide.md) locally at `/guides/skull-preparation`. Check the step selector, method links, search and mobile reading layout before publication.
 
 **Current phase:** [v1.3.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.3.0) is live with public sending. The owner approved Gate 9 integration and production publisher sync.
 
-**Branches:** Home merged in #65 at `890e9fb`. The Gate 9 branch `codex/gate9-corrections` incorporates that merge.
+**Branches:** Home merged in #65 at `890e9fb`. Gate 9 merged in #66 at `0f181fe`. The guide redesign is local on `agent/preparation-guide-redesign` from that merge.
 
 **Deferred follow-ups:**
 
 - Load a fixed gallery variant until zoom to address mobile LCP above 5 s. Triage 32 dependency alerts separately (section 0.63 originally recorded 20). Public input reaches Zod 4.6.7 and decoded images, with fixed model sources on Linux. Windows shell and untrusted model-loading advisories are outside this upload path.
 - Measure the photo checker on a real phone (15 s per photo) and collect real-phone GPU evidence for the 3D viewer (3D plan section 17.13).
 - Keep the documentation restructure queued until all submission gates are complete.
+
+## 0.92 Preparation guide redesign (2026-12-20, committed)
+
+The illustrated selector opens one step at a time. Full guide keeps the continuous reading option. The sticky desktop index becomes a contents drawer on phones. Local search reaches passages inside closed methods and cases. Comparison rows link to procedures, each defleshing method links to its trimming directions, and sources appear beside the citation. The reviewed MDX, 22 sources and 18 assets are unchanged.
+
+`pnpm check` passed with 602 tests and five invalid fixtures. Four optional frontal views remain absent. The 141-page reference build passed 12 targeted Chromium tests across Preparation, the specimen link and shared layout. These covered axe, touch and keyboard use, history, nested search, source previews, image failures, reduced motion, forced colors and static access. The mobile menu now includes the visible step in its accessible name after the first axe check flagged it. The 143-page full build passed. Reviewed desktop and emulated phone layouts down to 320 px. A physical phone was not tested.
 
 ## 0.91 Submission reliability review (2026-12-19, committed)
 
