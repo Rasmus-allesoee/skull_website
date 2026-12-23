@@ -46,11 +46,12 @@ const measurementOrder: readonly MeasurementKey[] = [
 
 /**
  * Populations differ in size, so the nearest one is the fairest comparison.
- * Denmark counts as Central Europe because its land mammals share the mainland
- * population; Scandinavia comes next.
+ * Denmark and southern Sweden form one area. Central Europe follows, because
+ * Danish land mammals share the mainland population.
  */
 const areaOrder: Record<ReferenceArea, readonly ReferenceArea[]> = {
-  central_europe: [
+  south_scandinavia: [
+    "south_scandinavia",
     "central_europe",
     "nordic",
     "eastern_europe",
@@ -58,7 +59,17 @@ const areaOrder: Record<ReferenceArea, readonly ReferenceArea[]> = {
     "southern_europe",
     "north_atlantic",
   ],
+  central_europe: [
+    "central_europe",
+    "south_scandinavia",
+    "nordic",
+    "eastern_europe",
+    "british_isles",
+    "southern_europe",
+    "north_atlantic",
+  ],
   nordic: [
+    "south_scandinavia",
     "nordic",
     "central_europe",
     "eastern_europe",
@@ -69,6 +80,7 @@ const areaOrder: Record<ReferenceArea, readonly ReferenceArea[]> = {
   british_isles: [
     "british_isles",
     "central_europe",
+    "south_scandinavia",
     "nordic",
     "north_atlantic",
     "southern_europe",
@@ -77,6 +89,7 @@ const areaOrder: Record<ReferenceArea, readonly ReferenceArea[]> = {
   eastern_europe: [
     "eastern_europe",
     "central_europe",
+    "south_scandinavia",
     "nordic",
     "southern_europe",
     "british_isles",
@@ -87,22 +100,27 @@ const areaOrder: Record<ReferenceArea, readonly ReferenceArea[]> = {
     "central_europe",
     "eastern_europe",
     "british_isles",
+    "south_scandinavia",
     "nordic",
     "north_atlantic",
   ],
   north_atlantic: [
     "north_atlantic",
+    "south_scandinavia",
     "nordic",
     "british_isles",
     "central_europe",
     "eastern_europe",
     "southern_europe",
   ],
+  // European raccoon dogs descend from animals released from the Far East.
+  east_asia: ["east_asia", "eastern_europe", "nordic", "central_europe"],
   unspecified: [],
 };
 
 const countryAreas: Readonly<Record<string, ReferenceArea>> = {
-  ...area("central_europe", "AT BE CH CZ DE DK FR HU LI LU NL PL SI SK"),
+  ...area("south_scandinavia", "DK"),
+  ...area("central_europe", "AT BE CH CZ DE FR HU LI LU NL PL SI SK"),
   ...area("nordic", "FI NO SE AX"),
   ...area("british_isles", "GB IE IM JE GG"),
   ...area("eastern_europe", "BY EE LT LV MD RO RU UA"),
@@ -111,6 +129,7 @@ const countryAreas: Readonly<Record<string, ReferenceArea>> = {
     "AD AL BA BG CY ES GI GR HR IT ME MK MT PT RS SM TR VA XK",
   ),
   ...area("north_atlantic", "FO GL IS SJ"),
+  ...area("east_asia", "CN HK JP KP KR MN MO TW VN"),
 };
 
 function area(name: ReferenceArea, codes: string) {
@@ -339,10 +358,15 @@ function selectLanes(
   const ofAge = (ageGroup: ReferenceGroup["ageGroup"]) =>
     groups.filter((group) => group.ageGroup === ageGroup);
   const youngest = young ? youngLanes(value, ofAge("juvenile"), area) : [];
+  const separatesSexes = (lanes: readonly ComparisonLane[]) =>
+    lanes.some(({ group }) => group.sex !== "mixed");
   const adults = lanesFor(value, ofAge("adult"), area);
-  const others = adults.length
+  // Both sexes are always shown, so a source that separates them but states no
+  // age joins adults that are printed together.
+  const all = separatesSexes(adults)
     ? adults
-    : lanesFor(value, ofAge("unspecified"), area);
+    : lanesFor(value, [...ofAge("adult"), ...ofAge("unspecified")], area);
+  const others = !adults.length || separatesSexes(all) ? all : adults;
   return { lanes: [...youngest, ...others], hasYoung: youngest.length > 0 };
 }
 

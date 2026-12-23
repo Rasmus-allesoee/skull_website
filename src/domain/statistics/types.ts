@@ -5,12 +5,14 @@ export type ReferenceAgeGroup = "adult" | "juvenile" | "unspecified";
 /** How closely the source's landmarks match the collection's definition. */
 export type ReferenceFit = "same" | "close";
 export type ReferenceArea =
+  | "south_scandinavia"
   | "nordic"
   | "central_europe"
   | "british_isles"
   | "eastern_europe"
   | "southern_europe"
   | "north_atlantic"
+  | "east_asia"
   | "unspecified";
 export type ReferenceLicence =
   "CC0-1.0" | "CC-BY-4.0" | "CC-BY-NC" | "all_rights_reserved" | "not_stated";

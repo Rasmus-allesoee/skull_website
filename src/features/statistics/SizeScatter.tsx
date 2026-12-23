@@ -72,7 +72,15 @@ export function SizeScatter({
   const labelX = measurementDefinitions[data.x].label;
   const labelY = measurementDefinitions[data.y].label;
   const at = { x: x(specimen.x), y: y(specimen.y) };
-  const labelLeft = at.x > plot.right - 90;
+  // The label goes right of the diamond unless it would hide an average there.
+  const hidesMean = (side: 1 | -1) =>
+    ovals.some(({ mean }) => {
+      const ahead = (x(mean.x) - at.x) * side;
+      return ahead > 6 && ahead < 90 && Math.abs(y(mean.y) - at.y) < 12;
+    });
+  const labelLeft =
+    at.x > plot.right - 90 ||
+    (at.x > plot.left + 90 && hidesMean(1) && !hidesMean(-1));
   const description = `${labelY} against ${labelX.toLowerCase()}. ${specimenId} is ${specimen.x} by ${specimen.y} mm.${
     points.length ? ` ${points.length} reference skulls are shown.` : ""
   } Every value is in the table below.`;
@@ -230,7 +238,8 @@ export function SizeScatter({
         {[
           ovals.length > 0 && "Each oval holds about 95 in 100 skulls.",
           points.length > 0 && "Each dot is one skull.",
-          estimated && "The source prints averages, so the tilt is estimated.",
+          estimated &&
+            "The tilt is estimated where a source prints only averages.",
         ]
           .filter(Boolean)
           .join(" ")}

@@ -111,6 +111,34 @@ describe("reference compilation", () => {
     expect(combined.sd).toBeCloseTo(pooled.sd, 2);
   });
 
+  it("keeps the limits of combined subgroups only when all are printed", () => {
+    const part = { label: "part", n: 20, mean: 100, sd: 4 };
+    const measure = (
+      ...strata: (typeof part & { min?: number; max?: number })[]
+    ) => ({
+      condylobasalLength: {
+        fit: "same" as const,
+        source_label: "CBL",
+        strata,
+      },
+    });
+    const { groups } = compile(
+      sample("a", "male", {
+        measurements: measure(
+          { ...part, min: 92, max: 107 },
+          { ...part, min: 90, max: 105 },
+        ),
+      }),
+      sample("b", "female", {
+        measurements: measure({ ...part, min: 92, max: 107 }, part),
+      }),
+    );
+    expect(groups.map(({ min, max }) => [min, max])).toEqual([
+      [90, 107],
+      [null, null],
+    ]);
+  });
+
   it("turns every printed kind of spread into a deviation", () => {
     const measure = (spread: {
       se?: number;
@@ -238,6 +266,21 @@ describe("specimen comparison", () => {
     expect(rows[0]!.lanes.map((lane) => lane.group.region)).toEqual(["Greece"]);
   });
 
+  it("compares a Danish skull with southern Sweden before Central Europe", () => {
+    const near = compile(
+      sample("czechia", "male", { n: 400, region: "Czech Republic" }),
+      sample("sweden", "male", {
+        region: "Southern Sweden",
+        area: "south_scandinavia",
+      }),
+    );
+    const region = (country: string) =>
+      ready(compareSpecimen(taxon, specimen(100, { country }), near)).rows[0]!
+        .lanes[0]!.group.region;
+    expect(region("DK")).toBe("Southern Sweden");
+    expect(region("DE")).toBe("Czech Republic");
+  });
+
   it("takes both sexes from one place when several are equally near", () => {
     const { rows } = ready(
       compareSpecimen(
@@ -254,6 +297,25 @@ describe("specimen comparison", () => {
     expect(new Set(rows[0]!.lanes.map((lane) => lane.group.region)).size).toBe(
       1,
     );
+  });
+
+  it("keeps separate sexes beside adults that are printed together", () => {
+    const { rows } = ready(
+      compareSpecimen(
+        taxon,
+        specimen(100),
+        compile(
+          sample("adults", "mixed", { n: 65, age_label: "Over 1 year" }),
+          sample("male", "male", { n: 20, age_group: "unspecified" }),
+          sample("female", "female", { n: 16, age_group: "unspecified" }),
+        ),
+      ),
+    );
+    expect(rows[0]!.lanes.map((lane) => lane.group.sex)).toEqual([
+      "male",
+      "female",
+      "mixed",
+    ]);
   });
 
   it("draws a few single skulls without claiming a typical range", () => {

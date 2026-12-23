@@ -24,20 +24,20 @@ A typical range is the average plus or minus two standard deviations. Printed av
 
 Only the least weasel has many dots because it is the only species with a published dataset of single skulls that gives both length and width. Other papers print averages, so their ovals are drawn from those.
 
-## Coverage on 2026-12-23
+## Coverage on 2026-12-24
 
 | Species | Sources | Gap |
 | --- | --- | --- |
-| Red fox | Sweden, Norway, single skulls | Danish series (see below) |
+| Red fox | Sweden by age, Czech Republic by age, Norway, single skulls | Danish series (see below) |
 | European badger | Europe, Fennoscandia, Switzerland, Slovakia, single skulls | Young skulls |
 | Beech marten | Poland by age, Greece | Danish or German sample |
 | Least weasel | Individual skulls from Europe, Poland by age | None pressing |
 | European hare | Poland by age, Croatia | Width in a northern sample |
-| Raccoon dog | Lithuania | Ages, Finnish or German sample |
+| Raccoon dog | Lithuania by sex, Finland, Japan | Young skulls, sexes in a sample of known age |
 | European mole | Poland by sex and age | Width, mandible |
 | Harbour seal | 303 single skull lengths and mandibles by age, German North Sea | Width |
 | Harbour porpoise | Greenland, one British skull | Danish or Swedish skulls, calves |
-| Domestic cat | Italy, single skulls | Separate sexes |
+| Domestic cat | Italy, Portugal (braincase width by sex), single skulls | Length and width by sex |
 | Razorbill, guillemot, gannet | One or two single skulls | Any sample of cleaned skulls |
 | Oystercatcher | Germany | Separate sexes |
 
@@ -48,13 +48,11 @@ Divers and gulls identified only to genus are not compared.
 These sites refuse automated reading. A copy opened by the owner can be added through the same checks.
 
 1. Yom-Tov et al. 2003, *Evolutionary Ecology Research* 5: 1037–1048. Danish foxes and badgers. The most relevant source for this collection. The site was down.
-2. Sexual dimorphism of cranial measurements in the red fox from the Czech Republic, 2010, *Folia Zoologica* 59(4): 285–294 ([BioOne](https://bioone.org/journals/folia-zoologica/volume-59/issue-4/fozo.v59.i4.a3.2010/Sexual-dimorphism-of-cranial-measurements-in-the-red-fox-Vulpes/10.25225/fozo.v59.i4.a3.2010.full)). 739 foxes from Denmark's own population area.
-3. Skull and tooth morphology of Finnish and Japanese raccoon dogs, 1998, *Annales Zoologici Fennici* 35: 1–16. A larger European sample, and a test of how much regions differ.
-4. Börjesson & Berggren 1997, *Canadian Journal of Zoology* 75. 103 porpoises from the Swedish Baltic and Skagerrak ([repository copy](https://doi.org/10.25405/ncl.34261869)).
+2. Börjesson & Berggren 1997, *Canadian Journal of Zoology* 75. 103 porpoises from the Swedish Baltic and Skagerrak ([repository copy](https://doi.org/10.25405/ncl.34261869)).
 
-Two open datasets hold single cat skulls and need the owner's approval to download: Dryad `10.5061/dryad.zgmsbccc5` (CC0) and Mendeley Data `fntx8pt8fv` (CC BY, 244 KB).
+The owner supplied the 2018 badger, 2023 harbour seal and 2016 shorebird papers on 2026-12-23 (`REF-0019` to `REF-0021`), and the 2010 Czech fox and 1998 raccoon dog papers on 2026-12-24 (`REF-0022` and `REF-0023`).
 
-The owner supplied the 2018 badger, 2023 harbour seal and 2016 shorebird papers on 2026-12-23. They are `REF-0019` to `REF-0021`.
+Two cat datasets were considered and dropped on 2026-12-24. The owner approved both downloads, but each site put a bot check in front of its files, and that is not bypassed. Dryad `10.5061/dryad.zgmsbccc5` would not have helped: [its paper](https://doi.org/10.1098/rsos.210477) measures length to the front of the foramen magnum, palate length and brain volume, none of which we record. Mendeley Data `fntx8pt8fv` covers wild cats worldwide, and its description does not mention domestic cats.
 
 ## Adding a source
 
@@ -64,7 +62,7 @@ The owner supplied the 2018 badger, 2023 harbour seal and 2016 shorebird papers 
 4. Verify authors, year and DOI against the registry.
 5. Run `pnpm validate:content`, then check the affected specimen pages.
 
-Known traps from the first round: a badger table whose printed row labels are shifted by one line, a fox table with standard deviations in centimetres, and a raccoon dog table with impossible jaw lengths. The shorebird table prints variances under the heading SD.
+Known traps from the first round: a badger table whose printed row labels are shifted by one line, a fox table with standard deviations in centimetres, and a raccoon dog table with impossible jaw lengths. The shorebird table prints variances under the heading SD. The Czech fox table has a 57.1 mm interorbital width among young females, where every other group stays below 36 mm.
 
 ## Findings to check in the collection
 
@@ -79,7 +77,7 @@ The owner corrected `SPEC-0008` on 2026-12-23. Its photographs agree with the ne
 
 ## Regions
 
-Every region found is kept, and each specimen is compared with the nearest one. Combining regions into one average is not recommended, because [ADR 0022](../decisions/0022-published-skull-references.md) shows that places can differ more than the sexes. The proposed next step is to draw every region faintly in the graph and highlight the nearest, so that all specimens of a species share one picture. The owner has not decided this.
+Every region found is kept, and each specimen is compared with the nearest one. Combining regions into one average is not recommended, because [ADR 0022](../decisions/0022-published-skull-references.md) shows that places can differ more than the sexes. The proposed next step is to draw every region faintly in the graph and highlight the nearest, so that all specimens of a species share one picture. The owner accepted on 2026-12-24 that regions stay separate, and is deciding on the shared graph.
 
 ## Later
 

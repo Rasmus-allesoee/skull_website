@@ -19,7 +19,7 @@
       "age_group": "adult",
       "age_label": "Second winter and older",
       "region": "Southern Sweden",
-      "area": "nordic",
+      "area": "south_scandinavia",
       "period": "1965–1971",
       "measurements": {
         "skullLength": {
@@ -241,7 +241,7 @@
       "age_group": "juvenile",
       "age_label": "First winter",
       "region": "Southern Sweden",
-      "area": "nordic",
+      "area": "south_scandinavia",
       "period": "1965–1971",
       "measurements": {
         "skullLength": {
@@ -288,7 +288,7 @@
       "age_group": "adult",
       "age_label": "Second winter and older",
       "region": "Southern Sweden",
-      "area": "nordic",
+      "area": "south_scandinavia",
       "period": "1965–1971",
       "measurements": {
         "skullLength": {
@@ -510,7 +510,7 @@
       "age_group": "juvenile",
       "age_label": "First winter",
       "region": "Southern Sweden",
-      "area": "nordic",
+      "area": "south_scandinavia",
       "period": "1965–1971",
       "measurements": {
         "skullLength": {

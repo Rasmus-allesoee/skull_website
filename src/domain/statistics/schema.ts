@@ -55,12 +55,30 @@ const summary = z
       });
   });
 
-/** Subgroups of one printed table that are combined into this group. */
+/**
+ * Subgroups of one printed table that are combined into this group. The
+ * combined limits are known only when every subgroup prints its own.
+ */
 const strata = z.strictObject({
   ...base,
   strata: z
     .array(
-      z.strictObject({ label: text, n: count, mean: positive, sd: positive }),
+      z
+        .strictObject({
+          label: text,
+          n: count,
+          mean: positive,
+          sd: positive,
+          min: positive.optional(),
+          max: positive.optional(),
+        })
+        .refine(
+          ({ mean, min, max }) =>
+            min === undefined || max === undefined
+              ? min === max
+              : min <= mean && mean <= max,
+          "State both min and max around the mean, or neither.",
+        ),
     )
     .min(2),
 });
@@ -100,12 +118,14 @@ const sample = z
     age_label: text,
     region: text,
     area: z.enum([
+      "south_scandinavia",
       "nordic",
       "central_europe",
       "british_isles",
       "eastern_europe",
       "southern_europe",
       "north_atlantic",
+      "east_asia",
       "unspecified",
     ]),
     period: text.optional(),

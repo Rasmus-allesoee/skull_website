@@ -66,14 +66,18 @@ function describe(measurement: SampleMeasurement): Spread {
       measurement.bins.flatMap((bin) => Array<number>(bin.n).fill(bin.at)),
       "counts",
     );
-  if ("strata" in measurement)
+  if ("strata" in measurement) {
+    const limits = (key: "min" | "max") =>
+      measurement.strata.flatMap((part) => part[key] ?? []);
+    const complete = limits("min").length === measurement.strata.length;
     return {
       basis: "summary",
       ...combineStrata(measurement.strata),
-      min: null,
-      max: null,
+      min: complete ? Math.min(...limits("min")) : null,
+      max: complete ? Math.max(...limits("max")) : null,
       values: [],
     };
+  }
   const { n, mean, sd, se, cv, variance, min, max } = measurement;
   const spread =
     sd ??

@@ -26,6 +26,12 @@ The owner reviewed the first version. Three decisions above changed:
 
 The owner asked whether regions should be combined. They stay separate for now. Adult male badgers average 131 mm in continental Europe and 120 mm in south-western Norway, while the sexes differ by about 2 mm, so a combined average would describe no real population.
 
+## Amendment, 2026-12-24
+
+- **Denmark and southern Sweden are one area.** Counting Denmark as Central Europe would have compared a fox from Jutland with the Czech Republic instead of southern Sweden, which is half as far away. Central Europe still comes next for Danish skulls, before the rest of Scandinavia.
+- **Separate sexes join a combined sample.** The Finnish raccoon dog paper combines the sexes and states ages. The Lithuanian one separates the sexes and states none. Both are shown, because both sexes must always be visible.
+- The owner accepted that regions stay separate and are never averaged.
+
 ## Alternatives and consequences
 
 Pooling all sources would give larger samples but mix populations that differ by more than the sexes do. Simulated dots would match the owner's sketch for every species and present invented skulls as data. Live database queries would break the static build.

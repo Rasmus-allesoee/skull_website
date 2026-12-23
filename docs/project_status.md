@@ -1,8 +1,8 @@
 # Project status
 
-**Snapshot date:** 2026-12-23
+**Snapshot date:** 2026-12-24
 
-**Next action:** Owner reviews the revised Skull statistics on `agent/skull-statistics`, decides how regions are shown, and checks the flagged SPEC-0005 and SPEC-0019 records in [the plan](plans/skull-statistics.md).
+**Next action:** Owner decides whether the graph on `agent/skull-statistics` shows every region with the nearest highlighted, and checks the flagged SPEC-0005 and SPEC-0019 records in [the plan](plans/skull-statistics.md).
 
 **Current phase:** [v1.3.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.3.0) is live with public sending. The owner approved Gate 9 integration and production publisher sync.
 
@@ -13,6 +13,14 @@
 - Load a fixed gallery variant until zoom to address mobile LCP above 5 s. Triage 32 dependency alerts separately (section 0.63 originally recorded 20). Public input reaches Zod 4.6.7 and decoded images, with fixed model sources on Linux. Windows shell and untrusted model-loading advisories are outside this upload path.
 - Measure the photo checker on a real phone (15 s per photo) and collect real-phone GPU evidence for the 3D viewer (3D plan section 17.13).
 - Keep the documentation restructure queued until all submission gates are complete.
+
+## 0.99 Fox, raccoon dog and cat references (2026-12-24, committed)
+
+The owner's two papers add 739 Czech red foxes by sex and age, and 65 Finnish and 104 Japanese raccoon dogs. An open study adds braincase widths of 37 cats by sex. The database now holds 288 reference groups from 24 sources. The typed fox values reproduce the printed coefficients of variation, and their t-values agree with the printed ones wherever the table is free of its one misprint.
+
+Denmark and southern Sweden now form one area, so a Danish fox is still compared with Swedish foxes first. Separate sexes are shown beside adults that a source combines.
+
+Formatting, lint, types, content and media validation, the invalid fixtures and all 626 unit tests passed. The reference build passed, followed by both statistics journeys and 19 specimen page and release journeys in Chromium. Reviewed the fox, raccoon dog and cat panels at desktop width and one raccoon dog at an emulated 375 px phone. The other browser suites and a physical phone were not run.
 
 ## 0.98 Skull statistics after owner review (2026-12-23, committed)
 

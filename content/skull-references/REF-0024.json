@@ -1,0 +1,56 @@
+{
+  "reference_id": "REF-0024",
+  "kind": "article",
+  "authors": "Ramos, J., Viegas, I., Pereira, H. & Requicha, J. F.",
+  "year": 2021,
+  "title": "Morphometrical Study of the European Shorthair Cat Skull Using Computed Tomography",
+  "container": "Veterinary Sciences 8(8): 161",
+  "url": "https://doi.org/10.3390/vetsci8080161",
+  "doi": "10.3390/vetsci8080161",
+  "licence": "CC-BY-4.0",
+  "accessed": "2026-12-24",
+  "read_from": "Table 2, with the landmarks in Figure 1",
+  "reading_notes": "Measured on CT scans of living cats and printed in centimetres. Only the width of the braincase is used. Skull length starts at the nasal bones instead of the front of the upper jaw, so it is left out.",
+  "samples": [
+    {
+      "sample_id": "portugal-male",
+      "taxon_id": "TAX-0003",
+      "sex": "male",
+      "age_group": "adult",
+      "age_label": "1–17 years",
+      "region": "Lisbon, Portugal",
+      "area": "southern_europe",
+      "measurements": {
+        "craniumWidth": {
+          "fit": "close",
+          "source_label": "CW",
+          "n": 18,
+          "mean": 42.83,
+          "cv": 7.962,
+          "min": 31.12,
+          "max": 46.81
+        }
+      }
+    },
+    {
+      "sample_id": "portugal-female",
+      "taxon_id": "TAX-0003",
+      "sex": "female",
+      "age_group": "adult",
+      "age_label": "1–17 years",
+      "region": "Lisbon, Portugal",
+      "area": "southern_europe",
+      "measurements": {
+        "craniumWidth": {
+          "fit": "close",
+          "source_label": "CW",
+          "n": 19,
+          "mean": 42.68,
+          "cv": 3.421,
+          "min": 40.28,
+          "max": 45.21
+        }
+      }
+    }
+  ]
+}
