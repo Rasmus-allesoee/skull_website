@@ -10,6 +10,7 @@ import type { ExhibitRecord } from "@/data/collection";
 import { humanizeToken } from "@/domain/content/display";
 import { resolveMeasurementProfile } from "@/domain/content/types";
 import { RelatedTaxa } from "@/features/catalog/RelatedTaxa";
+import { SkullStatistics } from "@/features/statistics/SkullStatistics";
 
 import { ScaleComparison } from "@/features/comparison/ScaleComparison";
 import { ExhibitIcon } from "./ExhibitIcon";
@@ -149,6 +150,10 @@ export function ExhibitPage({
           <ExhibitIcon name="ruler" />
           Measures
         </a>
+        <a href="#statistics">
+          <ExhibitIcon name="scaleBar" />
+          Stats
+        </a>
         <a href="#comparison">
           <ExhibitIcon name="comparison" />
           Compare
@@ -193,6 +198,7 @@ export function ExhibitPage({
           <MeasurementPanel taxon={taxon} specimen={specimen} />
         </div>
       </div>
+      <SkullStatistics taxon={taxon} specimen={specimen} />
       {comparisonPrimary && defaultComparisonId ? (
         <ScaleComparison
           key={specimen.specimenId}

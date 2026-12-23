@@ -1,0 +1,49 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+
+test("skull statistics compare a specimen with both sexes and cite each source", async ({
+  page,
+}) => {
+  await page.goto("/species/red-fox/specimens/SPEC-0018");
+  const panel = page.locator("#statistics");
+  await panel.scrollIntoViewIfNeeded();
+  await expect(
+    panel.getByRole("img", { name: /SPEC-0018 is 155 by 88 mm/ }),
+  ).toBeVisible();
+  const row = panel.getByRole("region", { name: "Condylobasal length" });
+  await expect(row.getByText("Adult males")).toBeVisible();
+  await expect(row.getByText("Adult females")).toBeVisible();
+
+  await panel.getByText("All reference values and sources").click();
+  const link = panel.locator("table a").first();
+  const target = (await link.getAttribute("href"))!;
+  await link.click();
+  await expect(panel.locator(target)).toBeInViewport();
+
+  const result = await new AxeBuilder({ page })
+    .include("#statistics")
+    .analyze();
+  expect(result.violations).toEqual([]);
+});
+
+test("skull statistics fit a narrow phone and explain missing references", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/species/least-weasel/specimens/SPEC-0012");
+  await page
+    .getByRole("navigation", { name: "On this page" })
+    .getByRole("link", { name: "Stats" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: /Skull statistics/ }),
+  ).toBeInViewport();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320);
+
+  await page.goto("/species/gavia-sp");
+  await expect(page.locator("#statistics")).toContainText(
+    "identified only to genus",
+  );
+});

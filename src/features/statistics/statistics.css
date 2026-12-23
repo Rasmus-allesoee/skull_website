@@ -1,0 +1,325 @@
+.skull-statistics {
+  --stat-male: #4f8fd9;
+  --stat-female: #d9668a;
+  --stat-mixed: #8f948d;
+  --stat-specimen: #c08a2e;
+  margin-top: var(--panel-gap, 1rem);
+  font-family: var(--font-sans);
+  scroll-margin-top: 6rem;
+}
+.skull-statistics .is-male {
+  --stat: var(--stat-male);
+}
+.skull-statistics .is-female {
+  --stat: var(--stat-female);
+}
+.skull-statistics .is-mixed {
+  --stat: var(--stat-mixed);
+}
+.statistics-body,
+.statistics-empty {
+  padding: 1rem;
+}
+.statistics-empty {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+.statistics-headline {
+  margin: 0;
+  max-width: 60ch;
+  font-size: 1.12rem;
+  line-height: 1.4;
+}
+.statistics-note {
+  margin: 0.35rem 0 0;
+  max-width: 68ch;
+  color: var(--color-text-muted);
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+.statistics-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.2rem;
+  margin: 0.8rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-text-muted);
+  font-size: 0.84rem;
+}
+.statistics-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.legend-dot {
+  width: 0.62rem;
+  height: 0.62rem;
+  border-radius: 50%;
+  background: var(--stat);
+}
+.legend-specimen {
+  width: 0.58rem;
+  height: 0.58rem;
+  background: var(--stat-specimen);
+  transform: rotate(45deg);
+}
+
+.statistics-charts {
+  display: grid;
+  grid-template-columns: minmax(18rem, 27rem) minmax(0, 1fr);
+  gap: 1.2rem clamp(1.2rem, 3vw, 2.6rem);
+  align-items: start;
+  margin-top: 1rem;
+}
+.statistics-charts.is-single {
+  grid-template-columns: minmax(0, 62rem);
+}
+.statistics-scatter {
+  margin: 0;
+}
+.statistics-scatter svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.statistics-scatter text {
+  fill: var(--color-text-muted);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.statistics-scatter .scatter-axis {
+  fill: var(--color-text);
+}
+.statistics-scatter figcaption {
+  margin-top: 0.35rem;
+  color: var(--color-text-muted);
+  font-size: 0.84rem;
+}
+.scatter-grid {
+  stroke: var(--color-border);
+  stroke-width: 1;
+  opacity: 0.6;
+}
+.scatter-box rect {
+  fill: color-mix(in srgb, var(--stat) 14%, transparent);
+  stroke: var(--stat);
+  stroke-width: 1.5;
+}
+.statistics-scatter .scatter-box text {
+  fill: var(--color-text);
+}
+.scatter-dot {
+  fill: var(--stat);
+  stroke: var(--color-surface);
+  stroke-width: 1;
+}
+.scatter-dot:hover {
+  stroke: var(--color-text);
+}
+.scatter-specimen {
+  fill: var(--stat-specimen);
+  stroke: var(--color-surface);
+  stroke-width: 2;
+}
+.statistics-scatter .scatter-specimen-label {
+  fill: var(--color-text);
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--color-surface);
+  stroke-width: 4px;
+}
+
+.statistics-rows {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+.statistics-row {
+  min-width: 0;
+}
+.statistics-more > summary {
+  padding: 0.7rem 0;
+  border-top: 1px solid var(--color-border);
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+.statistics-more .statistics-row + .statistics-row {
+  margin-top: 1rem;
+}
+.statistics-row + .statistics-row {
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--color-border);
+}
+.statistics-row h3 {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0 0 0.35rem;
+  font-family: var(--font-sans);
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+.statistics-row h3 strong {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.statistics-lanes {
+  --lane-columns: minmax(9rem, 14rem) minmax(8rem, 1fr) 9.5rem;
+  display: grid;
+}
+.statistics-lane {
+  display: grid;
+  grid-template-columns: var(--lane-columns);
+  gap: 0 0.9rem;
+  align-items: center;
+  min-height: 2.5rem;
+}
+.lane-label {
+  font-size: 0.86rem;
+  line-height: 1.25;
+}
+.lane-label small {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: 0.76rem;
+}
+.lane-verdict {
+  color: var(--color-text-muted);
+  font-size: 0.84rem;
+  line-height: 1.25;
+}
+.statistics-lane[data-matches="true"] .lane-verdict {
+  color: var(--color-text);
+}
+.lane-track {
+  position: relative;
+  align-self: stretch;
+  min-height: 2.5rem;
+}
+/* This skull, drawn through every lane of the measurement. */
+.lane-track::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: calc(var(--at) - 1px);
+  width: 2px;
+  background: var(--stat-specimen);
+}
+.lane-track > i {
+  position: absolute;
+  top: 50%;
+}
+.lane-extent {
+  height: 1px;
+  background: var(--color-text-muted);
+}
+.lane-range {
+  height: 0.62rem;
+  margin-top: -0.31rem;
+  border-radius: 0.25rem;
+  background: color-mix(in srgb, var(--stat) 62%, var(--color-surface));
+}
+.lane-mean {
+  width: 2px;
+  height: 1rem;
+  margin: -0.5rem 0 0 -1px;
+  background: var(--color-text);
+}
+.lane-dot {
+  width: 0.62rem;
+  height: 0.62rem;
+  margin: -0.31rem 0 0 -0.31rem;
+  border-radius: 50%;
+  background: var(--stat);
+  box-shadow: 0 0 0 1.5px var(--color-surface);
+}
+
+.statistics-data {
+  margin-top: 1.1rem;
+  border-top: 1px solid var(--color-border);
+}
+.statistics-data > summary {
+  padding: 0.8rem 0;
+  cursor: pointer;
+  font-size: 0.92rem;
+}
+.statistics-table {
+  overflow-x: auto;
+}
+.statistics-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+}
+.statistics-table :is(th, td) {
+  padding: 0.4rem 0.9rem 0.4rem 0;
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: top;
+  font-weight: 400;
+  overflow-wrap: normal;
+}
+.statistics-table thead th {
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+.statistics-table small,
+.statistics-sources small {
+  color: var(--color-text-muted);
+}
+.statistics-sources {
+  display: grid;
+  gap: 0.75rem;
+  margin: 1.2rem 0 0;
+  padding: 0 0 0 1.3rem;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+.statistics-sources li {
+  max-width: 90ch;
+  scroll-margin-top: 7rem;
+}
+.statistics-sources small {
+  display: block;
+  font-size: 0.8rem;
+}
+
+@media (min-width: 64.01rem) {
+  .statistics-scatter {
+    position: sticky;
+    top: 6rem;
+  }
+}
+@media (max-width: 64rem) {
+  .statistics-charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .statistics-scatter {
+    max-width: 30rem;
+  }
+}
+@media (max-width: 38rem) {
+  .statistics-lane {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-bottom: 0.45rem;
+  }
+  .lane-track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    min-height: 1.6rem;
+  }
+}
+@media (forced-colors: active) {
+  .lane-range,
+  .lane-dot,
+  .lane-mean,
+  .lane-extent,
+  .legend-dot,
+  .legend-specimen,
+  .lane-track::after {
+    forced-color-adjust: none;
+  }
+}

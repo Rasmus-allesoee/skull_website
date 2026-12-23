@@ -359,3 +359,7 @@ Use a left topic list on desktop and a compact grid on narrow screens. A fragmen
 ## Corrections
 
 Use a native “Suggest a correction” link next to “Report a problem” for every selected skull. The same form opens with the specimen ID, a reason field, direct links to factual sections and a comparison of the published and proposed values. Repeat the comparison at Review and link each edit back to its field. The correction path has no photo upload, ownership claim or replacement credit.
+
+## Skull statistics
+
+Lead with one sentence that answers whether the skull is ordinary. Blue is male, pink is female, grey is both or unknown, and gold with a diamond or a full-height line is this specimen. Labels repeat the meaning of every colour. Keep a typical range as a bar, the average as a light tick and single skulls as dots. Show words such as “Larger than average” beside each bar instead of statistical scores. Say when a sample is small. Keep four measurements open and fold the rest. Never draw simulated skulls.

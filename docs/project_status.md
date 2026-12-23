@@ -1,8 +1,8 @@
 # Project status
 
-**Snapshot date:** 2026-12-20
+**Snapshot date:** 2026-12-23
 
-**Next action:** Check the published guide, specimen chooser and both Measurements pages after integration.
+**Next action:** Owner reviews Skull statistics on `agent/skull-statistics`, checks the flagged SPEC-0008 and SPEC-0019 records, and opens the sources listed in [the plan](plans/skull-statistics.md).
 
 **Current phase:** [v1.3.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.3.0) is live with public sending. The owner approved Gate 9 integration and production publisher sync.
 
@@ -13,6 +13,14 @@
 - Load a fixed gallery variant until zoom to address mobile LCP above 5 s. Triage 32 dependency alerts separately (section 0.63 originally recorded 20). Public input reaches Zod 4.6.7 and decoded images, with fixed model sources on Linux. Windows shell and untrusted model-loading advisories are outside this upload path.
 - Measure the photo checker on a real phone (15 s per photo) and collect real-phone GPU evidence for the 3D viewer (3D plan section 17.13).
 - Keep the documentation restructure queued until all submission gates are complete.
+
+## 0.97 Skull statistics (2026-12-23, committed)
+
+Each specimen page compares its skull with published measurements of the species. The reference database holds 18 sources and covers all ten mammal species with typical ranges, plus single skulls for three birds. The oystercatcher has no source, and skulls identified only to genus are not compared.
+
+The build validates each source and rejects standard errors entered as deviations, implausible means and misread counts. All 525 values typed from text sources were found again in those texts. Scanned tables were read as page images. Reviewed the panel in Chromium at desktop width and an emulated 375 px phone.
+
+Formatting, lint, types, content and media validation and five invalid fixtures passed. The 620 unit tests passed, one of them after moving its accessibility scan to a smaller panel because it timed out under load. The reference build passed, followed by the two new statistics journeys and 19 specimen page and release journeys in Chromium. A physical phone was not tested.
 
 ## 0.96 Preview dialog selector (2026-12-20, committed)
 
