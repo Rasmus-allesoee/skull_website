@@ -4,7 +4,7 @@ import { ValidationError, type MeasurementKey } from "@/domain/content/types";
 
 import { compareSpecimen, type SkullStatistics } from "./compare";
 import { combineStrata, compileSkullReferences } from "./compile";
-import { headline, standout } from "./describe";
+import { rankLabel } from "./describe";
 import { skullReferenceSchema, type SkullReferenceSource } from "./schema";
 
 type Sample = SkullReferenceSource["samples"][number];
@@ -64,7 +64,7 @@ const compile = (...samples: Sample[]) =>
 
 function specimen(
   length: number,
-  details: Partial<Pick<Specimen, "ageClass" | "sex">> & {
+  details: Partial<Pick<Specimen, "ageClass">> & {
     country?: string;
     width?: number;
   } = {},
@@ -74,7 +74,6 @@ function specimen(
     ({ status: "measured", value, unit: "mm" }) as const;
   return {
     ageClass: details.ageClass ?? "adult",
-    sex: details.sex ?? "not_recorded",
     location: { countryCode: details.country ?? "DK" },
     measurements: new Proxy({} as Specimen["measurements"], {
       get: (_, key: MeasurementKey) =>
@@ -112,8 +111,12 @@ describe("reference compilation", () => {
     expect(combined.sd).toBeCloseTo(pooled.sd, 2);
   });
 
-  it("turns standard errors and variation coefficients into deviations", () => {
-    const measure = (spread: { se?: number; cv?: number }) => ({
+  it("turns every printed kind of spread into a deviation", () => {
+    const measure = (spread: {
+      se?: number;
+      cv?: number;
+      variance?: number;
+    }) => ({
       condylobasalLength: {
         fit: "same" as const,
         source_label: "CBL",
@@ -125,8 +128,9 @@ describe("reference compilation", () => {
     const { groups } = compile(
       sample("a", "male", { measurements: measure({ se: 1 }) }),
       sample("b", "female", { measurements: measure({ cv: 3 }) }),
+      sample("c", "mixed", { measurements: measure({ variance: 16 }) }),
     );
-    expect(groups.map((group) => group.sd)).toEqual([5, 3]);
+    expect(groups.map((group) => group.sd)).toEqual([5, 3, 4]);
   });
 
   it("rejects a standard error entered as a standard deviation", () => {
@@ -173,39 +177,17 @@ describe("specimen comparison", () => {
     sample("female", "female", { mean: 100 }),
   );
 
-  it("always shows both sexes and marks the specimen's own", () => {
-    const { rows } = ready(
-      compareSpecimen(taxon, specimen(117, { sex: "male" }), references),
-    );
+  it("always shows both sexes and estimates a rank in each", () => {
+    const { rows } = ready(compareSpecimen(taxon, specimen(114), references));
     expect(
-      rows[0]!.lanes.map((lane) => [lane.group.sex, lane.matches, lane.tier]),
+      rows[0]!.lanes.map(({ group, rank }) => [
+        group.sex,
+        rankLabel(rank, group.n),
+      ]),
     ).toEqual([
-      ["male", true, "large"],
-      ["female", false, "very_large"],
+      ["male", "≈84%"],
+      ["female", ">99%"],
     ]);
-    expect(headline(rows)).toBe(
-      "At 117 mm, its condylobasal length is larger than average for adult males.",
-    );
-  });
-
-  it("answers for both sexes when the sex is unknown", () => {
-    const { rows } = ready(compareSpecimen(taxon, specimen(105), references));
-    expect(headline(rows)).toBe(
-      "At 105 mm, its condylobasal length is smaller than average for adult males and larger than average for adult females.",
-    );
-  });
-
-  it("says a shared answer once", () => {
-    const { rows } = ready(
-      compareSpecimen(
-        taxon,
-        specimen(100),
-        compile(sample("male", "male"), sample("female", "female")),
-      ),
-    );
-    expect(headline(rows)).toContain(
-      "about average for both adult males and adult females.",
-    );
   });
 
   it("compares a young skull with adults only when nothing younger exists", () => {
@@ -235,9 +217,6 @@ describe("specimen comparison", () => {
     expect(withYoung.ageComparison).toBe("same_age");
     expect(withYoung.rows[0]!.lanes.map((lane) => lane.group.ageLabel)).toEqual(
       ["Under 1 year", "1–2 years", "Adult"],
-    );
-    expect(headline(withYoung.rows)).toContain(
-      "about average for young skulls of both sexes",
     );
   });
 
@@ -298,59 +277,94 @@ describe("specimen comparison", () => {
       [0, 2],
       [0, 1],
     ]);
-    expect(headline(rows)).toBeNull();
   });
 
-  it("ranks a value only among enough individual skulls", () => {
-    const skulls = Array.from({ length: 40 }, (_, index) => [80 + index]);
-    const { rows } = ready(
-      compareSpecimen(
-        taxon,
-        specimen(125),
-        compile(
-          sample("many", "female", {
-            skull_columns: ["condylobasalLength"],
-            fit: { condylobasalLength: "same" },
-            skulls,
+  it("counts a rank among enough individual skulls and stops at their limits", () => {
+    const build = compile(
+      sample("many", "female", {
+        skull_columns: ["condylobasalLength"],
+        fit: { condylobasalLength: "same" },
+        skulls: Array.from({ length: 40 }, (_, index) => [80 + index]),
+      }),
+    );
+    const rank = (length: number) => {
+      const [lane] = ready(compareSpecimen(taxon, specimen(length), build))
+        .rows[0]!.lanes;
+      return rankLabel(lane!.rank, lane!.group.n);
+    };
+    expect([125, 90, 70].map(rank)).toEqual(["all 40", "26%", "none"]);
+  });
+
+  describe("length and width together", () => {
+    const measured = (mean: number, sd: number) => ({
+      fit: "same" as const,
+      source_label: "printed",
+      n: 30,
+      mean,
+      sd,
+    });
+    const averages = {
+      condylobasalLength: measured(100, 4),
+      skullWidth: measured(50, 2),
+    };
+    const ovals = (...samples: Sample[]) =>
+      ready(
+        compareSpecimen(
+          taxon,
+          specimen(100, { width: 50 }),
+          compile(...samples),
+        ),
+      ).scatter!.ovals.map(({ tilt, correlation }) => [
+        tilt,
+        Number(correlation.toFixed(2)),
+      ]);
+
+    it("prefers a printed correlation over the general estimate", () => {
+      expect(
+        ovals(
+          sample("printed", "male", {
+            measurements: averages,
+            correlations: [
+              { between: ["skullWidth", "condylobasalLength"], r: 0.3 },
+            ],
+          }),
+          sample("unprinted", "female", { measurements: averages }),
+        ),
+      ).toEqual([
+        ["published", 0.3],
+        ["estimated", 0.6],
+      ]);
+    });
+
+    it("measures the correlation when every skull is known", () => {
+      expect(
+        ovals(
+          sample("skulls", "male", {
+            skull_columns: ["condylobasalLength", "skullWidth"],
+            fit: { condylobasalLength: "same", skullWidth: "same" },
+            skulls: Array.from({ length: 12 }, (_, index) => [
+              90 + index,
+              45 + index / 2,
+            ]),
           }),
         ),
-      ),
-    );
-    expect(rows[0]!.lanes[0]).toMatchObject({
-      tier: "above_all",
-      smallerShare: 1,
+      ).toEqual([["measured", 1]]);
     });
-  });
 
-  it("names another measurement only when it is unusual for every sex", () => {
-    const widths = (mean: number) => ({
-      condylobasalLength: {
-        fit: "same" as const,
-        source_label: "CBL",
-        n: 30,
-        mean: 100,
-        sd: 4,
-      },
-      skullWidth: {
-        fit: "same" as const,
-        source_label: "ZB",
-        n: 30,
-        mean,
-        sd: 2,
-      },
-    });
-    const build = compile(
-      sample("male", "male", { measurements: widths(60) }),
-      sample("female", "female", { measurements: widths(50) }),
-    );
-    const at = (width: number) =>
-      standout(
-        ready(compareSpecimen(taxon, specimen(100, { width }), build)).rows,
+    it("takes both measurements of an oval from the same skulls", () => {
+      const { scatter } = ready(
+        compareSpecimen(
+          taxon,
+          specimen(100, { width: 50 }),
+          compile(
+            // Larger, but without widths.
+            sample("lengths", "male", { n: 300 }),
+            sample("both", "male", { measurements: averages, region: "B" }),
+          ),
+        ),
       );
-    expect(at(55.5)).toBeNull();
-    expect(at(40)).toBe(
-      "Its maximum skull width of 40 mm stands out as unusually small.",
-    );
+      expect(scatter!.ovals.map((oval) => oval.group.region)).toEqual(["B"]);
+    });
   });
 
   it("does not compare skulls identified above species", () => {

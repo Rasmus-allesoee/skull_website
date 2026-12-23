@@ -4475,7 +4475,11 @@ body:has(.collection-preview-dialog[open]) {
   background: var(--color-surface-elevated);
   box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 45%);
   color: var(--color-text);
+  /* Its button often sits in a heading, whose type it must not inherit. */
+  font-family: var(--font-sans);
   font-size: 0.78rem;
+  font-weight: 400;
+  letter-spacing: normal;
   line-height: 1.45;
 }
 

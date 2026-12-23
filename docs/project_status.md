@@ -2,7 +2,7 @@
 
 **Snapshot date:** 2026-12-23
 
-**Next action:** Owner reviews Skull statistics on `agent/skull-statistics`, checks the flagged SPEC-0008 and SPEC-0019 records, and opens the sources listed in [the plan](plans/skull-statistics.md).
+**Next action:** Owner reviews the revised Skull statistics on `agent/skull-statistics`, decides how regions are shown, and checks the flagged SPEC-0005 and SPEC-0019 records in [the plan](plans/skull-statistics.md).
 
 **Current phase:** [v1.3.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.3.0) is live with public sending. The owner approved Gate 9 integration and production publisher sync.
 
@@ -13,6 +13,14 @@
 - Load a fixed gallery variant until zoom to address mobile LCP above 5 s. Triage 32 dependency alerts separately (section 0.63 originally recorded 20). Public input reaches Zod 4.6.7 and decoded images, with fixed model sources on Linux. Windows shell and untrusted model-loading advisories are outside this upload path.
 - Measure the photo checker on a real phone (15 s per photo) and collect real-phone GPU evidence for the 3D viewer (3D plan section 17.13).
 - Keep the documentation restructure queued until all submission gates are complete.
+
+## 0.98 Skull statistics after owner review (2026-12-23, committed)
+
+The graph now draws every known reference skull as a dot inside a tilted oval, and tooltips open at once. Each bar prints its average, typical range and the percentage of reference skulls that are smaller. The sentences and verdicts are gone, ♂ and ♀ symbols mark the sexes, and the reference table can be filtered, grouped and sorted. The section's ⓘ note uses the text font.
+
+Three papers from the owner add 303 single harbour seal skulls, seven badger measurements by sex and the first oystercatcher sample. The seal rows reproduce every printed group size, average and deviation. The owner's corrected `SPEC-0008` measurements agree with its photographs.
+
+Formatting, lint, types, content, media and model validation, and the invalid fixtures passed, as did all 623 unit tests. The reference build passed, followed by both statistics journeys and 19 specimen page and release journeys in Chromium. Later changes to the rounding of printed limits and to two age notes reran only the statistics unit tests, lint and types. Reviewed at desktop width and an emulated 375 px phone, where a simulated tap opened and closed a tooltip. The other browser suites and a physical phone were not run.
 
 ## 0.97 Skull statistics (2026-12-23, committed)
 

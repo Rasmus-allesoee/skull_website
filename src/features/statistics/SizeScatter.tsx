@@ -1,9 +1,20 @@
 import { measurementDefinitions } from "@/domain/content/types";
-import type { ScatterPlot } from "@/domain/statistics/compare";
+import {
+  ovalDeviations,
+  type ScatterOval,
+  type ScatterPlot,
+} from "@/domain/statistics/compare";
+import { groupLabel } from "@/domain/statistics/describe";
+import type { ReferenceSex } from "@/domain/statistics/types";
+import { iconPaths } from "@/features/exhibit/ExhibitIcon";
+
+import { formatRange, formatSkulls, formatValue, tip } from "./format";
+import { sexIcons, sexNames } from "./SexLabel";
 
 const width = 440;
-const height = 330;
-const plot = { left: 46, right: 428, top: 14, bottom: 284 };
+const height = 380;
+const plot = { left: 46, right: 428, top: 14, bottom: 334 };
+const iconSize = 17;
 
 /** Whole-number ticks at a readable step for the axis span. */
 function ticks(low: number, high: number): number[] {
@@ -15,8 +26,24 @@ function ticks(low: number, high: number): number[] {
   );
 }
 
-const sexNames = { male: "Male", female: "Female", mixed: "Sex not known" };
-const boxNames = { male: "Males", female: "Females", mixed: "Both sexes" };
+function span(values: number[]) {
+  const low = Math.min(...values);
+  const high = Math.max(...values);
+  const margin = (high - low) * 0.05;
+  return { low: low - margin, high: high + margin };
+}
+
+const reach = (mean: number, deviation: number) => [
+  mean - ovalDeviations * deviation,
+  mean + ovalDeviations * deviation,
+];
+
+/** Where the sex symbol sits: males above the oval, females below it. */
+const symbolSide: Record<ReferenceSex, 1 | -1> = {
+  male: 1,
+  female: -1,
+  mixed: 1,
+};
 
 export function SizeScatter({
   plot: data,
@@ -25,47 +52,61 @@ export function SizeScatter({
   plot: ScatterPlot;
   specimenId: string;
 }) {
-  const valuesX = [
-    data.specimen.x,
-    ...data.skulls.map((skull) => skull.x),
-    ...data.boxes.flatMap((box) => [box.x.low, box.x.high]),
-  ];
-  const valuesY = [
-    data.specimen.y,
-    ...data.skulls.map((skull) => skull.y),
-    ...data.boxes.flatMap((box) => [box.y.low, box.y.high]),
-  ];
-  const span = (values: number[]) => {
-    const low = Math.min(...values);
-    const high = Math.max(...values);
-    const margin = (high - low) * 0.07;
-    return { low: low - margin, high: high + margin };
-  };
-  const domainX = span(valuesX);
-  const domainY = span(valuesY);
-  const x = (value: number) =>
-    plot.left +
-    ((value - domainX.low) / (domainX.high - domainX.low)) *
-      (plot.right - plot.left);
-  const y = (value: number) =>
-    plot.bottom -
-    ((value - domainY.low) / (domainY.high - domainY.low)) *
-      (plot.bottom - plot.top);
+  const { specimen, samples, ovals } = data;
+  const points = samples.flatMap((sample) => sample.skulls);
+  const domainX = span([
+    specimen.x,
+    ...points.map((skull) => skull.x),
+    ...ovals.flatMap((oval) => reach(oval.mean.x, oval.deviation.x)),
+  ]);
+  const domainY = span([
+    specimen.y,
+    ...points.map((skull) => skull.y),
+    ...ovals.flatMap((oval) => reach(oval.mean.y, oval.deviation.y)),
+  ]);
+  const scaleX = (plot.right - plot.left) / (domainX.high - domainX.low);
+  const scaleY = (plot.bottom - plot.top) / (domainY.high - domainY.low);
+  const x = (value: number) => plot.left + (value - domainX.low) * scaleX;
+  const y = (value: number) => plot.bottom - (value - domainY.low) * scaleY;
+
   const labelX = measurementDefinitions[data.x].label;
   const labelY = measurementDefinitions[data.y].label;
-  const at = { x: x(data.specimen.x), y: y(data.specimen.y) };
+  const at = { x: x(specimen.x), y: y(specimen.y) };
   const labelLeft = at.x > plot.right - 90;
-  const description = `${labelY} against ${labelX.toLowerCase()}. ${specimenId} is ${data.specimen.x} by ${data.specimen.y} mm.${
-    data.skulls.length
-      ? ` ${data.skulls.length} reference skulls are shown.`
-      : ""
+  const description = `${labelY} against ${labelX.toLowerCase()}. ${specimenId} is ${specimen.x} by ${specimen.y} mm.${
+    points.length ? ` ${points.length} reference skulls are shown.` : ""
   } Every value is in the table below.`;
+
+  /** The oval's axes and tilt on screen, from its covariance. */
+  const ellipse = ({ mean, deviation, correlation }: ScatterOval) => {
+    const a = (deviation.x * scaleX) ** 2;
+    const d = (deviation.y * scaleY) ** 2;
+    const b = correlation * deviation.x * scaleX * deviation.y * scaleY;
+    const middle = (a + d) / 2;
+    const offset = Math.hypot((a - d) / 2, b);
+    const angle = Math.atan2(2 * b, a - d) / 2;
+    const minor = ovalDeviations * Math.sqrt(middle - offset);
+    return {
+      cx: x(mean.x),
+      cy: y(mean.y),
+      rx: ovalDeviations * Math.sqrt(middle + offset),
+      ry: minor,
+      angle,
+    };
+  };
+  // Larger ovals go first so that a smaller one inside stays reachable.
+  const shapes = ovals
+    .map((oval) => ({ oval, shape: ellipse(oval) }))
+    .sort((p, q) => q.shape.rx * q.shape.ry - p.shape.rx * p.shape.ry);
+  const estimated = ovals.some((oval) => oval.tilt === "estimated");
+
   return (
     <figure className="statistics-scatter">
       <svg
         viewBox={`0 0 ${width} ${height}`}
         role="img"
         aria-label={description}
+        data-chart
       >
         {ticks(domainX.low, domainX.high).map((tick) => (
           <g key={tick}>
@@ -95,48 +136,72 @@ export function SizeScatter({
             </text>
           </g>
         ))}
-        {data.boxes.map((box, index) => (
-          <g key={index} className={`scatter-box is-${box.sex}`}>
-            <rect
-              x={x(box.x.low)}
-              y={y(box.y.high)}
-              width={x(box.x.high) - x(box.x.low)}
-              height={y(box.y.low) - y(box.y.high)}
-              rx="10"
-            >
-              <title>
-                {`${boxNames[box.sex]}, ${box.region}: typical ${box.x.low.toFixed(1)}–${box.x.high.toFixed(1)} by ${box.y.low.toFixed(1)}–${box.y.high.toFixed(1)} mm`}
-              </title>
-            </rect>
-            {/* Opposite corners keep the two names apart where boxes overlap. */}
-            <text
-              x={box.sex === "female" ? x(box.x.high) - 9 : x(box.x.low) + 9}
-              y={box.sex === "female" ? y(box.y.low) - 9 : y(box.y.high) + 18}
-              textAnchor={box.sex === "female" ? "end" : "start"}
-            >
-              {boxNames[box.sex]}
-            </text>
+        {shapes.map(({ oval, shape }, index) => (
+          <ellipse
+            key={index}
+            className={`scatter-oval is-${oval.group.sex}`}
+            data-sex={oval.group.sex}
+            cx={shape.cx}
+            cy={shape.cy}
+            rx={shape.rx}
+            ry={shape.ry}
+            transform={`rotate(${((-shape.angle * 180) / Math.PI).toFixed(2)} ${shape.cx} ${shape.cy})`}
+            data-tip={tip(groupLabel(oval.group), {
+              Length: `${formatRange(...typical(oval.mean.x, oval.deviation.x))} mm`,
+              Width: `${formatRange(...typical(oval.mean.y, oval.deviation.y))} mm`,
+              Average: `${formatValue(oval.mean.x)} × ${formatValue(oval.mean.y)} mm`,
+              Skulls: formatSkulls(oval.group.n).replace(/ skulls?$/, ""),
+              Region: oval.group.region,
+            })}
+          />
+        ))}
+        {samples.map((sample, index) => (
+          <g
+            key={index}
+            className={`scatter-dots is-${sample.sex}`}
+            data-sex={sample.sex}
+            data-tip-group={`${sample.sex === "mixed" ? "Sex not known" : sexNames[sample.sex]} · ${sample.region}`}
+          >
+            {sample.skulls.map((skull, dot) => (
+              <circle
+                key={dot}
+                cx={x(skull.x).toFixed(1)}
+                cy={y(skull.y).toFixed(1)}
+                r={points.length > 60 ? 2.6 : 3.6}
+                data-tip={`${formatValue(skull.x)} × ${formatValue(skull.y)} mm`}
+              />
+            ))}
           </g>
         ))}
-        {data.skulls.map((skull, index) => (
-          <circle
-            key={index}
-            className={`scatter-dot is-${skull.sex}`}
-            cx={x(skull.x)}
-            cy={y(skull.y)}
-            r={data.skulls.length > 60 ? 3 : 4.5}
-          >
-            <title>
-              {`${skull.x} by ${skull.y} mm · ${sexNames[skull.sex]} · ${skull.region}`}
-            </title>
-          </circle>
-        ))}
+        {shapes.map(({ oval, shape }, index) => {
+          const side = symbolSide[oval.group.sex];
+          // The end of the short axis: up and left for males.
+          const away = shape.ry + iconSize * 0.75;
+          const left = shape.cx - side * Math.sin(shape.angle) * away;
+          const top = shape.cy - side * Math.cos(shape.angle) * away;
+          return (
+            <g key={index} className={`is-${oval.group.sex}`}>
+              <path
+                className="scatter-mean"
+                d={`M${shape.cx - 5} ${shape.cy}h10M${shape.cx} ${shape.cy - 5}v10`}
+              />
+              <path
+                className="scatter-symbol"
+                d={iconPaths[sexIcons[oval.group.sex]]}
+                transform={`translate(${left - iconSize / 2} ${top - iconSize / 2}) scale(${iconSize / 24})`}
+              />
+            </g>
+          );
+        })}
         <path
           className="scatter-specimen"
           d={`M${at.x} ${at.y - 9}L${at.x + 9} ${at.y}L${at.x} ${at.y + 9}L${at.x - 9} ${at.y}Z`}
-        >
-          <title>{`${specimenId}: ${data.specimen.x} by ${data.specimen.y} mm`}</title>
-        </path>
+          data-tip={tip(specimenId, {
+            Length: `${formatValue(specimen.x)} mm`,
+            Width: `${formatValue(specimen.y)} mm`,
+          })}
+          data-tip-first
+        />
         <text
           className="scatter-specimen-label"
           x={at.x + (labelLeft ? -14 : 14)}
@@ -162,12 +227,17 @@ export function SizeScatter({
         </text>
       </svg>
       <figcaption>
-        {data.boxes.length > 0 && data.skulls.length > 0
-          ? "Boxes show the typical size of each sex. Each dot is one skull."
-          : data.boxes.length > 0
-            ? "Boxes show the typical size of each group."
-            : "Each dot is one reference skull."}
+        {[
+          ovals.length > 0 && "Each oval holds about 95 in 100 skulls.",
+          points.length > 0 && "Each dot is one skull.",
+          estimated && "The source prints averages, so the tilt is estimated.",
+        ]
+          .filter(Boolean)
+          .join(" ")}
       </figcaption>
     </figure>
   );
 }
+
+const typical = (mean: number, deviation: number) =>
+  [mean - 2 * deviation, mean + 2 * deviation] as const;

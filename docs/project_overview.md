@@ -223,7 +223,7 @@ The Species catalog at `/species` is the main way to browse every photographed s
 - Give exact specimen URLs unique titles/descriptions and an appropriate relationship to the taxon canonical page.
 - The Phase 3 suggestion query supports at most three same-family suggestions and three deterministic collection-wide suggestions. Exclude the current taxon, deduplicate the two sets, and omit empty sections rather than displaying placeholders.
 
-Skull statistics compares the specimen with published measurements of its species. It always shows both sexes, uses young skulls for a young specimen when they exist, and cites every source. Species without a suitable source say so.
+Skull statistics compares the specimen with published measurements of its species. It always shows both sexes, uses young skulls for a young specimen when they exist, and cites every source. Visitors can filter, group and sort every reference value. Species without a suitable source say so.
 
 ### Map
 

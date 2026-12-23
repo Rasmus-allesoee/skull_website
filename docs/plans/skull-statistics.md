@@ -1,6 +1,6 @@
 # Skull statistics
 
-**Status** Approved by the owner on 2026-12-23. First version implemented on `agent/skull-statistics`.
+**Status** Approved by the owner on 2026-12-23. Implemented on `agent/skull-statistics` and revised after the owner's first review the same day.
 
 **Purpose** Show how each skull compares with published measurements of its species, so a visitor can see whether it is ordinary or unusual. [ADR 0022](../decisions/0022-published-skull-references.md) records the source and matching decisions. The [data model](../content_data_model.md) section 21 owns the fields.
 
@@ -11,29 +11,35 @@
 - Draw dots where single skulls are known, a range where only averages exist, and “No suitable reference yet” otherwise.
 - Keep the source, sample size, measurement definition and licence of every number.
 - Group by region where it works.
+- Let charts and numbers answer. No sentences above the graph or verdicts beside the bars.
+- Draw every reference skull as a small dot inside an oval instead of a box.
+- Print the average and typical range on every bar, and open tooltips at once.
+- Keep all values in a folded table with filters, grouping and sorting.
 
 ## What the panel shows
 
-One sentence gives the answer. A length-by-width chart follows when a source reports both for the same skulls. Each measurement then has a lane per sex with the typical range, the average and this skull. A folded table lists every reference group, and the source list explains how each table was read.
+A graph plots length against width when a source reports both for the same skulls. Each group is an oval that holds about 95 in 100 skulls, and each known skull is a dot. Each measurement then has a lane per sex with the typical range, the average, this skull, and the share of reference skulls that are smaller. A folded table lists every reference group with filters, and the source list explains how each table was read.
 
-A typical range is the average plus or minus two standard deviations. Printed averages need four skulls and single skulls need ten. Ranks need twenty individual values.
+A typical range is the average plus or minus two standard deviations. Printed averages need four skulls and single skulls need ten. Counted percentages need twenty individual values. Others are estimated from the average and marked ≈.
+
+Only the least weasel has many dots because it is the only species with a published dataset of single skulls that gives both length and width. Other papers print averages, so their ovals are drawn from those.
 
 ## Coverage on 2026-12-23
 
 | Species | Sources | Gap |
 | --- | --- | --- |
 | Red fox | Sweden, Norway, single skulls | Danish series (see below) |
-| European badger | Europe, Fennoscandia, Switzerland, single skulls | Width by sex, young skulls |
+| European badger | Europe, Fennoscandia, Switzerland, Slovakia, single skulls | Young skulls |
 | Beech marten | Poland by age, Greece | Danish or German sample |
 | Least weasel | Individual skulls from Europe, Poland by age | None pressing |
 | European hare | Poland by age, Croatia | Width in a northern sample |
 | Raccoon dog | Lithuania | Ages, Finnish or German sample |
 | European mole | Poland by sex and age | Width, mandible |
-| Harbour seal | German North Sea mandibles | Skull length and width, adult females |
+| Harbour seal | 303 single skull lengths and mandibles by age, German North Sea | Width |
 | Harbour porpoise | Greenland, one British skull | Danish or Swedish skulls, calves |
 | Domestic cat | Italy, single skulls | Separate sexes |
 | Razorbill, guillemot, gannet | One or two single skulls | Any sample of cleaned skulls |
-| Oystercatcher | None | Any sample |
+| Oystercatcher | Germany | Separate sexes |
 
 Divers and gulls identified only to genus are not compared.
 
@@ -42,10 +48,13 @@ Divers and gulls identified only to genus are not compared.
 These sites refuse automated reading. A copy opened by the owner can be added through the same checks.
 
 1. Yom-Tov et al. 2003, *Evolutionary Ecology Research* 5: 1037–1048. Danish foxes and badgers. The most relevant source for this collection. The site was down.
-2. Börjesson & Berggren 1997, *Canadian Journal of Zoology* 75. 103 porpoises from the Swedish Baltic and Skagerrak ([repository copy](https://doi.org/10.25405/ncl.34261869)).
-3. Kahle et al. 2023, *Anatomia, Histologia, Embryologia* ([article](https://onlinelibrary.wiley.com/doi/10.1111/ahe.12884)). Harbour seal skull length by sex and age.
-4. Sexual dimorphism of badgers from the Western Carpathians, 2018 ([BioOne](https://bioone.org/journals/folia-zoologica/volume-67/issue-3-4/fozo.v67.i3-4.a11.2018/Sexual-dimorphism-of-craniological-characters-in-the-European-badger-Meles/10.25225/fozo.v67.i3-4.a11.2018.full)). Width by sex.
-5. Skull identification key for Central European shorebirds, 2016 ([BioOne](https://bioone.org/journals/integrative-systematics-stuttgart-contributions-to-natural-history/volume-9/issue-1/sbna.v9.a16/Skull-identification-key-for-Central-European-shorebirds-Aves--Charadriiformes/10.18476/sbna.v9.a16.pdf)). Oystercatcher.
+2. Sexual dimorphism of cranial measurements in the red fox from the Czech Republic, 2010, *Folia Zoologica* 59(4): 285–294 ([BioOne](https://bioone.org/journals/folia-zoologica/volume-59/issue-4/fozo.v59.i4.a3.2010/Sexual-dimorphism-of-cranial-measurements-in-the-red-fox-Vulpes/10.25225/fozo.v59.i4.a3.2010.full)). 739 foxes from Denmark's own population area.
+3. Skull and tooth morphology of Finnish and Japanese raccoon dogs, 1998, *Annales Zoologici Fennici* 35: 1–16. A larger European sample, and a test of how much regions differ.
+4. Börjesson & Berggren 1997, *Canadian Journal of Zoology* 75. 103 porpoises from the Swedish Baltic and Skagerrak ([repository copy](https://doi.org/10.25405/ncl.34261869)).
+
+Two open datasets hold single cat skulls and need the owner's approval to download: Dryad `10.5061/dryad.zgmsbccc5` (CC0) and Mendeley Data `fntx8pt8fv` (CC BY, 244 KB).
+
+The owner supplied the 2018 badger, 2023 harbour seal and 2016 shorebird papers on 2026-12-23. They are `REF-0019` to `REF-0021`.
 
 ## Adding a source
 
@@ -55,15 +64,22 @@ These sites refuse automated reading. A copy opened by the owner can be added th
 4. Verify authors, year and DOI against the registry.
 5. Run `pnpm validate:content`, then check the affected specimen pages.
 
-Known traps from the first round: a badger table whose printed row labels are shifted by one line, a fox table with standard deviations in centimetres, and a raccoon dog table with impossible jaw lengths.
+Known traps from the first round: a badger table whose printed row labels are shifted by one line, a fox table with standard deviations in centimetres, and a raccoon dog table with impossible jaw lengths. The shorebird table prints variances under the heading SD.
 
 ## Findings to check in the collection
 
 The comparison also tests our own records. These values fall far outside the references:
 
-- `SPEC-0008` beech marten: skull width 40 mm against 47–56 mm in Polish adults, and cranium width 41 mm against averages of 35–37 mm in Greek adults. Check for damaged arches or a recording error.
 - `SPEC-0019` harbour porpoise: recorded as a neonate at 218 mm, close to a 225 mm adult. Check the age class.
 - `SPEC-0020` raccoon dog: skull width 59 mm against an average of 67 mm in females (smallest 57 mm). This may simply reflect its age.
+
+- `SPEC-0005` oystercatcher: interorbital width 6 mm against 9.4–12.1 mm in ten skulls. The grooves for the salt glands may have been left out of the measurement.
+
+The owner corrected `SPEC-0008` on 2026-12-23. Its photographs agree with the new skull width: at 81 mm long, the dorsal and ventral outlines are 47–48 mm wide.
+
+## Regions
+
+Every region found is kept, and each specimen is compared with the nearest one. Combining regions into one average is not recommended, because [ADR 0022](../decisions/0022-published-skull-references.md) shows that places can differ more than the sexes. The proposed next step is to draw every region faintly in the graph and highlight the nearest, so that all specimens of a species share one picture. The owner has not decided this.
 
 ## Later
 

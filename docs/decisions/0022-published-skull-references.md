@@ -16,6 +16,16 @@ Describe size in words. Give a rank only for twenty or more individual values. N
 
 Render everything on the server as HTML and SVG. No client component or runtime request is added.
 
+## Amendment, 2026-12-23
+
+The owner reviewed the first version. Three decisions above changed:
+
+- **Numbers replace words.** Each lane prints its average, typical range and the share of reference skulls that are smaller. The share is counted where every skull is known. Otherwise it assumes a normal spread around the printed average and carries ≈.
+- **Ovals replace boxes.** A box suggests that long, narrow skulls are as likely as average ones. An oval holds about 95 in 100 skulls and tilts with the correlation between length and width. That correlation is measured from the skulls, or printed by the source, or estimated at 0.6. The estimate is the mean of the two species measured so far, weighted by skulls: 0.70 in 268 weasels and 0.30 in 90 badgers. The caption says when it is used.
+- **Two client islands are allowed**, for tooltips and for filtering the reference table. The charts stay server-rendered.
+
+The owner asked whether regions should be combined. They stay separate for now. Adult male badgers average 131 mm in continental Europe and 120 mm in south-western Norway, while the sexes differ by about 2 mm, so a combined average would describe no real population.
+
 ## Alternatives and consequences
 
 Pooling all sources would give larger samples but mix populations that differ by more than the sexes do. Simulated dots would match the owner's sketch for every species and present invented skulls as data. Live database queries would break the static build.

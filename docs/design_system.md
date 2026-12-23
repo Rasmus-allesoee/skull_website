@@ -362,4 +362,14 @@ Use a native “Suggest a correction” link next to “Report a problem” for 
 
 ## Skull statistics
 
-Lead with one sentence that answers whether the skull is ordinary. Blue is male, pink is female, grey is both or unknown, and gold with a diamond or a full-height line is this specimen. Labels repeat the meaning of every colour. Keep a typical range as a bar, the average as a light tick and single skulls as dots. Show words such as “Larger than average” beside each bar instead of statistical scores. Say when a sample is small. Keep four measurements open and fold the rest. Never draw simulated skulls.
+Let the charts answer. Do not add sentences that repeat what they show (owner feedback, 2026-12-23). A short note is right only for what a visitor cannot see, such as a young skull compared with adults.
+
+Blue with ♂ is male, pink with ♀ is female, grey is both or unknown, and gold with a diamond or a full-height line is this specimen. Symbols come from `ExhibitIcon`, always beside a text label or legend.
+
+In the graph, every reference skull is a small half-transparent dot and an oval holds about 95 in 100 skulls of each group. The oval tilts with the correlation between length and width. Say so in the caption when that tilt is estimated. Never draw simulated skulls.
+
+Each measurement has one lane per group: a bar for the typical range with its limits printed below, the average above its tick, and “Larger than” as a percentage on the right. Mark an estimated percentage with ≈. Say when a sample is small. Keep four measurements open and fold the rest.
+
+Tooltips open at once, follow the nearest dot, work on tap, and close on Escape, scroll or a tap elsewhere. They only repeat facts that are printed or in the table.
+
+The reference table stays folded. It groups by measurement, keeps the sexes of one sample together, and draws each range on a shared axis.

@@ -11,7 +11,6 @@ import type {
   ReferenceArea,
   ReferenceGroup,
   ReferenceSex,
-  ReferenceSkull,
   ReferenceSource,
   SkullReferences,
 } from "./types";
@@ -24,12 +23,21 @@ const minimumSkullsForRange = 10;
 const minimumForRank = 20;
 /** A group this small is labelled as a small sample. */
 const smallSample = 10;
+/**
+ * How strongly length and width go together where a source prints only
+ * averages. This is the mean of the two species measured so far, weighted by
+ * skulls: 0.70 in 268 weasels (REF-0008) and 0.30 in 90 badgers (REF-0019).
+ */
+const estimatedCorrelation = 0.6;
+/** Deviations from the centre that hold 95 in 100 skulls in two dimensions. */
+export const ovalDeviations = 2.448;
 
 const measurementOrder: readonly MeasurementKey[] = [
   "skullLength",
   "condylobasalLength",
   "skullWidth",
   "craniumWidth",
+  "craniumHeight",
   "interorbitalWidth",
   "postorbitalWidth",
   "mandibleLength",
@@ -109,14 +117,17 @@ function area(name: ReferenceArea, codes: string) {
   return Object.fromEntries(codes.split(" ").map((code) => [code, name]));
 }
 
-export type SizeTier =
-  | "above_all"
-  | "very_large"
-  | "large"
-  | "average"
-  | "small"
-  | "very_small"
-  | "below_all";
+/** Where a value falls among the reference skulls. */
+export interface SizeRank {
+  /**
+   * `all` and `none` follow from the printed limits. `counted` ranks the value
+   * among individual skulls. `estimated` assumes a normal spread around the
+   * printed average.
+   */
+  kind: "all" | "none" | "counted" | "estimated";
+  /** Share of reference skulls that are smaller, 0–1. */
+  share: number;
+}
 
 export interface TypicalRange {
   low: number;
@@ -126,14 +137,8 @@ export interface TypicalRange {
 export interface ComparisonLane {
   group: ReferenceGroup;
   range: TypicalRange;
-  tier: SizeTier;
-  /** Share of reference skulls that are smaller, 0–1; null without a rank. */
-  smallerShare: number | null;
+  rank: SizeRank;
   smallSample: boolean;
-  /** The reference skulls are in the specimen's own age group. */
-  sameAge: boolean;
-  /** The lane matches the specimen's recorded sex and age group. */
-  matches: boolean;
 }
 
 export interface ComparisonRow {
@@ -149,23 +154,32 @@ export interface ComparisonRow {
   domain: TypicalRange;
 }
 
+/** The area that holds about 95 in 100 skulls of one group. */
+export interface ScatterOval {
+  group: Pick<ReferenceGroup, "sex" | "ageGroup" | "ageLabel" | "region" | "n">;
+  mean: { x: number; y: number };
+  deviation: { x: number; y: number };
+  correlation: number;
+  /** Whether the correlation comes from skulls, the source or an estimate. */
+  tilt: "measured" | "published" | "estimated";
+}
+
 export interface ScatterPlot {
   x: MeasurementKey;
   y: MeasurementKey;
   specimen: { x: number; y: number };
-  skulls: { x: number; y: number; sex: ReferenceSex; region: string }[];
-  boxes: {
+  /** Skulls grouped by sample, so that shared details are stated once. */
+  samples: {
     sex: ReferenceSex;
     region: string;
-    x: TypicalRange;
-    y: TypicalRange;
+    skulls: { x: number; y: number }[];
   }[];
+  ovals: ScatterOval[];
 }
 
 export type AgeComparison = "same_age" | "young_against_adults" | "age_unknown";
 
 export interface SkullStatistics {
-  specimenSex: "male" | "female" | null;
   ageComparison: AgeComparison;
   ageClass: AgeClass;
   rows: ComparisonRow[];
@@ -193,26 +207,41 @@ export function typicalRange(group: ReferenceGroup): TypicalRange | null {
   };
 }
 
-export function sizeTier(value: number, group: ReferenceGroup): SizeTier {
+/** Share of a normal distribution below a number of deviations. */
+function normalShare(deviations: number): number {
+  // Abramowitz and Stegun 26.2.17, accurate to 1e-7.
+  const t = 1 / (1 + 0.2316419 * Math.abs(deviations));
+  const tail =
+    (Math.exp(-(deviations ** 2) / 2) / Math.sqrt(2 * Math.PI)) *
+    t *
+    (0.31938153 +
+      t *
+        (-0.356563782 +
+          t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
+  return deviations > 0 ? 1 - tail : tail;
+}
+
+export function sizeRank(value: number, group: ReferenceGroup): SizeRank {
   const enough = group.n !== null && group.n >= minimumForRank;
   // A counted step stands for a span of sizes, so leave its half-width open.
   if (enough && group.basis !== "counts") {
-    if (group.max !== null && value > group.max) return "above_all";
-    if (group.min !== null && value < group.min) return "below_all";
+    if (group.max !== null && value > group.max)
+      return { kind: "all", share: 1 };
+    if (group.min !== null && value < group.min)
+      return { kind: "none", share: 0 };
   }
-  const deviations = (value - group.mean) / group.sd!;
-  if (deviations > 2) return "very_large";
-  if (deviations > 1) return "large";
-  if (deviations < -2) return "very_small";
-  if (deviations < -1) return "small";
-  return "average";
-}
-
-function smallerShare(value: number, group: ReferenceGroup): number | null {
-  if (group.values.length < minimumForRank) return null;
-  const smaller = group.values.filter((entry) => entry < value).length;
-  const equal = group.values.filter((entry) => entry === value).length;
-  return (smaller + equal / 2) / group.values.length;
+  if (group.values.length >= minimumForRank) {
+    const smaller = group.values.filter((entry) => entry < value).length;
+    const equal = group.values.filter((entry) => entry === value).length;
+    return {
+      kind: "counted",
+      share: (smaller + equal / 2) / group.values.length,
+    };
+  }
+  return {
+    kind: "estimated",
+    share: normalShare((value - group.mean) / group.sd!),
+  };
 }
 
 const youngClasses: readonly AgeClass[] = ["neonate", "juvenile", "subadult"];
@@ -258,8 +287,6 @@ function lanesFor(
   value: number,
   candidates: readonly ReferenceGroup[],
   specimenArea: ReferenceArea,
-  specimenSex: "male" | "female" | null,
-  ageMatches: boolean,
 ): ComparisonLane[] {
   const chosen = chooseGroups(candidates, specimenArea);
   const separate = chosen.filter((group) => group.sex !== "mixed");
@@ -273,11 +300,8 @@ function lanesFor(
   return shown.map((group) => ({
     group,
     range: typicalRange(group)!,
-    tier: sizeTier(value, group),
-    smallerShare: smallerShare(value, group),
+    rank: sizeRank(value, group),
     smallSample: group.n !== null && group.n < smallSample,
-    sameAge: ageMatches,
-    matches: ageMatches && (group.sex === specimenSex || group.sex === "mixed"),
   }));
 }
 
@@ -286,7 +310,6 @@ function youngLanes(
   value: number,
   candidates: readonly ReferenceGroup[],
   specimenArea: ReferenceArea,
-  specimenSex: "male" | "female" | null,
 ): ComparisonLane[] {
   const nearest = chooseGroups(candidates, specimenArea)[0];
   if (!nearest) return [];
@@ -298,28 +321,44 @@ function youngLanes(
       value,
       source.filter((group) => group.ageLabel === label),
       specimenArea,
-      specimenSex,
-      true,
     ),
   );
 }
 
+interface SpecimenTraits {
+  area: ReferenceArea;
+  young: boolean;
+}
+
+/** The groups one value is compared with: its own age first, then adults. */
+function selectLanes(
+  value: number,
+  groups: readonly ReferenceGroup[],
+  { area, young }: SpecimenTraits,
+): { lanes: ComparisonLane[]; hasYoung: boolean } {
+  const ofAge = (ageGroup: ReferenceGroup["ageGroup"]) =>
+    groups.filter((group) => group.ageGroup === ageGroup);
+  const youngest = young ? youngLanes(value, ofAge("juvenile"), area) : [];
+  const adults = lanesFor(value, ofAge("adult"), area);
+  const others = adults.length
+    ? adults
+    : lanesFor(value, ofAge("unspecified"), area);
+  return { lanes: [...youngest, ...others], hasYoung: youngest.length > 0 };
+}
+
 export function compareSpecimen(
   taxon: Pick<TaxonRecord, "taxonId" | "rank">,
-  specimen: Pick<
-    SpecimenRecord,
-    "ageClass" | "sex" | "measurements" | "location"
-  >,
+  specimen: Pick<SpecimenRecord, "ageClass" | "measurements" | "location">,
   references: SkullReferences,
 ): SkullStatisticsResult {
   if (taxon.rank === "genus" || taxon.rank === "family")
     return { status: "identified_above_species" };
 
-  const specimenArea =
-    countryAreas[specimen.location.countryCode ?? ""] ?? "central_europe";
-  const specimenSex =
-    specimen.sex === "male" || specimen.sex === "female" ? specimen.sex : null;
   const young = youngClasses.includes(specimen.ageClass);
+  const traits: SpecimenTraits = {
+    area: countryAreas[specimen.location.countryCode ?? ""] ?? "central_europe",
+    young,
+  };
   const known = young || adultClasses.includes(specimen.ageClass);
   const taxonGroups = references.groups.filter(
     (group) => group.taxonId === taxon.taxonId,
@@ -332,34 +371,8 @@ export function compareSpecimen(
     const { value } = measurement;
     const groups = taxonGroups.filter((group) => group.key === key);
     if (!groups.length) return [];
-    const youngGroups = groups.filter((group) => group.ageGroup === "juvenile");
-    const adultGroups = groups.filter((group) => group.ageGroup === "adult");
-    const agelessGroups = groups.filter(
-      (group) => group.ageGroup === "unspecified",
-    );
-    const lanes: ComparisonLane[] = [];
-    if (young) {
-      const matching = youngLanes(
-        value,
-        youngGroups,
-        specimenArea,
-        specimenSex,
-      );
-      if (matching.length) comparedWithYoung = true;
-      lanes.push(...matching);
-    }
-    const adultLanes = lanesFor(
-      value,
-      adultGroups,
-      specimenArea,
-      specimenSex,
-      !young,
-    );
-    lanes.push(
-      ...(adultLanes.length
-        ? adultLanes
-        : lanesFor(value, agelessGroups, specimenArea, specimenSex, !young)),
-    );
+    const { lanes, hasYoung } = selectLanes(value, groups, traits);
+    comparedWithYoung ||= hasYoung;
     const singles = groups
       .filter((group) => group.basis === "skulls" && !typicalRange(group))
       .flatMap((group) =>
@@ -404,7 +417,6 @@ export function compareSpecimen(
   return {
     status: "ready",
     statistics: {
-      specimenSex,
       ageClass: specimen.ageClass,
       ageComparison: !known
         ? "age_unknown"
@@ -412,7 +424,7 @@ export function compareSpecimen(
           ? "young_against_adults"
           : "same_age",
       rows,
-      scatter: scatterPlot(rows, references.skulls, taxon.taxonId, young),
+      scatter: scatterPlot(rows, taxonGroups, references, traits),
       groups,
       sources: references.sources.filter((source) =>
         used.has(source.referenceId),
@@ -427,51 +439,91 @@ const scatterPairs: readonly (readonly [MeasurementKey, MeasurementKey])[] = [
   ["condylobasalLength", "craniumWidth"],
 ];
 
+function correlation(points: readonly { x: number; y: number }[]): number {
+  const average = (pick: (point: { x: number; y: number }) => number) =>
+    points.reduce((sum, point) => sum + pick(point), 0) / points.length;
+  const x = average((point) => point.x);
+  const y = average((point) => point.y);
+  return (
+    average((point) => (point.x - x) * (point.y - y)) /
+    Math.sqrt(
+      average((point) => (point.x - x) ** 2) *
+        average((point) => (point.y - y) ** 2),
+    )
+  );
+}
+
 /** Length against width for the pair with the most reference data. */
 function scatterPlot(
   rows: readonly ComparisonRow[],
-  skulls: readonly ReferenceSkull[],
-  taxonId: string,
-  young: boolean,
+  groups: readonly ReferenceGroup[],
+  references: SkullReferences,
+  traits: SpecimenTraits,
 ): ScatterPlot | null {
   const candidates = scatterPairs.flatMap(([x, y]) => {
     const rowX = rows.find((row) => row.key === x);
     const rowY = rows.find((row) => row.key === y);
     if (!rowX || !rowY) return [];
-    const points = skulls.flatMap((skull) => {
+    const samples = new Map<string, ScatterPlot["samples"][number]>();
+    for (const skull of references.skulls) {
       const pointX = skull.values[x];
       const pointY = skull.values[y];
-      if (skull.taxonId !== taxonId || !pointX || !pointY) return [];
-      if (skull.ageGroup === "juvenile" && !young) return [];
-      return [{ x: pointX, y: pointY, sex: skull.sex, region: skull.region }];
-    });
-    // Both ranges must describe the same skulls.
-    const boxes = rowX.lanes.flatMap((lane) => {
-      const match = rowY.lanes.find(
-        (other) => other.group.sampleId === lane.group.sampleId,
+      if (skull.taxonId !== groups[0]?.taxonId || !pointX || !pointY) continue;
+      if (skull.ageGroup === "juvenile" && !traits.young) continue;
+      const { sampleId, sex, region } = skull;
+      if (!samples.has(sampleId))
+        samples.set(sampleId, { sex, region, skulls: [] });
+      samples.get(sampleId)!.skulls.push({ x: pointX, y: pointY });
+    }
+    // An oval needs both measurements of the same skulls.
+    const partner = (group: ReferenceGroup) =>
+      groups.find(
+        (other) =>
+          other.key === y &&
+          other.sampleId === group.sampleId &&
+          typicalRange(other),
       );
-      return match && lane.group.basis === "summary"
-        ? [
-            {
-              sex: lane.group.sex,
-              region: lane.group.region,
-              x: lane.range,
-              y: match.range,
-            },
-          ]
-        : [];
+    const { lanes } = selectLanes(
+      rowX.value,
+      groups.filter((group) => group.key === x && partner(group)),
+      traits,
+    );
+    const ovals = lanes.map(({ group }): ScatterOval => {
+      const other = partner(group)!;
+      const skulls = samples.get(group.sampleId)?.skulls ?? [];
+      const published = references.correlations.find(
+        ({ sampleId, between }) =>
+          sampleId === group.sampleId &&
+          between.includes(x) &&
+          between.includes(y),
+      );
+      const { sex, ageGroup, ageLabel, region, n } = group;
+      return {
+        group: { sex, ageGroup, ageLabel, region, n },
+        mean: { x: group.mean, y: other.mean },
+        deviation: { x: group.sd!, y: other.sd! },
+        ...(skulls.length >= minimumSkullsForRange
+          ? { correlation: correlation(skulls), tilt: "measured" }
+          : published
+            ? { correlation: published.r, tilt: "published" }
+            : { correlation: estimatedCorrelation, tilt: "estimated" }),
+      };
     });
-    if (!boxes.length && points.length < 5) return [];
+    const points = [...samples.values()].reduce(
+      (sum, sample) => sum + sample.skulls.length,
+      0,
+    );
+    if (!ovals.length && points < 5) return [];
     return [
       {
         plot: {
           x,
           y,
           specimen: { x: rowX.value, y: rowY.value },
-          skulls: points,
-          boxes,
+          samples: [...samples.values()],
+          ovals,
         },
-        score: points.length + boxes.length * 30,
+        score: points + ovals.length * 30,
       },
     ];
   });

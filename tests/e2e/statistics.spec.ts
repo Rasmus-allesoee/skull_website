@@ -14,7 +14,25 @@ test("skull statistics compare a specimen with both sexes and cite each source",
   await expect(row.getByText("Adult males")).toBeVisible();
   await expect(row.getByText("Adult females")).toBeVisible();
 
+  // Tooltips answer at once, for areas as well as for lanes.
+  const tip = panel.locator(".chart-tip");
+  await panel.locator(".scatter-oval.is-female").hover();
+  await expect(tip).toContainText("Adult females");
+  await row.locator(".lane-track").first().hover();
+  await expect(tip).toContainText("Typical range");
+  await page.keyboard.press("Escape");
+  await expect(tip).toHaveCount(0);
+
   await panel.getByText("All reference values and sources").click();
+  const status = panel.getByRole("status");
+  const all = (await status.textContent())!;
+  await panel.getByLabel("Sex").selectOption("male");
+  await expect(status).toContainText(" of ");
+  await expect(panel.locator('td[data-column="sex"]').first()).toHaveText(
+    "Male",
+  );
+  await panel.getByRole("button", { name: "Clear filters" }).click();
+  await expect(status).toHaveText(all);
   const link = panel.locator("table a").first();
   const target = (await link.getAttribute("href"))!;
   await link.click();
