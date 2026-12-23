@@ -19,6 +19,7 @@ import { buildCatalogSearchArtifact } from "../../src/domain/search/documents";
 import { buildMapProjection } from "../../src/domain/map/projection";
 import type { MeasurementReference } from "../../src/domain/methodology/types";
 import type { HomeMediaManifest } from "../../src/domain/home/types";
+import type { SkullReferences } from "../../src/domain/statistics/types";
 import { validatePublicMedia } from "./media";
 import type { PreparationGuide } from "../../src/domain/guides/guide";
 import { loadPreparationGuide } from "./preparation";
@@ -35,6 +36,7 @@ import {
   referenceSources,
   toReferenceCollection,
 } from "./reference-collection";
+import { loadSkullReferences } from "./skull-references";
 import { writeSubmissionArtifacts } from "./submission-artifacts";
 
 export interface ContentBuildResult {
@@ -47,6 +49,7 @@ export interface ContentBuildResult {
   measurementMediaBytes: number;
   homeMedia: HomeMediaManifest;
   preparationGuide: PreparationGuide;
+  skullReferences: SkullReferences;
   warnings: Diagnostic[];
 }
 
@@ -94,6 +97,9 @@ export async function buildContent(options?: {
   const birdMeasurementReference = await loadBirdMeasurementReference(
     result.collection,
   );
+  const skullReferences = await loadSkullReferences(
+    new Set(compiled.collection.taxa.map((taxon) => taxon.taxonId)),
+  );
   const searchArtifact = buildCatalogSearchArtifact(result.collection);
   const mapProjection = buildMapProjection(result.collection);
   await buildModels(result.collection, options?.writeArtifact ?? false);
@@ -140,6 +146,11 @@ export async function buildContent(options?: {
       "utf8",
     );
     await writeFile(
+      path.join(generatedDirectory, "skull-references-v1.json"),
+      `${JSON.stringify(skullReferences)}\n`,
+      "utf8",
+    );
+    await writeFile(
       path.join(generatedDirectory, "home-media-v1.json"),
       `${JSON.stringify(homeMedia, null, 2)}\n`,
       "utf8",
@@ -170,6 +181,7 @@ export async function buildContent(options?: {
     measurementMediaBytes,
     homeMedia,
     preparationGuide,
+    skullReferences,
   };
 }
 

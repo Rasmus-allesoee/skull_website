@@ -1,0 +1,57 @@
+{
+  "reference_id": "REF-0017",
+  "kind": "collection_page",
+  "authors": "Skullsite",
+  "year": null,
+  "title": "Bird skull collection, Wageningen University",
+  "container": "skullsite.com",
+  "url": "https://skullsite.com/",
+  "licence": "not_stated",
+  "accessed": "2026-12-23",
+  "read_from": "Species pages for razorbill, common guillemot and northern gannet",
+  "reading_notes": "One skull per species. The horny bill sheath may still be on these skulls, which adds a few millimetres. The other printed dimensions are left out because the site does not define them.",
+  "samples": [
+    {
+      "sample_id": "razorbill",
+      "taxon_id": "TAX-0002",
+      "sex": "mixed",
+      "age_group": "unspecified",
+      "age_label": "Age not stated",
+      "region": "Not stated",
+      "area": "unspecified",
+      "fit": {
+        "skullLength": "close"
+      },
+      "skull_columns": ["skullLength"],
+      "skulls": [[92]]
+    },
+    {
+      "sample_id": "guillemot",
+      "taxon_id": "TAX-0014",
+      "sex": "mixed",
+      "age_group": "unspecified",
+      "age_label": "Age not stated",
+      "region": "Not stated",
+      "area": "unspecified",
+      "fit": {
+        "skullLength": "close"
+      },
+      "skull_columns": ["skullLength"],
+      "skulls": [[114]]
+    },
+    {
+      "sample_id": "gannet",
+      "taxon_id": "TAX-0010",
+      "sex": "mixed",
+      "age_group": "unspecified",
+      "age_label": "Age not stated",
+      "region": "Not stated",
+      "area": "unspecified",
+      "fit": {
+        "skullLength": "close"
+      },
+      "skull_columns": ["skullLength"],
+      "skulls": [[180]]
+    }
+  ]
+}

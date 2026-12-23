@@ -1,0 +1,52 @@
+{
+  "reference_id": "REF-0005",
+  "kind": "article",
+  "authors": "Lüps, P. & Roper, T. J.",
+  "year": 1988,
+  "title": "Tooth size in the European badger (Meles meles) with special reference to sexual dimorphism, diet and intraspecific aggression",
+  "container": "Acta Theriologica 33(2): 21–33",
+  "url": "https://rcin.org.pl/Content/11281/BI002_2613_Cz-40-2_Acta-T33-nr2-21-33_o.pdf",
+  "licence": "not_stated",
+  "accessed": "2026-12-23",
+  "read_from": "Figure 2 and its printed summary",
+  "samples": [
+    {
+      "sample_id": "bern-male",
+      "taxon_id": "TAX-0009",
+      "sex": "male",
+      "age_group": "adult",
+      "age_label": "25–50 months",
+      "region": "Canton of Bern, Switzerland",
+      "area": "central_europe",
+      "period": "1967–1982",
+      "measurements": {
+        "condylobasalLength": {
+          "fit": "same",
+          "source_label": "Cbl",
+          "n": 20,
+          "mean": 135.6,
+          "sd": 4.1
+        }
+      }
+    },
+    {
+      "sample_id": "bern-female",
+      "taxon_id": "TAX-0009",
+      "sex": "female",
+      "age_group": "adult",
+      "age_label": "25–50 months",
+      "region": "Canton of Bern, Switzerland",
+      "area": "central_europe",
+      "period": "1967–1982",
+      "measurements": {
+        "condylobasalLength": {
+          "fit": "same",
+          "source_label": "Cbl",
+          "n": 20,
+          "mean": 132.4,
+          "sd": 3.3
+        }
+      }
+    }
+  ]
+}

@@ -483,6 +483,7 @@ Testing details and phase ownership live in [implementation_plan.md](implementat
 - [ADR 0012: Inline specimen 3D and model discovery](decisions/0012-inline-specimen-3d-and-model-discovery.md)
 - [ADR 0013: Model catalog and independent scans](decisions/0013-model-catalog-and-independent-scans.md)
 - [ADR 0021: Specimen photographs on a free static host](decisions/0021-specimen-photos-on-a-free-static-host.md)
+- [ADR 0022: Published skull reference measurements](decisions/0022-published-skull-references.md)
 
 New ADRs are reserved for decisions that materially change data identity, public URLs, deployment, security, ownership, or cross-cutting technology. Phase 3's static rank routes/catalog queries and optional class-specific columns extend ADR 0001, 0002, and 0005 without changing the accepted source-of-truth, identity, URL, or runtime boundaries, so no new ADR is required. Small implementation choices belong near code or in the relevant canonical document.
 
@@ -527,3 +528,7 @@ The form retries a lost finish response once using the same upload token. A retr
 The static record endpoint under `/contribute/submit/records/{specimenId}` exposes only editable facts and a version digest. The server reads its own generated correction bases. Recompute the digest from the canonical specimen at publication. Bind revisions to the same target and version, and check the reviewed target against intake. Processing includes an escaped change summary. The shared writer compares previous JSON before replacement and restores prior bytes on validation failure. No master or delivery file is written. Keep the private publisher in sync with `scripts/submissions/intake-repository/`.
 
 Test IDs alone cannot freeze edited records. The test-only source fixture in `tests/fixtures/submissions/reference-records.json` supplies the original 16 taxa and 19 specimens for reference builds and the earlier golden subset. The normal build validates the live records.
+
+## Skull statistics
+
+`scripts/lib/skull-references.ts` validates `content/skull-references/` and writes `.generated/skull-references-v1.json`. `src/domain/statistics/` compiles, matches and describes the references without React. The specimen page renders `src/features/statistics/` on the server as HTML and SVG, so the panel adds no client bundle or request. Matching rules are in [ADR 0022](decisions/0022-published-skull-references.md).

@@ -1,0 +1,93 @@
+{
+  "reference_id": "REF-0012",
+  "kind": "article",
+  "authors": "Pintur, K., Dančević, N., Štedul, I., Popović, N. & Slijepčević, V.",
+  "year": 2014,
+  "title": "Craniometric features of European hare (Lepus europaeus Pall.) from North-west Croatia and the island of Vir",
+  "container": "Veterinarski arhiv 84(4): 387–400",
+  "url": "https://hrcak.srce.hr/file/184731",
+  "licence": "not_stated",
+  "accessed": "2026-12-23",
+  "read_from": "Table 1 (north-west Croatia)",
+  "reading_notes": "Sample sizes follow from the printed standard deviations and standard errors. The small-bodied hares of the island of Vir are left out. Mandible length is left out because it starts at the angle of the jaw.",
+  "samples": [
+    {
+      "sample_id": "croatia-male",
+      "taxon_id": "TAX-0007",
+      "sex": "male",
+      "age_group": "adult",
+      "age_label": "Over 1 year",
+      "region": "North-west Croatia",
+      "area": "southern_europe",
+      "period": "2006–2007",
+      "measurements": {
+        "skullLength": {
+          "fit": "same",
+          "source_label": "Total skull length",
+          "n": 11,
+          "mean": 100.9736,
+          "sd": 2.9516,
+          "min": 95.81,
+          "max": 105.49
+        },
+        "condylobasalLength": {
+          "fit": "same",
+          "source_label": "Condylobasal length",
+          "n": 11,
+          "mean": 88.6627,
+          "sd": 2.76206,
+          "min": 84.3,
+          "max": 92.53
+        },
+        "skullWidth": {
+          "fit": "close",
+          "source_label": "Aboral zygomatic width",
+          "n": 11,
+          "mean": 46.8682,
+          "sd": 0.74376,
+          "min": 45.42,
+          "max": 48.11
+        }
+      }
+    },
+    {
+      "sample_id": "croatia-female",
+      "taxon_id": "TAX-0007",
+      "sex": "female",
+      "age_group": "adult",
+      "age_label": "Over 1 year",
+      "region": "North-west Croatia",
+      "area": "southern_europe",
+      "period": "2006–2007",
+      "measurements": {
+        "skullLength": {
+          "fit": "same",
+          "source_label": "Total skull length",
+          "n": 4,
+          "mean": 100.9425,
+          "sd": 1.98398,
+          "min": 98.32,
+          "max": 102.85
+        },
+        "condylobasalLength": {
+          "fit": "same",
+          "source_label": "Condylobasal length",
+          "n": 4,
+          "mean": 89.27,
+          "sd": 1.63567,
+          "min": 87.41,
+          "max": 91.23
+        },
+        "skullWidth": {
+          "fit": "close",
+          "source_label": "Aboral zygomatic width",
+          "n": 4,
+          "mean": 46.755,
+          "sd": 0.6884,
+          "min": 45.99,
+          "max": 47.63
+        }
+      }
+    }
+  ]
+}

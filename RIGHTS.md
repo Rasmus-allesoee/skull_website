@@ -31,6 +31,8 @@ Website removal requests are honoured. Existing exports, copies held by others a
 
 Taxonomic names, factual references, citations, software dependencies, fonts, map tiles, and third-party material remain subject to their respective terms. Attribution and licence notices must be preserved where required. The project does not claim ownership over public-domain scientific facts or third-party marks.
 
+Files in `content/skull-references/` contain measurements cited from published sources. Each file names its source and that source's licence. No text, figures or photographs from the sources are included.
+
 The self-hosted Newsreader and IBM Plex Sans font files are distributed under the SIL Open Font License 1.1. Reviewed notice copies are retained in `licenses/`.
 
 Self-hosted Three.js decoder assets retain their software licences, independently of reserved specimen/model rights. Draco's Apache License 2.0 and Meshoptimizer's MIT notices are retained in `licenses/` and copied with generated decoder assets, alongside Three.js's MIT notice. The viewer’s three-mesh-bvh spatial index library retains its [MIT notice](licenses/Three-Mesh-BVH-MIT.txt), also copied into the generated model support assets.

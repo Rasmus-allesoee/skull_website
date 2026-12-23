@@ -1,0 +1,79 @@
+{
+  "reference_id": "REF-0013",
+  "kind": "article",
+  "authors": "Kahle, P., Rolvien, T., Kierdorf, H., Roos, A., Siebert, U. & Kierdorf, U.",
+  "year": 2019,
+  "title": "Age-related changes in size, bone microarchitecture and volumetric bone mineral density of the mandible in the harbor seal (Phoca vitulina)",
+  "container": "PLoS ONE 14(10): e0224480",
+  "url": "https://doi.org/10.1371/journal.pone.0224480",
+  "doi": "10.1371/journal.pone.0224480",
+  "licence": "CC-BY-4.0",
+  "accessed": "2026-12-23",
+  "read_from": "Table 1",
+  "reading_notes": "Printed in centimetres to one decimal place, so values are exact to about 1 mm. The two young groups contain mostly males.",
+  "samples": [
+    {
+      "sample_id": "german-north-sea-pup",
+      "taxon_id": "TAX-0012",
+      "sex": "mixed",
+      "age_group": "juvenile",
+      "age_label": "Under 1 year",
+      "region": "German North Sea",
+      "area": "central_europe",
+      "period": "1961–1994",
+      "measurements": {
+        "mandibleLength": {
+          "fit": "same",
+          "source_label": "Mandibular length",
+          "n": 25,
+          "mean": 104,
+          "sd": 4,
+          "min": 96,
+          "max": 112
+        }
+      }
+    },
+    {
+      "sample_id": "german-north-sea-yearling",
+      "taxon_id": "TAX-0012",
+      "sex": "mixed",
+      "age_group": "juvenile",
+      "age_label": "1–2 years",
+      "region": "German North Sea",
+      "area": "central_europe",
+      "period": "1974–1993",
+      "measurements": {
+        "mandibleLength": {
+          "fit": "same",
+          "source_label": "Mandibular length",
+          "n": 41,
+          "mean": 112,
+          "sd": 3,
+          "min": 107,
+          "max": 122
+        }
+      }
+    },
+    {
+      "sample_id": "german-north-sea-male",
+      "taxon_id": "TAX-0012",
+      "sex": "male",
+      "age_group": "adult",
+      "age_label": "12–25 years",
+      "region": "German North Sea",
+      "area": "central_europe",
+      "period": "1988–1994",
+      "measurements": {
+        "mandibleLength": {
+          "fit": "same",
+          "source_label": "Mandibular length",
+          "n": 27,
+          "mean": 144,
+          "sd": 4,
+          "min": 133,
+          "max": 150
+        }
+      }
+    }
+  ]
+}

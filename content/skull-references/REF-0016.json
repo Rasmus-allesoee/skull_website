@@ -1,0 +1,39 @@
+{
+  "reference_id": "REF-0016",
+  "kind": "article",
+  "authors": "Ragni, B. & Randi, E.",
+  "year": 1986,
+  "title": "Multivariate analysis of craniometric characters in European wild cat, domestic cat, and African wild cat (genus Felis)",
+  "container": "Zeitschrift für Säugetierkunde 51: 243–251",
+  "url": "https://zenodo.org/records/13492158",
+  "licence": "CC-BY-4.0",
+  "accessed": "2026-12-23",
+  "read_from": "Table 1, phenotype catus",
+  "samples": [
+    {
+      "sample_id": "italy-mixed",
+      "taxon_id": "TAX-0003",
+      "sex": "mixed",
+      "age_group": "unspecified",
+      "age_label": "Age not stated",
+      "region": "Italy",
+      "area": "southern_europe",
+      "measurements": {
+        "skullLength": {
+          "fit": "same",
+          "source_label": "TL",
+          "n": 52,
+          "mean": 90.18,
+          "sd": 5.25
+        },
+        "skullWidth": {
+          "fit": "same",
+          "source_label": "ZB",
+          "n": 52,
+          "mean": 64.79,
+          "sd": 3.9
+        }
+      }
+    }
+  ]
+}

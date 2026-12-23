@@ -1,0 +1,52 @@
+{
+  "reference_id": "REF-0014",
+  "kind": "article",
+  "authors": "Louis, M., Routledge, J., Heide-Jørgensen, M. P., Szpak, P. & Lorenzen, E. D.",
+  "year": 2022,
+  "title": "Sex and size matter: foraging ecology of offshore harbour porpoises in waters around Greenland",
+  "container": "Marine Biology 169: 140 (read as the bioRxiv preprint)",
+  "url": "https://www.biorxiv.org/content/10.1101/2022.03.16.484591v1.full",
+  "doi": "10.1007/s00227-022-04123-x",
+  "licence": "not_stated",
+  "accessed": "2026-12-23",
+  "read_from": "Results, first paragraph",
+  "reading_notes": "Printed in centimetres to one decimal place. About 25 skulls in total. The number of each sex is not given.",
+  "samples": [
+    {
+      "sample_id": "greenland-female",
+      "taxon_id": "TAX-0016",
+      "sex": "female",
+      "age_group": "adult",
+      "age_label": "Subadult or adult",
+      "region": "West Greenland",
+      "area": "north_atlantic",
+      "measurements": {
+        "skullLength": {
+          "fit": "close",
+          "source_label": "Skull length",
+          "n": null,
+          "mean": 246,
+          "sd": 13
+        }
+      }
+    },
+    {
+      "sample_id": "greenland-male",
+      "taxon_id": "TAX-0016",
+      "sex": "male",
+      "age_group": "adult",
+      "age_label": "Subadult or adult",
+      "region": "West Greenland",
+      "area": "north_atlantic",
+      "measurements": {
+        "skullLength": {
+          "fit": "close",
+          "source_label": "Skull length",
+          "n": null,
+          "mean": 239,
+          "sd": 9
+        }
+      }
+    }
+  ]
+}

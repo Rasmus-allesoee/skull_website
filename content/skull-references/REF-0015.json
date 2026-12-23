@@ -1,0 +1,247 @@
+{
+  "reference_id": "REF-0015",
+  "kind": "article",
+  "authors": "Skoczeń, S.",
+  "year": 1962,
+  "title": "Age structure of skulls of the mole, Talpa europaea Linnaeus 1758 from the food of the buzzard (Buteo buteo L.)",
+  "container": "Acta Theriologica 6(1): 1–9",
+  "url": "https://rcin.org.pl/ibs/Content/9144/PDF/BI002_2613_Cz-40-3_Acta-T6-nr1-1-9_o.pdf",
+  "licence": "not_stated",
+  "accessed": "2026-12-23",
+  "read_from": "Table 4",
+  "reading_notes": "The table counts skulls in 0.4 mm steps. The counts reproduce the printed totals exactly and the printed means to within 0.02 mm.",
+  "samples": [
+    {
+      "sample_id": "poland-male-young",
+      "taxon_id": "TAX-0013",
+      "sex": "male",
+      "age_group": "juvenile",
+      "age_label": "Under 1 year",
+      "region": "Poznań region, Poland",
+      "area": "central_europe",
+      "period": "1953–1955",
+      "measurements": {
+        "condylobasalLength": {
+          "fit": "same",
+          "source_label": "Condylobasal length",
+          "bin_width": 0.4,
+          "bins": [
+            {
+              "at": 33.9,
+              "n": 3
+            },
+            {
+              "at": 34.3,
+              "n": 4
+            },
+            {
+              "at": 34.7,
+              "n": 7
+            },
+            {
+              "at": 35.1,
+              "n": 18
+            },
+            {
+              "at": 35.5,
+              "n": 8
+            },
+            {
+              "at": 35.9,
+              "n": 7
+            },
+            {
+              "at": 36.3,
+              "n": 12
+            },
+            {
+              "at": 36.7,
+              "n": 16
+            },
+            {
+              "at": 37.1,
+              "n": 9
+            },
+            {
+              "at": 37.5,
+              "n": 4
+            },
+            {
+              "at": 38.3,
+              "n": 1
+            }
+          ],
+          "printed": {
+            "n": 89,
+            "mean": 35.87
+          }
+        }
+      }
+    },
+    {
+      "sample_id": "poland-male-adult",
+      "taxon_id": "TAX-0013",
+      "sex": "male",
+      "age_group": "adult",
+      "age_label": "Over 1 winter",
+      "region": "Poznań region, Poland",
+      "area": "central_europe",
+      "period": "1953–1955",
+      "measurements": {
+        "condylobasalLength": {
+          "fit": "same",
+          "source_label": "Condylobasal length",
+          "bin_width": 0.4,
+          "bins": [
+            {
+              "at": 33.9,
+              "n": 2
+            },
+            {
+              "at": 34.3,
+              "n": 1
+            },
+            {
+              "at": 34.7,
+              "n": 4
+            },
+            {
+              "at": 35.5,
+              "n": 1
+            },
+            {
+              "at": 35.9,
+              "n": 1
+            },
+            {
+              "at": 36.3,
+              "n": 4
+            },
+            {
+              "at": 36.7,
+              "n": 5
+            },
+            {
+              "at": 37.1,
+              "n": 6
+            },
+            {
+              "at": 37.5,
+              "n": 6
+            },
+            {
+              "at": 37.9,
+              "n": 4
+            }
+          ],
+          "printed": {
+            "n": 34,
+            "mean": 36.5
+          }
+        }
+      }
+    },
+    {
+      "sample_id": "poland-female-young",
+      "taxon_id": "TAX-0013",
+      "sex": "female",
+      "age_group": "juvenile",
+      "age_label": "Under 1 year",
+      "region": "Poznań region, Poland",
+      "area": "central_europe",
+      "period": "1953–1955",
+      "measurements": {
+        "condylobasalLength": {
+          "fit": "same",
+          "source_label": "Condylobasal length",
+          "bin_width": 0.4,
+          "bins": [
+            {
+              "at": 33.1,
+              "n": 1
+            },
+            {
+              "at": 33.5,
+              "n": 4
+            },
+            {
+              "at": 33.9,
+              "n": 7
+            },
+            {
+              "at": 34.3,
+              "n": 12
+            },
+            {
+              "at": 34.7,
+              "n": 2
+            },
+            {
+              "at": 35.1,
+              "n": 8
+            },
+            {
+              "at": 35.5,
+              "n": 7
+            },
+            {
+              "at": 35.9,
+              "n": 5
+            }
+          ],
+          "printed": {
+            "n": 46,
+            "mean": 34.66
+          }
+        }
+      }
+    },
+    {
+      "sample_id": "poland-female-adult",
+      "taxon_id": "TAX-0013",
+      "sex": "female",
+      "age_group": "adult",
+      "age_label": "Over 1 winter",
+      "region": "Poznań region, Poland",
+      "area": "central_europe",
+      "period": "1953–1955",
+      "measurements": {
+        "condylobasalLength": {
+          "fit": "same",
+          "source_label": "Condylobasal length",
+          "bin_width": 0.4,
+          "bins": [
+            {
+              "at": 33.5,
+              "n": 1
+            },
+            {
+              "at": 34.3,
+              "n": 2
+            },
+            {
+              "at": 34.7,
+              "n": 2
+            },
+            {
+              "at": 35.1,
+              "n": 1
+            },
+            {
+              "at": 35.5,
+              "n": 1
+            },
+            {
+              "at": 36.3,
+              "n": 1
+            }
+          ],
+          "printed": {
+            "n": 8,
+            "mean": 34.8
+          }
+        }
+      }
+    }
+  ]
+}

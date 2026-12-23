@@ -1,0 +1,139 @@
+{
+  "reference_id": "REF-0011",
+  "kind": "article",
+  "authors": "Caboń-Raczyńska, K.",
+  "year": 1964,
+  "title": "Studies on the European hare. III. Morphological variation of the skull",
+  "container": "Acta Theriologica 9(17): 249–285",
+  "url": "https://rcin.org.pl/ibs/Content/9290/PDF/BI002_2613_Cz-40-2_Acta-T9-nr17-249-287_o.pdf",
+  "licence": "not_stated",
+  "accessed": "2026-12-23",
+  "read_from": "Table 1, age classes III and IV",
+  "reading_notes": "The table counts skulls in 1.5 mm steps. The counts reproduce both printed totals and means exactly. The author found no difference between the sexes and combined them.",
+  "samples": [
+    {
+      "sample_id": "poland-adult",
+      "taxon_id": "TAX-0007",
+      "sex": "mixed",
+      "age_group": "adult",
+      "age_label": "Over 1 year",
+      "region": "Poznań region, Poland",
+      "area": "central_europe",
+      "measurements": {
+        "condylobasalLength": {
+          "fit": "same",
+          "source_label": "Condylobasal length",
+          "bin_width": 1.5,
+          "bins": [
+            {
+              "at": 82.0,
+              "n": 3
+            },
+            {
+              "at": 83.5,
+              "n": 7
+            },
+            {
+              "at": 85.0,
+              "n": 18
+            },
+            {
+              "at": 86.5,
+              "n": 37
+            },
+            {
+              "at": 88.0,
+              "n": 51
+            },
+            {
+              "at": 89.5,
+              "n": 61
+            },
+            {
+              "at": 91.0,
+              "n": 39
+            },
+            {
+              "at": 92.5,
+              "n": 12
+            },
+            {
+              "at": 94.0,
+              "n": 1
+            },
+            {
+              "at": 95.5,
+              "n": 1
+            }
+          ],
+          "printed": {
+            "n": 230,
+            "mean": 88.51
+          }
+        }
+      }
+    },
+    {
+      "sample_id": "poland-young",
+      "taxon_id": "TAX-0007",
+      "sex": "mixed",
+      "age_group": "juvenile",
+      "age_label": "About 9–12 months",
+      "region": "Poznań region, Poland",
+      "area": "central_europe",
+      "measurements": {
+        "condylobasalLength": {
+          "fit": "same",
+          "source_label": "Condylobasal length",
+          "bin_width": 1.5,
+          "bins": [
+            {
+              "at": 77.5,
+              "n": 1
+            },
+            {
+              "at": 79.0,
+              "n": 4
+            },
+            {
+              "at": 80.5,
+              "n": 5
+            },
+            {
+              "at": 82.0,
+              "n": 10
+            },
+            {
+              "at": 83.5,
+              "n": 21
+            },
+            {
+              "at": 85.0,
+              "n": 30
+            },
+            {
+              "at": 86.5,
+              "n": 23
+            },
+            {
+              "at": 88.0,
+              "n": 29
+            },
+            {
+              "at": 89.5,
+              "n": 16
+            },
+            {
+              "at": 91.0,
+              "n": 4
+            }
+          ],
+          "printed": {
+            "n": 143,
+            "mean": 85.71
+          }
+        }
+      }
+    }
+  ]
+}

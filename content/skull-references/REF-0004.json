@@ -1,0 +1,136 @@
+{
+  "reference_id": "REF-0004",
+  "kind": "article",
+  "authors": "Abramov, A. V., Puzachenko, A. Y. & Wiig, Ø.",
+  "year": 2009,
+  "title": "Cranial variation in the European badger Meles meles (Carnivora, Mustelidae) in Scandinavia",
+  "container": "Zoological Journal of the Linnean Society 157: 433–450",
+  "url": "https://zenodo.org/records/5443950",
+  "doi": "10.1111/j.1096-3642.2009.00507.x",
+  "licence": "CC-BY-4.0",
+  "accessed": "2026-12-23",
+  "read_from": "Table 3",
+  "reading_notes": "Only condylobasal length is used. From “Minimum palatal width” onwards the printed row labels sit one row away from their values (for example 59 mm for zygomatic width), so those rows are left out.",
+  "samples": [
+    {
+      "sample_id": "europe-male",
+      "taxon_id": "TAX-0009",
+      "sex": "male",
+      "age_group": "adult",
+      "age_label": "Adult",
+      "region": "Europe outside Fennoscandia",
+      "area": "central_europe",
+      "measurements": {
+        "condylobasalLength": {
+          "fit": "same",
+          "source_label": "Condylobasal length",
+          "n": 123,
+          "mean": 131.0,
+          "se": 0.37,
+          "min": 119.3,
+          "max": 140.1
+        }
+      }
+    },
+    {
+      "sample_id": "europe-female",
+      "taxon_id": "TAX-0009",
+      "sex": "female",
+      "age_group": "adult",
+      "age_label": "Adult",
+      "region": "Europe outside Fennoscandia",
+      "area": "central_europe",
+      "measurements": {
+        "condylobasalLength": {
+          "fit": "same",
+          "source_label": "Condylobasal length",
+          "n": 68,
+          "mean": 128.8,
+          "se": 0.42,
+          "min": 119.0,
+          "max": 136.0
+        }
+      }
+    },
+    {
+      "sample_id": "fennoscandia-male",
+      "taxon_id": "TAX-0009",
+      "sex": "male",
+      "age_group": "adult",
+      "age_label": "Adult",
+      "region": "Fennoscandia",
+      "area": "nordic",
+      "measurements": {
+        "condylobasalLength": {
+          "fit": "same",
+          "source_label": "Condylobasal length",
+          "n": 75,
+          "mean": 126.9,
+          "se": 0.35,
+          "min": 119.6,
+          "max": 135.2
+        }
+      }
+    },
+    {
+      "sample_id": "fennoscandia-female",
+      "taxon_id": "TAX-0009",
+      "sex": "female",
+      "age_group": "adult",
+      "age_label": "Adult",
+      "region": "Fennoscandia",
+      "area": "nordic",
+      "measurements": {
+        "condylobasalLength": {
+          "fit": "same",
+          "source_label": "Condylobasal length",
+          "n": 84,
+          "mean": 123.8,
+          "se": 0.26,
+          "min": 118.3,
+          "max": 130.0
+        }
+      }
+    },
+    {
+      "sample_id": "sw-norway-male",
+      "taxon_id": "TAX-0009",
+      "sex": "male",
+      "age_group": "adult",
+      "age_label": "Adult",
+      "region": "South-western Norway",
+      "area": "nordic",
+      "measurements": {
+        "condylobasalLength": {
+          "fit": "same",
+          "source_label": "Condylobasal length",
+          "n": 57,
+          "mean": 120.2,
+          "se": 0.44,
+          "min": 111.6,
+          "max": 127.2
+        }
+      }
+    },
+    {
+      "sample_id": "sw-norway-female",
+      "taxon_id": "TAX-0009",
+      "sex": "female",
+      "age_group": "adult",
+      "age_label": "Adult",
+      "region": "South-western Norway",
+      "area": "nordic",
+      "measurements": {
+        "condylobasalLength": {
+          "fit": "same",
+          "source_label": "Condylobasal length",
+          "n": 58,
+          "mean": 118.1,
+          "se": 0.41,
+          "min": 110.0,
+          "max": 124.2
+        }
+      }
+    }
+  ]
+}

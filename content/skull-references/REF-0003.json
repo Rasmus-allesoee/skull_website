@@ -1,0 +1,369 @@
+{
+  "reference_id": "REF-0003",
+  "kind": "collection_page",
+  "authors": "Will's Skull Page",
+  "year": null,
+  "title": "Skull measurements of individual specimens",
+  "container": "skullsite.co.uk",
+  "url": "https://www.skullsite.co.uk/lists.htm",
+  "licence": "not_stated",
+  "accessed": "2026-12-23",
+  "read_from": "Species pages for red fox, badger, domestic cat, mole, brown hare, weasel and harbour porpoise, with the glossary",
+  "reading_notes": "Jaw length is left out because it ends at the angle of the jaw, not the condyle. The fox 99.030 interorbital width (132.6) is a misprint and is left out. Immature cats and skulls from outside Europe are left out.",
+  "samples": [
+    {
+      "sample_id": "fox-uk-male",
+      "taxon_id": "TAX-0015",
+      "sex": "male",
+      "age_group": "unspecified",
+      "age_label": "Age not stated",
+      "region": "Northern England",
+      "area": "british_isles",
+      "fit": {
+        "condylobasalLength": "same",
+        "skullWidth": "same",
+        "interorbitalWidth": "same",
+        "postorbitalWidth": "same"
+      },
+      "skull_columns": [
+        "condylobasalLength",
+        "skullWidth",
+        "interorbitalWidth",
+        "postorbitalWidth"
+      ],
+      "skulls": [
+        [148.0, 87.9, null, 22.9],
+        [141.0, 80.9, 26.8, 20.4]
+      ]
+    },
+    {
+      "sample_id": "fox-uk-female",
+      "taxon_id": "TAX-0015",
+      "sex": "female",
+      "age_group": "unspecified",
+      "age_label": "Age not stated",
+      "region": "Northern England",
+      "area": "british_isles",
+      "fit": {
+        "condylobasalLength": "same",
+        "skullWidth": "same",
+        "interorbitalWidth": "same",
+        "postorbitalWidth": "same"
+      },
+      "skull_columns": [
+        "condylobasalLength",
+        "skullWidth",
+        "interorbitalWidth",
+        "postorbitalWidth"
+      ],
+      "skulls": [[135.7, 75.2, 25.5, 19.8]]
+    },
+    {
+      "sample_id": "fox-uk-mixed",
+      "taxon_id": "TAX-0015",
+      "sex": "mixed",
+      "age_group": "unspecified",
+      "age_label": "Age not stated",
+      "region": "Northern England and Ireland",
+      "area": "british_isles",
+      "fit": {
+        "condylobasalLength": "same",
+        "skullWidth": "same",
+        "interorbitalWidth": "same",
+        "postorbitalWidth": "same"
+      },
+      "skull_columns": [
+        "condylobasalLength",
+        "skullWidth",
+        "interorbitalWidth",
+        "postorbitalWidth"
+      ],
+      "skulls": [
+        [149.5, 80.5, 29.8, 22.2],
+        [140.0, 73.8, 27.9, 23.2],
+        [138.5, 76.4, 28.9, 21.5]
+      ]
+    },
+    {
+      "sample_id": "fox-france-mixed",
+      "taxon_id": "TAX-0015",
+      "sex": "mixed",
+      "age_group": "unspecified",
+      "age_label": "Age not stated",
+      "region": "Sologne, France",
+      "area": "central_europe",
+      "fit": {
+        "condylobasalLength": "same",
+        "skullWidth": "same",
+        "interorbitalWidth": "same",
+        "postorbitalWidth": "same"
+      },
+      "skull_columns": [
+        "condylobasalLength",
+        "skullWidth",
+        "interorbitalWidth",
+        "postorbitalWidth"
+      ],
+      "skulls": [[132.1, 75.4, 29.3, 23.1]]
+    },
+    {
+      "sample_id": "badger-uk-mixed",
+      "taxon_id": "TAX-0009",
+      "sex": "mixed",
+      "age_group": "unspecified",
+      "age_label": "Age not stated",
+      "region": "Northern England",
+      "area": "british_isles",
+      "fit": {
+        "condylobasalLength": "same",
+        "skullWidth": "same",
+        "interorbitalWidth": "same",
+        "postorbitalWidth": "same"
+      },
+      "skull_columns": [
+        "condylobasalLength",
+        "skullWidth",
+        "interorbitalWidth",
+        "postorbitalWidth"
+      ],
+      "skulls": [
+        [135.9, 88.2, 34.6, 25.4],
+        [121.4, 78.6, 31.4, 24.6],
+        [130.2, 80.4, 32.7, 25.0],
+        [135.0, 90.3, 35.7, 24.3]
+      ]
+    },
+    {
+      "sample_id": "badger-uk-male",
+      "taxon_id": "TAX-0009",
+      "sex": "male",
+      "age_group": "unspecified",
+      "age_label": "Age not stated",
+      "region": "Northern England",
+      "area": "british_isles",
+      "fit": {
+        "condylobasalLength": "same",
+        "skullWidth": "same",
+        "interorbitalWidth": "same",
+        "postorbitalWidth": "same"
+      },
+      "skull_columns": [
+        "condylobasalLength",
+        "skullWidth",
+        "interorbitalWidth",
+        "postorbitalWidth"
+      ],
+      "skulls": [[133.3, 86.9, 33.2, 25.4]]
+    },
+    {
+      "sample_id": "badger-germany-female",
+      "taxon_id": "TAX-0009",
+      "sex": "female",
+      "age_group": "unspecified",
+      "age_label": "Age not stated",
+      "region": "Bremen, Germany",
+      "area": "central_europe",
+      "fit": {
+        "condylobasalLength": "same",
+        "skullWidth": "same",
+        "interorbitalWidth": "same",
+        "postorbitalWidth": "same"
+      },
+      "skull_columns": [
+        "condylobasalLength",
+        "skullWidth",
+        "interorbitalWidth",
+        "postorbitalWidth"
+      ],
+      "skulls": [[126.9, 79.1, 35.2, 30.8]]
+    },
+    {
+      "sample_id": "badger-france-mixed",
+      "taxon_id": "TAX-0009",
+      "sex": "mixed",
+      "age_group": "unspecified",
+      "age_label": "Age not stated",
+      "region": "La Tremblade, France",
+      "area": "central_europe",
+      "fit": {
+        "condylobasalLength": "same",
+        "skullWidth": "same",
+        "interorbitalWidth": "same",
+        "postorbitalWidth": "same"
+      },
+      "skull_columns": [
+        "condylobasalLength",
+        "skullWidth",
+        "interorbitalWidth",
+        "postorbitalWidth"
+      ],
+      "skulls": [[131.3, 84.4, 32.2, 23.2]]
+    },
+    {
+      "sample_id": "cat-uk-male",
+      "taxon_id": "TAX-0003",
+      "sex": "male",
+      "age_group": "unspecified",
+      "age_label": "Age not stated",
+      "region": "England",
+      "area": "british_isles",
+      "fit": {
+        "condylobasalLength": "same",
+        "skullWidth": "same",
+        "interorbitalWidth": "same",
+        "postorbitalWidth": "same"
+      },
+      "skull_columns": [
+        "condylobasalLength",
+        "skullWidth",
+        "interorbitalWidth",
+        "postorbitalWidth"
+      ],
+      "skulls": [
+        [89.0, 66.0, 18.5, 34.5],
+        [92.0, 75.0, 20.0, 33.0]
+      ]
+    },
+    {
+      "sample_id": "cat-uk-female",
+      "taxon_id": "TAX-0003",
+      "sex": "female",
+      "age_group": "unspecified",
+      "age_label": "Age not stated",
+      "region": "Northern England",
+      "area": "british_isles",
+      "fit": {
+        "condylobasalLength": "same",
+        "skullWidth": "same",
+        "interorbitalWidth": "same",
+        "postorbitalWidth": "same"
+      },
+      "skull_columns": [
+        "condylobasalLength",
+        "skullWidth",
+        "interorbitalWidth",
+        "postorbitalWidth"
+      ],
+      "skulls": [[88.0, 65.5, 18.0, 31.0]]
+    },
+    {
+      "sample_id": "cat-uk-mixed",
+      "taxon_id": "TAX-0003",
+      "sex": "mixed",
+      "age_group": "unspecified",
+      "age_label": "Age not stated",
+      "region": "England and Wales",
+      "area": "british_isles",
+      "fit": {
+        "condylobasalLength": "same",
+        "skullWidth": "same",
+        "interorbitalWidth": "same",
+        "postorbitalWidth": "same"
+      },
+      "skull_columns": [
+        "condylobasalLength",
+        "skullWidth",
+        "interorbitalWidth",
+        "postorbitalWidth"
+      ],
+      "skulls": [
+        [80.3, 62.4, 18.8, 34.8],
+        [85.5, 64.0, 17.5, 33.0],
+        [86.0, 68.0, 17.0, 30.5]
+      ]
+    },
+    {
+      "sample_id": "cat-france-mixed",
+      "taxon_id": "TAX-0003",
+      "sex": "mixed",
+      "age_group": "unspecified",
+      "age_label": "Age not stated",
+      "region": "Orléans, France",
+      "area": "central_europe",
+      "fit": {
+        "condylobasalLength": "same",
+        "skullWidth": "same",
+        "interorbitalWidth": "same",
+        "postorbitalWidth": "same"
+      },
+      "skull_columns": [
+        "condylobasalLength",
+        "skullWidth",
+        "interorbitalWidth",
+        "postorbitalWidth"
+      ],
+      "skulls": [[96.8, 78.5, 22.6, 30.7]]
+    },
+    {
+      "sample_id": "mole-uk-mixed",
+      "taxon_id": "TAX-0013",
+      "sex": "mixed",
+      "age_group": "unspecified",
+      "age_label": "Age not stated",
+      "region": "United Kingdom",
+      "area": "british_isles",
+      "fit": {
+        "condylobasalLength": "same"
+      },
+      "skull_columns": ["condylobasalLength"],
+      "skulls": [[35.1]]
+    },
+    {
+      "sample_id": "hare-uk-mixed",
+      "taxon_id": "TAX-0007",
+      "sex": "mixed",
+      "age_group": "adult",
+      "age_label": "Adult",
+      "region": "Northern England",
+      "area": "british_isles",
+      "fit": {
+        "condylobasalLength": "same",
+        "skullWidth": "same",
+        "interorbitalWidth": "same"
+      },
+      "skull_columns": [
+        "condylobasalLength",
+        "skullWidth",
+        "interorbitalWidth"
+      ],
+      "skulls": [[86.1, 47.9, 26.8]]
+    },
+    {
+      "sample_id": "weasel-uk-mixed",
+      "taxon_id": "TAX-0011",
+      "sex": "mixed",
+      "age_group": "unspecified",
+      "age_label": "Age not stated",
+      "region": "United Kingdom",
+      "area": "british_isles",
+      "fit": {
+        "condylobasalLength": "same",
+        "skullWidth": "same",
+        "interorbitalWidth": "same",
+        "postorbitalWidth": "same"
+      },
+      "skull_columns": [
+        "condylobasalLength",
+        "skullWidth",
+        "interorbitalWidth",
+        "postorbitalWidth"
+      ],
+      "skulls": [[40.4, 23.4, 8.9, 8.9]]
+    },
+    {
+      "sample_id": "porpoise-uk-mixed",
+      "taxon_id": "TAX-0016",
+      "sex": "mixed",
+      "age_group": "adult",
+      "age_label": "Adult",
+      "region": "United Kingdom",
+      "area": "british_isles",
+      "fit": {
+        "skullLength": "same",
+        "skullWidth": "same"
+      },
+      "skull_columns": ["skullLength", "skullWidth"],
+      "skulls": [[225.0, 144.0]]
+    }
+  ]
+}

@@ -1,0 +1,554 @@
+{
+  "reference_id": "REF-0001",
+  "kind": "article",
+  "authors": "Englund, J.",
+  "year": 2005,
+  "title": "Cranial and skeletal growth patterns in red foxes (Vulpes vulpes L., 1758)",
+  "container": "Russian Journal of Theriology 4(2): 101–108",
+  "url": "http://kmkjournals.com/upload/PDF/RJT/4/ther4_2_101_108_Englund.pdf",
+  "doi": "10.15298/rusjtheriol.04.2.02",
+  "licence": "all_rights_reserved",
+  "accessed": "2026-12-23",
+  "read_from": "Tables 1–4",
+  "reading_notes": "Ages are years and week numbers at death. Rows from 1.27 onwards are combined into one adult group from their printed sample sizes, means and standard deviations. The young group is the printed 0.49–1.26 row.",
+  "samples": [
+    {
+      "sample_id": "sweden-male-adult",
+      "taxon_id": "TAX-0015",
+      "sex": "male",
+      "age_group": "adult",
+      "age_label": "Second winter and older",
+      "region": "Southern Sweden",
+      "area": "nordic",
+      "period": "1965–1971",
+      "measurements": {
+        "skullLength": {
+          "fit": "same",
+          "source_label": "Greatest cranial length",
+          "strata": [
+            {
+              "label": "1.27–2.26",
+              "n": 168,
+              "mean": 155.8,
+              "sd": 5.4
+            },
+            {
+              "label": "2.27–3.26",
+              "n": 92,
+              "mean": 155.9,
+              "sd": 4.77
+            },
+            {
+              "label": "3.27–4.26",
+              "n": 33,
+              "mean": 158.0,
+              "sd": 5.44
+            },
+            {
+              "label": "4.27–5.26",
+              "n": 26,
+              "mean": 157.9,
+              "sd": 4.77
+            },
+            {
+              "label": "5.27–6.26",
+              "n": 7,
+              "mean": 160.9,
+              "sd": 4.81
+            },
+            {
+              "label": "6.27 and over",
+              "n": 12,
+              "mean": 158.9,
+              "sd": 5.12
+            }
+          ]
+        },
+        "condylobasalLength": {
+          "fit": "same",
+          "source_label": "Condylobasal length",
+          "strata": [
+            {
+              "label": "1.27–2.26",
+              "n": 160,
+              "mean": 148.3,
+              "sd": 4.77
+            },
+            {
+              "label": "2.27–3.26",
+              "n": 89,
+              "mean": 148.4,
+              "sd": 4.45
+            },
+            {
+              "label": "3.27–4.26",
+              "n": 29,
+              "mean": 149.6,
+              "sd": 4.97
+            },
+            {
+              "label": "4.27–5.26",
+              "n": 25,
+              "mean": 150.0,
+              "sd": 4.6
+            },
+            {
+              "label": "5.27–6.26",
+              "n": 7,
+              "mean": 153.2,
+              "sd": 4.31
+            },
+            {
+              "label": "6.27 and over",
+              "n": 10,
+              "mean": 151.8,
+              "sd": 5.27
+            }
+          ]
+        },
+        "craniumWidth": {
+          "fit": "same",
+          "source_label": "Braincase width",
+          "strata": [
+            {
+              "label": "1.27–2.26",
+              "n": 156,
+              "mean": 49.0,
+              "sd": 1.2
+            },
+            {
+              "label": "2.27–3.26",
+              "n": 92,
+              "mean": 49.1,
+              "sd": 1.39
+            },
+            {
+              "label": "3.27–4.26",
+              "n": 36,
+              "mean": 49.3,
+              "sd": 1.26
+            },
+            {
+              "label": "4.27–5.26",
+              "n": 27,
+              "mean": 49.4,
+              "sd": 1.13
+            },
+            {
+              "label": "5.27–6.26",
+              "n": 11,
+              "mean": 49.9,
+              "sd": 1.18
+            },
+            {
+              "label": "6.27 and over",
+              "n": 17,
+              "mean": 49.7,
+              "sd": 1.43
+            }
+          ]
+        },
+        "skullWidth": {
+          "fit": "same",
+          "source_label": "Zygomatic width",
+          "strata": [
+            {
+              "label": "1.27–2.26",
+              "n": 155,
+              "mean": 83.1,
+              "sd": 2.41
+            },
+            {
+              "label": "2.27–3.26",
+              "n": 93,
+              "mean": 83.7,
+              "sd": 2.47
+            },
+            {
+              "label": "3.27–4.26",
+              "n": 33,
+              "mean": 83.8,
+              "sd": 2.14
+            },
+            {
+              "label": "4.27–5.26",
+              "n": 26,
+              "mean": 85.2,
+              "sd": 2.42
+            },
+            {
+              "label": "5.27–6.26",
+              "n": 11,
+              "mean": 85.4,
+              "sd": 2.98
+            },
+            {
+              "label": "6.27 and over",
+              "n": 15,
+              "mean": 86.7,
+              "sd": 2.99
+            }
+          ]
+        },
+        "mandibleLength": {
+          "fit": "same",
+          "source_label": "Mandible total length",
+          "strata": [
+            {
+              "label": "1.27–2.26",
+              "n": 158,
+              "mean": 114.8,
+              "sd": 3.69
+            },
+            {
+              "label": "2.27–3.26",
+              "n": 86,
+              "mean": 115.1,
+              "sd": 3.71
+            },
+            {
+              "label": "3.27–4.26",
+              "n": 29,
+              "mean": 116.4,
+              "sd": 3.64
+            },
+            {
+              "label": "4.27–5.26",
+              "n": 20,
+              "mean": 117.3,
+              "sd": 4.24
+            },
+            {
+              "label": "5.27–6.26",
+              "n": 5,
+              "mean": 116.1,
+              "sd": 3.93
+            },
+            {
+              "label": "6.27 and over",
+              "n": 11,
+              "mean": 119.6,
+              "sd": 2.99
+            }
+          ]
+        }
+      }
+    },
+    {
+      "sample_id": "sweden-male-young",
+      "taxon_id": "TAX-0015",
+      "sex": "male",
+      "age_group": "juvenile",
+      "age_label": "First winter",
+      "region": "Southern Sweden",
+      "area": "nordic",
+      "period": "1965–1971",
+      "measurements": {
+        "skullLength": {
+          "fit": "same",
+          "source_label": "Greatest cranial length",
+          "n": 308,
+          "mean": 154.4,
+          "sd": 4.87
+        },
+        "condylobasalLength": {
+          "fit": "same",
+          "source_label": "Condylobasal length",
+          "n": 295,
+          "mean": 147.0,
+          "sd": 5.5
+        },
+        "craniumWidth": {
+          "fit": "same",
+          "source_label": "Braincase width",
+          "n": 293,
+          "mean": 48.7,
+          "sd": 1.24
+        },
+        "skullWidth": {
+          "fit": "same",
+          "source_label": "Zygomatic width",
+          "n": 221,
+          "mean": 80.7,
+          "sd": 2.59
+        },
+        "mandibleLength": {
+          "fit": "same",
+          "source_label": "Mandible total length",
+          "n": 333,
+          "mean": 113.5,
+          "sd": 3.65
+        }
+      }
+    },
+    {
+      "sample_id": "sweden-female-adult",
+      "taxon_id": "TAX-0015",
+      "sex": "female",
+      "age_group": "adult",
+      "age_label": "Second winter and older",
+      "region": "Southern Sweden",
+      "area": "nordic",
+      "period": "1965–1971",
+      "measurements": {
+        "skullLength": {
+          "fit": "same",
+          "source_label": "Greatest cranial length",
+          "strata": [
+            {
+              "label": "1.27–2.26",
+              "n": 143,
+              "mean": 147.7,
+              "sd": 4.31
+            },
+            {
+              "label": "2.27–3.26",
+              "n": 83,
+              "mean": 148.4,
+              "sd": 4.15
+            },
+            {
+              "label": "3.27–4.26",
+              "n": 51,
+              "mean": 147.5,
+              "sd": 4.31
+            },
+            {
+              "label": "4.27–5.26",
+              "n": 28,
+              "mean": 150.4,
+              "sd": 4.33
+            },
+            {
+              "label": "5.27–6.26",
+              "n": 20,
+              "mean": 149.7,
+              "sd": 3.78
+            },
+            {
+              "label": "6.27 and over",
+              "n": 15,
+              "mean": 149.6,
+              "sd": 3.09
+            }
+          ]
+        },
+        "condylobasalLength": {
+          "fit": "same",
+          "source_label": "Condylobasal length",
+          "strata": [
+            {
+              "label": "1.27–2.26",
+              "n": 139,
+              "mean": 141.0,
+              "sd": 3.91
+            },
+            {
+              "label": "2.27–3.26",
+              "n": 80,
+              "mean": 141.9,
+              "sd": 3.79
+            },
+            {
+              "label": "3.27–4.26",
+              "n": 47,
+              "mean": 140.9,
+              "sd": 4.39
+            },
+            {
+              "label": "4.27–5.26",
+              "n": 26,
+              "mean": 142.9,
+              "sd": 3.92
+            },
+            {
+              "label": "5.27–6.26",
+              "n": 19,
+              "mean": 143.0,
+              "sd": 3.21
+            },
+            {
+              "label": "6.27 and over",
+              "n": 14,
+              "mean": 142.5,
+              "sd": 2.69
+            }
+          ]
+        },
+        "craniumWidth": {
+          "fit": "same",
+          "source_label": "Braincase width",
+          "strata": [
+            {
+              "label": "1.27–2.26",
+              "n": 139,
+              "mean": 47.7,
+              "sd": 1.24
+            },
+            {
+              "label": "2.27–3.26",
+              "n": 79,
+              "mean": 48.0,
+              "sd": 1.17
+            },
+            {
+              "label": "3.27–4.26",
+              "n": 51,
+              "mean": 48.0,
+              "sd": 1.33
+            },
+            {
+              "label": "4.27–5.26",
+              "n": 27,
+              "mean": 48.2,
+              "sd": 1.05
+            },
+            {
+              "label": "5.27–6.26",
+              "n": 21,
+              "mean": 48.4,
+              "sd": 0.78
+            },
+            {
+              "label": "6.27 and over",
+              "n": 23,
+              "mean": 48.0,
+              "sd": 0.95
+            }
+          ]
+        },
+        "skullWidth": {
+          "fit": "same",
+          "source_label": "Zygomatic width",
+          "strata": [
+            {
+              "label": "1.27–2.26",
+              "n": 139,
+              "mean": 78.2,
+              "sd": 2.15
+            },
+            {
+              "label": "2.27–3.26",
+              "n": 75,
+              "mean": 78.6,
+              "sd": 1.74
+            },
+            {
+              "label": "3.27–4.26",
+              "n": 48,
+              "mean": 79.3,
+              "sd": 2.42
+            },
+            {
+              "label": "4.27–5.26",
+              "n": 27,
+              "mean": 79.8,
+              "sd": 2.19
+            },
+            {
+              "label": "5.27–6.26",
+              "n": 23,
+              "mean": 80.1,
+              "sd": 1.84
+            },
+            {
+              "label": "6.27 and over",
+              "n": 18,
+              "mean": 79.5,
+              "sd": 2.33
+            }
+          ]
+        },
+        "mandibleLength": {
+          "fit": "same",
+          "source_label": "Mandible total length",
+          "strata": [
+            {
+              "label": "1.27–2.26",
+              "n": 150,
+              "mean": 108.9,
+              "sd": 2.94
+            },
+            {
+              "label": "2.27–3.26",
+              "n": 76,
+              "mean": 109.7,
+              "sd": 3.38
+            },
+            {
+              "label": "3.27–4.26",
+              "n": 49,
+              "mean": 108.5,
+              "sd": 3.41
+            },
+            {
+              "label": "4.27–5.26",
+              "n": 26,
+              "mean": 110.7,
+              "sd": 3.28
+            },
+            {
+              "label": "5.27–6.26",
+              "n": 12,
+              "mean": 110.6,
+              "sd": 2.13
+            },
+            {
+              "label": "6.27 and over",
+              "n": 10,
+              "mean": 109.6,
+              "sd": 2.57
+            }
+          ]
+        }
+      }
+    },
+    {
+      "sample_id": "sweden-female-young",
+      "taxon_id": "TAX-0015",
+      "sex": "female",
+      "age_group": "juvenile",
+      "age_label": "First winter",
+      "region": "Southern Sweden",
+      "area": "nordic",
+      "period": "1965–1971",
+      "measurements": {
+        "skullLength": {
+          "fit": "same",
+          "source_label": "Greatest cranial length",
+          "n": 265,
+          "mean": 146.5,
+          "sd": 4.72
+        },
+        "condylobasalLength": {
+          "fit": "same",
+          "source_label": "Condylobasal length",
+          "n": 242,
+          "mean": 139.9,
+          "sd": 4.3
+        },
+        "craniumWidth": {
+          "fit": "same",
+          "source_label": "Braincase width",
+          "n": 247,
+          "mean": 47.7,
+          "sd": 1.18
+        },
+        "skullWidth": {
+          "fit": "same",
+          "source_label": "Zygomatic width",
+          "n": 210,
+          "mean": 76.4,
+          "sd": 2.39
+        },
+        "mandibleLength": {
+          "fit": "same",
+          "source_label": "Mandible total length",
+          "n": 306,
+          "mean": 107.7,
+          "sd": 3.47
+        }
+      }
+    }
+  ]
+}
