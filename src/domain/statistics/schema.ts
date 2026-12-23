@@ -22,17 +22,18 @@ const summary = z
     sd: positive.optional(),
     se: positive.optional(),
     cv: positive.optional(),
+    variance: positive.optional(),
     min: positive.optional(),
     max: positive.optional(),
   })
   .superRefine((value, context) => {
-    const spreads = [value.sd, value.se, value.cv].filter(
+    const spreads = [value.sd, value.se, value.cv, value.variance].filter(
       (spread) => spread !== undefined,
     );
     if (spreads.length !== 1)
       context.addIssue({
         code: "custom",
-        message: "State exactly one of sd, se and cv, as printed.",
+        message: "State exactly one of sd, se, cv and variance, as printed.",
       });
     if (value.se !== undefined && value.n === null)
       context.addIssue({
@@ -111,6 +112,16 @@ const sample = z
     measurements: z
       .partialRecord(measurementKey, z.union([summary, strata, counts]))
       .optional(),
+    /** Printed correlations, which tilt the oval drawn from averages. */
+    correlations: z
+      .array(
+        z.strictObject({
+          between: z.tuple([measurementKey, measurementKey]),
+          r: z.number().gt(-1).lt(1),
+        }),
+      )
+      .min(1)
+      .optional(),
     fit: z.partialRecord(measurementKey, fit).optional(),
     skull_columns: z.array(measurementKey).min(1).optional(),
     skulls: z.array(z.array(positive.nullable())).min(1).optional(),
@@ -128,6 +139,12 @@ const sample = z
         code: "custom",
         message: "A sample holds either measurements or skulls.",
       });
+    for (const { between } of value.correlations ?? [])
+      if (between.some((key) => value.measurements?.[key] === undefined))
+        context.addIssue({
+          code: "custom",
+          message: "A correlation needs both of its measurements.",
+        });
     for (const column of value.skull_columns ?? [])
       if (value.fit?.[column] === undefined)
         context.addIssue({
@@ -156,6 +173,7 @@ export const skullReferenceSchema = z
     licence: z.enum([
       "CC0-1.0",
       "CC-BY-4.0",
+      "CC-BY-NC",
       "all_rights_reserved",
       "not_stated",
     ]),

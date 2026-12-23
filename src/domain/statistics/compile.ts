@@ -74,9 +74,14 @@ function describe(measurement: SampleMeasurement): Spread {
       max: null,
       values: [],
     };
-  const { n, mean, sd, se, cv, min, max } = measurement;
+  const { n, mean, sd, se, cv, variance, min, max } = measurement;
   const spread =
-    sd ?? (se === undefined ? (mean * cv!) / 100 : se * Math.sqrt(n!));
+    sd ??
+    (se !== undefined
+      ? se * Math.sqrt(n!)
+      : variance !== undefined
+        ? Math.sqrt(variance)
+        : (mean * cv!) / 100);
   return {
     basis: "summary",
     n,
@@ -102,7 +107,12 @@ export function compileSkullReferences(
       rule,
       suggestion: "Check the value against the cited page.",
     });
-  const result: SkullReferences = { sources: [], groups: [], skulls: [] };
+  const result: SkullReferences = {
+    sources: [],
+    groups: [],
+    skulls: [],
+    correlations: [],
+  };
   const seen = new Set<string>();
 
   for (const source of [...sources].sort((a, b) =>
@@ -170,6 +180,8 @@ export function compileSkullReferences(
         });
       };
 
+      for (const { between, r } of sample.correlations ?? [])
+        result.correlations.push({ sampleId, between, r });
       for (const [key, measurement] of Object.entries(
         sample.measurements ?? {},
       ) as [MeasurementKey, SampleMeasurement][])

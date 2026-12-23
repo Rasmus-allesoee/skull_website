@@ -757,11 +757,13 @@ State values as printed, in one of four forms:
 
 | Form | Fields |
 | --- | --- |
-| Averages | `n`, `mean`, exactly one of `sd`, `se` or `cv`, optional `min` and `max` |
+| Averages | `n`, `mean`, exactly one of `sd`, `se`, `cv` or `variance`, optional `min` and `max` |
 | Subgroups to combine | `strata`, each with `label`, `n`, `mean` and `sd` |
 | Counts per size step | `bin_width`, `bins` at each step's midpoint, and the `printed` total and mean |
 | Single skulls | `skull_columns`, `skulls` and a `fit` per column |
 
 `fit` is `same` when the landmarks match the collection's definition and `close` when they may differ slightly. Leave out a measurement whose end points clearly differ. Set `n` to null only when the source does not state it.
+
+A sample of averages may state `correlations`, each with the two measurements in `between` and the printed `r`. It tilts the oval in the length and width graph. Leave it out when the source prints none.
 
 The build rejects a spread below 0.7 or above 16 per cent of the mean, because that nearly always means a standard error or a wrong unit.

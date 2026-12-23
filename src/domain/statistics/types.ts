@@ -13,7 +13,7 @@ export type ReferenceArea =
   | "north_atlantic"
   | "unspecified";
 export type ReferenceLicence =
-  "CC0-1.0" | "CC-BY-4.0" | "all_rights_reserved" | "not_stated";
+  "CC0-1.0" | "CC-BY-4.0" | "CC-BY-NC" | "all_rights_reserved" | "not_stated";
 
 export interface ReferenceSource {
   referenceId: string;
@@ -70,8 +70,16 @@ export interface ReferenceSkull {
   values: Partial<Record<MeasurementKey, number>>;
 }
 
+/** A correlation printed for a sample that states only averages. */
+export interface ReferenceCorrelation {
+  sampleId: string;
+  between: [MeasurementKey, MeasurementKey];
+  r: number;
+}
+
 export interface SkullReferences {
   sources: ReferenceSource[];
   groups: ReferenceGroup[];
   skulls: ReferenceSkull[];
+  correlations: ReferenceCorrelation[];
 }
