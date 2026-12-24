@@ -103,13 +103,85 @@
   stroke-width: 1;
   opacity: 0.6;
 }
+/* Distant places are thin outlines, so the nearest one leads. */
 .scatter-oval {
-  fill: color-mix(in srgb, var(--stat) 10%, transparent);
+  fill: transparent;
+  stroke: color-mix(in srgb, var(--stat) 65%, var(--color-surface));
+  stroke-width: 1.2;
+}
+.scatter-oval.is-nearest {
+  fill: color-mix(in srgb, var(--stat) 12%, transparent);
   stroke: var(--stat);
+  stroke-width: 1.7;
+}
+.scatter-oval:is([data-active], .is-focused) {
+  fill: color-mix(in srgb, var(--stat) 20%, transparent);
+  stroke: var(--stat);
+  stroke-width: 1.7;
+}
+.statistics-scatter .is-dimmed {
+  opacity: 0.3;
+}
+[data-place] {
+  cursor: pointer;
+}
+.scatter-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.35rem;
+  margin: 0.3rem 0 0.1rem -0.4rem;
+  padding: 0;
+  list-style: none;
+}
+.scatter-legend button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 1.9rem;
+  padding: 0.15rem 0.4rem;
+  border: 0;
+  border-radius: 0.25rem;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+.scatter-legend button:hover {
+  background: var(--color-surface-elevated);
+}
+.scatter-legend button[aria-pressed="false"] {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
+.scatter-legend button[aria-pressed="false"] svg {
+  opacity: 0.35;
+}
+.scatter-legend small {
+  color: var(--color-text-muted);
+  font-size: 0.74rem;
+}
+.statistics-scatter .scatter-legend svg {
+  width: 1.7rem;
+  height: 0.92rem;
+  flex: none;
+  overflow: visible;
+  fill: none;
+  stroke: var(--color-text-muted);
   stroke-width: 1.5;
 }
-.scatter-oval[data-active] {
-  fill: color-mix(in srgb, var(--stat) 18%, transparent);
+.scatter-legend .is-nearest {
+  fill: color-mix(in srgb, var(--color-text-muted) 30%, transparent);
+  stroke: var(--color-text);
+}
+.scatter-legend circle {
+  fill: var(--color-text-muted);
+  stroke: none;
+}
+@media (pointer: coarse) {
+  .scatter-legend button {
+    min-height: 2.4rem;
+  }
 }
 .scatter-dots {
   fill: var(--stat);

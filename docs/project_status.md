@@ -2,7 +2,7 @@
 
 **Snapshot date:** 2026-12-24
 
-**Next action:** Owner decides whether the graph on `agent/skull-statistics` shows every region with the nearest highlighted, and checks the flagged SPEC-0005 and SPEC-0019 records in [the plan](plans/skull-statistics.md).
+**Next action:** Owner reviews the regions in the graph on `agent/skull-statistics`, and checks the flagged SPEC-0005 and SPEC-0019 records in [the plan](plans/skull-statistics.md).
 
 **Current phase:** [v1.3.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.3.0) is live with public sending. The owner approved Gate 9 integration and production publisher sync.
 
@@ -13,6 +13,12 @@
 - Load a fixed gallery variant until zoom to address mobile LCP above 5 s. Triage 32 dependency alerts separately (section 0.63 originally recorded 20). Public input reaches Zod 4.6.7 and decoded images, with fixed model sources on Linux. Windows shell and untrusted model-loading advisories are outside this upload path.
 - Measure the photo checker on a real phone (15 s per photo) and collect real-phone GPU evidence for the 3D viewer (3D plan section 17.13).
 - Keep the documentation restructure queued until all submission gates are complete.
+
+## 0.100 Every region in the size graph (2026-12-24, committed)
+
+The length and width graph now draws every region with data and highlights the nearest. The other regions are thin outlines with their own dash patterns. A legend entry or a click on an oval or dot switches a region off, without moving the axes. On touch, the first tap explains an oval and the second hides its region.
+
+Formatting, lint, types, content and media validation and the invalid fixtures passed. All 630 unit tests passed. An earlier run timed out in two unrelated tests while pages were being loaded on the same machine, and both passed alone and in the full rerun. The reference build passed, followed by three statistics journeys, one of them by touch, and 19 specimen page and release journeys in Chromium. Reviewed the fox, beech marten, weasel, raccoon dog and badger graphs at desktop width and the fox at an emulated 375 px phone. The other browser suites and a physical phone were not run.
 
 ## 0.99 Fox, raccoon dog and cat references (2026-12-24, committed)
 

@@ -30,7 +30,7 @@ The owner asked whether regions should be combined. They stay separate for now. 
 
 - **Denmark and southern Sweden are one area.** Counting Denmark as Central Europe would have compared a fox from Jutland with the Czech Republic instead of southern Sweden, which is half as far away. Central Europe still comes next for Danish skulls, before the rest of Scandinavia.
 - **Separate sexes join a combined sample.** The Finnish raccoon dog paper combines the sexes and states ages. The Lithuanian one separates the sexes and states none. Both are shown, because both sexes must always be visible.
-- The owner accepted that regions stay separate and are never averaged.
+- The owner accepted that regions stay separate and are never averaged. The graph shows them all, with the nearest highlighted, and lets a visitor switch each one off. The graph is therefore a third client island. It is still prerendered, and hiding a region needs no request.
 
 ## Alternatives and consequences
 

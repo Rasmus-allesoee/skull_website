@@ -86,6 +86,38 @@ describe("skull statistics panel", () => {
     expect(container.querySelector(".chart-tip")).toBeNull();
   });
 
+  it("hides a region from the legend or its oval and keeps the rest in place", () => {
+    const { container } = open("red-fox", "SPEC-0018");
+    const legend = screen.getByRole("list", { name: "Show or hide regions" });
+    const entry = (name: RegExp) =>
+      within(legend).getByRole("button", { name });
+    const ovals = () => [...container.querySelectorAll(".scatter-oval")];
+    const nearest = () =>
+      container.querySelector(".scatter-oval.is-nearest.is-male")!;
+    const all = ovals().length;
+    const place = nearest().getAttribute("cx");
+    expect(entry(/Southern Sweden/)).toHaveTextContent("nearest");
+
+    fireEvent.click(entry(/Czech Republic/));
+    expect(entry(/Czech Republic/)).toHaveAttribute("aria-pressed", "false");
+    expect(ovals()).toHaveLength(all - 2);
+    expect(nearest().getAttribute("cx")).toBe(place);
+
+    fireEvent.click(nearest());
+    expect(entry(/Southern Sweden/)).toHaveAttribute("aria-pressed", "false");
+    expect(container.querySelector(".scatter-oval.is-nearest")).toBeNull();
+    fireEvent.click(entry(/Southern Sweden/));
+    fireEvent.click(entry(/Czech Republic/));
+    expect(ovals()).toHaveLength(all);
+  });
+
+  it("offers no region legend when there is nothing to switch between", () => {
+    open("domestic-cat", "SPEC-0003");
+    expect(
+      screen.queryByRole("list", { name: "Show or hide regions" }),
+    ).toBeNull();
+  });
+
   it("has no detectable accessibility violations", async () => {
     const { container } = open("harbour-seal", "SPEC-0014");
     const result = await axe.run(container, {

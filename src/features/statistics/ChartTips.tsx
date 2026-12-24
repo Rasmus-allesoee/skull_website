@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  createContext,
+  useContext,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -12,6 +14,10 @@ import {
 /** A dot answers from this far away, in CSS pixels. */
 const reach = 14;
 const gap = 12;
+
+const HideTip = createContext(() => {});
+/** Closes the tooltip when its mark is about to disappear. */
+export const useHideTip = () => useContext(HideTip);
 
 interface Tip {
   text: string;
@@ -82,8 +88,13 @@ export function ChartTips({
     const tall = box.height > 80;
     const group = mark.closest("[data-tip-group]");
     const more = group?.getAttribute("data-tip-group");
+    const hint =
+      mark.closest("[data-place]") &&
+      (event.pointerType === "mouse" ? "Click to hide" : "Tap again to hide");
     setCurrent({
-      text: mark.getAttribute("data-tip")! + (more ? `\n${more}` : ""),
+      text: [mark.getAttribute("data-tip"), more, hint]
+        .filter(Boolean)
+        .join("\n"),
       sex: mark.closest("[data-sex]")?.getAttribute("data-sex") ?? null,
       x: large ? event.clientX : box.left + box.width / 2,
       top: tall ? event.clientY : box.top,
@@ -143,7 +154,7 @@ export function ChartTips({
         if (event.pointerType !== "mouse") follow(event);
       }}
     >
-      {children}
+      <HideTip value={hide}>{children}</HideTip>
       {current && (
         <div
           ref={bubble}

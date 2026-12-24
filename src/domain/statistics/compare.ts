@@ -183,17 +183,29 @@ export interface ScatterOval {
   tilt: "measured" | "published" | "estimated";
 }
 
+/** Skulls of one sample, so that shared details are stated once. */
+export interface ScatterSample {
+  sex: ReferenceSex;
+  region: string;
+  skulls: { x: number; y: number }[];
+}
+
+/** Everything the graph draws for one place. */
+export interface ScatterRegion {
+  /** Null gathers skulls from collections too small for an oval. */
+  region: string | null;
+  /** Whether the measurement lanes compare the skull with this place. */
+  nearest: boolean;
+  ovals: ScatterOval[];
+  samples: ScatterSample[];
+}
+
 export interface ScatterPlot {
   x: MeasurementKey;
   y: MeasurementKey;
   specimen: { x: number; y: number };
-  /** Skulls grouped by sample, so that shared details are stated once. */
-  samples: {
-    sex: ReferenceSex;
-    region: string;
-    skulls: { x: number; y: number }[];
-  }[];
-  ovals: ScatterOval[];
+  /** Nearest first. Every specimen of a species gets the same places. */
+  regions: ScatterRegion[];
 }
 
 export type AgeComparison = "same_age" | "young_against_adults" | "age_unknown";
@@ -271,6 +283,12 @@ function setKey(group: ReferenceGroup) {
   return [group.referenceId, group.region, group.ageLabel].join("|");
 }
 
+/** How far down the specimen's list of areas a group comes from. */
+function distance(group: ReferenceGroup, specimenArea: ReferenceArea) {
+  const index = areaOrder[specimenArea].indexOf(group.area);
+  return index === -1 ? 99 : index;
+}
+
 const sexes: readonly ReferenceSex[] = ["male", "female", "mixed"];
 const total = (groups: readonly ReferenceGroup[]) =>
   groups.reduce((sum, group) => sum + (group.n ?? 0), 0);
@@ -284,15 +302,11 @@ function chooseGroups(
   specimenArea: ReferenceArea,
 ): ReferenceGroup[] {
   const usable = candidates.filter((group) => typicalRange(group));
-  const place = (group: ReferenceGroup) => {
-    const index = areaOrder[specimenArea].indexOf(group.area);
-    return index === -1 ? 99 : index;
-  };
   const setSize = (group: ReferenceGroup) =>
     total(usable.filter((other) => setKey(other) === setKey(group)));
   const ordered = [...usable].sort(
     (a, b) =>
-      place(a) - place(b) ||
+      distance(a, specimenArea) - distance(b, specimenArea) ||
       Number(a.fit === "close") - Number(b.fit === "close") ||
       setSize(b) - setSize(a) ||
       a.groupId.localeCompare(b.groupId),
@@ -488,7 +502,7 @@ function scatterPlot(
     const rowX = rows.find((row) => row.key === x);
     const rowY = rows.find((row) => row.key === y);
     if (!rowX || !rowY) return [];
-    const samples = new Map<string, ScatterPlot["samples"][number]>();
+    const samples = new Map<string, ScatterSample>();
     for (const skull of references.skulls) {
       const pointX = skull.values[x];
       const pointY = skull.values[y];
@@ -507,12 +521,7 @@ function scatterPlot(
           other.sampleId === group.sampleId &&
           typicalRange(other),
       );
-    const { lanes } = selectLanes(
-      rowX.value,
-      groups.filter((group) => group.key === x && partner(group)),
-      traits,
-    );
-    const ovals = lanes.map(({ group }): ScatterOval => {
+    const oval = (group: ReferenceGroup): ScatterOval => {
       const other = partner(group)!;
       const skulls = samples.get(group.sampleId)?.skulls ?? [];
       const published = references.correlations.find(
@@ -532,22 +541,61 @@ function scatterPlot(
             ? { correlation: published.r, tilt: "published" }
             : { correlation: estimatedCorrelation, tilt: "estimated" }),
       };
+    };
+
+    const usable = groups.filter(
+      (group) => group.key === x && typicalRange(group) && partner(group),
+    );
+    const lanes = (from: readonly ReferenceGroup[]) =>
+      selectLanes(rowX.value, from, traits).lanes.map(({ group }) => group);
+    const nearest = new Set(lanes(usable).map((group) => group.region));
+    const places = [
+      ...new Set(
+        [...usable]
+          .sort(
+            (a, b) =>
+              Number(nearest.has(b.region)) - Number(nearest.has(a.region)) ||
+              distance(a, traits.area) - distance(b, traits.area) ||
+              a.region.localeCompare(b.region),
+          )
+          .map((group) => group.region),
+      ),
+    ];
+    const regions = places.map((region): ScatterRegion => {
+      const chosen = lanes(usable.filter((group) => group.region === region));
+      // Distant places show only the skull's own age, to keep the graph calm.
+      const young = chosen.filter((group) => group.ageGroup === "juvenile");
+      const shown = young.length && !nearest.has(region) ? young : chosen;
+      return {
+        region,
+        nearest: nearest.has(region),
+        ovals: shown.map(oval),
+        samples: [...samples.values()].filter(
+          (sample) => sample.region === region,
+        ),
+      };
     });
+    const singles = [...samples.values()].filter(
+      (sample) => !places.includes(sample.region),
+    );
+    if (singles.length)
+      regions.push({
+        region: null,
+        nearest: false,
+        ovals: [],
+        samples: singles,
+      });
+
     const points = [...samples.values()].reduce(
       (sum, sample) => sum + sample.skulls.length,
       0,
     );
-    if (!ovals.length && points < 5) return [];
+    if (!places.length && points < 5) return [];
+    const ovals = regions.flatMap((region) => region.ovals).length;
     return [
       {
-        plot: {
-          x,
-          y,
-          specimen: { x: rowX.value, y: rowY.value },
-          samples: [...samples.values()],
-          ovals,
-        },
-        score: points + ovals.length * 30,
+        plot: { x, y, specimen: { x: rowX.value, y: rowY.value }, regions },
+        score: points + ovals * 30,
       },
     ];
   });

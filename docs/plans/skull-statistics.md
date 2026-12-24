@@ -18,7 +18,7 @@
 
 ## What the panel shows
 
-A graph plots length against width when a source reports both for the same skulls. Each group is an oval that holds about 95 in 100 skulls, and each known skull is a dot. Each measurement then has a lane per sex with the typical range, the average, this skull, and the share of reference skulls that are smaller. A folded table lists every reference group with filters, and the source list explains how each table was read.
+A graph plots length against width when a source reports both for the same skulls. Every region with data is drawn, the nearest highlighted, and each can be switched off. Each group is an oval that holds about 95 in 100 skulls, and each known skull is a dot. Each measurement then has a lane per sex with the typical range, the average, this skull, and the share of reference skulls that are smaller. A folded table lists every reference group with filters, and the source list explains how each table was read.
 
 A typical range is the average plus or minus two standard deviations. Printed averages need four skulls and single skulls need ten. Counted percentages need twenty individual values. Others are estimated from the average and marked ≈.
 
@@ -77,7 +77,11 @@ The owner corrected `SPEC-0008` on 2026-12-23. Its photographs agree with the ne
 
 ## Regions
 
-Every region found is kept, and each specimen is compared with the nearest one. Combining regions into one average is not recommended, because [ADR 0022](../decisions/0022-published-skull-references.md) shows that places can differ more than the sexes. The proposed next step is to draw every region faintly in the graph and highlight the nearest, so that all specimens of a species share one picture. The owner accepted on 2026-12-24 that regions stay separate, and is deciding on the shared graph.
+Every region found is kept, and each specimen is compared with the nearest one. Combining regions into one average is not recommended, because [ADR 0022](../decisions/0022-published-skull-references.md) shows that places can differ more than the sexes. The owner agreed on 2026-12-24.
+
+The graph draws every region with data and highlights the nearest, so a Danish and a Japanese raccoon dog share one picture. The owner approved this on 2026-12-24 on the condition that it stays uncluttered, and asked for regions to be switched off from the legend or by clicking an oval. The measurement lanes keep using only the nearest region.
+
+The fox, beech marten and least weasel have the most, with three regions and six ovals each. For a young specimen, distant regions show only its own age.
 
 ## Later
 

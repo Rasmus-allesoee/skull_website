@@ -376,10 +376,9 @@ describe("specimen comparison", () => {
           specimen(100, { width: 50 }),
           compile(...samples),
         ),
-      ).scatter!.ovals.map(({ tilt, correlation }) => [
-        tilt,
-        Number(correlation.toFixed(2)),
-      ]);
+      )
+        .scatter!.regions.flatMap((region) => region.ovals)
+        .map(({ tilt, correlation }) => [tilt, Number(correlation.toFixed(2))]);
 
     it("prefers a printed correlation over the general estimate", () => {
       expect(
@@ -413,6 +412,74 @@ describe("specimen comparison", () => {
       ).toEqual([["measured", 1]]);
     });
 
+    it("draws every region and marks the nearest one", () => {
+      const references = compile(
+        sample("poland", "male", { measurements: averages }),
+        sample("japan", "mixed", {
+          measurements: averages,
+          region: "Japan",
+          area: "east_asia",
+        }),
+        sample("few", "male", {
+          region: "Bremen",
+          skull_columns: ["condylobasalLength", "skullWidth"],
+          fit: { condylobasalLength: "same", skullWidth: "same" },
+          skulls: [[101, 51]],
+        }),
+      );
+      const places = (country: string) =>
+        ready(
+          compareSpecimen(
+            taxon,
+            specimen(100, { width: 50, country }),
+            references,
+          ),
+        ).scatter!.regions.map(({ region, nearest, ovals, samples }) => [
+          region,
+          nearest,
+          ovals.length,
+          samples.length,
+        ]);
+      expect(places("DK")).toEqual([
+        ["Poland", true, 1, 0],
+        ["Japan", false, 1, 0],
+        [null, false, 0, 1],
+      ]);
+      // Both sexes are always compared, so Polish males stay in the lanes.
+      expect(places("JP").map(([region]) => region)).toContain("Poland");
+    });
+
+    it("shows a young skull only its own age in distant regions", () => {
+      const young = { age_group: "juvenile", age_label: "Under 1 year" };
+      const pair = (id: string, place: Partial<Sample>) => [
+        sample(id, "male", { measurements: averages, ...place }),
+        sample(`${id}-young`, "male", {
+          measurements: averages,
+          ...place,
+          ...(young as Partial<Sample>),
+        }),
+      ];
+      const { scatter } = ready(
+        compareSpecimen(
+          taxon,
+          specimen(100, { width: 50, ageClass: "juvenile" }),
+          compile(
+            ...pair("near", {}),
+            ...pair("far", { region: "Greece", area: "southern_europe" }),
+          ),
+        ),
+      );
+      expect(
+        scatter!.regions.map(({ region, ovals }) => [
+          region,
+          ovals.map(({ group }) => group.ageGroup),
+        ]),
+      ).toEqual([
+        ["Poland", ["juvenile", "adult"]],
+        ["Greece", ["juvenile"]],
+      ]);
+    });
+
     it("takes both measurements of an oval from the same skulls", () => {
       const { scatter } = ready(
         compareSpecimen(
@@ -425,7 +492,7 @@ describe("specimen comparison", () => {
           ),
         ),
       );
-      expect(scatter!.ovals.map((oval) => oval.group.region)).toEqual(["B"]);
+      expect(scatter!.regions.map(({ region }) => region)).toEqual(["B"]);
     });
   });
 

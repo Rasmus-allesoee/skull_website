@@ -368,6 +368,8 @@ Blue with ♂ is male, pink with ♀ is female, grey is both or unknown, and gol
 
 In the graph, every reference skull is a small half-transparent dot and an oval holds about 95 in 100 skulls of each group. The oval tilts with the correlation between length and width. Say so in the caption when that tilt is estimated. Never draw simulated skulls.
 
+The graph shows every region with data, always in the same position, so all specimens of a species share one picture. The regions used by the lanes are solid, filled and marked “nearest”. The others are thin outlines, each with its own dash pattern, and take no fill, average or sex symbol until pointed at. Dots from collections too small for an oval share one “Single skulls” entry. Each legend entry is a toggle, and pointing at one brings its region forward. Clicking an oval or dot hides its region. On touch, the first tap explains the mark and the second hides it. Hiding a region never moves the axes. Leave the legend out when it would hold a single entry.
+
 Each measurement has one lane per group: a bar for the typical range with its limits printed below, the average above its tick, and “Larger than” as a percentage on the right. Mark an estimated percentage with ≈. Say when a sample is small. Keep four measurements open and fold the rest.
 
 Tooltips open at once, follow the nearest dot, work on tap, and close on Escape, scroll or a tap elsewhere. They only repeat facts that are printed or in the table.
