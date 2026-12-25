@@ -36,6 +36,11 @@
       "asset_id": "contribute-thumbnail",
       "source_file": "home_page/home-contribute-steps.png",
       "public_file": "public/media/home/contribute-thumbnail.webp"
+    },
+    {
+      "asset_id": "skull-statistics-thumbnail",
+      "source_file": "home_page/home-skull-statistics-screenshot.png",
+      "public_file": "public/media/home/skull-statistics-thumbnail.webp"
     }
   ]
 }

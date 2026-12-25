@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { CSSProperties } from "react";
 
 import { InfoHint } from "@/components/InfoHint";
@@ -75,6 +76,12 @@ export function SkullStatistics({
           oval holds about 95 in 100 reference skulls. A percentage marked ≈ is
           estimated from an average, not counted skull by skull.
         </InfoHint>
+        <Link
+          className="statistics-collection-link"
+          href={`/statistics?skull=${specimen.specimenId}`}
+        >
+          Compare with the collection <span aria-hidden="true">→</span>
+        </Link>
       </h2>
       {result.status === "ready" ? (
         <StatisticsBody

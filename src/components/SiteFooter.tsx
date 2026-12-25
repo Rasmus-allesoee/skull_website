@@ -22,6 +22,7 @@ export function SiteFooter({
       <nav aria-label="Footer navigation">
         <FooterLink href="/species">Browse species</FooterLink>
         <FooterLink href="/compare">Compare skulls</FooterLink>
+        <FooterLink href="/statistics">Skull statistics</FooterLink>
         <FooterLink href="/methodology">Measurements</FooterLink>
         <FooterLink href="/guides/skull-preparation">
           Preparation guide

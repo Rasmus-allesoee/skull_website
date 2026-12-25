@@ -1,8 +1,8 @@
 # Project status
 
-**Snapshot date:** 2026-12-24
+**Snapshot date:** 2026-12-25
 
-**Next action:** Owner reviews the regions in the graph on `agent/skull-statistics`, and checks the flagged SPEC-0005 and SPEC-0019 records in [the plan](plans/skull-statistics.md).
+**Next action:** Owner reviews the new `/statistics` page on `agent/skull-statistics`, and checks the flagged records and the mandible height end points in [the plan](plans/skull-statistics.md).
 
 **Current phase:** [v1.3.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.3.0) is live with public sending. The owner approved Gate 9 integration and production publisher sync.
 
@@ -13,6 +13,14 @@
 - Load a fixed gallery variant until zoom to address mobile LCP above 5 s. Triage 32 dependency alerts separately (section 0.63 originally recorded 20). Public input reaches Zod 4.6.7 and decoded images, with fixed model sources on Linux. Windows shell and untrusted model-loading advisories are outside this upload path.
 - Measure the photo checker on a real phone (15 s per photo) and collect real-phone GPU evidence for the 3D viewer (3D plan section 17.13).
 - Keep the documentation restructure queued until all submission gates are complete.
+
+## 0.101 Collection statistics page (2026-12-25, committed)
+
+`/statistics` is in the main navigation, the footer, Home and the sitemap. One picture shows every skull and answers four questions: how unusual it is for its species, its true size, its weight for its length, and its shape. The same photographs move between the questions. A table lists all seven measurements at once. Search, class and the shared skull filters apply to both. Visitors can add their own measurements, which stay in the page. [ADR 0023](decisions/0023-collection-statistics-page.md) records the decisions.
+
+The beech marten `SPEC-0008` is now compared with mainland Greek skulls for cranium width, because island samples come after the mainland. The size graph on specimen pages stays beside the bars down to 768 px.
+
+Formatting, lint, types, content and media validation, the invalid fixtures and all 671 unit tests passed. The reference build passed, followed by the full Chromium suite: 151 passed and one was skipped. One 3D viewer journey timed out while three groups ran at once and passed alone. The first photographs weigh 256 KiB, and pointing at a skull redraws the page in about 16 ms on the owner's Mac. Reviewed at 1440, 1024, 965, 820 and an emulated 375 px. Firefox, WebKit and a physical phone were not run.
 
 ## 0.100 Every region in the size graph (2026-12-24, committed)
 

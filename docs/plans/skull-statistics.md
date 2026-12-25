@@ -24,6 +24,18 @@ A typical range is the average plus or minus two standard deviations. Printed av
 
 Only the least weasel has many dots because it is the only species with a published dataset of single skulls that gives both length and width. Other papers print averages, so their ovals are drawn from those.
 
+## Collection page
+
+The owner asked on 2026-12-25 for a standalone page in the main navigation with every common measurement, filters and sorting, and gave a free hand for further ideas. [ADR 0023](../decisions/0023-collection-statistics-page.md) records the decisions. The page has:
+
+- one picture with four questions: for its species, true size, weight, and shape;
+- seven measurements and a choice between the skull's own sex, males and females;
+- a table with all measurements at once, or with recorded size and weight;
+- the search, class and skull filters of the other catalogs;
+- a row for the visitor's own skull.
+
+Further statistics can become a fifth question. Add an arrangement to `stageLayout.ts` and a sort to `collectionState.ts`.
+
 ## Coverage on 2026-12-24
 
 | Species | Sources | Gap |
@@ -72,6 +84,8 @@ The comparison also tests our own records. These values fall far outside the ref
 - `SPEC-0020` raccoon dog: skull width 59 mm against an average of 67 mm in females (smallest 57 mm). This may simply reflect its age.
 
 - `SPEC-0005` oystercatcher: interorbital width 6 mm against 9.4–12.1 mm in ten skulls. The grooves for the salt glands may have been left out of the measurement.
+
+- Mandible height: four of the five adults with references stand at or above 95% of their species, against four different sources. The end points used here may lie slightly outside those in the papers. Measure one skull again from the top of the coronoid process to the lowest point of the angle.
 
 The owner corrected `SPEC-0008` on 2026-12-23. Its photographs agree with the new skull width: at 81 mm long, the dorsal and ventral outlines are 47–48 mm wide.
 

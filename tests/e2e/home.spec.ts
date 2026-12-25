@@ -47,6 +47,10 @@ test("home and catalog expose published records with metadata and no detectable 
     "src",
     /preparation-guide-thumbnail/,
   );
+  await expect(page.locator(".home-hub-card-statistics img")).toHaveAttribute(
+    "src",
+    /skull-statistics-thumbnail/,
+  );
   await expect(page.locator(".home-hub-card-comparison img")).toHaveAttribute(
     "src",
     /skull-comparison-thumbnail/,
@@ -492,6 +496,7 @@ test("sitemap, robots, and unknown taxonomy routes reflect the static public sur
   const sitemapBody = await sitemap.text();
   expect(sitemapBody).toContain("/methodology");
   expect(sitemapBody).toContain("/compare");
+  expect(sitemapBody).toContain("/statistics");
   expect(sitemapBody).toContain("/privacy");
   expect(sitemapBody).toContain("/taxonomy/class/mammals");
   expect(sitemapBody).toContain("/species/raccoon-dog/specimens/SPEC-0001");

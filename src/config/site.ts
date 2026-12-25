@@ -29,6 +29,7 @@ export const siteConfig = {
     { label: "3D models", href: "/3d" },
     { label: "Map", href: "/map" },
     { label: "Compare", href: "/compare" },
+    { label: "Statistics", href: "/statistics" },
     { label: "Measurements", href: "/methodology" },
     { label: "Preparation guide", href: "/guides/skull-preparation" },
     { label: "Contribute", href: "/contribute" },

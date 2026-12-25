@@ -248,7 +248,7 @@ export function typicalRange(group: ReferenceGroup): TypicalRange | null {
 }
 
 /** Share of a normal distribution below a number of deviations. */
-function normalShare(deviations: number): number {
+export function normalShare(deviations: number): number {
   // Abramowitz and Stegun 26.2.17, accurate to 1e-7.
   const t = 1 / (1 + 0.2316419 * Math.abs(deviations));
   const tail =
@@ -259,6 +259,18 @@ function normalShare(deviations: number): number {
         (-0.356563782 +
           t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
   return deviations > 0 ? 1 - tail : tail;
+}
+
+/** The number of deviations with a given share below it, at most six. */
+export function deviationsAt(share: number): number {
+  let low = -6;
+  let high = 6;
+  for (let step = 0; step < 40; step++) {
+    const middle = (low + high) / 2;
+    if (normalShare(middle) < share) low = middle;
+    else high = middle;
+  }
+  return (low + high) / 2;
 }
 
 export function sizeRank(value: number, group: ReferenceGroup): SizeRank {
@@ -284,7 +296,11 @@ export function sizeRank(value: number, group: ReferenceGroup): SizeRank {
   };
 }
 
-const youngClasses: readonly AgeClass[] = ["neonate", "juvenile", "subadult"];
+export const youngClasses: readonly AgeClass[] = [
+  "neonate",
+  "juvenile",
+  "subadult",
+];
 const adultClasses: readonly AgeClass[] = ["young_adult", "adult", "old_adult"];
 
 /** Groups that one source reports for one place and age. */
@@ -325,7 +341,7 @@ function chooseGroups(
   );
 }
 
-function lanesFor(
+export function lanesFor(
   value: number,
   candidates: readonly ReferenceGroup[],
   specimenArea: ReferenceArea,
@@ -391,6 +407,21 @@ function selectLanes(
     : lanesFor(value, [...ofAge("adult"), ...ofAge("unspecified")], area);
   const others = !adults.length || separatesSexes(all) ? all : adults;
   return { lanes: [...youngest, ...others], hasYoung: youngest.length > 0 };
+}
+
+/** Every measurement of an adult skull of one species found in one area. */
+export function adultGroups(
+  taxonId: string,
+  key: MeasurementKey,
+  references: Pick<SkullReferences, "groups">,
+  area: ReferenceArea,
+): ReferenceGroup[] {
+  const groups = references.groups.filter(
+    (group) => group.taxonId === taxonId && group.key === key,
+  );
+  return selectLanes(0, groups, { area, young: false }).lanes.map(
+    ({ group }) => group,
+  );
 }
 
 export function compareSpecimen(

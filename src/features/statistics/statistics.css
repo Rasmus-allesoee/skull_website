@@ -1,19 +1,22 @@
-.skull-statistics {
+.skull-statistics,
+.statistics-page {
   --stat-male: #4f8fd9;
   --stat-female: #d9668a;
   --stat-mixed: #8f948d;
   --stat-specimen: #c08a2e;
+}
+.skull-statistics {
   margin-top: var(--panel-gap, 1rem);
   font-family: var(--font-sans);
   scroll-margin-top: 6rem;
 }
-.skull-statistics .is-male {
+:is(.skull-statistics, .statistics-page) .is-male {
   --stat: var(--stat-male);
 }
-.skull-statistics .is-female {
+:is(.skull-statistics, .statistics-page) .is-female {
   --stat: var(--stat-female);
 }
-.skull-statistics .is-mixed {
+:is(.skull-statistics, .statistics-page) .is-mixed {
   --stat: var(--stat-mixed);
 }
 .statistics-body,
@@ -23,6 +26,14 @@
 .statistics-empty {
   margin: 0;
   color: var(--color-text-muted);
+}
+.statistics-collection-link {
+  margin-left: auto;
+  color: var(--color-accent);
+  font-family: var(--font-sans);
+  font-size: 0.86rem;
+  font-weight: 400;
+  letter-spacing: normal;
 }
 .statistics-note {
   margin: 0.55rem 0 0;
