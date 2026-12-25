@@ -11,6 +11,7 @@ export type ReferenceArea =
   | "british_isles"
   | "eastern_europe"
   | "southern_europe"
+  | "mediterranean_islands"
   | "north_atlantic"
   | "east_asia"
   | "unspecified";

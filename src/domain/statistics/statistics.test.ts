@@ -496,6 +496,26 @@ describe("specimen comparison", () => {
     });
   });
 
+  it("prefers the mainland to a larger island sample next to it", () => {
+    const greece = { region: "Greece", area: "southern_europe" } as const;
+    const islands = {
+      region: "Aegean Islands",
+      area: "mediterranean_islands",
+      n: 300,
+    } as const;
+    const { rows } = ready(
+      compareSpecimen(
+        taxon,
+        specimen(100),
+        compile(
+          sample("islands", "male", islands),
+          sample("mainland", "male", greece),
+        ),
+      ),
+    );
+    expect(rows[0]!.lanes.map(({ group }) => group.region)).toEqual(["Greece"]);
+  });
+
   it("does not compare skulls identified above species", () => {
     expect(
       compareSpecimen({ ...taxon, rank: "genus" }, specimen(100), references),

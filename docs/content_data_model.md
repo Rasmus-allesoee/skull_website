@@ -753,7 +753,7 @@ A source states its authors, year, title, container, URL, optional DOI, licence,
 
 A sample is one group of skulls: taxon, sex (`male`, `female` or `mixed`), `age_group` with the source's own `age_label`, region, `area` and optional period. `mixed` also covers skulls of unknown sex. Use `unspecified` when the source gives no age.
 
-`area` groups regions for choosing the nearest population. `south_scandinavia` holds Denmark and southern Sweden, `nordic` the rest of Scandinavia and Finland, and `east_asia` the native range of the raccoon dog.
+`area` groups regions for choosing the nearest population. `south_scandinavia` holds Denmark and southern Sweden, `nordic` the rest of Scandinavia and Finland, and `east_asia` the native range of the raccoon dog. `mediterranean_islands` keeps island samples behind the mainland next to them, because island animals often differ in size.
 
 State values as printed, in one of four forms:
 

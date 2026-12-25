@@ -47,7 +47,8 @@ const measurementOrder: readonly MeasurementKey[] = [
 /**
  * Populations differ in size, so the nearest one is the fairest comparison.
  * Denmark and southern Sweden form one area. Central Europe follows, because
- * Danish land mammals share the mainland population.
+ * Danish land mammals share the mainland population. Island animals often
+ * differ in size, so they come after the mainland next to them.
  */
 const areaOrder: Record<ReferenceArea, readonly ReferenceArea[]> = {
   south_scandinavia: [
@@ -57,6 +58,7 @@ const areaOrder: Record<ReferenceArea, readonly ReferenceArea[]> = {
     "eastern_europe",
     "british_isles",
     "southern_europe",
+    "mediterranean_islands",
     "north_atlantic",
   ],
   central_europe: [
@@ -66,6 +68,7 @@ const areaOrder: Record<ReferenceArea, readonly ReferenceArea[]> = {
     "eastern_europe",
     "british_isles",
     "southern_europe",
+    "mediterranean_islands",
     "north_atlantic",
   ],
   nordic: [
@@ -76,6 +79,7 @@ const areaOrder: Record<ReferenceArea, readonly ReferenceArea[]> = {
     "british_isles",
     "north_atlantic",
     "southern_europe",
+    "mediterranean_islands",
   ],
   british_isles: [
     "british_isles",
@@ -84,6 +88,7 @@ const areaOrder: Record<ReferenceArea, readonly ReferenceArea[]> = {
     "nordic",
     "north_atlantic",
     "southern_europe",
+    "mediterranean_islands",
     "eastern_europe",
   ],
   eastern_europe: [
@@ -92,11 +97,13 @@ const areaOrder: Record<ReferenceArea, readonly ReferenceArea[]> = {
     "south_scandinavia",
     "nordic",
     "southern_europe",
+    "mediterranean_islands",
     "british_isles",
     "north_atlantic",
   ],
   southern_europe: [
     "southern_europe",
+    "mediterranean_islands",
     "central_europe",
     "eastern_europe",
     "british_isles",
@@ -112,7 +119,9 @@ const areaOrder: Record<ReferenceArea, readonly ReferenceArea[]> = {
     "central_europe",
     "eastern_europe",
     "southern_europe",
+    "mediterranean_islands",
   ],
+  mediterranean_islands: ["mediterranean_islands", "southern_europe"],
   // European raccoon dogs descend from animals released from the Far East.
   east_asia: ["east_asia", "eastern_europe", "nordic", "central_europe"],
   unspecified: [],

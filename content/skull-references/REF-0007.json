@@ -139,7 +139,7 @@
       "age_group": "adult",
       "age_label": "Adult",
       "region": "Aegean Islands, Greece",
-      "area": "southern_europe",
+      "area": "mediterranean_islands",
       "measurements": {
         "skullLength": {
           "fit": "same",
@@ -199,7 +199,7 @@
       "age_group": "adult",
       "age_label": "Adult",
       "region": "Aegean Islands, Greece",
-      "area": "southern_europe",
+      "area": "mediterranean_islands",
       "measurements": {
         "skullLength": {
           "fit": "same",

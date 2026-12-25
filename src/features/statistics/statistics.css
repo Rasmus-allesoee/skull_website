@@ -69,7 +69,7 @@
 
 .statistics-charts {
   display: grid;
-  grid-template-columns: minmax(18rem, 27rem) minmax(0, 1fr);
+  grid-template-columns: minmax(16rem, min(27rem, 36%)) minmax(0, 1fr);
   gap: 1.2rem clamp(1.2rem, 3vw, 2.6rem);
   align-items: start;
   margin-top: 1rem;
@@ -595,18 +595,20 @@
   font-size: 0.8rem;
 }
 
-@media (min-width: 64.01rem) {
+@media (min-width: 48.01rem) {
   .statistics-scatter {
     position: sticky;
     top: 6rem;
   }
 }
-@media (max-width: 64rem) {
+@media (max-width: 48rem) {
   .statistics-charts {
     grid-template-columns: minmax(0, 1fr);
   }
   .statistics-scatter {
+    width: 100%;
     max-width: 30rem;
+    margin-inline: auto;
   }
 }
 @media (max-width: 38rem) {
