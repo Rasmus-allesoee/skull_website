@@ -215,6 +215,45 @@ describe("collection statistics page", () => {
     expect(window.location.search).toBe("?measure=width");
   });
 
+  it("draws both sexes for every skull whose source separates them", async () => {
+    const { container, press } = await open();
+    const cell = (id: string) =>
+      container.querySelector<HTMLElement>(
+        `tr[data-skull="${id}"] [data-column="length"]`,
+      )!;
+    const bars = (id: string) =>
+      [...cell(id).querySelectorAll(".cell-range")].map((bar) =>
+        bar.className.replace("cell-range is-", ""),
+      );
+    expect(bars("SPEC-0018")).toEqual(["male", "female"]);
+    expect(bars("SPEC-0012")).toEqual(["male", "female"]);
+    expect(bars("SPEC-0003")).toEqual(["mixed"]);
+    // Age steps of a young skull do not multiply the bars.
+    expect(bars("SPEC-0013")).toEqual(["male", "female", "mixed"]);
+    expect(cell("SPEC-0018")).toHaveTextContent("compared with males");
+    expect(cell("SPEC-0012")).toHaveTextContent("compared with both sexes");
+    press("Compare with females");
+    expect(bars("SPEC-0018")).toEqual(["male", "female"]);
+    expect(cell("SPEC-0018")).toHaveTextContent("compared with females");
+  });
+
+  it("names both axes and compares weight within a class", async () => {
+    const { container } = await open("?show=weight");
+    const axes = [...container.querySelectorAll(".stage-axis")].map(
+      ({ textContent }) => textContent,
+    );
+    expect(axes).toEqual(["Skull length (mm)", "Skull weight (g)"]);
+    const razorbill = container.querySelector(
+      'tr[data-skull="SPEC-0002"] [data-column="trend"]',
+    );
+    expect(razorbill).toHaveTextContent(
+      /% (heavier|lighter)birds usually [\d.]+ g/,
+    );
+    expect(
+      screen.getByRole("button", { name: "About weight for its length" }),
+    ).toBeInTheDocument();
+  });
+
   it("compares a visitor's own skull without storing it", async () => {
     const { container, onStage, press } = await open();
     press("Add your own skull");

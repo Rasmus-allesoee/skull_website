@@ -23,16 +23,46 @@ export const standingMeasures = {
   length: {
     label: "Skull length",
     keys: ["condylobasalLength", "skullLength"],
+    span: "From the tip of the upper jaw or bill to the back of the skull",
   },
-  width: { label: "Skull width", keys: ["skullWidth"] },
-  cranium: { label: "Cranium width", keys: ["craniumWidth"] },
-  interorbital: { label: "Interorbital width", keys: ["interorbitalWidth"] },
-  postorbital: { label: "Postorbital width", keys: ["postorbitalWidth"] },
-  mandible: { label: "Mandible length", keys: ["mandibleLength"] },
-  ramus: { label: "Mandible height", keys: ["mandibleRamusHeight"] },
+  width: {
+    label: "Skull width",
+    keys: ["skullWidth"],
+    span: "Widest point across the cheekbones",
+  },
+  cranium: {
+    label: "Cranium width",
+    keys: ["craniumWidth"],
+    span: "Widest point of the braincase",
+  },
+  interorbital: {
+    label: "Interorbital width",
+    keys: ["interorbitalWidth"],
+    span: "Narrowest point between the eye sockets",
+  },
+  postorbital: {
+    label: "Postorbital width",
+    keys: ["postorbitalWidth"],
+    span: "Narrowest point just behind the eye sockets",
+  },
+  mandible: {
+    label: "Mandible length",
+    keys: ["mandibleLength"],
+    span: "From the front of the lower jaw to its rearmost point",
+  },
+  ramus: {
+    label: "Mandible height",
+    keys: ["mandibleRamusHeight"],
+    span: "Height of the upright rear part of the lower jaw",
+  },
 } as const satisfies Record<
   string,
-  { label: string; keys: readonly MeasurementKey[] }
+  {
+    label: string;
+    keys: readonly MeasurementKey[];
+    /** The definitions on the Measurements pages in a few plain words. */
+    span: string;
+  }
 >;
 export type MeasureId = keyof typeof standingMeasures;
 export const measureIds = Object.keys(standingMeasures) as MeasureId[];
@@ -82,7 +112,9 @@ const mean = (values: readonly number[]) =>
 /**
  * One position for one skull. A known sex uses that sex. An unknown sex counts
  * both sexes equally, and an unknown young age counts every printed age step
- * equally, so no skull is given a sex or an age because of its size.
+ * equally, so no skull is given a sex or an age because of its size. A skull
+ * that is typical for one of the counted groups is typical, so it never leaves
+ * the typical range because another group is smaller or larger.
  */
 function positionAgainst(
   lanes: readonly ComparisonLane[],
@@ -117,8 +149,14 @@ function positionAgainst(
   }
   const share = (of: (lane: ComparisonLane) => number) =>
     mean(chosen.map((step) => mean(step.map(of))));
+  const place = deviationsAt(share((lane) => normalShare(deviations(lane))));
+  const typical =
+    value >= Math.min(...used.map(({ range }) => range.low)) &&
+    value <= Math.max(...used.map(({ range }) => range.high));
   return {
-    deviations: deviationsAt(share((lane) => normalShare(deviations(lane)))),
+    deviations: typical
+      ? Math.min(Math.max(place, -typicalDeviations), typicalDeviations)
+      : place,
     rank: rankLabel(
       { kind: "estimated", share: share((lane) => lane.rank.share) },
       null,
@@ -181,6 +219,36 @@ export const isOutstanding = (
   against: Against,
 ) =>
   !againstAdults && Math.abs(positions[against].deviations) > typicalDeviations;
+
+export interface TypicalBar {
+  sex: ReferenceSex;
+  low: number;
+  high: number;
+}
+
+/**
+ * One typical range for each printed sex, males first. The age steps of a young
+ * skull share the bar of their sex, from the lowest limit to the highest.
+ */
+export const typicalBars = ({ marks }: Standing): TypicalBar[] =>
+  (["male", "female", "mixed"] as const).flatMap((sex) => {
+    const own = marks.filter((mark) => mark.sex === sex);
+    return own.length
+      ? {
+          sex,
+          low: Math.min(...own.map(({ low }) => low)),
+          high: Math.max(...own.map(({ high }) => high)),
+        }
+      : [];
+  });
+
+/** The sex behind a position, or “mixed” where both sexes count. */
+export function countedSex(standing: Standing, against: Against): ReferenceSex {
+  const counted = new Set(
+    standing.positions[against].marks.map((mark) => standing.marks[mark]!.sex),
+  );
+  return counted.size === 1 ? [...counted][0]! : "mixed";
+}
 
 /** Width that is comparable within a class: birds have no zygomatic width. */
 export function broadestWidth(

@@ -258,7 +258,7 @@ function StageAxes({
   size: StageSize;
   state: StatisticsState;
 }) {
-  const { floor, xTicks, yTicks, shelves, lines } = arrangement;
+  const { floor, left, xTicks, yTicks, shelves, lines } = arrangement;
   const narrow = width < 640;
   const ruler = arrangement.pixelsPerMillimetre;
   const unit = narrow ? 50 : 100;
@@ -293,8 +293,8 @@ function StageAxes({
       )}
       {yTicks.map(({ at, label }) => (
         <g key={label}>
-          <line className="stage-grid" x1={36} x2={width} y1={at} y2={at} />
-          <text x={narrow ? 28 : 36} y={at + 4} textAnchor="end">
+          <line className="stage-grid" x1={left} x2={width} y1={at} y2={at} />
+          <text x={left - 6} y={at + 4} textAnchor="end">
             {label}
           </text>
         </g>
@@ -328,7 +328,7 @@ function StageAxes({
         <>
           <line
             className="stage-floor"
-            x1={yTicks.length ? 36 : 0}
+            x1={left}
             x2={width}
             y1={floor}
             y2={floor}
@@ -338,9 +338,19 @@ function StageAxes({
               {label}
             </text>
           ))}
-          <text className="stage-axis" x={width / 2} y={floor + 38}>
-            {axisTitle(view, against, standingMeasures[measure].label, narrow)}
+          <text className="stage-axis" x={(left + width) / 2} y={floor + 38}>
+            {view === "weight"
+              ? "Skull length (mm)"
+              : `${standingMeasures[measure].label}: larger than this share of ${againstWords[against]}`}
           </text>
+          {view === "weight" && (
+            <text
+              className="stage-axis"
+              transform={`translate(12 ${floor / 2}) rotate(-90)`}
+            >
+              Skull weight (g)
+            </text>
+          )}
           {view === "species" && !narrow && (
             <>
               <text className="stage-end" x={4} y={floor + 38}>
@@ -410,21 +420,11 @@ function StagePoints({
   );
 }
 
-function axisTitle(
-  view: StatisticsState["view"],
-  against: StatisticsState["against"],
-  measure: string,
-  narrow: boolean,
-) {
-  if (view === "weight")
-    return narrow
-      ? "Length (mm) and weight (g)"
-      : "Skull length (mm) against skull weight (g)";
-  const whom = { own: "its species", male: "males", female: "females" }[
-    against
-  ];
-  return `${measure}: larger than this share of ${whom}`;
-}
+const againstWords = {
+  own: "its species",
+  male: "males",
+  female: "females",
+} as const;
 
 function BellCurve({
   centre,

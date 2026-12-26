@@ -1,8 +1,8 @@
 # Project status
 
-**Snapshot date:** 2026-12-25
+**Snapshot date:** 2026-12-26
 
-**Next action:** Owner reviews the new `/statistics` page on `agent/skull-statistics`, and checks the flagged records and the mandible height end points in [the plan](plans/skull-statistics.md).
+**Next action:** Owner reviews the revised `/statistics` table on `agent/skull-statistics`, and checks the flagged records and the mandible height end points in [the plan](plans/skull-statistics.md).
 
 **Current phase:** [v1.3.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.3.0) is live with public sending. The owner approved Gate 9 integration and production publisher sync.
 
@@ -13,6 +13,14 @@
 - Load a fixed gallery variant until zoom to address mobile LCP above 5 s. Triage 32 dependency alerts separately (section 0.63 originally recorded 20). Public input reaches Zod 4.6.7 and decoded images, with fixed model sources on Linux. Windows shell and untrusted model-loading advisories are outside this upload path.
 - Measure the photo checker on a real phone (15 s per photo) and collect real-phone GPU evidence for the 3D viewer (3D plan section 17.13).
 - Keep the documentation restructure queued until all submission gates are complete.
+
+## 0.102 Clearer statistics table and graph (2026-12-26, committed)
+
+The owner found the table's blue and pink dots hard to read, because a skull's own sex always hid behind its diamond. Each cell now draws the specimen page's bars in small: typical males, typical females, or one grey bar where a source does not separate them, with the skull across. A symbol beside the percentage says which skulls it counts. The weight graph has a title on each axis. “Weight for its length” names the class and the usual weight, and ⓘ notes explain the calculated columns. Pointing at a measurement name shows what it spans.
+
+A skull inside the typical range of one possible sex is no longer called unusual. This changes one published value, the postorbital width of `SPEC-0008`.
+
+Formatting, lint, types, content and media validation, the invalid fixtures and all 675 unit tests passed. The reference build passed, followed by six statistics journeys and 16 Home and release journeys in Chromium. Reviewed at 1440, 1100, 1030, 820 and an emulated 375 px. The other browser suites, Firefox, WebKit and a physical phone were not run.
 
 ## 0.101 Collection statistics page (2026-12-25, committed)
 

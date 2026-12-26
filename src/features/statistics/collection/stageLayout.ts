@@ -40,6 +40,8 @@ export interface StageArrangement {
   /** Exact positions of the skulls, where the picture has an axis. */
   points: Record<string, { x: number; y: number }>;
   floor: number;
+  /** Where the drawing starts beside a vertical axis. */
+  left: number;
   xTicks: Tick[];
   yTicks: Tick[];
   shelves: number[];
@@ -109,6 +111,7 @@ export function arrange(
     named: true,
     points: {},
     floor: height - 46,
+    left: 0,
     xTicks: [],
     yTicks: [],
     shelves: [],
@@ -199,7 +202,8 @@ export function arrange(
   const weighed = all.flatMap(({ length, mass }) =>
     length && mass ? [{ length, mass }] : [],
   );
-  const left = narrow ? 34 : 48;
+  /** Room for the numbers and the title of the vertical axis. */
+  const left = narrow ? 44 : 60;
   const right = narrow ? 8 : 20;
   const extent = (values: number[], margin: number) => ({
     low: Math.min(...values) / margin,
@@ -243,6 +247,7 @@ export function arrange(
     ),
     named,
     points,
+    left,
     xTicks: logTicks(lengths.low, lengths.high).map((tick) => ({
       at: x(tick),
       label: `${tick}`,

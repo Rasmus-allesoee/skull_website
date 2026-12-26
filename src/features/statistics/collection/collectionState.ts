@@ -156,12 +156,16 @@ export type Trends = Readonly<Record<string, WeightTrend | null>>;
 export const ratioOf = ({ width, length }: StatisticsSkull) =>
   width && length ? width / length : null;
 
-/** Weight relative to the class trend at this length: 1.4 is 40% heavier. */
-export function relativeMass(skull: StatisticsSkull, trends: Trends) {
+/** What a skull of this length usually weighs within its own class. */
+export function usualMass(skull: StatisticsSkull, trends: Trends) {
   const trend = trends[skull.classSlug];
-  return trend && skull.mass && skull.length
-    ? skull.mass / expectedMass(trend, skull.length)
-    : null;
+  return trend && skull.length ? expectedMass(trend, skull.length) : null;
+}
+
+/** Weight relative to the usual one: 1.4 is 40% heavier. */
+export function relativeMass(skull: StatisticsSkull, trends: Trends) {
+  const usual = usualMass(skull, trends);
+  return usual && skull.mass ? skull.mass / usual : null;
 }
 
 /** Whether a view can place the skull on the stage. */

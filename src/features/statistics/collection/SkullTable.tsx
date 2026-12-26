@@ -2,16 +2,18 @@
 
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 
+import { InfoHint } from "@/components/InfoHint";
 import { SubjectImage } from "@/components/SubjectImage";
 import type {
   StatisticsSkull,
   VisitorSpecies,
 } from "@/data/collectionStatistics";
 import {
+  countedSex,
   isOutstanding,
   measureIds,
   standingMeasures,
-  typicalDeviations,
+  typicalBars,
   type Against,
   type MeasureId,
   type Standing,
@@ -27,13 +29,17 @@ import {
   type StatisticsSort,
   type StatisticsState,
   type Trends,
+  usualMass,
 } from "./collectionState";
-import { describeAge, formatRelative, standingFacts } from "./describeSkull";
+import {
+  describeAge,
+  formatRelative,
+  formatUsualMass,
+  standingFacts,
+  weightFacts,
+} from "./describeSkull";
 import { MeasureIcon } from "./MeasureIcon";
-import { stageDeviations } from "./stageLayout";
 import type { VisitorSkull } from "./visitorSkull";
-
-const domain = { low: -stageDeviations, high: stageDeviations };
 
 const reducedMotion = () =>
   window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? true;
@@ -110,6 +116,9 @@ export function StandingTable({
               <button
                 type="button"
                 aria-pressed={id === measure}
+                data-tip={tip(
+                  `${standingMeasures[id].label}\n${standingMeasures[id].span}`,
+                )}
                 onClick={() => onMeasure(id)}
               >
                 <MeasureIcon measure={id} />
@@ -310,10 +319,13 @@ function Missing({ reason }: { reason: string }) {
   );
 }
 
-/**
- * The typical range as a band, this skull as a diamond, and where it would
- * stand against males and females alone as two dots.
- */
+const countedWords = {
+  male: "males",
+  female: "females",
+  mixed: "both sexes",
+} as const;
+
+/** The specimen page's bars in small: one per sex, with this skull across. */
 function StandingCell({
   standing,
   measure,
@@ -328,8 +340,14 @@ function StandingCell({
   rankOnly?: boolean;
 }) {
   if (!standing) return rankOnly ? null : <Missing reason="Not compared" />;
-  const { deviations, rank } = standing.positions[against];
-  const places = standing.marks.map((mark) => mark.deviations);
+  const { value } = standing;
+  const bars = typicalBars(standing);
+  const sex = countedSex(standing, against);
+  const low = Math.min(value, ...bars.map((bar) => bar.low));
+  const high = Math.max(value, ...bars.map((bar) => bar.high));
+  // Room for the diamond at both ends.
+  const margin = (high - low) * 0.06;
+  const domain = { low: low - margin, high: high + margin };
   return (
     <span
       className="cell-standing"
@@ -337,47 +355,61 @@ function StandingCell({
       data-tip={tip(title, standingFacts(standing, measure))}
     >
       <span className="cell-numbers">
-        {!rankOnly && <span>{formatValue(standing.value)} mm</span>}
+        {!rankOnly && <span>{formatValue(value)} mm</span>}
         <b>
+          <span className={`cell-sex is-${sex}`}>
+            <ExhibitIcon name={sexIcons[sex]} />
+          </span>
           <span className="visually-hidden">larger than </span>
-          {rank}
+          {standing.positions[against].rank}
+          <span className="visually-hidden">
+            , compared with {countedWords[sex]}
+          </span>
         </b>
       </span>
       <span className="cell-track" aria-hidden="true">
-        <i
-          className="cell-band"
-          style={{
-            left: position(-typicalDeviations, domain),
-            right: position(-typicalDeviations, domain),
-          }}
-        />
-        {places.length > 1 && (
+        {bars.map((bar) => (
           <i
-            className="cell-link"
+            key={bar.sex}
+            className={`cell-range is-${bar.sex}`}
             style={{
-              left: position(Math.min(...places), domain),
-              right: `calc(100% - ${position(Math.max(...places), domain)})`,
+              marginLeft: position(bar.low, domain),
+              marginRight: `calc(100% - ${position(bar.high, domain)})`,
             }}
           />
-        )}
-        {places.length > 1 &&
-          standing.marks.map((mark, index) => (
-            <i
-              key={index}
-              className={`cell-dot is-${mark.sex}`}
-              style={{ left: position(mark.deviations, domain) }}
-            />
-          ))}
-        <i
-          className="cell-diamond"
-          style={{ left: position(deviations, domain) }}
-        />
+        ))}
+        <i className="cell-skull" style={{ left: position(value, domain) }} />
       </span>
     </span>
   );
 }
 
 const recordedColumns = ["length", "width", "mass", "trend", "ratio"] as const;
+
+/** Columns whose name alone does not say what they show. */
+const columnHints: Partial<Record<StatisticsSort, ReactNode>> = {
+  width: (
+    <p>
+      The widest point across the cheekbones. Birds have no wide cheekbones, so
+      theirs is the widest point of the braincase.
+    </p>
+  ),
+  trend: (
+    <>
+      <p>
+        How much heavier or lighter a skull is than usual for its length. Birds
+        are compared only with birds, and mammals only with mammals.
+      </p>
+      <p>
+        The usual weight comes from this collection’s own skulls. It is the
+        dashed line in the Weight picture.
+      </p>
+    </>
+  ),
+  ratio: (
+    <p>How broad the skull is: 50% means it is half as wide as it is long.</p>
+  ),
+};
 
 /** The collection's own records behind the other three pictures. */
 export function RecordedTable(props: TableProps) {
@@ -420,12 +452,19 @@ export function RecordedTable(props: TableProps) {
                   : undefined
               }
             >
-              <button type="button" onClick={() => onSort(id)}>
-                {sortLabels[id]}
-                <span aria-hidden="true">
-                  {state.sort === id ? (state.reversed ? "↑" : "↓") : "↕"}
-                </span>
-              </button>
+              <span className="column-head">
+                <button type="button" onClick={() => onSort(id)}>
+                  {sortLabels[id]}
+                  <span aria-hidden="true">
+                    {state.sort === id ? (state.reversed ? "↑" : "↓") : "↕"}
+                  </span>
+                </button>
+                {columnHints[id] && (
+                  <InfoHint topic={sortLabels[id].toLowerCase()}>
+                    {columnHints[id]}
+                  </InfoHint>
+                )}
+              </span>
             </th>
           ))}
         </tr>
@@ -433,17 +472,29 @@ export function RecordedTable(props: TableProps) {
       <tbody ref={body}>
         {skulls.map((skull) => {
           const relative = relativeMass(skull, trends);
+          const usual = usualMass(skull, trends);
           const ratio = ratioOf(skull);
           const cells: Record<(typeof recordedColumns)[number], ReactNode> = {
             length: bar(skull.length, longest, "mm"),
             width: bar(skull.width, longest, "mm"),
             mass: bar(skull.mass, heaviest, "g"),
             trend:
-              relative === null ? (
+              relative === null || usual === null ? (
                 <Missing reason="Not recorded" />
               ) : (
-                <span className="cell-relative">
-                  <span>{formatRelative(relative)}</span>
+                <span
+                  className="cell-relative"
+                  data-tip={tip(`${skull.name} · ${skull.id}`, {
+                    Weight: `${formatValue(skull.mass!)} g`,
+                    ...weightFacts(skull, trends),
+                  })}
+                >
+                  <span className="cell-numbers">
+                    <b>{formatRelative(relative)}</b>
+                    <span>
+                      {skull.classSlug} usually {formatUsualMass(usual)}
+                    </span>
+                  </span>
                   <span aria-hidden="true">
                     <i
                       style={

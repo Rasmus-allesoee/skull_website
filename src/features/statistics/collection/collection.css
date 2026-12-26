@@ -207,7 +207,7 @@
   scrollbar-width: none;
 }
 .measure-choices button,
-.skull-table thead button {
+.skull-table thead button:not(.info-hint-button) {
   display: inline-flex;
   gap: 0.35rem;
   align-items: center;
@@ -529,7 +529,9 @@
 }
 .list-legend {
   display: flex;
+  flex: 1 1 100%;
   flex-wrap: wrap;
+  order: 1;
   gap: 0.2rem 1rem;
   margin: 0;
   padding: 0;
@@ -542,17 +544,15 @@
   gap: 0.4rem;
   align-items: center;
 }
-.legend-band {
-  width: 1.4rem;
-  height: 0.75rem;
-  border-radius: 2px;
-  background: rgb(113 149 138 / 30%);
+.list-legend b {
+  color: var(--color-text);
+  font-weight: 500;
 }
-.legend-dot {
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 50%;
-  background: var(--stat);
+.list-legend .info-hint-button {
+  margin: -0.4rem 0 -0.4rem -0.3rem;
+}
+.legend-bar {
+  width: 1.4rem;
 }
 .list-actions {
   display: flex;
@@ -603,11 +603,28 @@
   color: var(--color-text-muted);
   font-size: 0.8rem;
 }
-.skull-table thead button {
+.skull-table thead button:not(.info-hint-button) {
   margin-left: -0.4rem;
   text-align: left;
   white-space: normal;
   line-height: 1.2;
+}
+.column-head {
+  display: flex;
+  align-items: center;
+}
+.column-head > button:not(.info-hint-button) {
+  flex: 0 1 auto;
+}
+.skull-table thead .info-hint-button {
+  margin-left: -0.35rem;
+}
+/* Room for the percentage and the usual weight on one line. */
+.is-recorded thead [data-column="trend"] {
+  width: 15rem;
+}
+.is-recorded thead [data-column="ratio"] {
+  width: 9.5rem;
 }
 .skull-table thead button:hover {
   color: var(--color-text);
@@ -693,46 +710,61 @@
   color: #f0b94f;
   font-weight: 600;
 }
+.cell-sex {
+  display: inline-flex;
+  flex: none;
+  color: var(--stat);
+}
+.cell-sex .exhibit-icon {
+  width: 0.85rem;
+  height: 0.85rem;
+  stroke-width: 2.5;
+}
+.cell-numbers b {
+  display: inline-flex;
+  gap: 0.2rem;
+  align-items: center;
+}
+/* One bar per sex on a scale in millimetres, with this skull across them. */
 .cell-track {
   position: relative;
-  display: block;
-  height: 1.15rem;
+  display: grid;
+  gap: 3px;
+  align-content: center;
+  min-height: 1.35rem;
+  padding-block: 4px;
   background: linear-gradient(#4b524d, #4b524d) center / 100% 1px no-repeat;
 }
-.cell-track > i {
-  position: absolute;
-  top: 50%;
+.cell-range,
+.legend-bar {
+  height: 5px;
+  border-radius: 2.5px;
+  background: color-mix(in srgb, var(--stat) 72%, var(--color-surface));
 }
-.cell-track > .cell-band {
-  inset-block: 3px;
-  border-radius: 2px;
-  background: rgb(113 149 138 / 30%);
-}
-.cell-link {
-  height: 1px;
-  background: var(--color-text-muted);
-}
-.cell-dot {
-  width: 0.42rem;
-  height: 0.42rem;
-  margin: -0.21rem;
-  border-radius: 50%;
+.cell-standing[data-active] .cell-range {
   background: var(--stat);
 }
-.cell-diamond {
-  width: 0.55rem;
-  height: 0.55rem;
-  margin: -0.275rem;
+.cell-skull {
+  position: absolute;
+  inset-block: 0;
+  width: 2px;
+  margin-left: -1px;
   background: var(--stat-specimen);
+}
+.cell-skull::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0.5rem;
+  height: 0.5rem;
+  background: inherit;
   box-shadow: 0 0 0 1.5px var(--color-surface);
+  translate: -50% -50%;
   rotate: 45deg;
-  transition: left 480ms cubic-bezier(0.3, 0.8, 0.25, 1);
 }
-.cell-standing[data-unusual] .cell-diamond {
+.cell-standing[data-unusual] .cell-skull {
   background: #f0b94f;
-}
-.cell-standing[data-active] .cell-band {
-  background: rgb(113 149 138 / 48%);
 }
 .cell-missing {
   color: #6b716c;
@@ -752,6 +784,14 @@
 .cell-relative {
   display: grid;
   gap: 0.25rem;
+}
+.cell-relative .cell-numbers {
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+.cell-relative b {
+  font-size: 0.82rem;
+  font-weight: 400;
 }
 .cell-relative > span:last-child {
   position: relative;
@@ -861,9 +901,14 @@
   }
 }
 /* Narrow columns keep the comparison; the note still gives the millimetres. */
-@media (min-width: 48.01rem) and (max-width: 64rem) {
+@media (min-width: 48.01rem) and (max-width: 76rem) {
   .is-standing .cell-numbers > span {
     display: none;
+  }
+}
+@media (max-width: 64rem) {
+  .is-recorded thead [data-column] {
+    width: auto;
   }
 }
 /* Phones show one measurement at a time; the picture's buttons choose it. */
@@ -936,6 +981,10 @@
   .list-actions .list-sort {
     flex: 1;
   }
+  .list-actions .add-own-skull {
+    padding-inline: 0.55rem;
+    font-size: 0.8rem;
+  }
   .list-actions select {
     width: 100%;
   }
@@ -956,8 +1005,7 @@
   .skull-stage li,
   .stage-photo,
   .stage-photo .subject-image,
-  .view-tabs button::after,
-  .cell-diamond {
+  .view-tabs button::after {
     transition: none;
   }
   .stage-axes {
@@ -965,13 +1013,12 @@
   }
 }
 @media (forced-colors: active) {
-  .cell-band,
-  .cell-dot,
-  .cell-diamond,
+  .cell-range,
+  .cell-skull,
   .cell-bar i,
   .cell-relative i,
-  .legend-band,
-  .legend-dot {
+  .legend-bar,
+  .legend-specimen {
     forced-color-adjust: none;
   }
   .view-tabs button[aria-pressed="true"],

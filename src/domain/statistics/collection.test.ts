@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  countedSex,
   expectedMass,
   fitWeightTrend,
   isOutstanding,
   standingFrom,
+  typicalBars,
 } from "./collection";
 import { deviationsAt, normalShare, type ComparisonLane } from "./compare";
 import type { ReferenceGroup } from "./types";
@@ -61,6 +63,34 @@ describe("position of a skull in its species", () => {
     expect(marks.map(({ sex }) => sex)).toEqual(["male", "female"]);
   });
 
+  it("shows both sexes and names the one that counts", () => {
+    const male = standingFrom(measurement, pair, { ...adult, sex: "male" })!;
+    expect(typicalBars(male)).toEqual([
+      { sex: "male", low: 95, high: 115 },
+      { sex: "female", low: 80, high: 100 },
+    ]);
+    expect(countedSex(male, "own")).toBe("male");
+    expect(countedSex(male, "female")).toBe("female");
+    expect(countedSex(standingFrom(measurement, pair, adult)!, "own")).toBe(
+      "mixed",
+    );
+  });
+
+  it("calls no skull unusual that is typical for one of the two sexes", () => {
+    const against = (value: number) =>
+      standingFrom(
+        { ...measurement, value },
+        [lane(value, 105), lane(value, 70, { sex: "female" })],
+        adult,
+      )!;
+    // Larger than nearly all skulls, yet inside the typical range of males.
+    const typical = against(114.5);
+    expect(typical.positions.own.rank).toBe("≈99%");
+    expect(typical.positions.own.deviations).toBe(2);
+    expect(isOutstanding(typical, "own")).toBe(false);
+    expect(isOutstanding(against(115.5), "own")).toBe(true);
+  });
+
   it("falls back to combined skulls where a source does not separate sexes", () => {
     const combined = [lane(100, 95, { sex: "mixed" })];
     const { positions } = standingFrom(measurement, combined, {
@@ -94,6 +124,13 @@ describe("position of a skull in its species", () => {
     expect(standing.positions.own.deviations).toBeCloseTo(0, 5);
     expect(standing.againstAdults).toBe(false);
     expect(standing.marks).toHaveLength(3);
+    // The age steps of one sex share its bar.
+    const steps = standingFrom(
+      measurement,
+      [young(95, "Under 1 year", "male"), young(110, "1–2 years", "male")],
+      { sex: "not_recorded", ageClass: "juvenile" },
+    )!;
+    expect(typicalBars(steps)).toEqual([{ sex: "male", low: 85, high: 120 }]);
   });
 
   it("never calls a young skull unusual because adults are larger", () => {

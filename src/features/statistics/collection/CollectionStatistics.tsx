@@ -39,7 +39,8 @@ import {
 import { ExhibitIcon } from "@/features/exhibit/ExhibitIcon";
 
 import { ChartTips } from "../ChartTips";
-import { formatValue } from "../format";
+import { formatValue, tip } from "../format";
+import { sexIcons } from "../SexLabel";
 import {
   defaultStatisticsState,
   isShown,
@@ -90,10 +91,16 @@ const viewHints: Record<StatisticsView, ReactNode> = {
     "The curve is the spread of published skulls of the same species. Each skull stands where its own measurement falls. Where the sex is not known, males and females count equally. Young skulls without references of their own age are compared with adults and shown faded. Skulls beyond the picture stand at its edge.",
   size: "Every photograph is drawn at the same scale, from the shortest skull to the longest.",
   weight:
-    "Each line is fitted to this collection’s own skulls of one class, without the young ones. Weight rises with about the cube of length, so a skull twice as long weighs about eight times as much. The percentage is the difference from the line.",
+    "Each line is fitted to this collection’s own skulls of one class, without the young ones. Weight rises with about the cube of length, so a skull twice as long weighs about eight times as much. Birds’ skulls are far lighter, so they have their own line.",
   shape:
     "Every skull is seen from above and drawn equally long, from the most slender to the broadest. The percentage is width divided by length. Width is the greatest skull width, or cranium width for birds.",
 };
+
+const typicalLabels = [
+  ["male", "Typical males"],
+  ["female", "Typical females"],
+  ["mixed", "Sexes not separated"],
+] as const;
 
 const againstLabels = {
   own: "Its own sex",
@@ -352,6 +359,9 @@ export function CollectionStatistics({
                         key={id}
                         type="button"
                         aria-pressed={measure === id}
+                        data-tip={tip(
+                          `${standingMeasures[id].label}\n${standingMeasures[id].span}`,
+                        )}
                         onClick={() => commit({ ...state, measure: id })}
                       >
                         <MeasureIcon measure={id} />
@@ -410,20 +420,36 @@ export function CollectionStatistics({
             {view === "species" && (
               <ul className="list-legend" aria-label="Legend">
                 <li>
-                  <i className="legend-band" aria-hidden="true" />
-                  Typical range
-                </li>
-                <li>
                   <i className="legend-specimen" aria-hidden="true" />
                   This skull
                 </li>
-                <li>
-                  <i className="legend-dot is-male" aria-hidden="true" />
-                  against males
-                </li>
-                <li>
-                  <i className="legend-dot is-female" aria-hidden="true" />
-                  against females
+                {typicalLabels.map(([sex, label]) => (
+                  <li key={sex} className={`is-${sex}`}>
+                    <i className="legend-bar" aria-hidden="true" />
+                    <span className="cell-sex">
+                      <ExhibitIcon name={sexIcons[sex]} />
+                    </span>
+                    {label}
+                  </li>
+                ))}
+                <li className="is-male">
+                  <span className="cell-sex">
+                    <ExhibitIcon name="male" />
+                  </span>
+                  <b>90%</b> Larger than 90% of males
+                  <InfoHint topic="the bars and percentages">
+                    <p>
+                      Each bar holds about 95 in 100 published skulls. Some
+                      papers do not separate the sexes, so those skulls share
+                      one grey bar.
+                    </p>
+                    <p>
+                      The percentage counts the skull’s own sex. Where that is
+                      not known, both sexes count equally. The buttons above the
+                      picture switch it to males or females. The sign ≈ marks an
+                      estimate from a printed average and spread.
+                    </p>
+                  </InfoHint>
                 </li>
               </ul>
             )}

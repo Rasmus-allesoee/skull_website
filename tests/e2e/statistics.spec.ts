@@ -147,6 +147,14 @@ test("the collection page moves, filters and explains every skull", async ({
     expect(ratio).toBeGreaterThan(6.1);
     expect(ratio).toBeLessThan(6.7);
   }).toPass();
+  // Birds and mammals have a usual weight of their own, which the note explains.
+  await expect(
+    page.locator('tr[data-skull="SPEC-0002"] [data-column="trend"]'),
+  ).toContainText(/% (heavier|lighter).*birds usually/);
+  await page
+    .getByRole("button", { name: "About weight for its length" })
+    .hover();
+  await expect(page.getByText("Birds are compared only with")).toBeVisible();
   await page.goBack();
   await expect(
     questions.getByRole("button", { name: /For its species/ }),

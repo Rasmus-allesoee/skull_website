@@ -200,7 +200,7 @@ export function shelve(
 const step = 8;
 /** What a worse place costs, in pixels of distance. */
 const wrongSide = 45;
-const coveredPoint = 30;
+const coveredPoint = 60;
 
 /**
  * Photographs beside their exact point in a graph, each in the nearest free
