@@ -43,3 +43,20 @@ Catalog browsing still downloads no model bytes, renderer, or decoder. A hover c
 ## Home amendment (2026-12-18)
 
 Home uses a transparent still and a separate 72-frame full-turn sheet. The focused scan uses this sheet with the catalog turntable controls. For automatic motion, fading between views 5° apart produced double edges and visible jumps. As of 2026-12-19, render each half of the 120° sweep separately at 0.5° intervals. Decode the first half on demand and preload the opposite half on the return trip. Blend adjacent views on each animation frame. Mesh and decoder downloads begin with Load 3D. Vary the resting yaw so that models face into the composition.
+
+## Home amendment (2026-12-28)
+
+The owner saw WindowServer use 70–100% of a processor core while Home was open, falling when the field was paused. Measurements in Chrome on that Mac (Intel, integrated graphics, Retina display) showed that WindowServer pays for each screen update, however little of the picture changed. One moving skull at 60 updates a second cost as much as all sixteen. Removing the filters, the drift or the turning scans one at a time changed nothing there. The filters did cost the graphics chip, because they ran again for every frame at full screen size.
+
+- One clock moves the turning scans and the drift in the same frames, 30 times a second. The nearest skull moves less than half a CSS pixel per frame. Smaller scans redraw less often, and the drift moves every second frame.
+- The drift is written straight to each layer's transform. Moving paused CSS animations instead made Chrome rebuild its layer list on every frame.
+- Photographs are filtered once, inside their moving layer. A turning scan applies the filter once to each small view.
+- The sweep has four AVIF sheets of 30° instead of two WebP sheets of 60°. Quality 55 is slightly closer to the lossless render than the earlier WebP was, at about two thirds of the size. A sheet loads about three seconds before it is needed. Browsers without AVIF keep the still image.
+
+| In the foreground, share of one core | Before | After | Paused |
+|---|---:|---:|---:|
+| WindowServer | 62% | 42% | 17% |
+| Chrome's graphics process | 34% | 18% | 4% |
+| The page | 14% | 11% | 5% |
+
+At 20 updates a second WindowServer used about 10 points less than at 30, and 15 gave nothing further.

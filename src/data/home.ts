@@ -96,8 +96,8 @@ export function getHomePageModel() {
           ? m.field.still + "?v=" + m.field.stillHash.slice(0, 12)
           : m.poster,
         sweeps: m.field?.sweeps?.map(
-          (hash, side) =>
-            sweepPath(m.modelId, side) + "?v=" + hash.slice(0, 12),
+          (hash, sheet) =>
+            sweepPath(m.modelId, sheet) + "?v=" + hash.slice(0, 12),
         ),
         motion: m.field
           ? m.field.motion + "?v=" + m.field.motionHash.slice(0, 12)

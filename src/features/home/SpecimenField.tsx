@@ -18,7 +18,12 @@ import {
 } from "@/domain/home/depth";
 import { ModelTurntablePreview } from "@/features/catalog/ModelTurntablePreview";
 import { ModelControlIcon } from "@/features/catalog/CatalogControlIcons";
-import { fieldTurntable, fieldFrames } from "@/domain/home/motion";
+import {
+  driftTransform,
+  fieldTurntable,
+  fieldFrames,
+} from "@/domain/home/motion";
+import { fieldInterval, onFieldFrame } from "./fieldClock";
 import { ScanPreview } from "./ScanPreview";
 import { ExhibitIcon } from "@/features/exhibit/ExhibitIcon";
 import { siteConfig } from "@/config/site";
@@ -54,8 +59,6 @@ function pose(subject: FieldSubject, index: number) {
     "--opacity": d.opacity,
     "--travel-x": d.parallaxX + "px",
     "--travel-y": d.parallaxY + "px",
-    "--period": 14 + index * 1.17 + "s",
-    "--delay": -index * 3.23 + "s",
     "--push-x": (slot.wide[0] - 50) * 0.29 + "cqw",
     "--push-y": (slot.wide[1] - 50) * 0.24 + "cqh",
   } as CSSProperties;
@@ -91,6 +94,7 @@ export function SpecimenField({ subjects }: { subjects: FieldSubject[] }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const links = useRef<(HTMLAnchorElement | null)[]>([]);
+  const drift = useRef<number[]>([]);
   const focus = selected === null ? null : visible[selected];
   const motion = focus?.scan?.motion;
   const active = hover === null ? null : visible[hover];
@@ -149,10 +153,15 @@ export function SpecimenField({ subjects }: { subjects: FieldSubject[] }) {
     preference.addEventListener("change", update);
     let intersecting = true;
     const visibility = () => setInView(intersecting && !document.hidden);
-    const observer = new IntersectionObserver(([entry]) => {
-      intersecting = !!entry?.isIntersecting;
-      visibility();
-    });
+    // Rest once only a sliver of the field is left on screen.
+    const sliver = 0.15;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        intersecting = !!entry && entry.intersectionRatio >= sliver;
+        visibility();
+      },
+      { threshold: sliver },
+    );
     observer.observe(root);
     document.addEventListener("visibilitychange", visibility);
     return () => {
@@ -162,6 +171,25 @@ export function SpecimenField({ subjects }: { subjects: FieldSubject[] }) {
       preference.removeEventListener("change", update);
     };
   }, []);
+  // Written straight to each layer's transform, in the same frames as the
+  // turning scans. The browser can then move the layers without repainting.
+  useEffect(() => {
+    if (!playing) return;
+    const flights =
+      field.current!.querySelectorAll<HTMLElement>(".field-flight");
+    let waited = 0;
+    return onFieldFrame((passed) => {
+      // The drift is slower than the turning. Half the frames are enough.
+      waited += passed;
+      if (waited < 1.5 * fieldInterval) return;
+      flights.forEach((flight, i) => {
+        if (flight.parentElement!.dataset.active === "true") return;
+        drift.current[i] = (drift.current[i] ?? 0) + waited;
+        flight.style.transform = driftTransform(drift.current[i], i);
+      });
+      waited = 0;
+    });
+  }, [playing, index]);
   useEffect(() => {
     if (selected === null) return;
     closeButton.current?.focus({ preventScroll: true });
@@ -261,7 +289,10 @@ export function SpecimenField({ subjects }: { subjects: FieldSubject[] }) {
                 setSelected(i);
               }}
             >
-              <div className="field-flight">
+              <div
+                className="field-flight"
+                style={{ transform: driftTransform(0, i) }}
+              >
                 {subject.scan ? (
                   <ScanPreview
                     scan={subject.scan}

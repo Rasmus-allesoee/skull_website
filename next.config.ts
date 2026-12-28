@@ -238,6 +238,18 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // Scan renders carry their content hash in the address, so a returning
+        // visitor never has to ask for them again.
+        source: "/media/models/:path*",
+        has: [{ type: "query", key: "v" }],
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+      {
         source: "/contribute/submit",
         headers: [
           ...commonSecurityHeaders,

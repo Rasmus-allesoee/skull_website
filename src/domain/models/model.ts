@@ -60,7 +60,7 @@ export const modelSchema = z
         motion: z.string(),
         stillHash: hash,
         motionHash: hash,
-        sweeps: z.tuple([hash, hash]).optional(),
+        sweeps: z.tuple([hash, hash, hash, hash]).optional(),
       })
       .strict()
       .optional(),
