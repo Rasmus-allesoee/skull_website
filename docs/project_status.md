@@ -1,8 +1,8 @@
 # Project status
 
-**Snapshot date:** 2026-12-26
+**Snapshot date:** 2026-12-28
 
-**Next action:** Owner reviews the revised `/statistics` table on `agent/skull-statistics`, and checks the flagged records and the mandible height end points in [the plan](plans/skull-statistics.md).
+**Next action:** Merge `agent/skull-statistics` into `main`. Afterwards the owner chooses where mandible height ends ([plan](plans/skull-statistics.md#mandible-height)).
 
 **Current phase:** [v1.3.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.3.0) is live with public sending. The owner approved Gate 9 integration and production publisher sync.
 
@@ -11,8 +11,21 @@
 **Deferred follow-ups:**
 
 - Load a fixed gallery variant until zoom to address mobile LCP above 5 s. Triage 32 dependency alerts separately (section 0.63 originally recorded 20). Public input reaches Zod 4.6.7 and decoded images, with fixed model sources on Linux. Windows shell and untrusted model-loading advisories are outside this upload path.
+- Load fewer or smaller turning-scan images on Home, which downloads about 4 MB of them after loading (3 MB on a phone).
 - Measure the photo checker on a real phone (15 s per photo) and collect real-phone GPU evidence for the 3D viewer (3D plan section 17.13).
 - Keep the documentation restructure queued until all submission gates are complete.
+
+## 0.103 Reference landmarks and a cleaner photo (2026-12-28, committed)
+
+The figures of the five papers with a mandible height show three different end points. Only the beech marten paper matches ours, so the other four values were removed and `/statistics` now compares six measurements. The oystercatcher's interorbital width was removed too, because two photographed skulls show that the paper did not measure the narrowest point. The doubts about `SPEC-0005` and `SPEC-0019` are settled in favour of the records.
+
+The lateral photograph of `SPEC-0001` lost its 126 loose specks and was published again. Its outline now ends at the jaw, so the skull stands on its shelf in True size and its scale in Compare is about 1% more accurate.
+
+A review of the branch before merging fixed two rare cases on `/statistics`: a skull without a recorded length, and a slip such as 14,900 mm under “Add your own skull”.
+
+Formatting, lint, types, content and media validation, the invalid fixtures and all 676 unit tests passed. The live and reference collections were built in separate worktrees. The full Chromium suite then passed: 151 passed and one was skipped. Two journeys needed a second run: the gallery one had the old outline of `SPEC-0001` written into it, and the map styles one timed out while other groups ran and passed alone. A crawl of the 95 pages found no broken link, and 15 of them opened without a console error. Firefox, WebKit and a physical phone were not run.
+
+Two older costs remain. Home downloads about 4 MB of turning-scan images after loading (3 MB on a phone), and the specimen gallery loads its full photograph before any zoom.
 
 ## 0.102 Clearer statistics table and graph (2026-12-26, committed)
 
