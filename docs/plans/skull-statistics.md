@@ -69,7 +69,7 @@ Two cat datasets were considered and dropped on 2026-12-24. The owner approved b
 ## Adding a source
 
 1. Read the original table. Check scanned pages as images because extracted text misplaces digits and columns.
-2. Compare the landmarks with [Measurements](../../content/methodology/measurement-definitions.csv). Leave out a measurement whose end points differ.
+2. Compare the landmarks with [Measurements](../../content/methodology/measurement-definitions.csv). Look at the paper’s own figure, because papers use one name for different end points. Leave out a measurement whose end points differ.
 3. Enter the printed values in a new `content/skull-references/REF-####.json`. Record what was left out and why.
 4. Verify authors, year and DOI against the registry.
 5. Run `pnpm validate:content`, then check the affected specimen pages.
