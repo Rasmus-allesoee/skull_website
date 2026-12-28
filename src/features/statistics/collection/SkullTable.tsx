@@ -39,7 +39,7 @@ import {
   weightFacts,
 } from "./describeSkull";
 import { MeasureIcon } from "./MeasureIcon";
-import type { VisitorSkull } from "./visitorSkull";
+import { largestValue, type VisitorSkull } from "./visitorSkull";
 
 const reducedMotion = () =>
   window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? true;
@@ -220,7 +220,7 @@ function VisitorRow({
                     type="number"
                     inputMode="decimal"
                     min="1"
-                    max="999"
+                    max={largestValue}
                     step="any"
                     placeholder={formatShort(
                       reference.groups.reduce(

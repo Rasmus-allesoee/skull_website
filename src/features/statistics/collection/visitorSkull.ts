@@ -10,6 +10,9 @@ import {
 } from "@/domain/statistics/collection";
 import { lanesFor } from "@/domain/statistics/compare";
 
+/** In millimetres. A slip such as 14500 would shrink every other skull. */
+export const largestValue = 999;
+
 /** Values a visitor types. They stay in the page and are never sent. */
 export interface VisitorInput {
   taxonId: string;
@@ -30,7 +33,7 @@ export function compareVisitor(
   for (const id of measureIds) {
     const value = Number(values[id]);
     const reference = measures[id];
-    if (!reference || !(value > 0)) continue;
+    if (!reference || !(value > 0 && value <= largestValue)) continue;
     const standing = standingFrom(
       { key: reference.key, value },
       lanesFor(value, reference.groups, "south_scandinavia"),

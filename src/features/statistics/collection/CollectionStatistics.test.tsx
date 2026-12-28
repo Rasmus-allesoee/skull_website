@@ -108,6 +108,15 @@ describe("collection statistics state", () => {
     ).toEqual(defaultStatisticsState);
   });
 
+  it("draws a skull at true size only where its length is recorded", () => {
+    const [skull] = data.skulls.filter(
+      ({ photos }) => photos.lateral.millimetres,
+    );
+    const size = { view: "size", measure: "length" } as const;
+    expect(isShown(skull!, size)).toBe(true);
+    expect(isShown({ ...skull!, length: null }, size)).toBe(false);
+  });
+
   it("puts young skulls after adults when sorting by how unusual they are", () => {
     const sorted = sortSkulls(compared, defaultStatisticsState, trends);
     const young = sorted.map(
@@ -268,6 +277,12 @@ describe("collection statistics page", () => {
     );
     expect(row).toHaveTextContent(/larger than ≈\d+%/);
     expect(onStage()).toContain("your-skull");
+    // A slip of the decimal point is not compared.
+    fireEvent.change(
+      within(row).getByLabelText("Skull length of your skull in millimetres"),
+      { target: { value: "14900" } },
+    );
+    expect(onStage()).not.toContain("your-skull");
     expect(window.location.search).toBe("");
     press("Remove your own skull");
     expect(onStage()).not.toContain("your-skull");

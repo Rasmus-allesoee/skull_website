@@ -177,7 +177,7 @@ export function isShown(
     case "species":
       return Boolean(skull.standings[measure]);
     case "size":
-      return Boolean(skull.photos.lateral.millimetres);
+      return Boolean(skull.length && skull.photos.lateral.millimetres);
     case "weight":
       return Boolean(skull.mass && skull.length);
     case "shape":
