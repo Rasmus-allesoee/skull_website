@@ -16,11 +16,16 @@ export function SubjectImage({
   asset,
   className = "",
   priority = false,
+  loading,
   sizes,
 }: {
-  asset: MediaAsset;
+  asset: Pick<
+    MediaAsset,
+    "publicPath" | "alt" | "width" | "height" | "subjectBounds"
+  >;
   className?: string;
   priority?: boolean;
+  loading?: "eager" | "lazy";
   sizes: string;
 }) {
   const { subjectBounds } = asset;
@@ -43,6 +48,7 @@ export function SubjectImage({
         height={asset.height}
         sizes={sizes}
         priority={priority}
+        loading={loading}
         fetchPriority={priority ? "high" : "low"}
         quality={90}
       />

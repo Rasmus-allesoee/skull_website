@@ -1,0 +1,63 @@
+{
+  "reference_id": "REF-0021",
+  "kind": "article",
+  "authors": "Schäfer, F. & Schmitz, G.",
+  "year": 2016,
+  "title": "Skull identification key for Central European shorebirds (Aves: Charadriiformes: Scolopaci and Charadrii)",
+  "container": "Stuttgarter Beiträge zur Naturkunde A, Neue Serie 9: 267–282",
+  "url": "https://doi.org/10.18476/sbna.v9.a16",
+  "doi": "10.18476/sbna.v9.a16",
+  "licence": "all_rights_reserved",
+  "accessed": "2026-12-23",
+  "read_from": "Table 2, with the landmarks in Figure 1b",
+  "reading_notes": "The column headed SD holds variances: 35.9 mm cannot be the deviation of ten skulls between 95 and 115 mm, and 97% of the table’s values fit a variance. Total length is the sum of two parts. Upper bill length is left out because it ends at the nostrils, not at the hinge. Interorbital width is left out because its smallest skull (9.4 mm) is wider than the narrowest point of two oystercatchers checked in photographs: SPEC-0005 (6 mm) and the skullsite.com skull (about 7 mm at 120 mm long).",
+  "samples": [
+    {
+      "sample_id": "germany",
+      "taxon_id": "TAX-0005",
+      "sex": "mixed",
+      "age_group": "unspecified",
+      "age_label": "Age not stated",
+      "region": "Germany",
+      "area": "central_europe",
+      "measurements": {
+        "skullLength": {
+          "fit": "close",
+          "source_label": "TL",
+          "n": 10,
+          "mean": 106.1,
+          "variance": 35.9,
+          "min": 95.0,
+          "max": 115.0
+        },
+        "craniumWidth": {
+          "fit": "same",
+          "source_label": "CW",
+          "n": 10,
+          "mean": 24.7,
+          "variance": 0.7,
+          "min": 23.7,
+          "max": 26.3
+        },
+        "craniumHeight": {
+          "fit": "close",
+          "source_label": "CH",
+          "n": 10,
+          "mean": 24.6,
+          "variance": 0.6,
+          "min": 23.3,
+          "max": 25.7
+        },
+        "mandibleLength": {
+          "fit": "same",
+          "source_label": "LBL",
+          "n": 10,
+          "mean": 91.2,
+          "variance": 42.7,
+          "min": 78.6,
+          "max": 101.0
+        }
+      }
+    }
+  ]
+}

@@ -49,6 +49,13 @@
       "alt": "Generated illustration showing how to photograph and document a skull and submit it for review.",
       "credit": "Generated with OpenAI ImageGen",
       "rights": "all_rights_reserved"
+    },
+    {
+      "asset_id": "skull-statistics-thumbnail",
+      "public_path": "/media/home/skull-statistics-thumbnail.webp",
+      "alt": "Every skull in the collection on shelves at the same scale, from a mole to a harbour seal.",
+      "credit": "Rasmus",
+      "rights": "all_rights_reserved"
     }
   ]
 }

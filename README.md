@@ -92,7 +92,7 @@ On macOS, find the computer's active LAN IPv4 address (commonly with `ipconfig g
 | `pnpm build:e2e` | The same build of the tests' frozen reference collection (`SKULL_TEST_COLLECTION=reference`), which `pnpm test:e2e` needs; never deploy it. Run `pnpm build` or `pnpm content:build` afterwards to return to the live collection (architecture section 17) |
 | `pnpm start` | Serve the production build |
 | `pnpm content:build` | Validate and compile canonical sources into ignored `.generated/` artifacts |
-| `pnpm validate:content` | Validate CSV, MDX, links, taxonomy evidence, rights, and publication invariants |
+| `pnpm validate:content` | Validate records, published skull references, MDX, links, taxonomy evidence, rights, and publication invariants |
 | `pnpm validate:media` | Validate declared photos against their published records in `content/media-files/`, and the committed site WebPs' metadata, alpha, dimensions, naming and bounds |
 | `pnpm test:fixtures` | Confirm intentionally invalid representative records fail actionably |
 | `pnpm media:stage:phase2` | Copy only the approved six local Phase 2 PNGs into ignored canonical staging names |

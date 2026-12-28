@@ -1,7 +1,10 @@
+import { readFileSync } from "node:fs";
+
 import AxeBuilder from "@axe-core/playwright";
 import { devices, expect, test, type Page } from "@playwright/test";
 
 import { photoHostOrigins } from "../../src/config/photos";
+import type { PhotoFiles } from "../../src/domain/content/photoFiles";
 
 /**
  * A specimen photo's master on its static host (ADR 0021): an immutable
@@ -11,6 +14,17 @@ function photoMaster(specimenId: string, view: string): RegExp {
   return new RegExp(
     `^https://[^/]+/specimens/${specimenId}/${view}-[0-9a-f]{12}/\\d+\\.webp$`,
   );
+}
+
+/** The outline recorded for a photo, which changes when it is published again. */
+function outline(specimenId: string, view: string): string {
+  const { photos } = JSON.parse(
+    readFileSync(`content/media-files/${specimenId}.json`, "utf8"),
+  ) as PhotoFiles;
+  const { x, y, width, height } = photos.find(
+    (photo) => photo.view === view,
+  )!.subject_bounds;
+  return `${x} ${y} ${width} ${height}`;
 }
 
 const taxonPath = "/species/raccoon-dog";
@@ -376,7 +390,7 @@ test("normal-window desktop layout shows the gallery, measurements and controls 
       preserveAspectRatio: image.getAttribute("preserveAspectRatio"),
     }));
   expect(imageDelivery.href).toMatch(photoMaster("SPEC-0001", "lateral"));
-  expect(imageDelivery.viewBox).toBe("363 426 2603 1634");
+  expect(imageDelivery.viewBox).toBe(outline("SPEC-0001", "lateral"));
   expect(imageDelivery.preserveAspectRatio).toBe("xMidYMid meet");
 
   await page.getByRole("button", { name: "Show oblique view" }).click();

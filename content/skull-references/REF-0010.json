@@ -1,0 +1,75 @@
+{
+  "reference_id": "REF-0010",
+  "kind": "article",
+  "authors": "Griciuvienė, L., Paulauskas, A., Radzijevskaja, J. & Gedminas, V.",
+  "year": 2013,
+  "title": "Variability of skull morphometric characters in Nyctereutes procyonoides",
+  "container": "Biologija 59(2): 151–156",
+  "url": "https://www.lmaleidykla.lt/ojs/index.php/biologija/article/view/2747",
+  "licence": "all_rights_reserved",
+  "accessed": "2026-12-23",
+  "read_from": "Table, “Our data”",
+  "reading_notes": "Mandible length is left out. Its printed minimum of 58 mm for a skull at least 114 mm long, and its large standard error, point to an error in the source.",
+  "samples": [
+    {
+      "sample_id": "lithuania-female",
+      "taxon_id": "TAX-0001",
+      "sex": "female",
+      "age_group": "unspecified",
+      "age_label": "Age not stated",
+      "region": "Lithuania",
+      "area": "eastern_europe",
+      "period": "1957",
+      "measurements": {
+        "condylobasalLength": {
+          "fit": "same",
+          "source_label": "CBL",
+          "n": 16,
+          "mean": 118.44,
+          "se": 1.15,
+          "min": 105.1,
+          "max": 124.6
+        },
+        "skullWidth": {
+          "fit": "same",
+          "source_label": "ZB",
+          "n": 16,
+          "mean": 66.71,
+          "se": 0.81,
+          "min": 57.3,
+          "max": 70.6
+        }
+      }
+    },
+    {
+      "sample_id": "lithuania-male",
+      "taxon_id": "TAX-0001",
+      "sex": "male",
+      "age_group": "unspecified",
+      "age_label": "Age not stated",
+      "region": "Lithuania",
+      "area": "eastern_europe",
+      "period": "1957",
+      "measurements": {
+        "condylobasalLength": {
+          "fit": "same",
+          "source_label": "CBL",
+          "n": 20,
+          "mean": 119.79,
+          "se": 0.87,
+          "min": 114.1,
+          "max": 126.2
+        },
+        "skullWidth": {
+          "fit": "same",
+          "source_label": "ZB",
+          "n": 20,
+          "mean": 68.39,
+          "se": 0.61,
+          "min": 63.4,
+          "max": 74.2
+        }
+      }
+    }
+  ]
+}

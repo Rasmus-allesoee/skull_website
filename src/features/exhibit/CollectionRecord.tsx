@@ -42,7 +42,10 @@ export function CollectionRecord({
             <ExhibitIcon name="sex" />
             Sex
           </dt>
-          <dd>{humanizeToken(sex)}</dd>
+          <dd>
+            {(sex === "male" || sex === "female") && <ExhibitIcon name={sex} />}
+            {humanizeToken(sex)}
+          </dd>
         </div>
         <div>
           <dt>

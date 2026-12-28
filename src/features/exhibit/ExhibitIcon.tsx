@@ -1,4 +1,4 @@
-const paths = {
+export const iconPaths = {
   sun: "M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0 M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5",
   scaleBar: "M2 6h20v12H2z M6 6v5m4-5v3m4-3v5m4-5v3",
   tag: "M3 3h9l10 10-9 9L3 12z M9 7.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0",
@@ -17,6 +17,8 @@ const paths = {
   record: "M5 5h14v16H5z M9 3h6v4H9z M9 12h6m-6 4h4",
   specimen: "M3 5h14v11H3z M7 20h14V9 M6 13l3-4 3 3 2-2",
   sex: "M14 5h6v6m0-6-6 6 M16 14a5 5 0 1 1-10 0 5 5 0 0 1 10 0 M11 19v4m-3-2h6",
+  male: "M16 14.5a6 6 0 1 1-12 0 6 6 0 0 1 12 0 M14.3 10.2 21 3.5 M15.5 3H21v5.5",
+  female: "M18 9a6 6 0 1 1-12 0 6 6 0 0 1 12 0 M12 15v7 M8.5 18.7h7",
   age: "M5 3h14M5 21h14M7 3v3c0 3 3 5 5 6-2 1-5 3-5 6v3m10-18v3c0 3-3 5-5 6 2 1 5 3 5 6v3M9 18h6",
   condition: "M12 2l8 3v6q0 7-8 11-8-4-8-11V5z M8 11l3 3 5-5",
   owner: "M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M4 21a8 7 0 0 1 16 0",
@@ -40,7 +42,7 @@ const paths = {
     "M15 10a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0 M22 14a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0",
   split: "M2 5h8v14H2z M14 5h8v14h-8z",
 };
-export function ExhibitIcon({ name }: { name: keyof typeof paths }) {
+export function ExhibitIcon({ name }: { name: keyof typeof iconPaths }) {
   return (
     <svg
       className="exhibit-icon"
@@ -54,7 +56,7 @@ export function ExhibitIcon({ name }: { name: keyof typeof paths }) {
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      <path d={paths[name]} />
+      <path d={iconPaths[name]} />
     </svg>
   );
 }

@@ -40,6 +40,14 @@ const destinations = [
     "overlay",
   ],
   [
+    "statistics",
+    "Skull statistics",
+    "Find unusual skulls and compare size, weight and shape.",
+    "/statistics",
+    "skull-statistics-thumbnail",
+    "scaleBar",
+  ],
+  [
     "map",
     "Collection map",
     "See where specimens were found and how precise each location is.",

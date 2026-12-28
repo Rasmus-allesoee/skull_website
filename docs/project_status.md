@@ -1,8 +1,8 @@
 # Project status
 
-**Snapshot date:** 2026-12-20
+**Snapshot date:** 2026-12-28
 
-**Next action:** Check the published guide, specimen chooser and both Measurements pages after integration.
+**Next action:** Merge `agent/skull-statistics` into `main`. Afterwards the owner chooses where mandible height ends ([plan](plans/skull-statistics.md#mandible-height)).
 
 **Current phase:** [v1.3.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.3.0) is live with public sending. The owner approved Gate 9 integration and production publisher sync.
 
@@ -11,8 +11,67 @@
 **Deferred follow-ups:**
 
 - Load a fixed gallery variant until zoom to address mobile LCP above 5 s. Triage 32 dependency alerts separately (section 0.63 originally recorded 20). Public input reaches Zod 4.6.7 and decoded images, with fixed model sources on Linux. Windows shell and untrusted model-loading advisories are outside this upload path.
+- Load fewer or smaller turning-scan images on Home, which downloads about 4 MB of them after loading (3 MB on a phone).
 - Measure the photo checker on a real phone (15 s per photo) and collect real-phone GPU evidence for the 3D viewer (3D plan section 17.13).
 - Keep the documentation restructure queued until all submission gates are complete.
+
+## 0.103 Reference landmarks and a cleaner photo (2026-12-28, committed)
+
+The figures of the five papers with a mandible height show three different end points. Only the beech marten paper matches ours, so the other four values were removed and `/statistics` now compares six measurements. The oystercatcher's interorbital width was removed too, because two photographed skulls show that the paper did not measure the narrowest point. The doubts about `SPEC-0005` and `SPEC-0019` are settled in favour of the records.
+
+The lateral photograph of `SPEC-0001` lost its 126 loose specks and was published again. Its outline now ends at the jaw, so the skull stands on its shelf in True size and its scale in Compare is about 1% more accurate.
+
+A review of the branch before merging fixed two rare cases on `/statistics`: a skull without a recorded length, and a slip such as 14,900 mm under “Add your own skull”.
+
+Formatting, lint, types, content and media validation, the invalid fixtures and all 676 unit tests passed. The live and reference collections were built in separate worktrees. The full Chromium suite then passed: 151 passed and one was skipped. Two journeys needed a second run: the gallery one had the old outline of `SPEC-0001` written into it, and the map styles one timed out while other groups ran and passed alone. A crawl of the 95 pages found no broken link, and 15 of them opened without a console error. Firefox, WebKit and a physical phone were not run.
+
+Two older costs remain. Home downloads about 4 MB of turning-scan images after loading (3 MB on a phone), and the specimen gallery loads its full photograph before any zoom.
+
+## 0.102 Clearer statistics table and graph (2026-12-26, committed)
+
+The owner found the table's blue and pink dots hard to read, because a skull's own sex always hid behind its diamond. Each cell now draws the specimen page's bars in small: typical males, typical females, or one grey bar where a source does not separate them, with the skull across. A symbol beside the percentage says which skulls it counts. The weight graph has a title on each axis. “Weight for its length” names the class and the usual weight, and ⓘ notes explain the calculated columns. Pointing at a measurement name shows what it spans.
+
+A skull inside the typical range of one possible sex is no longer called unusual. This changes one published value, the postorbital width of `SPEC-0008`.
+
+Formatting, lint, types, content and media validation, the invalid fixtures and all 675 unit tests passed. The reference build passed, followed by six statistics journeys and 16 Home and release journeys in Chromium. Reviewed at 1440, 1100, 1030, 820 and an emulated 375 px. The other browser suites, Firefox, WebKit and a physical phone were not run.
+
+## 0.101 Collection statistics page (2026-12-25, committed)
+
+`/statistics` is in the main navigation, the footer, Home and the sitemap. One picture shows every skull and answers four questions: how unusual it is for its species, its true size, its weight for its length, and its shape. The same photographs move between the questions. A table lists all seven measurements at once. Search, class and the shared skull filters apply to both. Visitors can add their own measurements, which stay in the page. [ADR 0023](decisions/0023-collection-statistics-page.md) records the decisions.
+
+The beech marten `SPEC-0008` is now compared with mainland Greek skulls for cranium width, because island samples come after the mainland. The size graph on specimen pages stays beside the bars down to 768 px.
+
+Formatting, lint, types, content and media validation, the invalid fixtures and all 671 unit tests passed. The reference build passed, followed by the full Chromium suite: 151 passed and one was skipped. One 3D viewer journey timed out while three groups ran at once and passed alone. The first photographs weigh 256 KiB, and pointing at a skull redraws the page in about 16 ms on the owner's Mac. Reviewed at 1440, 1024, 965, 820 and an emulated 375 px. Firefox, WebKit and a physical phone were not run.
+
+## 0.100 Every region in the size graph (2026-12-24, committed)
+
+The length and width graph now draws every region with data and highlights the nearest. The other regions are thin outlines with their own dash patterns. A legend entry or a click on an oval or dot switches a region off, without moving the axes. On touch, the first tap explains an oval and the second hides its region.
+
+Formatting, lint, types, content and media validation and the invalid fixtures passed. All 630 unit tests passed. An earlier run timed out in two unrelated tests while pages were being loaded on the same machine, and both passed alone and in the full rerun. The reference build passed, followed by three statistics journeys, one of them by touch, and 19 specimen page and release journeys in Chromium. Reviewed the fox, beech marten, weasel, raccoon dog and badger graphs at desktop width and the fox at an emulated 375 px phone. The other browser suites and a physical phone were not run.
+
+## 0.99 Fox, raccoon dog and cat references (2026-12-24, committed)
+
+The owner's two papers add 739 Czech red foxes by sex and age, and 65 Finnish and 104 Japanese raccoon dogs. An open study adds braincase widths of 37 cats by sex. The database now holds 288 reference groups from 24 sources. The typed fox values reproduce the printed coefficients of variation, and their t-values agree with the printed ones wherever the table is free of its one misprint.
+
+Denmark and southern Sweden now form one area, so a Danish fox is still compared with Swedish foxes first. Separate sexes are shown beside adults that a source combines.
+
+Formatting, lint, types, content and media validation, the invalid fixtures and all 626 unit tests passed. The reference build passed, followed by both statistics journeys and 19 specimen page and release journeys in Chromium. Reviewed the fox, raccoon dog and cat panels at desktop width and one raccoon dog at an emulated 375 px phone. The other browser suites and a physical phone were not run.
+
+## 0.98 Skull statistics after owner review (2026-12-23, committed)
+
+The graph now draws every known reference skull as a dot inside a tilted oval, and tooltips open at once. Each bar prints its average, typical range and the percentage of reference skulls that are smaller. The sentences and verdicts are gone, ♂ and ♀ symbols mark the sexes, and the reference table can be filtered, grouped and sorted. The section's ⓘ note uses the text font.
+
+Three papers from the owner add 303 single harbour seal skulls, seven badger measurements by sex and the first oystercatcher sample. The seal rows reproduce every printed group size, average and deviation. The owner's corrected `SPEC-0008` measurements agree with its photographs.
+
+Formatting, lint, types, content, media and model validation, and the invalid fixtures passed, as did all 623 unit tests. The reference build passed, followed by both statistics journeys and 19 specimen page and release journeys in Chromium. Later changes to the rounding of printed limits and to two age notes reran only the statistics unit tests, lint and types. Reviewed at desktop width and an emulated 375 px phone, where a simulated tap opened and closed a tooltip. The other browser suites and a physical phone were not run.
+
+## 0.97 Skull statistics (2026-12-23, committed)
+
+Each specimen page compares its skull with published measurements of the species. The reference database holds 18 sources and covers all ten mammal species with typical ranges, plus single skulls for three birds. The oystercatcher has no source, and skulls identified only to genus are not compared.
+
+The build validates each source and rejects standard errors entered as deviations, implausible means and misread counts. All 525 values typed from text sources were found again in those texts. Scanned tables were read as page images. Reviewed the panel in Chromium at desktop width and an emulated 375 px phone.
+
+Formatting, lint, types, content and media validation and five invalid fixtures passed. The 620 unit tests passed, one of them after moving its accessibility scan to a smaller panel because it timed out under load. The reference build passed, followed by the two new statistics journeys and 19 specimen page and release journeys in Chromium. A physical phone was not tested.
 
 ## 0.96 Preview dialog selector (2026-12-20, committed)
 

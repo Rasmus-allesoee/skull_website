@@ -1,0 +1,239 @@
+{
+  "reference_id": "REF-0009",
+  "kind": "article",
+  "authors": "Schmidt, K.",
+  "year": 1992,
+  "title": "Skull variability of Mustela nivalis Linnaeus, 1766 in Poland",
+  "container": "Acta Theriologica 37(1–2): 141–162",
+  "url": "https://rcin.org.pl/ibs/Content/11785/PDF/BI002_2613_Cz-40-2_Acta-T37-nr12-140-162_o.pdf",
+  "licence": "not_stated",
+  "accessed": "2026-12-23",
+  "read_from": "Table 2, age classes 1 and 3",
+  "reading_notes": "The height of the jaw is left out because Figure 3 ends it at the tip of the angular process, behind our end point.",
+  "samples": [
+    {
+      "sample_id": "poland-male-adult",
+      "taxon_id": "TAX-0011",
+      "sex": "male",
+      "age_group": "adult",
+      "age_label": "Over 6 months",
+      "region": "Poland",
+      "area": "central_europe",
+      "measurements": {
+        "condylobasalLength": {
+          "fit": "same",
+          "source_label": "CbL",
+          "n": 78,
+          "mean": 38.7,
+          "sd": 2.2,
+          "min": 33.7,
+          "max": 44.5
+        },
+        "mandibleLength": {
+          "fit": "same",
+          "source_label": "MdL",
+          "n": 78,
+          "mean": 20.0,
+          "sd": 1.5,
+          "min": 16.5,
+          "max": 23.4
+        },
+        "craniumWidth": {
+          "fit": "same",
+          "source_label": "BcB",
+          "n": 77,
+          "mean": 17.1,
+          "sd": 0.9,
+          "min": 14.0,
+          "max": 19.6
+        },
+        "skullWidth": {
+          "fit": "same",
+          "source_label": "ZyB",
+          "n": 72,
+          "mean": 20.6,
+          "sd": 1.6,
+          "min": 17.4,
+          "max": 24.6
+        },
+        "interorbitalWidth": {
+          "fit": "same",
+          "source_label": "IC",
+          "n": 79,
+          "mean": 8.2,
+          "sd": 0.5,
+          "min": 6.5,
+          "max": 9.7
+        },
+        "postorbitalWidth": {
+          "fit": "same",
+          "source_label": "PB",
+          "n": 48,
+          "mean": 7.9,
+          "sd": 0.6,
+          "min": 6.4,
+          "max": 8.9
+        }
+      }
+    },
+    {
+      "sample_id": "poland-female-adult",
+      "taxon_id": "TAX-0011",
+      "sex": "female",
+      "age_group": "adult",
+      "age_label": "Over 6 months",
+      "region": "Poland",
+      "area": "central_europe",
+      "measurements": {
+        "condylobasalLength": {
+          "fit": "same",
+          "source_label": "CbL",
+          "n": 65,
+          "mean": 31.9,
+          "sd": 1.6,
+          "min": 29.5,
+          "max": 35.6
+        },
+        "mandibleLength": {
+          "fit": "same",
+          "source_label": "MdL",
+          "n": 66,
+          "mean": 15.4,
+          "sd": 1.0,
+          "min": 13.5,
+          "max": 17.3
+        },
+        "craniumWidth": {
+          "fit": "same",
+          "source_label": "BcB",
+          "n": 65,
+          "mean": 14.6,
+          "sd": 0.7,
+          "min": 13.2,
+          "max": 16.5
+        },
+        "skullWidth": {
+          "fit": "same",
+          "source_label": "ZyB",
+          "n": 61,
+          "mean": 15.8,
+          "sd": 1.1,
+          "min": 14.2,
+          "max": 18.6
+        },
+        "interorbitalWidth": {
+          "fit": "same",
+          "source_label": "IC",
+          "n": 66,
+          "mean": 6.5,
+          "sd": 0.4,
+          "min": 5.6,
+          "max": 7.5
+        },
+        "postorbitalWidth": {
+          "fit": "same",
+          "source_label": "PB",
+          "n": 19,
+          "mean": 6.8,
+          "sd": 0.4,
+          "min": 6.0,
+          "max": 7.5
+        }
+      }
+    },
+    {
+      "sample_id": "poland-male-young",
+      "taxon_id": "TAX-0011",
+      "sex": "male",
+      "age_group": "juvenile",
+      "age_label": "3–4 months",
+      "region": "Poland",
+      "area": "central_europe",
+      "measurements": {
+        "condylobasalLength": {
+          "fit": "same",
+          "source_label": "CbL",
+          "n": 25,
+          "mean": 36.6,
+          "sd": 1.8,
+          "min": 32.3,
+          "max": 39.0
+        },
+        "mandibleLength": {
+          "fit": "same",
+          "source_label": "MdL",
+          "n": 25,
+          "mean": 18.7,
+          "sd": 1.2,
+          "min": 15.5,
+          "max": 20.4
+        },
+        "craniumWidth": {
+          "fit": "same",
+          "source_label": "BcB",
+          "n": 26,
+          "mean": 18.2,
+          "sd": 0.7,
+          "min": 17.1,
+          "max": 19.4
+        },
+        "skullWidth": {
+          "fit": "same",
+          "source_label": "ZyB",
+          "n": 21,
+          "mean": 19.6,
+          "sd": 1.2,
+          "min": 17.1,
+          "max": 21.1
+        }
+      }
+    },
+    {
+      "sample_id": "poland-female-young",
+      "taxon_id": "TAX-0011",
+      "sex": "female",
+      "age_group": "juvenile",
+      "age_label": "3–4 months",
+      "region": "Poland",
+      "area": "central_europe",
+      "measurements": {
+        "condylobasalLength": {
+          "fit": "same",
+          "source_label": "CbL",
+          "n": 17,
+          "mean": 31.7,
+          "sd": 0.9,
+          "min": 30.1,
+          "max": 33.3
+        },
+        "mandibleLength": {
+          "fit": "same",
+          "source_label": "MdL",
+          "n": 14,
+          "mean": 15.3,
+          "sd": 0.7,
+          "min": 14.0,
+          "max": 16.6
+        },
+        "craniumWidth": {
+          "fit": "same",
+          "source_label": "BcB",
+          "n": 17,
+          "mean": 16.4,
+          "sd": 0.6,
+          "min": 15.5,
+          "max": 17.4
+        },
+        "skullWidth": {
+          "fit": "same",
+          "source_label": "ZyB",
+          "n": 11,
+          "mean": 16.2,
+          "sd": 0.7,
+          "min": 14.9,
+          "max": 17.1
+        }
+      }
+    }
+  ]
+}

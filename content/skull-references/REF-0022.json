@@ -1,0 +1,427 @@
+{
+  "reference_id": "REF-0022",
+  "kind": "article",
+  "authors": "Hartová-Nentvichová, M., Anděra, M. & Hart, V.",
+  "year": 2010,
+  "title": "Sexual dimorphism of cranial measurements in the red fox Vulpes vulpes (Canidae, Carnivora) from the Czech Republic",
+  "container": "Folia Zoologica 59(4): 285–294",
+  "url": "https://doi.org/10.25225/fozo.v59.i4.a3.2010",
+  "doi": "10.25225/fozo.v59.i4.a3.2010",
+  "licence": "all_rights_reserved",
+  "accessed": "2026-12-24",
+  "read_from": "Tables 2–4, with the landmarks in Figure 1 and the group sizes in the methods",
+  "reading_notes": "The two adult age classes are combined from their printed sizes, means, standard deviations and limits. Group sizes count every fox of that age. Table 1 shows that up to 13 of 396 young and 5 of 127 older skulls lacked a given measurement. Interorbital width in young females is left out because its printed maximum of 57.1 mm is an error that also inflates the spread. Skull height leaves out the lower skull base, braincase width runs between the ear openings and the tooth rows start at the canine, so none of them matches our definition. Mandible height is left out because it ends at the tip of the angular process, behind our end point.",
+  "samples": [
+    {
+      "sample_id": "czechia-male-adult",
+      "taxon_id": "TAX-0015",
+      "sex": "male",
+      "age_group": "adult",
+      "age_label": "Over 1 year",
+      "region": "Czech Republic",
+      "area": "central_europe",
+      "period": "1957–2008",
+      "measurements": {
+        "skullLength": {
+          "fit": "same",
+          "source_label": "LCr",
+          "strata": [
+            {
+              "label": "12.5–24 months",
+              "n": 119,
+              "mean": 149.7,
+              "sd": 6.0,
+              "min": 131.2,
+              "max": 163.2
+            },
+            {
+              "label": "24.5 months and older",
+              "n": 72,
+              "mean": 150.5,
+              "sd": 5.9,
+              "min": 137.6,
+              "max": 163.3
+            }
+          ]
+        },
+        "condylobasalLength": {
+          "fit": "same",
+          "source_label": "LCB",
+          "strata": [
+            {
+              "label": "12.5–24 months",
+              "n": 119,
+              "mean": 143.2,
+              "sd": 5.6,
+              "min": 126.8,
+              "max": 155.6
+            },
+            {
+              "label": "24.5 months and older",
+              "n": 72,
+              "mean": 143.8,
+              "sd": 5.3,
+              "min": 132.3,
+              "max": 153.9
+            }
+          ]
+        },
+        "skullWidth": {
+          "fit": "same",
+          "source_label": "LaZ",
+          "strata": [
+            {
+              "label": "12.5–24 months",
+              "n": 119,
+              "mean": 80.7,
+              "sd": 3.2,
+              "min": 71.2,
+              "max": 88.8
+            },
+            {
+              "label": "24.5 months and older",
+              "n": 72,
+              "mean": 81.6,
+              "sd": 3.5,
+              "min": 72.6,
+              "max": 89.0
+            }
+          ]
+        },
+        "interorbitalWidth": {
+          "fit": "same",
+          "source_label": "LaI",
+          "strata": [
+            {
+              "label": "12.5–24 months",
+              "n": 119,
+              "mean": 29.4,
+              "sd": 2.0,
+              "min": 24.0,
+              "max": 33.8
+            },
+            {
+              "label": "24.5 months and older",
+              "n": 72,
+              "mean": 30.0,
+              "sd": 1.9,
+              "min": 26.2,
+              "max": 35.0
+            }
+          ]
+        },
+        "postorbitalWidth": {
+          "fit": "same",
+          "source_label": "LaPO",
+          "strata": [
+            {
+              "label": "12.5–24 months",
+              "n": 119,
+              "mean": 22.6,
+              "sd": 1.5,
+              "min": 18.2,
+              "max": 26.2
+            },
+            {
+              "label": "24.5 months and older",
+              "n": 72,
+              "mean": 22.4,
+              "sd": 1.4,
+              "min": 19.7,
+              "max": 26.0
+            }
+          ]
+        },
+        "mandibleLength": {
+          "fit": "same",
+          "source_label": "LMd",
+          "strata": [
+            {
+              "label": "12.5–24 months",
+              "n": 119,
+              "mean": 110.6,
+              "sd": 4.4,
+              "min": 96.2,
+              "max": 119.2
+            },
+            {
+              "label": "24.5 months and older",
+              "n": 72,
+              "mean": 111.3,
+              "sd": 4.6,
+              "min": 100.1,
+              "max": 121.7
+            }
+          ]
+        }
+      }
+    },
+    {
+      "sample_id": "czechia-male-young",
+      "taxon_id": "TAX-0015",
+      "sex": "male",
+      "age_group": "juvenile",
+      "age_label": "6.5–12 months",
+      "region": "Czech Republic",
+      "area": "central_europe",
+      "period": "1957–2008",
+      "measurements": {
+        "skullLength": {
+          "fit": "same",
+          "source_label": "LCr",
+          "n": 242,
+          "mean": 148.5,
+          "sd": 6.0,
+          "min": 133.5,
+          "max": 166.5
+        },
+        "condylobasalLength": {
+          "fit": "same",
+          "source_label": "LCB",
+          "n": 242,
+          "mean": 142.1,
+          "sd": 5.7,
+          "min": 124.8,
+          "max": 157.9
+        },
+        "skullWidth": {
+          "fit": "same",
+          "source_label": "LaZ",
+          "n": 242,
+          "mean": 77.5,
+          "sd": 3.5,
+          "min": 68.1,
+          "max": 87.1
+        },
+        "interorbitalWidth": {
+          "fit": "same",
+          "source_label": "LaI",
+          "n": 242,
+          "mean": 28.0,
+          "sd": 1.8,
+          "min": 22.5,
+          "max": 33.5
+        },
+        "postorbitalWidth": {
+          "fit": "same",
+          "source_label": "LaPO",
+          "n": 242,
+          "mean": 22.5,
+          "sd": 1.5,
+          "min": 18.8,
+          "max": 27.8
+        },
+        "mandibleLength": {
+          "fit": "same",
+          "source_label": "LMd",
+          "n": 242,
+          "mean": 109.3,
+          "sd": 4.6,
+          "min": 97.5,
+          "max": 121.3
+        }
+      }
+    },
+    {
+      "sample_id": "czechia-female-adult",
+      "taxon_id": "TAX-0015",
+      "sex": "female",
+      "age_group": "adult",
+      "age_label": "Over 1 year",
+      "region": "Czech Republic",
+      "area": "central_europe",
+      "period": "1957–2008",
+      "measurements": {
+        "skullLength": {
+          "fit": "same",
+          "source_label": "LCr",
+          "strata": [
+            {
+              "label": "12.5–24 months",
+              "n": 97,
+              "mean": 143.6,
+              "sd": 5.9,
+              "min": 128.4,
+              "max": 156.0
+            },
+            {
+              "label": "24.5 months and older",
+              "n": 55,
+              "mean": 142.4,
+              "sd": 5.1,
+              "min": 128.8,
+              "max": 154.1
+            }
+          ]
+        },
+        "condylobasalLength": {
+          "fit": "same",
+          "source_label": "LCB",
+          "strata": [
+            {
+              "label": "12.5–24 months",
+              "n": 97,
+              "mean": 137.8,
+              "sd": 5.2,
+              "min": 124.2,
+              "max": 149.8
+            },
+            {
+              "label": "24.5 months and older",
+              "n": 55,
+              "mean": 136.7,
+              "sd": 4.6,
+              "min": 125.0,
+              "max": 145.2
+            }
+          ]
+        },
+        "skullWidth": {
+          "fit": "same",
+          "source_label": "LaZ",
+          "strata": [
+            {
+              "label": "12.5–24 months",
+              "n": 97,
+              "mean": 76.4,
+              "sd": 2.9,
+              "min": 68.2,
+              "max": 83.1
+            },
+            {
+              "label": "24.5 months and older",
+              "n": 55,
+              "mean": 77.9,
+              "sd": 2.8,
+              "min": 72.6,
+              "max": 86.9
+            }
+          ]
+        },
+        "interorbitalWidth": {
+          "fit": "same",
+          "source_label": "LaI",
+          "strata": [
+            {
+              "label": "12.5–24 months",
+              "n": 97,
+              "mean": 27.8,
+              "sd": 1.6,
+              "min": 23.0,
+              "max": 32.7
+            },
+            {
+              "label": "24.5 months and older",
+              "n": 55,
+              "mean": 28.8,
+              "sd": 1.6,
+              "min": 25.8,
+              "max": 34.4
+            }
+          ]
+        },
+        "postorbitalWidth": {
+          "fit": "same",
+          "source_label": "LaPO",
+          "strata": [
+            {
+              "label": "12.5–24 months",
+              "n": 97,
+              "mean": 22.5,
+              "sd": 1.4,
+              "min": 19.5,
+              "max": 26.5
+            },
+            {
+              "label": "24.5 months and older",
+              "n": 55,
+              "mean": 23.0,
+              "sd": 1.5,
+              "min": 19.6,
+              "max": 26.9
+            }
+          ]
+        },
+        "mandibleLength": {
+          "fit": "same",
+          "source_label": "LMd",
+          "strata": [
+            {
+              "label": "12.5–24 months",
+              "n": 97,
+              "mean": 106.0,
+              "sd": 4.3,
+              "min": 96.0,
+              "max": 116.1
+            },
+            {
+              "label": "24.5 months and older",
+              "n": 55,
+              "mean": 105.7,
+              "sd": 3.7,
+              "min": 95.9,
+              "max": 111.5
+            }
+          ]
+        }
+      }
+    },
+    {
+      "sample_id": "czechia-female-young",
+      "taxon_id": "TAX-0015",
+      "sex": "female",
+      "age_group": "juvenile",
+      "age_label": "6.5–12 months",
+      "region": "Czech Republic",
+      "area": "central_europe",
+      "period": "1957–2008",
+      "measurements": {
+        "skullLength": {
+          "fit": "same",
+          "source_label": "LCr",
+          "n": 154,
+          "mean": 142.9,
+          "sd": 6.0,
+          "min": 126.4,
+          "max": 159.2
+        },
+        "condylobasalLength": {
+          "fit": "same",
+          "source_label": "LCB",
+          "n": 154,
+          "mean": 137.3,
+          "sd": 5.3,
+          "min": 123.0,
+          "max": 150.9
+        },
+        "skullWidth": {
+          "fit": "same",
+          "source_label": "LaZ",
+          "n": 154,
+          "mean": 74.7,
+          "sd": 3.0,
+          "min": 67.0,
+          "max": 81.7
+        },
+        "postorbitalWidth": {
+          "fit": "same",
+          "source_label": "LaPO",
+          "n": 154,
+          "mean": 22.7,
+          "sd": 1.6,
+          "min": 19.2,
+          "max": 26.6
+        },
+        "mandibleLength": {
+          "fit": "same",
+          "source_label": "LMd",
+          "n": 154,
+          "mean": 105.1,
+          "sd": 4.2,
+          "min": 93.3,
+          "max": 116.3
+        }
+      }
+    }
+  ]
+}

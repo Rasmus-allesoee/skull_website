@@ -1,0 +1,80 @@
+{
+  "reference_id": "REF-0002",
+  "kind": "article",
+  "authors": "Frafjord, K.",
+  "year": 1993,
+  "title": "Sexual size dimorphism in the skull of the Norwegian red fox Vulpes vulpes L.",
+  "container": "Fauna norvegica Series A 14: 59–60",
+  "url": "https://www.ntnu.no/ojs/index.php/fauna_norvegica/article/view/6040",
+  "doi": "10.5324/fn.v14i0.6040",
+  "licence": "CC-BY-4.0",
+  "accessed": "2026-12-23",
+  "read_from": "Table 1",
+  "reading_notes": "The printed standard deviations are in centimetres, although the caption gives millimetres. Converted to millimetres they reproduce the printed F values (30.9, 23.6 and 27.7) to within three per cent.",
+  "samples": [
+    {
+      "sample_id": "norway-male",
+      "taxon_id": "TAX-0015",
+      "sex": "male",
+      "age_group": "unspecified",
+      "age_label": "Over about 6 months",
+      "region": "Western Norway",
+      "area": "nordic",
+      "measurements": {
+        "condylobasalLength": {
+          "fit": "same",
+          "source_label": "Condylobasal length",
+          "n": 68,
+          "mean": 144.7,
+          "sd": 5.4
+        },
+        "skullWidth": {
+          "fit": "same",
+          "source_label": "Zygomatic breadth",
+          "n": 64,
+          "mean": 78.5,
+          "sd": 4.7
+        },
+        "mandibleLength": {
+          "fit": "close",
+          "source_label": "Maximum mandible length",
+          "n": 68,
+          "mean": 110.5,
+          "sd": 4.3
+        }
+      }
+    },
+    {
+      "sample_id": "norway-female",
+      "taxon_id": "TAX-0015",
+      "sex": "female",
+      "age_group": "unspecified",
+      "age_label": "Over about 6 months",
+      "region": "Western Norway",
+      "area": "nordic",
+      "measurements": {
+        "condylobasalLength": {
+          "fit": "same",
+          "source_label": "Condylobasal length",
+          "n": 47,
+          "mean": 139.3,
+          "sd": 4.6
+        },
+        "skullWidth": {
+          "fit": "same",
+          "source_label": "Zygomatic breadth",
+          "n": 43,
+          "mean": 74.6,
+          "sd": 2.8
+        },
+        "mandibleLength": {
+          "fit": "close",
+          "source_label": "Maximum mandible length",
+          "n": 45,
+          "mean": 106.3,
+          "sd": 3.8
+        }
+      }
+    }
+  ]
+}

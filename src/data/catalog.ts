@@ -131,6 +131,7 @@ export function getPublicRoutePaths(): string[] {
     "/species",
     "/map",
     "/compare",
+    "/statistics",
     "/methodology",
     "/methodology/birds",
     "/guides/skull-preparation",

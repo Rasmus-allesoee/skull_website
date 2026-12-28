@@ -54,6 +54,9 @@ describe("museum home", () => {
         name: /^Compare skulls .+/,
       }),
     ).toHaveAttribute("href", "/compare");
+    expect(
+      screen.getByRole("link", { name: /^Skull statistics .+/ }),
+    ).toHaveAttribute("href", "/statistics");
     expect(screen.queryByText("Coming soon")).toBeNull();
   });
 

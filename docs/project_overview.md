@@ -93,7 +93,7 @@ The current release includes the standalone comparison workbench and the prepara
 
 | Route | Purpose | Primary content and actions |
 |---|---|---|
-| `/` | Museum entrance | Interactive specimen field, eight source-aware totals and seven destination previews |
+| `/` | Museum entrance | Interactive specimen field, eight source-aware totals and eight destination previews |
 | `/species` | Main catalog | Indexed search/suggestions, compact class presets, taxonomy drawer, feature/measurement filters, sorting, species/specimen modes, active state, and lateral-image results |
 | `/3d` | 3D model catalog | Searchable rendered previews for all eligible scans, with specimen facts where linked |
 | `/3d/{model-id}` | Model-only exhibit | Full inspection for a scan whose specimen record is pending, with a stable redirect after linkage |
@@ -103,6 +103,7 @@ The current release includes the standalone comparison workbench and the prepara
 | `/species/{taxon-slug}/specimens/{specimen-id}` | Exact specimen display | Same composition focused on one physical specimen, with unique metadata and canonical relationship |
 | `/map` | Geographic exploration | Clustered map, filters, selected-specimen popup, synchronized accessible result list |
 | `/compare` | Skull comparison workbench | One-to-five calibrated subjects, movable multi-view layers, a directed difference pair, and a class-aware measurement table |
+| `/statistics` | Collection statistics | Every skull in one picture with four questions (its species, true size, weight, shape), all common measurements in one table, shared filters, and a visitor's own skull |
 | `/guides` | Editorial guide hub | Deferred after the first technical release |
 | `/guides/skull-preparation` | Preparation guide | Implemented illustrated five-phase guide, numbered method comparisons, nested maceration troubleshooting, searchable step index, preparation photographs, source-checked practical text and one reference list |
 | `/contribute` | Contribution protocol | Acceptance, gaps, four steps, guides, rights and native entry to the form. Live sending availability with a draft fallback |
@@ -172,7 +173,7 @@ The home page establishes the collection as a museum entrance and compact naviga
 - The first screen is an interactive field of real skulls. The opening scene includes all seven current scans and a mix of curator photographs. Each subject links to its exact specimen, or to the independent scan when a record is pending. The server renders usable links without scripting.
 - Pointer and keyboard attention identify a subject. Selecting it brings it forward with its name, scientific identification and record link. Load 3D starts free inspection in place for a scan. Back to field, Escape or empty space restores the same arrangement. Visitors can pause motion or shuffle.
 - Eight live totals cover physical specimens, species, photos, 3D models, classes, orders, families and genera. Genus-level identifications do not count as species. Pending scans count only in the unfiltered 3D total. Underlined totals open the relevant destination with the chosen source.
-- The directory links to Species, 3D models, Compare, Map, Measurements, Preparation and Contribute. Each previews what the visitor can do there. The links keep search, maps and the comparison workspace on their respective pages.
+- The directory links to Species, 3D models, Compare, Skull statistics, Map, Measurements, Preparation and Contribute. Each previews what the visitor can do there. The links keep search, maps and the comparison workspace on their respective pages.
 - The retired standalone `Find a skull`, `Browse by class`, `Collection tree`, and `Behind the collection` sections are absent. Their useful workflows remain on the destination routes.
 - No invented statistics, locations, comparison records, preparation procedures, or future routes are presented.
 
@@ -222,6 +223,16 @@ The Species catalog at `/species` is the main way to browse every photographed s
 - Hide an entirely empty optional section. Within a populated group, render missing values as “Not recorded” and non-applicable values as “Not applicable.”
 - Give exact specimen URLs unique titles/descriptions and an appropriate relationship to the taxon canonical page.
 - The Phase 3 suggestion query supports at most three same-family suggestions and three deterministic collection-wide suggestions. Exclude the current taxon, deduplicate the two sets, and omit empty sections rather than displaying placeholders.
+
+Skull statistics compares the specimen with published measurements of its species. It always shows both sexes, uses young skulls for a young specimen when they exist, and cites every source. The graph shows every region with data and highlights the nearest. Visitors can switch regions off, and filter, group and sort every reference value. Species without a suitable source say so. A link opens the collection statistics with this skull highlighted.
+
+### Skull statistics
+
+- Answer four questions with the same photographs: how unusual each skull is for its species, how large the skulls are at one scale, how weight follows length, and how slender or broad they are.
+- Let the visitor choose one of six measurements and compare with the skull's own sex, males or females.
+- List every measurement of every skull in one table below. Search, class and the shared skull filters apply to the picture and the table.
+- Name the skulls that cannot be compared and say why.
+- Let visitors enter their own measurements for a species. Never store or send them.
 
 ### Map
 

@@ -1027,7 +1027,7 @@
 
 .specimen-jumps {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(7, 1fr);
   margin: 0 0 0.65rem;
   background: var(--color-bg);
   border-block: 1px solid var(--color-border);

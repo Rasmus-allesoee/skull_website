@@ -1,0 +1,109 @@
+{
+  "reference_id": "REF-0023",
+  "kind": "article",
+  "authors": "Kauhala, K., Viranta, S., Kishimoto, M., Helle, E. & Obara, I.",
+  "year": 1998,
+  "title": "Skull and tooth morphology of Finnish and Japanese raccoon dogs",
+  "container": "Annales Zoologici Fennici 35: 1–16",
+  "url": "https://jukuri.luke.fi/handle/11111/60767",
+  "licence": "all_rights_reserved",
+  "accessed": "2026-12-24",
+  "read_from": "Table 1, with the landmarks in Figure 1",
+  "reading_notes": "The table combines both sexes, which differ very little in this species. Figure 1 draws both skull lengths from the front of the incisors, so they may be slightly longer than ours. Mandible length is left out because the figure ends it at the angle of the jaw, not the condyle. The height from the angular to the coronoid process is left out because it runs at a slant to the tip of the angular process. The Japanese animals belong to viverrinus, which some authors treat as a separate species.",
+  "samples": [
+    {
+      "sample_id": "finland",
+      "taxon_id": "TAX-0001",
+      "sex": "mixed",
+      "age_group": "adult",
+      "age_label": "Over 1 year",
+      "region": "Southern Finland",
+      "area": "nordic",
+      "period": "1986–1992",
+      "measurements": {
+        "skullLength": {
+          "fit": "close",
+          "source_label": "PL",
+          "n": 62,
+          "mean": 124.1,
+          "sd": 3.8
+        },
+        "condylobasalLength": {
+          "fit": "close",
+          "source_label": "CL",
+          "n": 63,
+          "mean": 122.0,
+          "sd": 3.55
+        },
+        "skullWidth": {
+          "fit": "same",
+          "source_label": "ZB",
+          "n": 65,
+          "mean": 70.9,
+          "sd": 2.47
+        },
+        "interorbitalWidth": {
+          "fit": "same",
+          "source_label": "IC",
+          "n": 65,
+          "mean": 23.9,
+          "sd": 1.33
+        },
+        "postorbitalWidth": {
+          "fit": "same",
+          "source_label": "PC",
+          "n": 65,
+          "mean": 19.8,
+          "sd": 1.36
+        }
+      }
+    },
+    {
+      "sample_id": "japan",
+      "taxon_id": "TAX-0001",
+      "sex": "mixed",
+      "age_group": "adult",
+      "age_label": "Over 1 year",
+      "region": "Honshu, Japan",
+      "area": "east_asia",
+      "period": "1974–1992",
+      "measurements": {
+        "skullLength": {
+          "fit": "close",
+          "source_label": "PL",
+          "n": 103,
+          "mean": 114.1,
+          "sd": 3.64
+        },
+        "condylobasalLength": {
+          "fit": "close",
+          "source_label": "CL",
+          "n": 104,
+          "mean": 109.5,
+          "sd": 3.47
+        },
+        "skullWidth": {
+          "fit": "same",
+          "source_label": "ZB",
+          "n": 103,
+          "mean": 63.6,
+          "sd": 2.52
+        },
+        "interorbitalWidth": {
+          "fit": "same",
+          "source_label": "IC",
+          "n": 103,
+          "mean": 22.3,
+          "sd": 1.18
+        },
+        "postorbitalWidth": {
+          "fit": "same",
+          "source_label": "PC",
+          "n": 100,
+          "mean": 21.3,
+          "sd": 1.4
+        }
+      }
+    }
+  ]
+}

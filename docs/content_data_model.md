@@ -744,3 +744,28 @@ A package is a ZIP file holding `submission.json` and the photos under `photos/`
 ### Correction proposals
 
 `answers.correction` carries a published `specimen_id`, a SHA-256 digest of the canonical source (`base_sha256`) and a review-only reason. CORRECTION-TARGET rejects a missing, stale or unchanged target, replacement photos or credits, and edits to generalized pins. The same factual answers, rules, acceptance version and private contact boundary apply. The private review may resolve a per-taxon label collision using `review.replacement_label`. Keep the original `submission_id` and append each approved correction to `correction_ids`. On a move preserve earlier taxa, refresh the review name and image descriptions, and retain the physical assets.
+
+## 21. Published skull references
+
+Each source of reference measurements is one file, `content/skull-references/REF-####.json`, validated by `src/domain/statistics/schema.ts`. IDs are never reused. See [ADR 0022](decisions/0022-published-skull-references.md) for the decisions and [the plan](plans/skull-statistics.md) for how to add a source.
+
+A source states its authors, year, title, container, URL, optional DOI, licence, access date, `read_from` (table or page) and optional `reading_notes`. Use `not_stated` when the source gives no licence.
+
+A sample is one group of skulls: taxon, sex (`male`, `female` or `mixed`), `age_group` with the source's own `age_label`, region, `area` and optional period. `mixed` also covers skulls of unknown sex. Use `unspecified` when the source gives no age.
+
+`area` groups regions for choosing the nearest population. `south_scandinavia` holds Denmark and southern Sweden, `nordic` the rest of Scandinavia and Finland, and `east_asia` the native range of the raccoon dog. `mediterranean_islands` keeps island samples behind the mainland next to them, because island animals often differ in size.
+
+State values as printed, in one of four forms:
+
+| Form | Fields |
+| --- | --- |
+| Averages | `n`, `mean`, exactly one of `sd`, `se`, `cv` or `variance`, optional `min` and `max` |
+| Subgroups to combine | `strata`, each with `label`, `n`, `mean` and `sd`, and optional `min` and `max` |
+| Counts per size step | `bin_width`, `bins` at each step's midpoint, and the `printed` total and mean |
+| Single skulls | `skull_columns`, `skulls` and a `fit` per column |
+
+`fit` is `same` when the landmarks match the collection's definition and `close` when they may differ slightly. Leave out a measurement whose end points clearly differ. Set `n` to null only when the source does not state it.
+
+A sample of averages may state `correlations`, each with the two measurements in `between` and the printed `r`. It tilts the oval in the length and width graph. Leave it out when the source prints none.
+
+The build rejects a spread below 0.7 or above 16 per cent of the mean, because that nearly always means a standard error or a wrong unit.

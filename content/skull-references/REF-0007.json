@@ -1,0 +1,256 @@
+{
+  "reference_id": "REF-0007",
+  "kind": "article",
+  "authors": "Papakosta, M. A.",
+  "year": 2017,
+  "title": "Biometric variation in Martes foina from mainland Greece and the Aegean Islands",
+  "container": "Turkish Journal of Zoology 41: 654–663",
+  "url": "https://zenodo.org/records/13199360",
+  "doi": "10.3906/zoo-1612-8",
+  "licence": "CC-BY-4.0",
+  "accessed": "2026-12-23",
+  "read_from": "Table 1",
+  "reading_notes": "The Cretan group is left out because it has only two females.",
+  "samples": [
+    {
+      "sample_id": "greece-mainland-female",
+      "taxon_id": "TAX-0008",
+      "sex": "female",
+      "age_group": "adult",
+      "age_label": "Adult",
+      "region": "Mainland Greece",
+      "area": "southern_europe",
+      "measurements": {
+        "skullLength": {
+          "fit": "same",
+          "source_label": "S-L",
+          "n": 15,
+          "mean": 79.74,
+          "se": 0.81
+        },
+        "condylobasalLength": {
+          "fit": "same",
+          "source_label": "Cb-L",
+          "n": 15,
+          "mean": 74.77,
+          "se": 0.64
+        },
+        "skullWidth": {
+          "fit": "same",
+          "source_label": "Zy-B",
+          "n": 15,
+          "mean": 47.28,
+          "se": 0.41
+        },
+        "interorbitalWidth": {
+          "fit": "same",
+          "source_label": "InOrb-B",
+          "n": 15,
+          "mean": 20.57,
+          "se": 0.33
+        },
+        "postorbitalWidth": {
+          "fit": "same",
+          "source_label": "PosOrb-B",
+          "n": 15,
+          "mean": 19.17,
+          "se": 0.39
+        },
+        "craniumWidth": {
+          "fit": "same",
+          "source_label": "Brc-B",
+          "n": 15,
+          "mean": 36.01,
+          "se": 0.35
+        },
+        "mandibleLength": {
+          "fit": "same",
+          "source_label": "MaCond-L",
+          "n": 15,
+          "mean": 51.03,
+          "se": 0.54
+        }
+      }
+    },
+    {
+      "sample_id": "greece-mainland-male",
+      "taxon_id": "TAX-0008",
+      "sex": "male",
+      "age_group": "adult",
+      "age_label": "Adult",
+      "region": "Mainland Greece",
+      "area": "southern_europe",
+      "measurements": {
+        "skullLength": {
+          "fit": "same",
+          "source_label": "S-L",
+          "n": 23,
+          "mean": 81.54,
+          "se": 0.75
+        },
+        "condylobasalLength": {
+          "fit": "same",
+          "source_label": "Cb-L",
+          "n": 23,
+          "mean": 76.68,
+          "se": 0.42
+        },
+        "skullWidth": {
+          "fit": "same",
+          "source_label": "Zy-B",
+          "n": 23,
+          "mean": 48.61,
+          "se": 0.54
+        },
+        "interorbitalWidth": {
+          "fit": "same",
+          "source_label": "InOrb-B",
+          "n": 23,
+          "mean": 21.03,
+          "se": 0.22
+        },
+        "postorbitalWidth": {
+          "fit": "same",
+          "source_label": "PosOrb-B",
+          "n": 23,
+          "mean": 19.92,
+          "se": 0.42
+        },
+        "craniumWidth": {
+          "fit": "same",
+          "source_label": "Brc-B",
+          "n": 23,
+          "mean": 37.34,
+          "se": 0.23
+        },
+        "mandibleLength": {
+          "fit": "same",
+          "source_label": "MaCond-L",
+          "n": 23,
+          "mean": 52.78,
+          "se": 0.41
+        }
+      }
+    },
+    {
+      "sample_id": "greece-aegean-female",
+      "taxon_id": "TAX-0008",
+      "sex": "female",
+      "age_group": "adult",
+      "age_label": "Adult",
+      "region": "Aegean Islands, Greece",
+      "area": "mediterranean_islands",
+      "measurements": {
+        "skullLength": {
+          "fit": "same",
+          "source_label": "S-L",
+          "n": 18,
+          "mean": 78.46,
+          "se": 0.57
+        },
+        "condylobasalLength": {
+          "fit": "same",
+          "source_label": "Cb-L",
+          "n": 18,
+          "mean": 73.21,
+          "se": 0.51
+        },
+        "skullWidth": {
+          "fit": "same",
+          "source_label": "Zy-B",
+          "n": 18,
+          "mean": 46.63,
+          "se": 0.43
+        },
+        "interorbitalWidth": {
+          "fit": "same",
+          "source_label": "InOrb-B",
+          "n": 18,
+          "mean": 20.06,
+          "se": 0.21
+        },
+        "postorbitalWidth": {
+          "fit": "same",
+          "source_label": "PosOrb-B",
+          "n": 18,
+          "mean": 18.49,
+          "se": 0.26
+        },
+        "craniumWidth": {
+          "fit": "same",
+          "source_label": "Brc-B",
+          "n": 18,
+          "mean": 35.11,
+          "se": 0.27
+        },
+        "mandibleLength": {
+          "fit": "same",
+          "source_label": "MaCond-L",
+          "n": 18,
+          "mean": 50.17,
+          "se": 0.43
+        }
+      }
+    },
+    {
+      "sample_id": "greece-aegean-male",
+      "taxon_id": "TAX-0008",
+      "sex": "male",
+      "age_group": "adult",
+      "age_label": "Adult",
+      "region": "Aegean Islands, Greece",
+      "area": "mediterranean_islands",
+      "measurements": {
+        "skullLength": {
+          "fit": "same",
+          "source_label": "S-L",
+          "n": 21,
+          "mean": 83.43,
+          "se": 0.59
+        },
+        "condylobasalLength": {
+          "fit": "same",
+          "source_label": "Cb-L",
+          "n": 21,
+          "mean": 77.76,
+          "se": 0.48
+        },
+        "skullWidth": {
+          "fit": "same",
+          "source_label": "Zy-B",
+          "n": 21,
+          "mean": 50.62,
+          "se": 0.38
+        },
+        "interorbitalWidth": {
+          "fit": "same",
+          "source_label": "InOrb-B",
+          "n": 21,
+          "mean": 21.7,
+          "se": 0.27
+        },
+        "postorbitalWidth": {
+          "fit": "same",
+          "source_label": "PosOrb-B",
+          "n": 21,
+          "mean": 18.7,
+          "se": 0.23
+        },
+        "craniumWidth": {
+          "fit": "same",
+          "source_label": "Brc-B",
+          "n": 21,
+          "mean": 36.49,
+          "se": 0.24
+        },
+        "mandibleLength": {
+          "fit": "same",
+          "source_label": "MaCond-L",
+          "n": 21,
+          "mean": 53.97,
+          "se": 0.3
+        }
+      }
+    }
+  ]
+}

@@ -359,3 +359,23 @@ Use a left topic list on desktop and a compact grid on narrow screens. A fragmen
 ## Corrections
 
 Use a native “Suggest a correction” link next to “Report a problem” for every selected skull. The same form opens with the specimen ID, a reason field, direct links to factual sections and a comparison of the published and proposed values. Repeat the comparison at Review and link each edit back to its field. The correction path has no photo upload, ownership claim or replacement credit.
+
+## Skull statistics
+
+Let the charts answer. Do not add sentences that repeat what they show (owner feedback, 2026-12-23). A short note is right only for what a visitor cannot see, such as a young skull compared with adults.
+
+Blue with ♂ is male, pink with ♀ is female, grey is both or unknown, and gold with a diamond or a full-height line is this specimen. Symbols come from `ExhibitIcon`, always beside a text label or legend.
+
+In the graph, every reference skull is a small half-transparent dot and an oval holds about 95 in 100 skulls of each group. The oval tilts with the correlation between length and width. Say so in the caption when that tilt is estimated. Never draw simulated skulls.
+
+The graph shows every region with data, always in the same position, so all specimens of a species share one picture. The regions used by the lanes are solid, filled and marked “nearest”. The others are thin outlines, each with its own dash pattern, and take no fill, average or sex symbol until pointed at. Dots from collections too small for an oval share one “Single skulls” entry. Each legend entry is a toggle, and pointing at one brings its region forward. Clicking an oval or dot hides its region. On touch, the first tap explains the mark and the second hides it. Hiding a region never moves the axes. Leave the legend out when it would hold a single entry.
+
+Each measurement has one lane per group: a bar for the typical range with its limits printed below, the average above its tick, and “Larger than” as a percentage on the right. Mark an estimated percentage with ≈. Say when a sample is small. Keep four measurements open and fold the rest.
+
+Tooltips open at once, follow the nearest dot, work on tap, and close on Escape, scroll or a tap elsewhere. They only repeat facts that are printed or in the table.
+
+On `/statistics`, the photographs are the data points. They fly between the four questions, so a visitor can follow one skull, and stand still when reduced motion is requested. The bell curve shows the spread of the species, and gold marks a skull outside its typical range. Small gold ticks or points mark the exact position. In the true size and shape pictures the name and value stand below each skull. In the two pictures with an axis the axis gives the value, so only the name is shown, and unusual skulls also show theirs. Phones drop those names to keep the photographs large enough to recognise, and a tap names a skull. Pointing at a skull marks its table row and the other way round. Phones show one measurement at a time.
+
+Each table cell repeats the specimen page's bars in small, on its own scale in millimetres: blue for typical males above pink for typical females, grey where a source does not separate the sexes, and this skull across them. Both sexes are always drawn, so no mark hides behind another. The age steps of a young skull share the bar of their sex. The symbol beside the percentage says which skulls it counts. Give every graph a title on each axis. A column whose name does not explain itself takes an ⓘ, and the measurement names show what they span when pointed at. State a relative weight in words with its reference, such as “43% heavier, birds usually 2.8 g”.
+
+The reference table stays folded. It groups by measurement, keeps the sexes of one sample together, and draws each range on a shared axis.

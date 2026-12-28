@@ -1,0 +1,28 @@
+{
+  "reference_id": "REF-0018",
+  "kind": "collection_page",
+  "authors": "The Skull Index CIC",
+  "year": null,
+  "title": "Northern gannet",
+  "container": "skull-index.com",
+  "url": "https://www.skull-index.com/northern-gannet",
+  "licence": "all_rights_reserved",
+  "accessed": "2026-12-23",
+  "read_from": "Specimen record",
+  "samples": [
+    {
+      "sample_id": "norway-gannet",
+      "taxon_id": "TAX-0010",
+      "sex": "mixed",
+      "age_group": "adult",
+      "age_label": "Adult",
+      "region": "Stavanger, Norway",
+      "area": "nordic",
+      "fit": {
+        "skullLength": "close"
+      },
+      "skull_columns": ["skullLength"],
+      "skulls": [[170]]
+    }
+  ]
+}
