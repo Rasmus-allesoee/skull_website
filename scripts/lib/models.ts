@@ -166,9 +166,9 @@ export async function buildModels(
           fieldTurntable.frameHeight * fieldTurntable.rows,
         ],
         ...(declaration.field.sweeps ?? []).map(
-          (digest, side) =>
+          (digest, sheet) =>
             [
-              sweepPath(declaration.modelId, side),
+              sweepPath(declaration.modelId, sheet),
               digest,
               fieldSweep.frameWidth * fieldSweep.columns,
               fieldSweep.frameHeight * fieldSweep.rows,
@@ -180,7 +180,9 @@ export async function buildModels(
         );
         const meta = await sharp(bytes).metadata();
         if (
-          meta.format !== "webp" ||
+          (url.endsWith(".avif")
+            ? meta.format !== "heif" || meta.compression !== "av1"
+            : meta.format !== "webp") ||
           !meta.hasAlpha ||
           meta.width !== width ||
           meta.height !== height ||

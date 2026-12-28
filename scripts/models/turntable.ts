@@ -38,6 +38,8 @@ const fieldYaw: Record<string, number> = {
 
 const site = "http://127.0.0.1:3000";
 
+const sweepEncoding = { quality: 55, effort: 6 };
+
 /**
  * A dev-server reload during capture disposes textures and silently yields
  * black silhouettes. Reject any frame whose lit surface collapses relative to
@@ -66,7 +68,7 @@ async function assertLitFrames(modelId: string, frames: Buffer[]) {
     );
 }
 
-async function packSheet(
+function composeSheet(
   tiles: Buffer[],
   spec: {
     columns: number;
@@ -91,6 +93,13 @@ async function packSheet(
         top: Math.floor(index / spec.columns) * spec.frameHeight,
       })),
     )
+    .png()
+    .toBuffer();
+}
+
+async function packSheet(...sheet: Parameters<typeof composeSheet>) {
+  const transparent = sheet[2];
+  return sharp(await composeSheet(...sheet))
     .webp({ quality: transparent ? 76 : 80, effort: 5, smartSubsample: true })
     .toBuffer();
 }
@@ -102,7 +111,7 @@ async function packSheet(
  */
 export async function renderTurntables(
   declarations: ModelDeclaration[],
-  options: { headed?: boolean; field?: boolean } = {},
+  options: { headed?: boolean; field?: boolean; sweepsOnly?: boolean } = {},
 ) {
   const compiled = JSON.parse(
     await readFile(fromRepositoryRoot(".generated/models-v2.json"), "utf8"),
@@ -135,7 +144,7 @@ export async function renderTurntables(
   const outputs: {
     declaration: ModelDeclaration;
     poster: Buffer;
-    sheet: Buffer;
+    sheet: Buffer | null;
     sweeps: Buffer[];
     frame: Buffer;
   }[] = [];
@@ -166,7 +175,8 @@ export async function renderTurntables(
           );
         });
       const frames: Buffer[] = [];
-      for (let index = 0; index < spec.frames; index++) {
+      const count = options.sweepsOnly ? 1 : spec.frames;
+      for (let index = 0; index < count; index++) {
         const url = await page.evaluate(
           ({ i, transparent }) =>
             window.__skullTurntable!.capture(i, transparent),
@@ -181,7 +191,7 @@ export async function renderTurntables(
         );
         frames.push(Buffer.from(url.slice(url.indexOf(",") + 1), "base64"));
         process.stdout.write(
-          `\r${declaration.modelId}: frame ${index + 1}/${spec.frames}`,
+          `\r${declaration.modelId}: frame ${index + 1}/${count}`,
         );
       }
       process.stdout.write("\n");
@@ -206,7 +216,9 @@ export async function renderTurntables(
             .toBuffer(),
         ),
       );
-      const sheet = await packSheet(tiles, spec, !!field);
+      const sheet = options.sweepsOnly
+        ? null
+        : await packSheet(tiles, spec, !!field);
       const sweeps: Buffer[] = [];
       if (field) {
         for (const sign of [-1, 1]) {
@@ -215,8 +227,8 @@ export async function renderTurntables(
             const angle = sign * step * sweepStepDegrees;
             const fullIndex =
               (angle / fieldTurntable.stepDegrees + fieldFrames) % fieldFrames;
-            if (Number.isInteger(fullIndex)) {
-              samples.push(frames[fullIndex]!);
+            if (Number.isInteger(fullIndex) && frames[fullIndex]) {
+              samples.push(frames[fullIndex]);
               continue;
             }
             const url = await page.evaluate(
@@ -236,13 +248,28 @@ export async function renderTurntables(
                 .toBuffer(),
             ),
           );
-          sweeps.push(await packSheet(sweepTiles, fieldSweep, true));
-          console.log(
-            "Sweep",
-            declaration.modelId,
-            sign,
-            sweeps.at(-1)!.length,
-          );
+          for (const start of [0, fieldSweep.steps]) {
+            const lossless = await composeSheet(
+              sweepTiles.slice(start, start + fieldSweep.steps + 1),
+              fieldSweep,
+              true,
+            );
+            // Kept locally so the encoding can be tuned without a new capture.
+            await writeFile(
+              path.join(
+                review,
+                `${declaration.modelId}-sweep-${sweeps.length}.png`,
+              ),
+              lossless,
+            );
+            sweeps.push(await sharp(lossless).avif(sweepEncoding).toBuffer());
+            console.log(
+              "Sweep",
+              declaration.modelId,
+              sweeps.length - 1,
+              sweeps.at(-1)!.length,
+            );
+          }
         }
       }
       await page.close();
@@ -260,18 +287,20 @@ export async function renderTurntables(
         field: {
           still,
           motion,
-          stillHash: sha256(poster),
-          motionHash: sha256(sheet),
+          stillHash: sheet ? sha256(poster) : declaration.field?.stillHash,
+          motionHash: sheet ? sha256(sheet) : declaration.field?.motionHash,
           sweeps: sweeps.map((bytes) => sha256(bytes)),
         },
       });
-      await writeFile(fromRepositoryRoot("public", still.slice(1)), poster);
-      await writeFile(fromRepositoryRoot("public", motion.slice(1)), sheet);
-      for (const [side, bytes] of sweeps.entries()) {
+      if (sheet) {
+        await writeFile(fromRepositoryRoot("public", still.slice(1)), poster);
+        await writeFile(fromRepositoryRoot("public", motion.slice(1)), sheet);
+      }
+      for (const [index, bytes] of sweeps.entries()) {
         await writeFile(
           fromRepositoryRoot(
             "public",
-            sweepPath(declaration.modelId, side).slice(1),
+            sweepPath(declaration.modelId, index).slice(1),
           ),
           bytes,
         );
@@ -286,9 +315,10 @@ export async function renderTurntables(
           parser: "json",
         }),
       );
-      console.log("Field", declaration.modelId, poster.length, sheet.length);
+      console.log("Field", declaration.modelId, poster.length, sheet?.length);
       continue;
     }
+    if (!sheet) throw new Error("--sweeps needs --field");
     const sheetUrl = turntableSpritePath(declaration.modelId);
     await writeFile(
       fromRepositoryRoot("public", declaration.poster.slice(1)),

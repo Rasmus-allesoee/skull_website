@@ -477,7 +477,11 @@ try {
       all
         ? declarations.filter((m) => m.publicationStatus !== "archived")
         : [await declaration()],
-      { headed: args.includes("--headed"), field: args.includes("--field") },
+      {
+        headed: args.includes("--headed"),
+        field: args.includes("--field"),
+        sweepsOnly: args.includes("--sweeps"),
+      },
     );
   } else if (command === "assets:prepare") await prepareHost();
   else if (command === "texture-candidate") {

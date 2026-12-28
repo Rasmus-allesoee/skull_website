@@ -2,7 +2,7 @@
 
 **Snapshot date:** 2026-12-28
 
-**Next action:** Merge `agent/skull-statistics` into `main`. Afterwards the owner chooses where mandible height ends ([plan](plans/skull-statistics.md#mandible-height)).
+**Next action:** The owner looks at the lighter Home on `agent/lighter-home` and decides whether to merge it. Afterwards mandible height moves to the tip of the angular process ([plan](plans/skull-statistics.md#mandible-height)).
 
 **Current phase:** [v1.3.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.3.0) is live with public sending. The owner approved Gate 9 integration and production publisher sync.
 
@@ -11,9 +11,18 @@
 **Deferred follow-ups:**
 
 - Load a fixed gallery variant until zoom to address mobile LCP above 5 s. Triage 32 dependency alerts separately (section 0.63 originally recorded 20). Public input reaches Zod 4.6.7 and decoded images, with fixed model sources on Linux. Windows shell and untrusted model-loading advisories are outside this upload path.
-- Load fewer or smaller turning-scan images on Home, which downloads about 4 MB of them after loading (3 MB on a phone).
 - Measure the photo checker on a real phone (15 s per photo) and collect real-phone GPU evidence for the 3D viewer (3D plan section 17.13).
 - Keep the documentation restructure queued until all submission gates are complete.
+
+## 0.104 A lighter Home (2026-12-28, committed)
+
+The owner's Mac used 70–100% of a core in WindowServer while Home was open, and dropped when the field was paused. The cause was the number of screen updates, not the effects. The field now moves on one clock at 30 updates a second, its filters run once per view, and it makes no repaints while no pointer is near. [ADR 0014](decisions/0014-turntable-model-card-previews.md#home-amendment-2026-12-28) has the measurements: WindowServer 62% before, 42% after and 17% paused, with the graphics process halved. At 20 updates a second it would drop about 10 points further. The owner chooses between 30 and 20.
+
+The turning scans were rendered again from the packaged meshes as four AVIF sheets each. Home had really downloaded about 8 MB of them within 40 seconds (6 MB on a phone), because the second half followed after 20 seconds. It now loads 1.5 MB at first and 2.9 MB within 40 seconds (1.1 and 2.2 MB on a phone). Scan renders with a content hash in their address are now cached for a year.
+
+A picture of the field with its own filters differs from the stylesheet's version by 0.24 of 255 on average. With motion off, the field is the same as before to within 2 of 255.
+
+Formatting, lint, types, content and media validation, the invalid fixtures and all 684 unit tests passed. The full Chromium suite passed: 151 passed and one was skipped. The filter handover was then simplified, and the Home and release journeys passed again on that version. The path for browsers without a canvas filter was tried in Chrome with the filter removed. Safari, Firefox and a physical phone were not run.
 
 ## 0.103 Reference landmarks and a cleaner photo (2026-12-28, committed)
 

@@ -162,7 +162,7 @@ test("motion can be stopped and respects reduced motion, including scan requests
 }) => {
   const motion: string[] = [];
   page.on("request", (r) => {
-    if (/-((sweep-[01])|arc)\.webp/.test(r.url())) motion.push(r.url());
+    if (/-(sweep-\d\.avif|arc\.webp)/.test(r.url())) motion.push(r.url());
   });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
@@ -175,8 +175,13 @@ test("motion can be stopped and respects reduced motion, including scan requests
   expect(motion).toHaveLength(0);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await expect(field.locator("canvas[data-ready]").first()).toBeVisible();
+  // Only the sheets next to the resting pose are fetched at first.
+  expect(motion.every((url) => /-sweep-[02]\.avif/.test(url))).toBe(true);
+  const toned = field.locator('canvas[data-toned="true"]');
+  await expect(toned.first()).toBeVisible();
   await page.getByRole("button", { name: "Pause motion" }).click();
   await expect(field).toHaveAttribute("data-playing", "false");
+  await expect(toned).toHaveCount(0);
   await page.getByRole("button", { name: "Resume motion" }).click();
   await expect(field).toHaveAttribute("data-playing", "true");
   await page.mouse.move(160, 194);
@@ -187,6 +192,13 @@ test("motion can be stopped and respects reduced motion, including scan requests
       ),
     )
     .not.toBe("");
+  // A highlighted scan gets its own look back from the stylesheet.
+  const scans = field.locator(".specimen-field-link:has(canvas)");
+  await expect(toned).toHaveCount(await scans.count());
+  await scans.first().focus();
+  await expect(scans.first().locator("canvas")).not.toHaveAttribute(
+    "data-toned",
+  );
 });
 
 test("scan and photo hit areas leave transparent corners open and identities stay inside the field", async ({
