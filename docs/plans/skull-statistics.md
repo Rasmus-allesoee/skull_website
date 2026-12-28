@@ -29,7 +29,7 @@ Only the least weasel has many dots because it is the only species with a publis
 The owner asked on 2026-12-25 for a standalone page in the main navigation with every common measurement, filters and sorting, and gave a free hand for further ideas. [ADR 0023](../decisions/0023-collection-statistics-page.md) records the decisions. The page has:
 
 - one picture with four questions: for its species, true size, weight, and shape;
-- seven measurements and a choice between the skull's own sex, males and females;
+- six measurements and a choice between the skull's own sex, males and females;
 - a table with all measurements at once, or with recorded size and weight;
 - the search, class and skull filters of the other catalogs;
 - a row for the visitor's own skull.
@@ -80,12 +80,28 @@ Known traps from the first round: a badger table whose printed row labels are sh
 
 The comparison also tests our own records. These values fall far outside the references:
 
-- `SPEC-0019` harbour porpoise: recorded as a neonate at 218 mm, close to a 225 mm adult. Check the age class.
 - `SPEC-0020` raccoon dog: skull width 59 mm against an average of 67 mm in females (smallest 57 mm). This may simply reflect its age.
 
-- `SPEC-0005` oystercatcher: interorbital width 6 mm against 9.4–12.1 mm in ten skulls. The grooves for the salt glands may have been left out of the measurement.
+Three earlier doubts were settled on 2026-12-28. The records were right:
 
-- Mandible height: four of the five adults with references stand at or above 95% of their species, against four different sources. The end points used here may lie slightly outside those in the papers. Measure one skull again from the top of the coronoid process to the lowest point of the angle.
+- `SPEC-0019` harbour porpoise: 218 mm fits a first-year animal. In 76 North Sea skulls ([Noldus & De Klerk 1984](https://repository.naturalis.nl/pub/319036), Figure 16a) the fitted length starts near 205 mm in males and 223 mm in females without a growth layer, and reaches about 270 mm. The British adult of 225 mm is a small one. That paper prints regression lines, not group averages, so it is not a reference here.
+- `SPEC-0005` oystercatcher: its photograph confirms 6 mm at the narrowest point. The skull on skullsite.com measures about 7 mm there at 120 mm long. The 9.4–12.1 mm in `REF-0021` must be taken elsewhere, so that value was removed.
+- Mandible height: see below.
+
+## Mandible height
+
+The papers end this measurement at three different points, checked in their figures on 2026-12-28:
+
+| Source | Lower end point | Same as our diagram |
+| --- | --- | --- |
+| `REF-0006` beech marten | Lower edge of the jaw, just in front of the angular process | Yes, kept |
+| `REF-0009` weasel, `REF-0022` red fox | Tip of the angular process | No, removed |
+| `REF-0023` raccoon dog | Tip of the angular process, measured at a slant | No, removed |
+| `REF-0019` badger | Lowest point of the whole jaw body | No, removed |
+
+This explains why the marten was the only one of five adults that did not stand at or above 95% of its species. With one species left, the measurement was also taken off `/statistics`. The removed values are in `5ca319b`.
+
+[Our definition](../../content/methodology/measurement-definitions.csv) names the angular process, while the diagram ends in front of it, where the owner finds no clear landmark. Ending at the tip of the angular process would match the fox and weasel papers, but every jaw would have to be measured again. The owner decides.
 
 The owner corrected `SPEC-0008` on 2026-12-23. Its photographs agree with the new skull width: at 81 mm long, the dorsal and ventral outlines are 47–48 mm wide.
 

@@ -10,7 +10,7 @@
   "licence": "all_rights_reserved",
   "accessed": "2026-12-23",
   "read_from": "Table 2, with the landmarks in Figure 1b",
-  "reading_notes": "The column headed SD holds variances: 35.9 mm cannot be the deviation of ten skulls between 95 and 115 mm, and 97% of the table’s values fit a variance. Total length is the sum of two parts. Upper bill length is left out because it ends at the nostrils, not at the hinge.",
+  "reading_notes": "The column headed SD holds variances: 35.9 mm cannot be the deviation of ten skulls between 95 and 115 mm, and 97% of the table’s values fit a variance. Total length is the sum of two parts. Upper bill length is left out because it ends at the nostrils, not at the hinge. Interorbital width is left out because its smallest skull (9.4 mm) is wider than the narrowest point of two oystercatchers checked in photographs: SPEC-0005 (6 mm) and the skullsite.com skull (about 7 mm at 120 mm long).",
   "samples": [
     {
       "sample_id": "germany",
@@ -47,15 +47,6 @@
           "variance": 0.6,
           "min": 23.3,
           "max": 25.7
-        },
-        "interorbitalWidth": {
-          "fit": "same",
-          "source_label": "SOW",
-          "n": 10,
-          "mean": 10.5,
-          "variance": 0.8,
-          "min": 9.4,
-          "max": 12.1
         },
         "mandibleLength": {
           "fit": "same",

@@ -14,7 +14,6 @@ const drawings: Record<MeasureId, { outline: string; span: string }> = {
   interorbital: { outline: cranium, span: "M8.6 8.4h6.8" },
   postorbital: { outline: cranium, span: "M7.6 11.2h8.8" },
   mandible: { outline: jaw, span: "M2.6 21h17" },
-  ramus: { outline: jaw, span: "M22.2 5.8v12.6" },
 };
 
 /** Where on the skull a measurement is taken. */

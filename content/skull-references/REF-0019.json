@@ -10,7 +10,7 @@
   "licence": "all_rights_reserved",
   "accessed": "2026-12-23",
   "read_from": "Tables 1 and 3, with the landmarks in Figure 1",
-  "reading_notes": "Lengths and widths are printed as whole millimetres. The correlations cover both sexes together. Total length may include the front teeth.",
+  "reading_notes": "Lengths and widths are printed as whole millimetres. The correlations cover both sexes together. Total length may include the front teeth. Mandible height is left out because Figure 1 ends it at the lowest point of the jaw body, in front of our end point.",
   "samples": [
     {
       "sample_id": "slovakia-male",
@@ -75,15 +75,6 @@
           "se": 0.45,
           "min": 85,
           "max": 99
-        },
-        "mandibleRamusHeight": {
-          "fit": "same",
-          "source_label": "MH",
-          "n": 40,
-          "mean": 37,
-          "se": 0.24,
-          "min": 35,
-          "max": 41
         }
       },
       "correlations": [
@@ -160,15 +151,6 @@
           "se": 0.49,
           "min": 85,
           "max": 99
-        },
-        "mandibleRamusHeight": {
-          "fit": "same",
-          "source_label": "MH",
-          "n": 50,
-          "mean": 37,
-          "se": 0.29,
-          "min": 31,
-          "max": 41
         }
       },
       "correlations": [

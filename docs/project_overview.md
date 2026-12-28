@@ -229,7 +229,7 @@ Skull statistics compares the specimen with published measurements of its specie
 ### Skull statistics
 
 - Answer four questions with the same photographs: how unusual each skull is for its species, how large the skulls are at one scale, how weight follows length, and how slender or broad they are.
-- Let the visitor choose one of seven measurements and compare with the skull's own sex, males or females.
+- Let the visitor choose one of six measurements and compare with the skull's own sex, males or females.
 - List every measurement of every skull in one table below. Search, class and the shared skull filters apply to the picture and the table.
 - Name the skulls that cannot be compared and say why.
 - Let visitors enter their own measurements for a species. Never store or send them.

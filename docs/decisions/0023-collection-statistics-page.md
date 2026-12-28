@@ -14,7 +14,7 @@ Add `/statistics`, prerendered like every other public route. One client island 
 
 **Young skulls against adults** are drawn faded, never counted as unusual, and sorted after the others.
 
-**Seven measurements.** Skull length uses condylobasal length where a source prints it and total length otherwise. The others are skull, cranium, interorbital and postorbital width, and mandible length and height. Cranium height has references for one species, so it is left out.
+**Six measurements.** Skull length uses condylobasal length where a source prints it and total length otherwise. The others are skull, cranium, interorbital and postorbital width, and mandible length. Cranium height has references for one species, so it is left out. So has mandible height since 2026-12-28, when the other papers proved to use different end points ([plan](../plans/skull-statistics.md#mandible-height)).
 
 **Weight** has no published references. The page compares it with a line fitted to this collection's own skulls of one class, without the young ones. A class needs five skulls for a line. Birds' skulls weigh about seven times less than mammals' of the same length, so every relative weight names the class it is compared with.
 

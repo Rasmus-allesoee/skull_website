@@ -10,7 +10,7 @@
   "licence": "all_rights_reserved",
   "accessed": "2026-12-24",
   "read_from": "Tables 2–4, with the landmarks in Figure 1 and the group sizes in the methods",
-  "reading_notes": "The two adult age classes are combined from their printed sizes, means, standard deviations and limits. Group sizes count every fox of that age. Table 1 shows that up to 13 of 396 young and 5 of 127 older skulls lacked a given measurement. Interorbital width in young females is left out because its printed maximum of 57.1 mm is an error that also inflates the spread. Skull height leaves out the lower skull base, braincase width runs between the ear openings and the tooth rows start at the canine, so none of them matches our definition.",
+  "reading_notes": "The two adult age classes are combined from their printed sizes, means, standard deviations and limits. Group sizes count every fox of that age. Table 1 shows that up to 13 of 396 young and 5 of 127 older skulls lacked a given measurement. Interorbital width in young females is left out because its printed maximum of 57.1 mm is an error that also inflates the spread. Skull height leaves out the lower skull base, braincase width runs between the ear openings and the tooth rows start at the canine, so none of them matches our definition. Mandible height is left out because it ends at the tip of the angular process, behind our end point.",
   "samples": [
     {
       "sample_id": "czechia-male-adult",
@@ -153,28 +153,6 @@
               "max": 121.7
             }
           ]
-        },
-        "mandibleRamusHeight": {
-          "fit": "same",
-          "source_label": "AMd",
-          "strata": [
-            {
-              "label": "12.5–24 months",
-              "n": 119,
-              "mean": 39.2,
-              "sd": 2.1,
-              "min": 34.2,
-              "max": 44.0
-            },
-            {
-              "label": "24.5 months and older",
-              "n": 72,
-              "mean": 39.6,
-              "sd": 2.2,
-              "min": 34.9,
-              "max": 45.4
-            }
-          ]
         }
       }
     },
@@ -241,15 +219,6 @@
           "sd": 4.6,
           "min": 97.5,
           "max": 121.3
-        },
-        "mandibleRamusHeight": {
-          "fit": "same",
-          "source_label": "AMd",
-          "n": 242,
-          "mean": 38.7,
-          "sd": 2.1,
-          "min": 32.2,
-          "max": 44.5
         }
       }
     },
@@ -394,28 +363,6 @@
               "max": 111.5
             }
           ]
-        },
-        "mandibleRamusHeight": {
-          "fit": "same",
-          "source_label": "AMd",
-          "strata": [
-            {
-              "label": "12.5–24 months",
-              "n": 97,
-              "mean": 37.2,
-              "sd": 2.0,
-              "min": 31.0,
-              "max": 41.5
-            },
-            {
-              "label": "24.5 months and older",
-              "n": 55,
-              "mean": 37.2,
-              "sd": 2.0,
-              "min": 33.2,
-              "max": 42.9
-            }
-          ]
         }
       }
     },
@@ -473,15 +420,6 @@
           "sd": 4.2,
           "min": 93.3,
           "max": 116.3
-        },
-        "mandibleRamusHeight": {
-          "fit": "same",
-          "source_label": "AMd",
-          "n": 154,
-          "mean": 37.2,
-          "sd": 1.9,
-          "min": 29.8,
-          "max": 41.6
         }
       }
     }

@@ -50,11 +50,6 @@ export const standingMeasures = {
     keys: ["mandibleLength"],
     span: "From the front of the lower jaw to its rearmost point",
   },
-  ramus: {
-    label: "Mandible height",
-    keys: ["mandibleRamusHeight"],
-    span: "Height of the upright rear part of the lower jaw",
-  },
 } as const satisfies Record<
   string,
   {

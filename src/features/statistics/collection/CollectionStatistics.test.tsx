@@ -202,10 +202,10 @@ describe("collection statistics page", () => {
   });
 
   it("chooses a measurement from the picture or the table", async () => {
-    const { container, onStage, press } = await open("?measure=ramus");
+    const { container, onStage, press } = await open("?measure=mandible");
     const column = () =>
       container.querySelector("thead [data-active]")!.textContent;
-    expect(column()).toBe("Mandible height");
+    expect(column()).toBe("Mandible length");
     const table = container.querySelector<HTMLElement>("table")!;
     press("Skull width", table);
     expect(column()).toBe("Skull width");
