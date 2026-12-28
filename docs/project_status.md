@@ -2,7 +2,7 @@
 
 **Snapshot date:** 2026-12-28
 
-**Next action:** The owner looks at the lighter Home on `agent/lighter-home` and decides whether to merge it. Afterwards mandible height moves to the tip of the angular process ([plan](plans/skull-statistics.md#mandible-height)).
+**Next action:** Move the lower end of mandible height to the tip of the angular process ([plan](plans/skull-statistics.md#mandible-height)). The new definition, diagram and form guide come first, then the owner measures the 14 mammal jaws again.
 
 **Current phase:** [v1.3.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.3.0) is live with public sending. The owner approved Gate 9 integration and production publisher sync.
 
@@ -16,7 +16,7 @@
 
 ## 0.104 A lighter Home (2026-12-28, committed)
 
-The owner's Mac used 70–100% of a core in WindowServer while Home was open, and dropped when the field was paused. The cause was the number of screen updates, not the effects. The field now moves on one clock at 30 updates a second, its filters run once per view, and it makes no repaints while no pointer is near. [ADR 0014](decisions/0014-turntable-model-card-previews.md#home-amendment-2026-12-28) has the measurements: WindowServer 62% before, 42% after and 17% paused, with the graphics process halved. At 20 updates a second it would drop about 10 points further. The owner chooses between 30 and 20.
+The owner's Mac used 70–100% of a core in WindowServer while Home was open, and dropped when the field was paused. The cause was the number of screen updates, not the effects. The field now moves on one clock at 30 updates a second, its filters run once per view, and it makes no repaints while no pointer is near. [ADR 0014](decisions/0014-turntable-model-card-previews.md#home-amendment-2026-12-28) has the measurements: WindowServer 62% before, 42% after and 17% paused, with the graphics process halved. At 20 updates a second it would drop about 10 points further. The owner kept 30.
 
 The turning scans were rendered again from the packaged meshes as four AVIF sheets each. Home had really downloaded about 8 MB of them within 40 seconds (6 MB on a phone), because the second half followed after 20 seconds. It now loads 1.5 MB at first and 2.9 MB within 40 seconds (1.1 and 2.2 MB on a phone). Scan renders with a content hash in their address are now cached for a year.
 
