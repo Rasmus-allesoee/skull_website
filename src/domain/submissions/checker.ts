@@ -346,10 +346,16 @@ export function trimToSubject(input: {
   if (removed > checker.max_trim_share) {
     return { primary, second, keep: untouched, removed, status: "refused" };
   }
+  // Also when the primary needs no trim: otherwise a reflection only the second
+  // model kept would look like a disagreement and return with the rough edge.
+  const trimmedSecond = applyKeep(
+    second,
+    keepMask(second, gate, core, checker, cutout.threshold),
+  );
   if (before === after) {
     return {
       primary,
-      second,
+      second: trimmedSecond,
       keep: untouched,
       removed: 0,
       status: "unchanged",
@@ -357,10 +363,7 @@ export function trimToSubject(input: {
   }
   return {
     primary: trimmed,
-    second: applyKeep(
-      second,
-      keepMask(second, gate, core, checker, cutout.threshold),
-    ),
+    second: trimmedSecond,
     keep: { width, height, data: keep },
     removed,
     status: "trimmed",
