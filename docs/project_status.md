@@ -2,7 +2,7 @@
 
 **Snapshot date:** 2027-01-01
 
-**Next action:** Run the upgraded cut-out worker on GitHub's Linux runner, then merge `agent/cutout-python-upgrade` when the owner asks for it (section 0.107). After that: move the lower end of mandible height to the tip of the angular process ([plan](plans/skull-statistics.md#mandible-height)). The new definition, diagram and form guide come first, then the owner measures the 14 mammal jaws again.
+**Next action:** Find out why GitHub's Linux runner froze on a large photo, then merge `agent/cutout-python-upgrade` or cap the photo size (section 0.107). After that: move the lower end of mandible height to the tip of the angular process ([plan](plans/skull-statistics.md#mandible-height)). The new definition, diagram and form guide come first, then the owner measures the 14 mammal jaws again.
 
 **Current phase:** [v1.3.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.3.0) is live with public sending. The owner approved Gate 9 integration and production publisher sync.
 
@@ -20,7 +20,9 @@ The Python packages behind the automatic cut-outs moved together to current vers
 
 The cut-outs are the same: no pixel differs by more than 1 of 255 and no outline changes, on six photos with BiRefNet Dynamic and 28 with lite. Scores and verdicts are equal too. `pnpm submissions:cutout-setup` created the environment on the new Mac, so package-mode cut-outs work here again. `pnpm check` passed with all 688 unit tests.
 
-**Before merging:** the private review repository installs these packages from `main` for every contributor photo that needs a cut-out. They have not run on its Linux runner (2 vCPUs, 8 GB). Measure one photo there first.
+**Not merged: the runner froze on a large photo.** The private review repository installs these packages from `main` for every contributor photo that needs a cut-out. A test on its Linux runner (2 vCPUs, 8 GB, 3 GB swap) cut out the published SPEC-0001 oblique photo (Dynamic 209 s, lite 27 s; second pass 2,304 × 1,568 px). It then stopped responding about 50 seconds into the frontal photo (2,304 × 1,984 px) until the 25-minute limit ended the job. Memory is the likely cause, but the measurements were lost with the runner. The test used about 30 Actions minutes.
+
+This may not come from the upgrade. With the old packages the runner had cut out only one photo, a dorsal view in 182 s, and never one this large. Of the 116 published photos, 31 would get a second pass above 3.6 megapixels, larger than the one that worked. `prepare.yml` allows 120 minutes, so a frozen contributor job could use that much. Next: run the frontal photo with the old and the new packages side by side, with a memory limit and a short timeout, then either merge or cap the second pass's size.
 
 ## 0.105 Northern gannet in 3D (2027-01-01, committed)
 

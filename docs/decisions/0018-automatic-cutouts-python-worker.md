@@ -38,7 +38,7 @@ Results on the owner's M5 Pro, old and new versions on the same Mac:
 - The whole ingest path (`cutOutPhotos`, with the trim) gave the same verdict and trim on a fox photo. It ran with network access denied, so the packages need none.
 - Dynamic took about 15–20% longer per photo (22 s against 18 s on one photo run alone); lite took the same, about 3 s. Peak memory was 24 GB for both on this Mac.
 
-On Linux only the package resolution was checked: pip picks the `+cpu` builds for Python 3.12, 3.13 and 3.14. Time and memory on GitHub's private runner (2 vCPUs, 8 GB; 182 s per photo with PyTorch 2.7.1) still need a run there.
+On GitHub's private Linux runner (2 vCPUs, 8 GB) one photo took 209 s with Dynamic and 27 s with lite. A second, more nearly square photo froze the runner, and whether the old packages do the same is not known yet ([project status](../project_status.md), section 0.107). pip picks the `+cpu` builds there for Python 3.12, 3.13 and 3.14.
 
 The old versions carried 28 of the repository's security notices. The new ones carry one: Pillow's ImageMath (GHSA-rr9w-vmjp-9cg9) has no fixed release, and neither the worker nor its packages call that module.
 
