@@ -757,15 +757,15 @@ test.describe("mobile touch behavior", () => {
     await browserSession.send("Input.dispatchTouchEvent", {
       type: "touchStart",
       touchPoints: [
-        { x: centerX - 40, y: centerY, id: 11 },
-        { x: centerX + 40, y: centerY, id: 12 },
+        { x: centerX - 40, y: centerY, id: 1 },
+        { x: centerX + 40, y: centerY, id: 2 },
       ],
     });
     await browserSession.send("Input.dispatchTouchEvent", {
       type: "touchMove",
       touchPoints: [
-        { x: centerX - 90, y: centerY, id: 11 },
-        { x: centerX + 90, y: centerY, id: 12 },
+        { x: centerX - 90, y: centerY, id: 1 },
+        { x: centerX + 90, y: centerY, id: 2 },
       ],
     });
     await expect(level).not.toHaveText("100%");
@@ -843,7 +843,7 @@ test.describe("mobile touch behavior", () => {
     ) =>
       browserSession.send("Input.dispatchTouchEvent", {
         type,
-        touchPoints: points.map(([x, y], index) => ({ x, y, id: 31 + index })),
+        touchPoints: points.map(([x, y], index) => ({ x, y, id: 1 + index })),
       });
 
     // A vertical swipe at 100% still scrolls the page.

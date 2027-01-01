@@ -844,15 +844,15 @@ test("two-finger touch pans and zooms the field camera", async ({
   await session.send("Input.dispatchTouchEvent", {
     type: "touchStart",
     touchPoints: [
-      { x: centerX - 30, y: startY, id: 51 },
-      { x: centerX + 30, y: startY, id: 52 },
+      { x: centerX - 30, y: startY, id: 1 },
+      { x: centerX + 30, y: startY, id: 2 },
     ],
   });
   await session.send("Input.dispatchTouchEvent", {
     type: "touchMove",
     touchPoints: [
-      { x: centerX - 90, y: startY + 24, id: 51 },
-      { x: centerX + 90, y: startY + 24, id: 52 },
+      { x: centerX - 90, y: startY + 24, id: 1 },
+      { x: centerX + 90, y: startY + 24, id: 2 },
     ],
   });
   await expect
@@ -944,8 +944,8 @@ test("vertical and diagonal touches move a skull without scrolling the page", as
     expect(await page.evaluate(() => window.scrollY)).toBe(scrollY);
   }
 
-  await dragSkull(0, 64, 71);
-  await dragSkull(40, 48, 72);
+  await dragSkull(0, 64, 1);
+  await dragSkull(40, 48, 2);
   await context.close();
 });
 
@@ -971,12 +971,12 @@ test("one-finger touch on the field remains available for page scrolling", async
   const session = await context.newCDPSession(page);
   await session.send("Input.dispatchTouchEvent", {
     type: "touchStart",
-    touchPoints: [{ x: startX, y: startY, id: 61 }],
+    touchPoints: [{ x: startX, y: startY, id: 1 }],
   });
   for (const y of [startY - 40, startY - 90, startY - 140, startY - 190]) {
     await session.send("Input.dispatchTouchEvent", {
       type: "touchMove",
-      touchPoints: [{ x: startX, y, id: 61 }],
+      touchPoints: [{ x: startX, y, id: 1 }],
     });
   }
   await session.send("Input.dispatchTouchEvent", {

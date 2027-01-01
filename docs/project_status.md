@@ -2,7 +2,7 @@
 
 **Snapshot date:** 2027-01-01
 
-**Next action:** Move the lower end of mandible height to the tip of the angular process ([plan](plans/skull-statistics.md#mandible-height)). The new definition, diagram and form guide come first, then the owner measures the 14 mammal jaws again. The combined website package update for Dependabot's #71–#75 waits for the owner's approval on `agent/dependabot-batch-3`.
+**Next action:** Move the lower end of mandible height to the tip of the angular process ([plan](plans/skull-statistics.md#mandible-height)). The new definition, diagram and form guide come first, then the owner measures the 14 mammal jaws again.
 
 **Current phase:** [v1.3.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.3.0) is live with public sending. The owner approved Gate 9 integration and production publisher sync.
 
@@ -25,6 +25,18 @@ The cut-outs are the same: no pixel differs by more than 1 of 255 and no outline
 **A reflection could be published by mistake.** When BiRefNet Dynamic's outline already matched the skull, lite's outline was not trimmed. A reflection that only lite had kept then counted as a disagreement, and the rough edge brought it back. Both outlines are now always trimmed. None of the 28 benchmark photos changes its verdict.
 
 `pnpm check` passed with all 690 unit tests. The browser suite runs on GitHub before the merge.
+
+## 0.106 Third Dependabot batch (2027-01-01, committed)
+
+`agent/dependabot-batch-3` combines #71 (17 minor and patch updates, among them Next.js 16.5.3, MapLibre 6.23.1 and Wrangler 4.177.0), #72 and #73 (both fonts, major), #74 (`@vercel/blob` 3.0.1, major) and #75 (Nodemailer 11.4.1, major). Each branch is merged as it is, and the lockfile is regenerated once.
+
+- **Installs.** #71 failed because only one exact version of `workerd` was allowed to run its install script, and Wrangler brings a new one almost every time. Installs, builds, tests and a dry run of the model upload work without any install script, so none may run now.
+- **Security.** `pnpm audit --prod` reports no known vulnerability. Before, the website's packages included flagged versions of `cross-spawn`, `zod` and `js-yaml`. `ws` inside Wrangler's local simulator had two new notices on the day, so an override in `pnpm-workspace.yaml` moves it to 8.23.4. Remove the override once Wrangler brings that version itself.
+- **Majors.** Nodemailer 11 changes named services and connection URLs, and the site uses neither. `@vercel/blob` 3 needs Node 22 and drops most of its own dependencies. No real email or upload to the private store was sent.
+- **Tests.** jsdom 31.3 has media queries, so the Home test supplies an `IntersectionObserver`. Chromium 161 accepts only small touch IDs, so four touch journeys use 1 and 2.
+- **Left out.** #54 and #68 update the Python cut-out worker, which section 0.107 replaces.
+
+Formatting, lint, types, content, model and media validation, the invalid fixtures and all 688 unit tests passed. The full Chromium suite passed: 151 journeys, with one skipped, the four touch journeys after their IDs were corrected. Twelve pages and the 3D viewer were compared with the previous build in Chrome. At most 0.11% of pixels differed on a page and none in the viewer. Fonts add about 10 KB per page. Safari, Firefox and a physical phone were not run.
 
 ## 0.105 Northern gannet in 3D (2027-01-01, committed)
 
