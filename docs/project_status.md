@@ -14,6 +14,18 @@
 - Measure the photo checker on a real phone (15 s per photo) and collect real-phone GPU evidence for the 3D viewer (3D plan section 17.13).
 - Keep the documentation restructure queued until all submission gates are complete.
 
+## 0.106 Third Dependabot batch (2027-01-01, committed)
+
+`agent/dependabot-batch-3` combines #71 (17 minor and patch updates, among them Next.js 16.5.3, MapLibre 6.23.1 and Wrangler 4.177.0), #72 and #73 (both fonts, major), #74 (`@vercel/blob` 3.0.1, major) and #75 (Nodemailer 11.4.1, major). Each branch is merged as it is, and the lockfile is regenerated once.
+
+- **Installs.** #71 failed because only one exact version of `workerd` was allowed to run its install script, and Wrangler brings a new one almost every time. Installs, builds, tests and a dry run of the model upload work without any install script, so none may run now.
+- **Security.** `pnpm audit --prod` reports no known vulnerability. Before, the website's packages included flagged versions of `cross-spawn`, `zod` and `js-yaml`. Four notices remain for `ws` inside Wrangler's local simulator, which is not used.
+- **Majors.** Nodemailer 11 changes named services and connection URLs, and the site uses neither. `@vercel/blob` 3 needs Node 22 and drops most of its own dependencies. No real email or upload to the private store was sent.
+- **Tests.** jsdom 31.3 has media queries, so the Home test supplies an `IntersectionObserver`. Chromium 161 accepts only small touch IDs, so four touch journeys use 1 and 2.
+- **Left out.** #54 and #68 update the Python cut-out worker one package at a time and cannot be merged: `torch` has to move together with `torchvision`, and the `+cpu` build does not exist for a Mac. The Intel Mac that held it at 2.2.2 is gone, so it can now be upgraded as its own task, with the cut-out benchmark run again.
+
+Formatting, lint, types, content, model and media validation, the invalid fixtures and all 688 unit tests passed. The full Chromium suite passed: 151 journeys, with one skipped, the four touch journeys after their IDs were corrected. Twelve pages and the 3D viewer were compared with the previous build in Chrome. At most 0.11% of pixels differed on a page and none in the viewer. Fonts add about 10 KB per page. Safari, Firefox and a physical phone were not run.
+
 ## 0.105 Northern gannet in 3D (2027-01-01, committed)
 
 The owner's scan of `SPEC-0011` is the first bird in 3D. It has a separate cranium and mandible, and the jaw opens to 45° about the quadrate joints ([ADR 0015](decisions/0015-articulated-mandible.md#bird-amendment-2027-01-01), [plan section 17.16](plans/3d-specimen-viewer.md)). The specimen page, both catalogs, the full viewer and Home show it, and `/3d` gained its Aves button. Its file is on the public host, where all eight model files were verified after the upload, so the next site deployment shows it.
