@@ -12,8 +12,8 @@ importers:
   .:
     dependencies:
       '@fontsource-variable/newsreader':
-        specifier: 5.3.0
-        version: 5.3.0
+        specifier: 6.0.2
+        version: 6.0.2
       '@fontsource/ibm-plex-sans':
         specifier: 6.0.1
         version: 6.0.1
@@ -520,8 +520,8 @@ packages:
       '@noble/hashes':
         optional: true
 
-  '@fontsource-variable/newsreader@5.3.0':
-    resolution: {integrity: sha512-rrzYi43qMpbzwuFtf9OkWH8sxAPVPcQQQEwXpPtwaKYeJ8yVg5aLs5kawmo1f2Q1t1M38TLmEKCkGVDsYwgdFw==}
+  '@fontsource-variable/newsreader@6.0.2':
+    resolution: {integrity: sha512-J/tEijqr59CT1pYd9BJm9T4//7VwRXf9xJWiJGX+6UNB4NFwPFhygn+LNa39tUslAWvBQKbL4AELk/3fY1NL5w==}
 
   '@fontsource/ibm-plex-sans@6.0.1':
     resolution: {integrity: sha512-wTPzf1m8ZlElMjLSAC3MC7pG/uc08PmPVh7GOzvPD7JnzCbquYXCs+UBBN5eFHd603awNg5doO+W9ketYUh6pQ==}
@@ -4017,7 +4017,7 @@ snapshots:
 
   '@exodus/bytes@1.16.0': {}
 
-  '@fontsource-variable/newsreader@5.3.0': {}
+  '@fontsource-variable/newsreader@6.0.2': {}
 
   '@fontsource/ibm-plex-sans@6.0.1': {}
 

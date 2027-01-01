@@ -70,7 +70,7 @@
     "models:publish": "node --import tsx scripts/models/cli.ts publish"
   },
   "dependencies": {
-    "@fontsource-variable/newsreader": "5.3.0",
+    "@fontsource-variable/newsreader": "6.0.2",
     "@fontsource/ibm-plex-sans": "6.0.1",
     "@orama/orama": "3.1.18",
     "@react-three/fiber": "9.8.2",
