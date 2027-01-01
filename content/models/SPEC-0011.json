@@ -3,7 +3,7 @@
   "modelId": "SPEC-0011",
   "taxonId": "TAX-0010",
   "specimenId": "SPEC-0011",
-  "publicationStatus": "draft",
+  "publicationStatus": "published",
   "revision": "0f04bc0a4e19-web1",
   "sourceHash": "0f04bc0a4e19977abd23fbbf1e0d2b5acfc2e0dceaa88c6a7352cf6d48c8a58d",
   "title": "Northern gannet skull",
@@ -20,8 +20,16 @@
     "vertexColors": false,
     "animations": 0,
     "textures": [
-      { "width": 8192, "height": 8192, "format": "jpeg" },
-      { "width": 8192, "height": 8192, "format": "jpeg" }
+      {
+        "width": 8192,
+        "height": 8192,
+        "format": "jpeg"
+      },
+      {
+        "width": 8192,
+        "height": 8192,
+        "format": "jpeg"
+      }
     ],
     "captureImageCount": null
   },
@@ -82,5 +90,8 @@
     "maxOpenDegrees": 45,
     "note": "Centres in the caudal part of each quadrate's mandibular condyles, where a bird's jaw joint sits, in source scene-root space after applying the node transforms. Chosen by testing candidate axes from 5 to 45 degrees: the quadrate and mandible stay within 0.2 mm of contact, and never overlap more than the 1.0 mm they already overlap when closed. Single-axis opening with the same 45 degree limit as the other jointed skulls."
   },
-  "delivery": null
+  "delivery": {
+    "verifiedOrigin": "https://skull-collection-models.skull-collection.workers.dev",
+    "inventoryHash": "2b5266bc020cbe7a9bfcb5c60b9f21e55eaeaff743fe68bd61f14fb3985a2d7b"
+  }
 }

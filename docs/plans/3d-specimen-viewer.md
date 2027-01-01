@@ -703,7 +703,7 @@ During implementation, update this file in the same coherent change as any devia
 
 | Date | Change | Evidence / state |
 | --- | --- | --- |
-| 2027-01-01 | Added the SPEC-0011 northern gannet, the first bird, with an articulated mandible | Section 17.16, ADR 0015 bird amendment. Upload awaits the owner's Cloudflare sign-in |
+| 2027-01-01 | Added the SPEC-0011 northern gannet, the first bird, with an articulated mandible | Section 17.16, ADR 0015 bird amendment. Uploaded and verified the same day |
 | 2026-12-18 | Added transparent Home previews and on-demand inspection | Seven scan previews, local fox rotation checked. ADRs 0012 and 0014. Same geometry and hosting. |
 | 2026-12-11 | Published the articulated domestic cat and harbour seal scans | Section 17.14, ADR 0015 |
 | 2026-11-30 | Published all five models to the free Cloudflare host, added the one-step `models:publish` command, and recorded the foundation review | Owner authorization, section 17.13, ADR 0011 amendment |
