@@ -2,7 +2,7 @@
 
 **Snapshot date:** 2027-01-01
 
-**Next action:** Merge `agent/gannet-3d-model` when the owner asks for it. After that: move the lower end of mandible height to the tip of the angular process ([plan](plans/skull-statistics.md#mandible-height)). The new definition, diagram and form guide come first, then the owner measures the 14 mammal jaws again.
+**Next action:** Run the upgraded cut-out worker on GitHub's Linux runner, then merge `agent/cutout-python-upgrade` when the owner asks for it (section 0.107). After that: move the lower end of mandible height to the tip of the angular process ([plan](plans/skull-statistics.md#mandible-height)). The new definition, diagram and form guide come first, then the owner measures the 14 mammal jaws again.
 
 **Current phase:** [v1.3.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.3.0) is live with public sending. The owner approved Gate 9 integration and production publisher sync.
 
@@ -13,6 +13,14 @@
 - Load a fixed gallery variant until zoom to address mobile LCP above 5 s. Triage 32 dependency alerts separately (section 0.63 originally recorded 20). Public input reaches Zod 4.6.7 and decoded images, with fixed model sources on Linux. Windows shell and untrusted model-loading advisories are outside this upload path.
 - Measure the photo checker on a real phone (15 s per photo) and collect real-phone GPU evidence for the 3D viewer (3D plan section 17.13).
 - Keep the documentation restructure queued until all submission gates are complete.
+
+## 0.107 Cut-out worker on current packages (2027-01-01, committed)
+
+The Python packages behind the automatic cut-outs moved together to current versions: PyTorch 2.16.0, torchvision 0.29.2, transformers 5.27.1, NumPy 2.6.0, timm 1.0.32, kornia 0.9.2 and ONNX Runtime 1.32.0 ([ADR 0018 amendment](decisions/0018-automatic-cutouts-python-worker.md#amendment-packages-after-the-intel-mac-2027-01-01)). The Intel Mac had held them back. The tool now needs Python 3.12–3.14 and, on a Mac, Apple silicon. Of 28 security notices one remains, for a part of Pillow that nothing here calls and that has no fixed release. This replaces Dependabot's pull requests #54 and #68.
+
+The cut-outs are the same: no pixel differs by more than 1 of 255 and no outline changes, on six photos with BiRefNet Dynamic and 28 with lite. Scores and verdicts are equal too. `pnpm submissions:cutout-setup` created the environment on the new Mac, so package-mode cut-outs work here again. `pnpm check` passed with all 688 unit tests.
+
+**Before merging:** the private review repository installs these packages from `main` for every contributor photo that needs a cut-out. They have not run on its Linux runner (2 vCPUs, 8 GB). Measure one photo there first.
 
 ## 0.105 Northern gannet in 3D (2027-01-01, committed)
 

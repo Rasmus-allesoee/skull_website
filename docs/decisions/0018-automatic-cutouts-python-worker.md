@@ -27,6 +27,23 @@ The repository is TypeScript. Its only other runtime is Node.js, and the content
    - Nothing flagged is published without the owner seeing it. In package mode, ingest writes a review sheet and stops on a cut-out that needs a decision.
 5. **Provenance.** The media declaration records `cutout_source: "automatic"` and `cutout_method` as `birefnet-dynamic@2803060`, `birefnet-dynamic-rough@2803060` or `birefnet-dynamic-reflection-cut@2803060`.
 
+## Amendment: packages after the Intel Mac (2027-01-01)
+
+Decision 3 pinned PyTorch 2.2.2 on macOS, and with it transformers 4.49 and NumPy below 2, because the owner's Mac was an Intel one. All work now happens on an Apple silicon Mac, so macOS, Linux and Windows share the same versions: PyTorch 2.16.0, torchvision 0.29.2, transformers 5.27.1, NumPy 2.6.0, timm 1.0.32, kornia 0.9.2 and ONNX Runtime 1.32.0. They need Python 3.12–3.14, and an Intel Mac can no longer make cut-outs. The models, the worker and its settings are unchanged.
+
+Results on the owner's M5 Pro, old and new versions on the same Mac:
+
+- **Dynamic** on six photos covering the oblique, lateral, frontal, dorsal and mandible views, and **lite** on all 28 benchmark photos: no pixel's probability differs by more than 1 of 255, and no pixel changes side of the outline.
+- The scores against the owner's own cut-outs and the production checks' verdicts are equal to four decimals on the six photos, including two reflections and an uncertain outline.
+- The whole ingest path (`cutOutPhotos`, with the trim) gave the same verdict and trim on a fox photo. It ran with network access denied, so the packages need none.
+- Dynamic took about 15–20% longer per photo (22 s against 18 s on one photo run alone); lite took the same, about 3 s. Peak memory was 24 GB for both on this Mac.
+
+On Linux only the package resolution was checked: pip picks the `+cpu` builds for Python 3.12, 3.13 and 3.14. Time and memory on GitHub's private runner (2 vCPUs, 8 GB; 182 s per photo with PyTorch 2.7.1) still need a run there.
+
+The old versions carried 28 of the repository's security notices. The new ones carry one: Pillow's ImageMath (GHSA-rr9w-vmjp-9cg9) has no fixed release, and neither the worker nor its packages call that module.
+
+Upgrade these packages together and repeat this comparison. Dependabot proposes them one at a time and writes `+cpu` for macOS, which has no such build, so its pull requests for `requirements.txt` are not merged.
+
 ## Consequences
 
 ### Positive

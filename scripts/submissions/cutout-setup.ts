@@ -19,7 +19,7 @@ import { fromRepositoryRoot } from "../lib/paths";
  * `pnpm submissions:cutout-setup [--download]` prepares automatic cut-outs
  * (plan section 6.1):
  *
- * 1. A Python 3.10–3.12 virtual environment in ignored .staging/cutout-env
+ * 1. A Python 3.12–3.14 virtual environment in ignored .staging/cutout-env
  *    with the pinned worker requirements. Set SKULL_CUTOUT_PYTHON to use an
  *    existing interpreter instead.
  * 2. The pinned models in ignored .staging/cutout-models (or
@@ -40,15 +40,15 @@ async function prepareEnvironment() {
       `Using SKULL_CUTOUT_PYTHON (${process.env.SKULL_CUTOUT_PYTHON}).`,
     );
   } else if (!existsSync(cutoutPython())) {
-    const base = ["python3.12", "python3.11", "python3.10", "python3", "python"]
+    const base = ["python3.12", "python3.13", "python3.14", "python3", "python"]
       .map((command) => ({ command, version: pythonVersion(command) }))
       .find(
         ({ version }) =>
-          version && version[0] === 3 && version[1]! >= 10 && version[1]! <= 12,
+          version && version[0] === 3 && version[1]! >= 12 && version[1]! <= 14,
       );
     if (!base) {
       throw new Error(
-        "Automatic cut-outs need Python 3.10, 3.11 or 3.12 (PyTorch has no Intel Mac build for newer versions). Install one, or set SKULL_CUTOUT_PYTHON to an interpreter that has the packages in scripts/submissions/cutout/requirements.txt.",
+        "Automatic cut-outs need Python 3.12, 3.13 or 3.14 (on a Mac, for Apple silicon: PyTorch has no Intel Mac build). Install one, or set SKULL_CUTOUT_PYTHON to an interpreter that has the packages in scripts/submissions/cutout/requirements.txt.",
       );
     }
     const environment = fromRepositoryRoot(".staging", "cutout-env");
