@@ -10,6 +10,9 @@ it writes `<prefix>.<model>.png`: the foreground probability as 8-bit grey
 at the output size, for the photo rotated upright by its EXIF orientation.
 It prints one JSON line per photo with each model's seconds.
 
+Both models must fit GitHub's private runner (8 GB), so the largest steps run
+in pieces and the caller starts one process per model.
+
 Only inference lives here. Checks, the owner's policy and image writing are
 TypeScript (`src/domain/submissions/cutout.ts`), shared with the future
 hosted workflow.
@@ -55,8 +58,12 @@ class OnnxModel:
     def __init__(self, path: Path) -> None:
         import onnxruntime as ort
 
+        # ONNX Runtime's speed-ups cost gigabytes the hosted runner does not
+        # have, and save almost no time here.
         options = ort.SessionOptions()
-        options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+        options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_DISABLE_ALL
+        options.enable_cpu_mem_arena = False
+        options.enable_mem_pattern = False
         self.session = ort.InferenceSession(str(path), options, providers=["CPUExecutionProvider"])
         self.input = self.session.get_inputs()[0].name
 
@@ -65,6 +72,87 @@ class OnnxModel:
         logits = self.session.run(None, {self.input: tensor})[-1][0, 0]
         prob = 1.0 / (1.0 + np.exp(-logits.astype(np.float32)))
         return resized_plane(prob, image.size)
+
+
+def use_less_memory(model) -> None:
+    """Run BiRefNet's largest steps in pieces, with the same result.
+
+    As written, the detailed pass needs more memory than the hosted runner's
+    8 GB. The model's code is pinned by checksum (`models.json`), so the steps
+    replaced here cannot change unnoticed.
+    """
+    import torch
+    import torch.nn.functional as F
+
+    # 1. Swin's windows and tokens are independent, so take some at a time.
+    def windowed(attend, size=128):
+        def forward(x, mask=None):
+            if len(x) <= size:
+                return attend(x, mask)
+            masks = [None] * len(x) if mask is None else mask.split(size)
+            return torch.cat([attend(part, m) for part, m in zip(x.split(size), masks)])
+
+        return forward
+
+    def tokenwise(layer, size=32768):
+        return lambda x: torch.cat([layer(part) for part in x.split(size, dim=1)], dim=1)
+
+    # 2. A convolution sums over its input channels, so add groups of them up.
+    # The deformable one needs channels x kernel area x photo of scratch space.
+    code = sys.modules[type(model).__module__]
+    whole = code.deform_conv2d
+
+    def grouped(input, offset, weight, bias=None, size=8, **options):
+        parts = zip(input.split(size, dim=1), weight.split(size, dim=1))
+        total = sum(whole(part, offset, w, None, **options) for part, w in parts)
+        return total if bias is None else total + bias.view(1, -1, 1, 1)
+
+    code.deform_conv2d = grouped
+
+    def pyramid(aspp):
+        """ASPPDeformable: mix each branch as it is made, not all five at once."""
+
+        def forward(x):
+            branches = [aspp.aspp1, *aspp.aspp_deforms, aspp.global_avg_pool]
+            weights = aspp.conv1.weight.split(aspp.in_channelster, dim=1)
+            # The pooled branch is one value per channel, so it broadcasts.
+            total = sum(F.conv2d(branch(x), w) for branch, w in zip(branches, weights, strict=True))
+            return aspp.dropout(aspp.relu(aspp.bn1(total)))
+
+        return forward
+
+    for module in model.modules():
+        kind = type(module).__name__
+        if kind == "WindowAttention":
+            module.forward = windowed(module.forward)
+        elif kind == "SwinTransformerBlock":
+            module.mlp.forward = tokenwise(module.mlp.forward)
+        elif kind == "ASPPDeformable":
+            module.forward = pyramid(module)
+
+    # 3. The last step enlarges 96 channels to the photo's size, adds 24 more
+    # and mixes them into one. Enlarging and mixing can swap places, so mix
+    # first and enlarge a single channel.
+    class Mixed(torch.nn.Module):
+        def __init__(self, block, weight, bias):
+            super().__init__()
+            self.block, self.weight, self.bias = block, weight, bias
+
+        def forward(self, x):
+            return F.conv2d(self.block(x), self.weight, self.bias)
+
+    class Sum(torch.nn.Module):
+        def forward(self, x):
+            return x.sum(1, keepdim=True)
+
+    decoder = model.decoder
+    (mix,) = decoder.conv_out1
+    assert mix.kernel_size == (1, 1)
+    detail = decoder.ipt_blk1.conv_out.out_channels
+    large, small = mix.weight.split([mix.in_channels - detail, detail], dim=1)
+    decoder.decoder_block1 = Mixed(decoder.decoder_block1, large, mix.bias)
+    decoder.ipt_blk1 = Mixed(decoder.ipt_blk1, small, None)
+    decoder.conv_out1 = Sum()
 
 
 class DynamicModel:
@@ -80,6 +168,7 @@ class DynamicModel:
             .eval()
             .float()
         )
+        use_less_memory(self.model)
 
     def scaled(self, image: Image.Image, side: int) -> np.ndarray:
         torch = self.torch

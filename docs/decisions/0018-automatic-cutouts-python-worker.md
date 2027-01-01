@@ -38,7 +38,19 @@ Results on the owner's M5 Pro, old and new versions on the same Mac:
 - The whole ingest path (`cutOutPhotos`, with the trim) gave the same verdict and trim on a fox photo. It ran with network access denied, so the packages need none.
 - Dynamic took about 15–20% longer per photo (22 s against 18 s on one photo run alone); lite took the same, about 3 s. Peak memory was 24 GB for both on this Mac.
 
-On GitHub's private Linux runner (2 vCPUs, 8 GB) one photo took 209 s with Dynamic and 27 s with lite. A second, more nearly square photo froze the runner, and whether the old packages do the same is not known yet ([project status](../project_status.md), section 0.107). pip picks the `+cpu` builds there for Python 3.12, 3.13 and 3.14.
+pip picks the `+cpu` builds on Linux for Python 3.12, 3.13 and 3.14.
+
+### Both models in 8 GB
+
+GitHub's private Linux runner (2 vCPUs, 8 GB) froze on a large photo. Dynamic's detailed pass and the lite model each needed about all of the runner's memory, and both stayed loaded together. The old packages were not run there on a large photo, so they may or may not have needed less. Now:
+
+- **One process per model,** so the second starts with the first one's memory free.
+- **Dynamic works in pieces.** The worker takes the attention windows, the deformable convolutions and the last enlargement a part at a time. The largest amount of working data fell from 5.9 to 2.0 GB on a 2,304 × 1,984 px pass. The model and the resolution are unchanged. At full size, at most 2 of 2.8 million pixels differ, by 1 of 255, and no outline changes (four photos).
+- **Lite runs without ONNX Runtime's memory arena, memory pattern and graph optimizations.** No pixel differs by more than 1 of 255 on all 28 photos.
+
+On the runner, three photos in one job then took 206, 265 and 245 s with Dynamic and 22 s each with lite, under a limit of 7 GB of memory. One of them was stretched to the largest possible pass, 2,304 × 2,304 px. All three were clean and scored the same as on the Mac. The peak was 6.9 GB with up to 0.4 GB swapped, so there is little room left. Test a change to the worker, the models or these packages on that runner before merging it.
+
+Limiting the detailed pass to 3.7 megapixels was tried first. It was not enough by itself, and it slightly changed 11 of the 28 cut-outs.
 
 The old versions carried 28 of the repository's security notices. The new ones carry one: Pillow's ImageMath (GHSA-rr9w-vmjp-9cg9) has no fixed release, and neither the worker nor its packages call that module.
 
