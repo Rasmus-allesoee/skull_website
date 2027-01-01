@@ -3,10 +3,13 @@ saveExact: true
 strictPeerDependencies: true
 
 overrides:
-  "gray-matter>js-yaml": 3.15.2
+  "gray-matter>js-yaml": 3.15.3
 
+# No dependency may run an install script. These packages have one, and work
+# without it: their binaries come as optional dependencies. Naming no version
+# keeps a version update from failing the install.
 allowBuilds:
-  "esbuild@0.28.2": true
+  esbuild: false
   protobufjs: false
-  "unrs-resolver@1.12.2": true
-  "workerd@1.20261127.1": true
+  unrs-resolver: false
+  workerd: false
