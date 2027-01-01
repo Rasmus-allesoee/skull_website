@@ -26,5 +26,9 @@
   "SPEC-0015": {
     "path": "agent_context/3d_model/models/sæl_7_high_ultrahigh_1.75M_skull_mandible_mosaic_tex_final_draco.glb",
     "sha256": "922f7e4a7005b464b332901ece6afc293e2c7e3f4fc4304e02c19d279d7e849e"
+  },
+  "SPEC-0011": {
+    "path": "agent_context/3d_model/models/sule_2_both_draco.glb",
+    "sha256": "0f04bc0a4e19977abd23fbbf1e0d2b5acfc2e0dceaa88c6a7352cf6d48c8a58d"
   }
 }

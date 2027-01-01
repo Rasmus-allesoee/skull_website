@@ -145,7 +145,8 @@ export const modelSchema = z
       .nullable(),
     /**
      * Separate skull and mandible nodes (glTF node indices) and the jaw hinge:
-     * the two mandibular condyle centres in source scene-root space.
+     * the two jaw joint centres in source scene-root space. Those are the
+     * mandibular condyles in mammals and the quadrates' condyles in birds.
      */
     articulation: z
       .object({

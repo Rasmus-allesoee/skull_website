@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 2,
+  "modelId": "SPEC-0011",
+  "taxonId": "TAX-0010",
+  "specimenId": "SPEC-0011",
+  "publicationStatus": "draft",
+  "revision": "0f04bc0a4e19-web1",
+  "sourceHash": "0f04bc0a4e19977abd23fbbf1e0d2b5acfc2e0dceaa88c6a7352cf6d48c8a58d",
+  "title": "Northern gannet skull",
+  "description": "Photogrammetric reconstruction of a northern gannet skull and articulated mandible.",
+  "credit": "Rasmus",
+  "rights": "all_rights_reserved",
+  "statistics": {
+    "sourceFormat": "glb",
+    "triangles": 970790,
+    "vertices": 505414,
+    "meshes": 2,
+    "materials": 2,
+    "uvSets": 1,
+    "vertexColors": false,
+    "animations": 0,
+    "textures": [
+      { "width": 8192, "height": 8192, "format": "jpeg" },
+      { "width": 8192, "height": 8192, "format": "jpeg" }
+    ],
+    "captureImageCount": null
+  },
+  "poster": "/media/models/SPEC-0011.webp",
+  "field": {
+    "still": "/media/models/SPEC-0011-field.webp",
+    "motion": "/media/models/SPEC-0011-arc.webp",
+    "stillHash": "d27811a33d05c048321c523efb52c14ecaa4d952f32eb5b065259036e30da17d",
+    "motionHash": "3f7a8338136adf818f8f62facf0ea09532ac924dcdf8d4b84184001aa1317f4d",
+    "sweeps": [
+      "0b4e5fc2a5d9b85d03786cb5373c63a5db6e050d96b5b4e16a4022134c87843f",
+      "504df68922818aca914619336d73d55307593fc887d0e5837e17fdd862d89f3d",
+      "efa0eebcff876a7d86469c4c5e6dc75d7e87237c44a16275217da5d88529bd87",
+      "126f6eb5fc8c25c468143787888cc960a1d3d1139469b27bdaa477097adffc9a"
+    ]
+  },
+  "turntable": {
+    "path": "/media/models/SPEC-0011-turntable.webp",
+    "frames": 36,
+    "columns": 6,
+    "rows": 6,
+    "frameWidth": 600,
+    "frameHeight": 348,
+    "bytes": 204340,
+    "sha256": "c10c1dd55bfe3fa83b18779865b89e5ba7cbb96221dfa17e06a678b8f102045a"
+  },
+  "entry": "model.glb",
+  "resources": [
+    {
+      "path": "model.glb",
+      "bytes": 13143940,
+      "sha256": "0f04bc0a4e19977abd23fbbf1e0d2b5acfc2e0dceaa88c6a7352cf6d48c8a58d",
+      "mime": "model/gltf-binary"
+    }
+  ],
+  "requiredExtensions": ["KHR_draco_mesh_compression"],
+  "orientation": [
+    -0.003613353738785326, -0.7067863501966629, 0.003613353738785327,
+    0.7074086107231076
+  ],
+  "translation": [0, 0, 0],
+  "orientationReference": null,
+  "calibration": {
+    "measurementKey": "skullLength",
+    "landmarks": [
+      [-0.00120496132876724, -0.45860370993614197, -3.067154884338379],
+      [-0.005056, -0.458584, 1.309538]
+    ],
+    "note": "Tip of the upper bill, and the rearmost point of the braincase projected onto the long axis through that tip, in source scene-root space. The projection matches the caliper method in the bird definition, because the rearmost bone lies on a paired process beside the midline. The mandible then measures 169.4 mm against its recorded 170 mm, and the postorbital width 57.0 mm against 56 mm."
+  },
+  "articulation": {
+    "skullNode": 1,
+    "mandibleNode": 0,
+    "hinge": [
+      [0.482089, -0.389952, 1.080426],
+      [-0.491859, -0.379998, 1.079569]
+    ],
+    "maxOpenDegrees": 45,
+    "note": "Centres in the caudal part of each quadrate's mandibular condyles, where a bird's jaw joint sits, in source scene-root space after applying the node transforms. Chosen by testing candidate axes from 5 to 45 degrees: the quadrate and mandible stay within 0.2 mm of contact, and never overlap more than the 1.0 mm they already overlap when closed. Single-axis opening with the same 45 degree limit as the other jointed skulls."
+  },
+  "delivery": null
+}
