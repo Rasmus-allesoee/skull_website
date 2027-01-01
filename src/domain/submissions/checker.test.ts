@@ -179,6 +179,29 @@ describe("trimToSubject", () => {
     expect(result.status).toBe("unchanged");
     expect(result.primary).toBe(primary);
   });
+
+  it("trims what only the second model kept when the first needs no trim", () => {
+    const primary = plane(ellipse);
+    const second = plane((x, y) => ellipse(x, y) || stand(x, y));
+    const result = trimToSubject({
+      primary,
+      second,
+      subject: primary,
+      checker,
+      cutout,
+    });
+    expect(result.status).toBe("unchanged");
+    expect(result.primary).toBe(primary);
+    expect(result.second.data[(height - 1) * width + 200]).toBe(0);
+    const assessment = assessCutout({
+      view: "frontal",
+      primary: result.primary,
+      second: result.second,
+      luminance: flat,
+      config: cutout,
+    });
+    expect(assessment.outcome).toBe("clean");
+  });
 });
 
 describe("previewCutout", () => {

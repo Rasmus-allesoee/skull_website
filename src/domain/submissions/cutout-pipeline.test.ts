@@ -1,11 +1,11 @@
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
 import sharp from "sharp";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { cutOutPhotos } from "../../../scripts/lib/cutout";
 import { rulesConfig } from "../../../tests/fixtures/submissions/repository";
@@ -179,5 +179,69 @@ describe("cutOutPhotos", { timeout: 30_000 }, () => {
     expect(result!.choice).toBeNull();
     expect(result!.method).toBe("birefnet-dynamic@2803060");
     expect(await alphaAt(result!.png, 450, 280)).toBe(255);
+  });
+
+  it("runs each model in its own process, and only for the photos it has not seen", async () => {
+    // Stands in for Python: notes the job, then copies a ready-made plane.
+    const python = path.join(directory, "python");
+    const jobs = path.join(directory, "jobs.txt");
+    const plane = path.join(directory, "plane.png");
+    await sharp(svg(ellipse)).greyscale().png().toFile(plane);
+    await writeFile(
+      python,
+      `#!${process.execPath}
+const { appendFileSync, copyFileSync, readFileSync } = require("node:fs");
+const job = JSON.parse(readFileSync(process.argv.at(-1), "utf8"));
+appendFileSync(${JSON.stringify(jobs)}, job.models.join("+") + " " + job.photos.length + "\\n");
+for (const photo of job.photos) {
+  for (const model of job.models) copyFileSync(${JSON.stringify(plane)}, photo.output + "." + model + ".png");
+  console.log(JSON.stringify({ output: photo.output, seconds: { [job.models[0]]: 1 } }));
+}
+`,
+      { mode: 0o755 },
+    );
+    vi.stubEnv("SKULL_CUTOUT_PYTHON", python);
+    try {
+      const fresh = await photo(`${ellipse}<!-- new -->`);
+      const half = await photo(
+        `${ellipse}<circle cx="450" cy="280" r="9" fill="#999"/>`,
+      );
+      for (const [view, sha256] of [
+        ["lateral", fresh.sha256],
+        ["oblique", half.sha256],
+      ] as const) {
+        await sharp(plane).toFile(
+          path.join(directory, `${view}-${sha256.slice(0, 16)}.u2netp.png`),
+        );
+      }
+      await sharp(plane).toFile(
+        path.join(
+          directory,
+          `oblique-${half.sha256.slice(0, 16)}.birefnet-dynamic.png`,
+        ),
+      );
+      const results = await cutOutPhotos(
+        [
+          { view: "lateral", ...fresh },
+          { view: "oblique", ...half },
+        ],
+        {
+          workDirectory: directory,
+          config: rulesConfig.photos.cutout,
+          checker: rulesConfig.photos.checker,
+          log: () => undefined,
+        },
+      );
+      expect(results.map((result) => result.view)).toEqual([
+        "lateral",
+        "oblique",
+      ]);
+      expect((await readFile(jobs, "utf8")).trim().split("\n")).toEqual([
+        "birefnet-dynamic 1",
+        "birefnet-lite 2",
+      ]);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

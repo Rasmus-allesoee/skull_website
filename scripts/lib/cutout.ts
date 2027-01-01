@@ -155,8 +155,10 @@ export async function cutOutPhotos(
       return { ...photo, prefix, master: await masterSize(photo.bytes) };
     }),
   );
+  const missing = (model: string) =>
+    prepared.filter((photo) => !existsSync(`${photo.prefix}.${model}.png`));
   const pending = prepared.filter((photo) =>
-    models.some((model) => !existsSync(`${photo.prefix}.${model}.png`)),
+    models.some((model) => missing(model).includes(photo)),
   );
   if (pending.length > 0) {
     for (const photo of pending) {
@@ -165,11 +167,17 @@ export async function cutOutPhotos(
     log(
       `Cutting out ${pending.length} photo(s) with ${models.join(" and ")}; this takes a few minutes per photo.`,
     );
+  }
+  // One process per model: a model keeps its working memory until its process
+  // ends, and the hosted runner's 8 GB cannot hold both.
+  for (const model of models) {
+    const photosLeft = missing(model);
+    if (photosLeft.length === 0) continue;
     await runWorker(
       {
         models_dir: modelsDirectory(),
-        models,
-        photos: pending.map((photo) => ({
+        models: [model],
+        photos: photosLeft.map((photo) => ({
           input: `${photo.prefix}.input`,
           output: photo.prefix,
           width: photo.master.width,
