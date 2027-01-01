@@ -677,6 +677,16 @@ Both scans use the red fox controls from ADR 0015. The closed pose preserves eac
 
 Wide view moves the facts below the gallery without replacing the embedded viewer. The existing stage-width breakpoint selects the right drawer automatically. Compact settings use aligned label and control rows and matching type sizes. The turntable keeps the same dark backdrop on hover. The lateral thumbnail and previous/next controls replace the separate Photographs action.
 
+## 17.16 Northern gannet, the first bird (2027-01-01)
+
+The owner supplied `sule_2_both_draco.glb` for SPEC-0011: node 1 is the cranium (753,886 triangles), node 0 the mandible (216,904), each with an 8192 × 8192 JPEG texture. The 13,143,940-byte file needed no metadata stripping.
+
+- **Orientation.** −90° about Y plus a 0.6° roll that brings the cranium's fitted symmetry plane upright. The mirrored halves then agree to about 0.2 mm.
+- **Scale.** The bird definition of skull length is a caliper span along the skull's long axis, and the rearmost bone is a paired process beside the midline. The rear landmark is therefore that bone's position projected onto the axis through the bill tip. The mandible measures 169.4 mm against its recorded 170 mm, and the postorbital width 57.0 mm against 56 mm.
+- **Jaw.** See the bird amendment in [ADR 0015](../decisions/0015-articulated-mandible.md).
+- **Catalog.** `/3d` shows a class button for every class that has a scan, so Aves appeared with this model and needed no code.
+- **Local preview.** A new model has no poster yet, and only `models:calibrate` accepts that, so its first poster is rendered there. The preview's security policy now also allows the public model host, because published scans load from it.
+
 ## Home field follow-up (2026-12-18)
 
 Serve a transparent still and full-turn sheet of mesh renders in the field. Resting scans use two additional sheets sampled every half degree for steady travel through 120° with gentle reversals. Focused scans use the full-turn sheet for mouse, swipe and keyboard rotation. The local capture mode verifies the packaged assets, including those already published. Use the paired `--field` commands in README. Eligible independent models keep their own identity. The dedicated Load 3D action mounts one transparent inspection document and exposes orbit and zoom. Advanced controls remain on the full viewer. Preserve ordinary gallery and catalog turntables.
@@ -693,6 +703,7 @@ During implementation, update this file in the same coherent change as any devia
 
 | Date | Change | Evidence / state |
 | --- | --- | --- |
+| 2027-01-01 | Added the SPEC-0011 northern gannet, the first bird, with an articulated mandible | Section 17.16, ADR 0015 bird amendment. Uploaded and verified the same day |
 | 2026-12-18 | Added transparent Home previews and on-demand inspection | Seven scan previews, local fox rotation checked. ADRs 0012 and 0014. Same geometry and hosting. |
 | 2026-12-11 | Published the articulated domestic cat and harbour seal scans | Section 17.14, ADR 0015 |
 | 2026-11-30 | Published all five models to the free Cloudflare host, added the one-step `models:publish` command, and recorded the foundation review | Owner authorization, section 17.13, ADR 0011 amendment |

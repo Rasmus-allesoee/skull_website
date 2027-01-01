@@ -117,12 +117,17 @@ if (configuredModelOrigin) {
   )
     throw new Error("Invalid MODEL_ASSET_ORIGIN");
 }
+// The local preview serves drafts from loopback and published models from
+// their verified host, so it needs both.
+const localModelPreview =
+  process.env.MODEL_PREVIEW === "1" && !process.env.VERCEL;
 const modelOrigins = [
-  ...new Set(
-    configuredModelOrigin
-      ? [new URL(configuredModelOrigin).origin]
-      : verifiedModelOrigins,
-  ),
+  ...new Set([
+    ...(configuredModelOrigin ? [new URL(configuredModelOrigin).origin] : []),
+    ...(!configuredModelOrigin || localModelPreview
+      ? verifiedModelOrigins
+      : []),
+  ]),
 ];
 const modelContentSecurityPolicy = defaultContentSecurityPolicy
   .replace("worker-src 'none'", "worker-src 'self' blob:")

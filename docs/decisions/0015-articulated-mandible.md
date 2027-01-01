@@ -24,3 +24,12 @@ A canid temporomandibular joint behaves essentially as a transverse hinge. Rotat
 ## Consequences
 
 Visitors can inspect the cranium and mandible separately and see occlusion and gape without a second asset. Opening is a single-hinge approximation. It does not model condylar translation or the asymmetric movement of the two hemimandibles. A future model with differently segmented parts needs its own declaration and review, not inferred node roles.
+
+## Bird amendment (2027-01-01)
+
+The northern gannet of SPEC-0011 is the first bird with separate parts. A bird's lower jaw has no condyles. It hangs from the quadrate, a separate bone on each side of the skull, whose condyles sit in a hollow of the mandible. The declaration keeps the same fields, and `hinge` names the two quadrate joints.
+
+- **Hinge.** Candidate axes were tested on the meshes from 5° to 45°. The chosen one lies in the rear part of each quadrate foot. The bones stay within 0.2 mm of contact and never overlap more than the 1.0 mm they already overlap in the scanned, closed pose. An axis in the middle of the joint pushes them up to 2 mm into each other.
+- **Limit.** The 45° maximum is shared with the mammals. It is a display setting, not a measured gape.
+- **Not modelled.** A living bird also lifts its upper bill slightly and swings the quadrate. The scan is one rigid cranium, so only the mandible moves.
+- **Wording.** The jaw hint names both jaw joints, which is true for both classes.

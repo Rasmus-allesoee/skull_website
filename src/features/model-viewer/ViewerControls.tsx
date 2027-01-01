@@ -347,8 +347,7 @@ export function ViewerControls({
                   disabled: !settings.showMandible,
                   hint: (
                     <Hint topic="jaw opening">
-                      The mandible turns about the axis through both mandibular
-                      condyles, the hinge of the jaw joint.
+                      The mandible turns about the axis through both jaw joints.
                     </Hint>
                   ),
                 })}

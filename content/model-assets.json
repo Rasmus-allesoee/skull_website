@@ -32,6 +32,12 @@
       "mime": "model/gltf-binary"
     },
     {
+      "path": "models/SPEC-0011/0f04bc0a4e19-web1/model.glb",
+      "bytes": 13143940,
+      "sha256": "0f04bc0a4e19977abd23fbbf1e0d2b5acfc2e0dceaa88c6a7352cf6d48c8a58d",
+      "mime": "model/gltf-binary"
+    },
+    {
       "path": "models/SPEC-0015/922f7e4a7005-web1/model.glb",
       "bytes": 18715988,
       "sha256": "922f7e4a7005b464b332901ece6afc293e2c7e3f4fc4304e02c19d279d7e849e",

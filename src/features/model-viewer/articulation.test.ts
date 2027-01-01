@@ -1,9 +1,9 @@
 import { Group, Mesh, BufferGeometry, Float32BufferAttribute } from "three";
 import { describe, expect, it } from "vitest";
 
-import { modelSchema } from "@/domain/models/model";
+import { modelSchema, orientModelPoint } from "@/domain/models/model";
 import { openingAxis, poseJaw, rigJaw } from "./articulation";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 
 describe("jaw hinge", () => {
   const hinge: [[number, number, number], [number, number, number]] = [
@@ -76,6 +76,32 @@ describe("articulation declaration", () => {
   it("accepts the red fox declaration", () => {
     expect(modelSchema.parse(fox).articulation?.maxOpenDegrees).toBe(45);
   });
+
+  const jointed = readdirSync("content/models")
+    .map((file) =>
+      modelSchema.parse(
+        JSON.parse(readFileSync(`content/models/${file}`, "utf8")),
+      ),
+    )
+    .filter((model) => model.articulation && model.calibration);
+
+  it.each(jointed.map((model) => [model.modelId, model] as const))(
+    "%s hinges across the skull, near its rear end",
+    (_, { articulation, calibration, orientation }) => {
+      const a = orientModelPoint(articulation!.hinge[0], orientation);
+      const b = orientModelPoint(articulation!.hinge[1], orientation);
+      const width = Math.hypot(...a.map((value, i) => value - b[i]!));
+      // Within five degrees of the left-right axis, one joint on each side.
+      expect(Math.abs(a[2] - b[2]) / width).toBeGreaterThan(0.996);
+      const [front, rear] = calibration!.landmarks.map(
+        (point) => orientModelPoint(point, orientation)[0],
+      ) as [number, number];
+      const along = ((a[0] + b[0]) / 2 - rear) / (front - rear);
+      expect(front).toBeGreaterThan(rear);
+      expect(along).toBeGreaterThan(0);
+      expect(along).toBeLessThan(0.5);
+    },
+  );
 
   it("rejects identical parts and coincident condyles", () => {
     expect(() =>

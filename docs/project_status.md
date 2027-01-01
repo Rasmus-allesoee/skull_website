@@ -1,8 +1,8 @@
 # Project status
 
-**Snapshot date:** 2026-12-28
+**Snapshot date:** 2027-01-01
 
-**Next action:** Move the lower end of mandible height to the tip of the angular process ([plan](plans/skull-statistics.md#mandible-height)). The new definition, diagram and form guide come first, then the owner measures the 14 mammal jaws again.
+**Next action:** Merge `agent/gannet-3d-model` when the owner asks for it. After that: move the lower end of mandible height to the tip of the angular process ([plan](plans/skull-statistics.md#mandible-height)). The new definition, diagram and form guide come first, then the owner measures the 14 mammal jaws again.
 
 **Current phase:** [v1.3.0](https://github.com/Rasmus-allesoee/skull_website/releases/tag/v1.3.0) is live with public sending. The owner approved Gate 9 integration and production publisher sync.
 
@@ -13,6 +13,14 @@
 - Load a fixed gallery variant until zoom to address mobile LCP above 5 s. Triage 32 dependency alerts separately (section 0.63 originally recorded 20). Public input reaches Zod 4.6.7 and decoded images, with fixed model sources on Linux. Windows shell and untrusted model-loading advisories are outside this upload path.
 - Measure the photo checker on a real phone (15 s per photo) and collect real-phone GPU evidence for the 3D viewer (3D plan section 17.13).
 - Keep the documentation restructure queued until all submission gates are complete.
+
+## 0.105 Northern gannet in 3D (2027-01-01, committed)
+
+The owner's scan of `SPEC-0011` is the first bird in 3D. It has a separate cranium and mandible, and the jaw opens to 45° about the quadrate joints ([ADR 0015](decisions/0015-articulated-mandible.md#bird-amendment-2027-01-01), [plan section 17.16](plans/3d-specimen-viewer.md)). The specimen page, both catalogs, the full viewer and Home show it, and `/3d` gained its Aves button. Its file is on the public host, where all eight model files were verified after the upload, so the next site deployment shows it.
+
+The local preview can now open published scans beside drafts. Its security policy used to block the public host they load from.
+
+Formatting, lint, types, content, model and media validation, the invalid fixtures and all 688 unit tests passed. The full Chromium suite ran against a reference build with the gannet marked as published: 150 passed, one was skipped, and the jaw journey failed because it still expected the hint's old wording. It passed on a new build after the wording was settled. The specimen page, both catalogs, the viewer and Home were opened in Chrome at desktop width, and the viewer and `/3d` at an emulated 390 px. Safari, Firefox and a physical phone were not run.
 
 ## 0.104 A lighter Home (2026-12-28, committed)
 

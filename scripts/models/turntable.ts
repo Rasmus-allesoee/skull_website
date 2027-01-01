@@ -32,6 +32,7 @@ const fieldYaw: Record<string, number> = {
   "SPEC-0003": -25,
   "SPEC-0007": -152,
   "SPEC-0008": 5,
+  "SPEC-0011": -150,
   "SPEC-0015": -147,
   "SPEC-0018": -4,
 };
