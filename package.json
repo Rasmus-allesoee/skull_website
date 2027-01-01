@@ -76,7 +76,7 @@
     "@react-three/fiber": "9.8.2",
     "@react-three/postprocessing": "3.2.3",
     "@vercel/analytics": "2.0.1",
-    "@vercel/blob": "2.9.0",
+    "@vercel/blob": "3.0.1",
     "csv-parse": "7.0.3",
     "fflate": "0.8.4",
     "gray-matter": "4.0.3",
